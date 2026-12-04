@@ -22,6 +22,8 @@ data class YouTubeStreamResult(
     val mimeType: String?,
     /** Stable per-format id (YouTube itag); keys the on-disk audio cache across URL refreshes. */
     val formatId: String = "",
+    /** Size of the stream in bytes, when the extractor reports it. */
+    val contentLength: Long? = null,
 )
 
 @Singleton
@@ -31,7 +33,8 @@ class YouTubeStreamExtractor @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository?,
 ) {
 
-    private val streamCache = LruCache<String, CachedStreamResult>(64)
+    /** Playback and download selections, keyed by [streamCacheKey] and [downloadCacheKey]. */
+    private val streamCache = LruCache<String, CachedStreamResult>(128)
     private val extractScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inFlightExtracts = YouTubeInFlightShare<String, YouTubeStreamResult>()
 
@@ -42,24 +45,30 @@ class YouTubeStreamExtractor @Inject constructor(
         streamCache.get(cacheKey)?.takeIf { it.isValid(now) }?.result?.let { return@withContext it }
 
         inFlightExtracts.share(cacheKey, extractScope) {
-            performExtract(videoId, quality, cacheKey)
+            performExtract(videoId, quality)
         }
     }
 
-    private suspend fun performExtract(
+    private fun performExtract(
         videoId: String,
         quality: YouTubeAudioQuality,
-        cacheKey: String,
-    ): YouTubeStreamResult {
+    ): YouTubeStreamResult = extractAndCache(videoId, quality).playback
+        ?: throw IllegalStateException("No audio stream available for $videoId")
+
+    /** One player request; caches both selections so play-then-download (or the reverse) makes no second one. */
+    private fun extractAndCache(videoId: String, quality: YouTubeAudioQuality): ExtractedStreams {
         youTubeInitializer.ensureInitialized()
         val info = youTubeDownloader.runAsStream {
             StreamInfo.getInfo("https://www.youtube.com/watch?v=$videoId")
         }
-        val best = selectYouTubeAudioStream(info.audioStreams, quality)
-            ?: throw IllegalStateException("No audio stream available for $videoId")
-        val result = best.toStreamResult()
-        streamCache.put(cacheKey, CachedStreamResult(result, System.currentTimeMillis()))
-        return result
+        val extracted = ExtractedStreams(
+            playback = selectYouTubeAudioStream(info.audioStreams, quality)?.toStreamResult(),
+            download = selectYouTubeDownloadStream(info.audioStreams, quality)?.toStreamResult(),
+        )
+        val now = System.currentTimeMillis()
+        extracted.playback?.let { streamCache.put(streamCacheKey(videoId, quality), CachedStreamResult(it, now)) }
+        extracted.download?.let { streamCache.put(downloadCacheKey(videoId, quality), CachedStreamResult(it, now)) }
+        return extracted
     }
 
     suspend fun extractBestAudioWithRetry(videoId: String): YouTubeStreamResult =
@@ -72,12 +81,14 @@ class YouTubeStreamExtractor @Inject constructor(
     private suspend fun extractDownloadAudio(videoId: String): YouTubeStreamResult =
         withContext(Dispatchers.IO) {
             val quality = currentQuality()
-            youTubeInitializer.ensureInitialized()
-            val info = youTubeDownloader.runAsStream {
-                StreamInfo.getInfo("https://www.youtube.com/watch?v=$videoId")
+            val cacheKey = downloadCacheKey(videoId, quality)
+            val now = System.currentTimeMillis()
+            streamCache.get(cacheKey)?.takeIf { it.isValid(now) }?.result?.let { return@withContext it }
+
+            inFlightExtracts.share(cacheKey, extractScope) {
+                extractAndCache(videoId, quality).download
+                    ?: throw IllegalStateException("No audio stream available for $videoId")
             }
-            selectYouTubeDownloadStream(info.audioStreams, quality)?.toStreamResult()
-                ?: throw IllegalStateException("No audio stream available for $videoId")
         }
 
     private suspend fun retryOnce(extract: suspend () -> YouTubeStreamResult): YouTubeStreamResult {
@@ -111,6 +122,7 @@ class YouTubeStreamExtractor @Inject constructor(
     fun invalidate(videoId: String) {
         YouTubeAudioQuality.entries.forEach { quality ->
             streamCache.remove(streamCacheKey(videoId, quality))
+            streamCache.remove(downloadCacheKey(videoId, quality))
         }
     }
 
@@ -137,6 +149,11 @@ class YouTubeStreamExtractor @Inject constructor(
             ?: YouTubeAudioQuality.HIGH
     }
 
+    private class ExtractedStreams(
+        val playback: YouTubeStreamResult?,
+        val download: YouTubeStreamResult?,
+    )
+
     private data class CachedStreamResult(
         val result: YouTubeStreamResult,
         val cachedAtMs: Long,
@@ -162,10 +179,14 @@ private fun AudioStream.toStreamResult() = YouTubeStreamResult(
     streamUrl = content,
     mimeType = format?.mimeType,
     formatId = id.orEmpty(),
+    contentLength = itagItem?.contentLength?.takeIf { it > 0 },
 )
 
 internal fun streamCacheKey(videoId: String, quality: YouTubeAudioQuality): String =
     "${videoId.trim()}:${quality.name}"
+
+private fun downloadCacheKey(videoId: String, quality: YouTubeAudioQuality): String =
+    "download:${streamCacheKey(videoId, quality)}"
 
 internal fun youtubeBitrateKbps(averageBitrate: Int): Int {
     if (averageBitrate <= 0) return 0
