@@ -1,0 +1,70 @@
+import com.yuukifst.orpheus.data.youtube.download.YouTubeAudioTransfer
+import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.schabi.newpipe.extractor.MediaFormat
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.downloader.Downloader
+import org.schabi.newpipe.extractor.downloader.Request
+import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.stream.AudioTrackType
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import java.nio.file.Files
+import java.util.concurrent.TimeUnit
+
+private const val FIXTURE_VIDEO_ID = "dQw4w9WgXcQ"
+
+/** Minimal NewPipe downloader, the same request mapping as the app's YouTubeDownloaderImpl. */
+private class BenchDownloader(private val client: OkHttpClient) : Downloader() {
+    override fun execute(request: Request): Response {
+        val httpRequest = okhttp3.Request.Builder()
+            .url(request.url())
+            .method(request.httpMethod(), request.dataToSend()?.toRequestBody())
+            .apply {
+                request.headers().forEach { (key, values) -> values.forEach { addHeader(key, it) } }
+            }
+            .build()
+        client.newCall(httpRequest).execute().use { response ->
+            val headers = mutableMapOf<String, List<String>>()
+            response.headers.forEach { (name, value) -> headers[name] = (headers[name] ?: emptyList()) + value }
+            return Response(response.code, response.message, headers, response.body.string(), response.request.url.toString())
+        }
+    }
+}
+
+/**
+ * One measured download of the fixture: prints `{"extract_us":..,"transfer_us":..,"bytes":..}` on its
+ * last line. extract_us spans the player request and stream selection; transfer_us spans the first
+ * audio request until the file is complete on disk.
+ */
+fun main() {
+    val extractClient = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .build()
+    NewPipe.init(BenchDownloader(extractClient))
+
+    val extractStart = System.nanoTime()
+    val info = StreamInfo.getInfo("https://www.youtube.com/watch?v=$FIXTURE_VIDEO_ID")
+    val original = info.audioStreams.filter { it.audioTrackType == AudioTrackType.ORIGINAL }
+        .ifEmpty { info.audioStreams }
+    val stream = original.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
+        ?: error("No M4A audio stream for $FIXTURE_VIDEO_ID")
+    val extractUs = (System.nanoTime() - extractStart) / 1_000
+
+    val dir = Files.createTempDirectory("download-bench").toFile()
+    val target = dir.resolve("$FIXTURE_VIDEO_ID.m4a")
+    val downloadClient = OkHttpClient.Builder()
+        .connectTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(120, TimeUnit.SECONDS)
+        .build()
+    try {
+        val transferStart = System.nanoTime()
+        YouTubeAudioTransfer(downloadClient).transfer(stream.content, target)
+        val transferUs = (System.nanoTime() - transferStart) / 1_000
+        println("""{"extract_us":$extractUs,"transfer_us":$transferUs,"bytes":${target.length()}}""")
+    } finally {
+        dir.deleteRecursively()
+        downloadClient.dispatcher.executorService.shutdown()
+        extractClient.dispatcher.executorService.shutdown()
+    }
+}

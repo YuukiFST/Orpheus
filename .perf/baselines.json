@@ -1,0 +1,59 @@
+{
+  "buckets": {
+    "f0288ecdecc5": {
+      "env": {
+        "arch": "x64",
+        "cores": 8,
+        "cpu": "Intel(R) Core(TM) i7-9700F CPU @ 3.00GHz",
+        "memGB": 32,
+        "platform": "win32",
+        "profile": "release"
+      },
+      "metrics": {
+        "download.extract_us": {
+          "better": "lower",
+          "date": "2026-12-04T19:43:07.404Z",
+          "first": {
+            "date": "2026-12-04T19:43:07.404Z",
+            "median": 2461600,
+            "noise": 97746.3354,
+            "ref": "5052a0e-dirty"
+          },
+          "median": 2461600,
+          "noise": 97746.3354,
+          "ref": "5052a0e-dirty",
+          "samples": [
+            2395671,
+            2682434,
+            2518214,
+            2351680,
+            2461600
+          ],
+          "unit": "us"
+        },
+        "download.transfer_us": {
+          "better": "lower",
+          "date": "2026-12-04T19:43:07.404Z",
+          "first": {
+            "date": "2026-12-04T19:43:07.404Z",
+            "median": 106643681,
+            "noise": 181581.435,
+            "ref": "5052a0e-dirty"
+          },
+          "median": 106643681,
+          "noise": 181581.435,
+          "ref": "5052a0e-dirty",
+          "samples": [
+            106521206,
+            106643681,
+            106514148,
+            106645353,
+            106920969
+          ],
+          "unit": "us"
+        }
+      }
+    }
+  },
+  "version": 1
+}
