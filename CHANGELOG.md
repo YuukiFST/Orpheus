@@ -12,7 +12,7 @@ All notable changes to Orpheus will be documented in this file.
 - YouTube search results offer "Download next" and show a mark for queued, downloading, and downloaded tracks.
 
 ### Changed
-- YouTube downloads use range requests over parallel connections. On the test connection a 3.4 MB track took 0.4 s instead of 107 s.
+- YouTube downloads are about 257x faster: they now use range requests over 4 parallel connections instead of one plain request that YouTube throttles to about 32 KB/s. On the test connection a 3.4 MB track took 0.41 s instead of 106.6 s.
 - The Library "Songs" tab is now "Offline".
 
 ## [1.0.44] - 2026-11-25
