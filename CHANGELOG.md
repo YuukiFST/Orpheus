@@ -4,6 +4,17 @@ All notable changes to Orpheus will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.45] - 2026-12-04
+
+### Added
+- YouTube downloads now go through a queue: one at a time, in order, and kept across app restarts.
+- The Downloads screen shows the queue: the current download with progress and speed, "Up next" with drag to reorder and "Download next", and failed downloads with Retry and Retry all.
+- YouTube search results offer "Download next" and show a mark for queued, downloading, and downloaded tracks.
+
+### Changed
+- YouTube downloads use range requests over parallel connections. On the test connection a 3.4 MB track took 0.4 s instead of 107 s.
+- The Library "Songs" tab is now "Offline".
+
 ## [1.0.44] - 2026-11-25
 
 ### Added
