@@ -6,12 +6,12 @@ import com.yuukifst.orpheus.data.database.YouTubeDownloadEntity
 import com.yuukifst.orpheus.data.database.toDownloadEntity
 import com.yuukifst.orpheus.data.media.SongMetadataEditor
 import com.yuukifst.orpheus.data.database.toYouTubeTrack
+import com.yuukifst.orpheus.data.youtube.download.YouTubeAudioTransfer
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -25,10 +25,12 @@ class YouTubeDownloadRepository @Inject constructor(
     private val playbackResolver: YouTubePlaybackResolver,
     private val metadataEditor: SongMetadataEditor,
 ) {
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(60, TimeUnit.SECONDS)
-        .readTimeout(120, TimeUnit.SECONDS)
-        .build()
+    private val audioTransfer = YouTubeAudioTransfer(
+        OkHttpClient.Builder()
+            .connectTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .build(),
+    )
 
     suspend fun download(track: YouTubeTrack): Result<YouTubeTrack> =
         downloadEntity(track).map { it.toYouTubeTrack() }
@@ -53,13 +55,7 @@ class YouTubeDownloadRepository @Inject constructor(
             val safeName = track.effectiveTitle.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(80)
             val outFile = File(playbackResolver.getOrpheusMusicDir(), "${safeName}_${track.videoId}.$ext")
 
-            val request = Request.Builder().url(stream.streamUrl).build()
-            httpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) error("Download failed: HTTP ${response.code}")
-                response.body?.byteStream()?.use { input ->
-                    outFile.outputStream().use { output -> input.copyTo(output) }
-                } ?: error("Empty response body")
-            }
+            audioTransfer.transfer(stream.streamUrl, outFile)
 
             metadataEditor.writeYouTubeTags(
                 filePath = outFile.absolutePath,
