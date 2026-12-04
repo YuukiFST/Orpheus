@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Downloading
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.History
@@ -83,6 +84,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yuukifst.orpheus.data.model.SearchHistoryItem
 import com.yuukifst.orpheus.data.model.isSmartPlaylist
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
+import com.yuukifst.orpheus.data.youtube.queue.ActiveDownloadProgress
+import com.yuukifst.orpheus.presentation.viewmodel.TrackDownloadStatus
+import kotlinx.coroutines.flow.StateFlow
 import com.yuukifst.orpheus.presentation.components.CreatePlaylistDialogRedesigned
 import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.SmartImageYouTubeListTargetSize
@@ -101,6 +105,7 @@ fun YouTubeSearchScreen(
     onSearchBarActiveChange: (Boolean) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val downloadStatuses by viewModel.downloadStatuses.collectAsStateWithLifecycle()
     var searchQuery by rememberSaveable { mutableStateOf(uiState.query) }
     var showPlaylistPickerForTrack by remember { mutableStateOf<YouTubeTrack?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -256,7 +261,8 @@ fun YouTubeSearchScreen(
                         items(uiState.results, key = { it.videoId }) { track ->
                             YouTubeSearchResultItem(
                                 track = track,
-                                isDownloading = track.videoId in uiState.downloadingVideoIds,
+                                downloadStatus = downloadStatuses[track.videoId],
+                                downloadProgress = viewModel.downloadProgress,
                                 isFavorite = track.mediaId in favoriteSongIds,
                                 onPlay = { viewModel.playOnce(track) },
                                 onToggleFavorite = {
@@ -268,6 +274,7 @@ fun YouTubeSearchScreen(
                                     viewModel.saveToListenLater(track, listenLaterPlaylistName)
                                 },
                                 onDownload = { viewModel.download(track) },
+                                onDownloadNext = { viewModel.download(track, next = true) },
                                 onBlockChannel = { confirmation -> viewModel.blockChannel(track, confirmation) },
                                 onChannelClick = { channelName ->
                                     searchQuery = channelName
@@ -464,7 +471,8 @@ private fun YouTubeSearchHistorySection(
 @Composable
 private fun YouTubeSearchResultItem(
     track: YouTubeTrack,
-    isDownloading: Boolean,
+    downloadStatus: TrackDownloadStatus?,
+    downloadProgress: StateFlow<ActiveDownloadProgress?>,
     isFavorite: Boolean,
     onPlay: () -> Unit,
     onToggleFavorite: () -> Unit,
@@ -472,6 +480,7 @@ private fun YouTubeSearchResultItem(
     onAddToPlaylist: () -> Unit,
     onSaveToListenLater: () -> Unit,
     onDownload: () -> Unit,
+    onDownloadNext: () -> Unit,
     onBlockChannel: (confirmation: String) -> Unit,
     onChannelClick: (String) -> Unit,
 ) {
@@ -527,13 +536,16 @@ private fun YouTubeSearchResultItem(
                 )
             }
         }
+        if (downloadStatus != null) {
+            YouTubeDownloadStatusIndicator(
+                videoId = track.videoId,
+                status = downloadStatus,
+                downloadProgress = downloadProgress,
+            )
+        }
         Box {
             IconButton(onClick = { showMenu = true }) {
-                if (isDownloading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "More actions")
-                }
+                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.downloads_cd_more_actions))
             }
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                 DropdownMenuItem(
@@ -586,12 +598,20 @@ private fun YouTubeSearchResultItem(
                     leadingIcon = { Icon(Icons.Rounded.Schedule, contentDescription = null) },
                 )
                 DropdownMenuItem(
-                    text = { Text("Download") },
+                    text = { Text(stringResource(R.string.downloads_action_download)) },
                     onClick = {
                         showMenu = false
                         onDownload()
                     },
                     leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.downloads_action_download_next)) },
+                    onClick = {
+                        showMenu = false
+                        onDownloadNext()
+                    },
+                    leadingIcon = { Icon(Icons.Rounded.Downloading, contentDescription = null) },
                 )
                 if (track.channelName.isNotBlank()) {
                     val blockedMessage = stringResource(R.string.youtube_channel_blocked, track.channelName)

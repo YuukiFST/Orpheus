@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
@@ -48,12 +49,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
+import kotlinx.collections.immutable.toImmutableList
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.SmartImageYouTubeListTargetSize
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
@@ -76,6 +81,43 @@ fun DownloadsScreen(
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode)
     var trackToRename by remember { mutableStateOf<YouTubeTrack?>(null) }
+    val queueState by viewModel.queueState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    // Drag preview of "Up next"; committed to the queue once the drag ends.
+    var localPending by remember(queueState.pending) { mutableStateOf(queueState.pending) }
+    var dragFromIndex by remember { mutableStateOf<Int?>(null) }
+    var dragToIndex by remember { mutableStateOf<Int?>(null) }
+    val reorderableState = rememberReorderableLazyListState(
+        lazyListState = listState,
+        onMove = { from, to ->
+            val fromIndex = localPending.indexOfFirst { pendingDownloadKey(it.videoId) == from.key }
+            val toIndex = localPending.indexOfFirst { pendingDownloadKey(it.videoId) == to.key }
+            if (fromIndex < 0 || toIndex < 0) return@rememberReorderableLazyListState
+            localPending = localPending.toMutableList()
+                .apply { add(toIndex, removeAt(fromIndex)) }
+                .toImmutableList()
+            if (dragFromIndex == null) dragFromIndex = fromIndex
+            dragToIndex = toIndex
+        },
+    )
+    LaunchedEffect(reorderableState.isAnyItemDragging) {
+        if (reorderableState.isAnyItemDragging) return@LaunchedEffect
+        val from = dragFromIndex
+        val to = dragToIndex
+        if (from != null && to != null) viewModel.movePending(from, to)
+        dragFromIndex = null
+        dragToIndex = null
+    }
+    val queueActions = remember(viewModel) {
+        DownloadQueueActions(
+            onCancelCurrent = viewModel::removeFromQueue,
+            onDownloadNext = viewModel::downloadNext,
+            onMoveToBottom = viewModel::moveToBottom,
+            onRemove = viewModel::removeFromQueue,
+            onRetry = viewModel::retry,
+            onRetryAll = viewModel::retryAllFailed,
+        )
+    }
 
     LaunchedEffect(uiState.snackbarMessage) {
         uiState.snackbarMessage?.let { message ->
@@ -92,7 +134,7 @@ fun DownloadsScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Text(
-                text = "Downloads",
+                text = stringResource(R.string.downloads_title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(
@@ -103,13 +145,13 @@ fun DownloadsScreen(
                 ),
             )
 
-            if (downloads.isEmpty()) {
+            if (downloads.isEmpty() && queueState.isEmpty) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "No downloads yet",
+                        text = stringResource(R.string.downloads_empty),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -117,6 +159,8 @@ fun DownloadsScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    userScrollEnabled = !reorderableState.isAnyItemDragging,
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,
@@ -124,6 +168,19 @@ fun DownloadsScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    downloadQueueSections(
+                        current = queueState.current,
+                        pending = localPending,
+                        failed = queueState.failed,
+                        downloadProgress = viewModel.downloadProgress,
+                        reorderableState = reorderableState,
+                        actions = queueActions,
+                    )
+                    if (downloads.isNotEmpty() && !queueState.isEmpty) {
+                        item(key = "header_downloaded") {
+                            DownloadSectionHeader(stringResource(R.string.downloads_section_downloaded))
+                        }
+                    }
                     items(downloads, key = { it.videoId }) { track ->
                         DownloadedTrackItem(
                             track = track,
@@ -208,11 +265,11 @@ private fun DownloadedTrackItem(
         }
         Box {
             IconButton(onClick = { showMenu = true }) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = "More actions")
+                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.downloads_cd_more_actions))
             }
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                 DropdownMenuItem(
-                    text = { Text("Play") },
+                    text = { Text(stringResource(R.string.downloads_action_play)) },
                     onClick = {
                         showMenu = false
                         onPlay()
@@ -220,7 +277,7 @@ private fun DownloadedTrackItem(
                     leadingIcon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
                 )
                 DropdownMenuItem(
-                    text = { Text("Rename") },
+                    text = { Text(stringResource(R.string.downloads_action_rename)) },
                     onClick = {
                         showMenu = false
                         onRename()
@@ -228,7 +285,7 @@ private fun DownloadedTrackItem(
                     leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete") },
+                    text = { Text(stringResource(R.string.downloads_action_delete)) },
                     onClick = {
                         showMenu = false
                         onDelete()
@@ -250,12 +307,12 @@ private fun RenameDownloadDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename download") },
+        title = { Text(stringResource(R.string.downloads_rename_title)) },
         text = {
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Title") },
+                label = { Text(stringResource(R.string.downloads_rename_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -265,12 +322,12 @@ private fun RenameDownloadDialog(
                 onClick = { onConfirm(title) },
                 enabled = title.isNotBlank(),
             ) {
-                Text("Save")
+                Text(stringResource(R.string.downloads_rename_save))
             }
         },
         dismissButton = {
             OrpheusTextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.downloads_rename_cancel))
             }
         },
     )

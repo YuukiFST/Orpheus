@@ -92,7 +92,7 @@ class YouTubeDownloadQueue @Inject constructor(
         if (index > 0) move(index, 0)
     }
 
-    fun move(fromIndex: Int, toIndex: Int) = synchronized(lock) {
+    fun move(fromIndex: Int, toIndex: Int): Unit = synchronized(lock) {
         val state = _state.value
         if (fromIndex == toIndex || fromIndex !in state.pending.indices || toIndex !in state.pending.indices) {
             return@synchronized
@@ -102,7 +102,7 @@ class YouTubeDownloadQueue @Inject constructor(
     }
 
     /** Drops [videoId] from the queue; when it is downloading, cancels the transfer and the next item starts. */
-    fun remove(videoId: String) = synchronized(lock) {
+    fun remove(videoId: String): Unit = synchronized(lock) {
         val state = _state.value
         val isCurrent = state.current?.videoId == videoId
         _state.value = state.copy(
@@ -117,11 +117,11 @@ class YouTubeDownloadQueue @Inject constructor(
 
     fun retryAllFailed() = requeueFailed { true }
 
-    fun clearFailed() = synchronized(lock) {
+    fun clearFailed(): Unit = synchronized(lock) {
         _state.value = _state.value.copy(failed = persistentListOf())
     }
 
-    private fun requeueFailed(predicate: (FailedDownload) -> Boolean) = synchronized(lock) {
+    private fun requeueFailed(predicate: (FailedDownload) -> Boolean): Unit = synchronized(lock) {
         val state = _state.value
         val (requeued, stillFailed) = state.failed.partition(predicate)
         if (requeued.isEmpty()) return@synchronized
@@ -211,7 +211,7 @@ class YouTubeDownloadQueue @Inject constructor(
     }
 
     /** Merges the saved queue in front of anything enqueued before it loaded; a saved current item resumes first. */
-    private fun restore(saved: PersistedDownloadQueue) = synchronized(lock) {
+    private fun restore(saved: PersistedDownloadQueue): Unit = synchronized(lock) {
         val live = _state.value
         val restoredPending = (listOfNotNull(saved.current) + saved.pending)
             .filterNot { live.containsVideo(it.videoId) }
