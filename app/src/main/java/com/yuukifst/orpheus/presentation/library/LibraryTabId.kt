@@ -30,7 +30,7 @@ enum class LibraryTabId(
     ),
     Songs(
         stableKey = "SONGS",
-        label = "SONGS",
+        label = "OFFLINE",
         sortOptions = listOf(
             SortOption.SongTitleAZ,
             SortOption.SongTitleZA,

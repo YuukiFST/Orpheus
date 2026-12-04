@@ -8,7 +8,7 @@ enum class LibraryTabId(
     val title: String,
     val defaultSort: SortOption
 ) {
-    SONGS("SONGS", "SONGS", SortOption.SongTitleAZ),
+    SONGS("SONGS", "OFFLINE", SortOption.SongTitleAZ),
     ALBUMS("ALBUMS", "ALBUMS", SortOption.AlbumTitleAZ),
     ARTISTS("ARTIST", "ARTIST", SortOption.ArtistNameAZ),
     PLAYLISTS("PLAYLISTS", "PLAYLISTS", SortOption.PlaylistNameAZ),
