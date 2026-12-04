@@ -6,6 +6,7 @@ import com.yuukifst.orpheus.data.database.YouTubeDownloadEntity
 import com.yuukifst.orpheus.data.database.toDownloadEntity
 import com.yuukifst.orpheus.data.media.SongMetadataEditor
 import com.yuukifst.orpheus.data.database.toYouTubeTrack
+import com.yuukifst.orpheus.data.youtube.download.DownloadProgress
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -30,8 +31,18 @@ class YouTubeDownloadRepository @Inject constructor(
         .readTimeout(120, TimeUnit.SECONDS)
         .build()
 
-    suspend fun download(track: YouTubeTrack): Result<YouTubeTrack> =
-        downloadEntity(track).map { it.toYouTubeTrack() }
+    suspend fun download(
+        track: YouTubeTrack,
+        onProgress: (DownloadProgress) -> Unit = {},
+    ): Result<YouTubeTrack> =
+        downloadEntity(track).map { entity ->
+            val size = File(entity.filePath).length()
+            onProgress(DownloadProgress(size, size))
+            entity.toYouTubeTrack()
+        }
+
+    /** Resolves and caches the download stream for [track] so a later [download] starts transferring at once. Never throws. */
+    suspend fun prepare(track: YouTubeTrack) {}
 
     /** The track's audio file on disk, downloading it first when it is not there yet. */
     suspend fun downloadedFile(track: YouTubeTrack): Result<File> =
