@@ -87,17 +87,26 @@ class YouTubeDownloadQueue @Inject constructor(
     }
 
     /** Moves a pending item to the front, so it starts right after the current one. */
-    fun downloadNext(videoId: String) {
-        val index = _state.value.pending.indexOfFirst { it.videoId == videoId }
-        if (index > 0) move(index, 0)
+    fun downloadNext(videoId: String): Unit = synchronized(lock) {
+        move(videoId, beforeVideoId = _state.value.pending.firstOrNull()?.videoId)
     }
 
-    fun move(fromIndex: Int, toIndex: Int): Unit = synchronized(lock) {
+    /**
+     * Moves pending [videoId] right before pending [beforeVideoId], or to the end when it is null.
+     * Works by identity, so it stays correct when the head of the queue starts downloading meanwhile.
+     */
+    fun move(videoId: String, beforeVideoId: String?): Unit = synchronized(lock) {
         val state = _state.value
-        if (fromIndex == toIndex || fromIndex !in state.pending.indices || toIndex !in state.pending.indices) {
-            return@synchronized
+        val track = state.pending.firstOrNull { it.videoId == videoId }
+        if (track == null || videoId == beforeVideoId) return@synchronized
+        val rest = state.pending.filterNot { it.videoId == videoId }
+        // A neighbour that left pending can only have started downloading, so it was the head.
+        val target = if (beforeVideoId == null) {
+            rest.size
+        } else {
+            rest.indexOfFirst { it.videoId == beforeVideoId }.coerceAtLeast(0)
         }
-        val reordered = state.pending.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+        val reordered = rest.toMutableList().apply { add(target, track) }
         _state.value = state.copy(pending = reordered.toImmutableList())
     }
 

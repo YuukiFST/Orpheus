@@ -78,12 +78,9 @@ class DownloadsViewModel @Inject constructor(
 
     fun downloadNext(videoId: String) = downloadQueue.downloadNext(videoId)
 
-    fun movePending(fromIndex: Int, toIndex: Int) = downloadQueue.move(fromIndex, toIndex)
+    fun movePending(videoId: String, beforeVideoId: String?) = downloadQueue.move(videoId, beforeVideoId)
 
-    fun moveToBottom(videoId: String) {
-        val pending = downloadQueue.state.value.pending
-        downloadQueue.move(pending.indexOfFirst { it.videoId == videoId }, pending.lastIndex)
-    }
+    fun moveToBottom(videoId: String) = downloadQueue.move(videoId, beforeVideoId = null)
 
     /** Removes [videoId] from the queue, cancelling it when it is the one downloading. */
     fun removeFromQueue(videoId: String) = downloadQueue.remove(videoId)

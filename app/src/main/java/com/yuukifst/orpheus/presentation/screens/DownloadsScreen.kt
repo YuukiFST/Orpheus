@@ -85,28 +85,26 @@ fun DownloadsScreen(
     val listState = rememberLazyListState()
     // Drag preview of "Up next"; committed to the queue once the drag ends.
     var localPending by remember(queueState.pending) { mutableStateOf(queueState.pending) }
-    var dragFromIndex by remember { mutableStateOf<Int?>(null) }
-    var dragToIndex by remember { mutableStateOf<Int?>(null) }
+    var draggedVideoId by remember { mutableStateOf<String?>(null) }
     val reorderableState = rememberReorderableLazyListState(
         lazyListState = listState,
         onMove = { from, to ->
             val fromIndex = localPending.indexOfFirst { pendingDownloadKey(it.videoId) == from.key }
             val toIndex = localPending.indexOfFirst { pendingDownloadKey(it.videoId) == to.key }
             if (fromIndex < 0 || toIndex < 0) return@rememberReorderableLazyListState
+            if (draggedVideoId == null) draggedVideoId = localPending[fromIndex].videoId
             localPending = localPending.toMutableList()
                 .apply { add(toIndex, removeAt(fromIndex)) }
                 .toImmutableList()
-            if (dragFromIndex == null) dragFromIndex = fromIndex
-            dragToIndex = toIndex
         },
     )
     LaunchedEffect(reorderableState.isAnyItemDragging) {
         if (reorderableState.isAnyItemDragging) return@LaunchedEffect
-        val from = dragFromIndex
-        val to = dragToIndex
-        if (from != null && to != null) viewModel.movePending(from, to)
-        dragFromIndex = null
-        dragToIndex = null
+        val videoId = draggedVideoId ?: return@LaunchedEffect
+        draggedVideoId = null
+        val droppedAt = localPending.indexOfFirst { it.videoId == videoId }
+        if (droppedAt < 0) return@LaunchedEffect
+        viewModel.movePending(videoId, beforeVideoId = localPending.getOrNull(droppedAt + 1)?.videoId)
     }
     val queueActions = remember(viewModel) {
         DownloadQueueActions(
