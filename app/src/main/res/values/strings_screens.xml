@@ -60,7 +60,7 @@
     <string name="setup_compact_mode">Compact Mode</string>
     <string name="setup_library_layout_footer">You can change this later in Settings &gt; Appearance &gt; Library Navigation.</string>
     <string name="tab_library">Library</string>
-    <string name="tab_songs">SONGS</string>
+    <string name="tab_songs">OFFLINE</string>
     <string name="tab_albums">ALBUMS</string>
     <string name="tab_artists">ARTISTS</string>
     <string name="setup_all_set_title">All Set!</string>
@@ -128,7 +128,7 @@
     <string name="setup_theme_follow_description">Match your phone\'s current appearance setting.</string>
     <string name="setup_compact_mode_pill_hint">Using minimal pill navigation</string>
     <string name="setup_compact_mode_tab_hint">Using standard tab row</string>
-    <string name="setup_preview_songs_label">Songs</string>
+    <string name="setup_preview_songs_label">Offline</string>
     <string name="setup_nav_floating_pill_description">Floating pill with rounded corners</string>
     <string name="setup_nav_full_width_description">Standard full-width bar</string>
 

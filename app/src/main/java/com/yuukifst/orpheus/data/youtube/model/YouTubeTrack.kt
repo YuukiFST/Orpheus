@@ -1,8 +1,10 @@
 package com.yuukifst.orpheus.data.youtube.model
 
 import androidx.compose.runtime.Immutable
+import kotlinx.serialization.Serializable
 
 @Immutable
+@Serializable
 data class YouTubeTrack(
     val videoId: String,
     val title: String,

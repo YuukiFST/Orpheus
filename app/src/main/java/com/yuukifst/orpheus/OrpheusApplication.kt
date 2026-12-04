@@ -15,6 +15,7 @@ import coil.ImageLoaderFactory
 import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository
 import com.yuukifst.orpheus.data.repository.ArtistImageRepository
 import com.yuukifst.orpheus.data.youtube.YouTubeInitializer
+import com.yuukifst.orpheus.data.youtube.queue.YouTubeDownloadQueue
 import com.yuukifst.orpheus.presentation.viewmodel.LibraryStateHolder
 import com.yuukifst.orpheus.presentation.viewmodel.ThemeStateHolder
 import com.yuukifst.orpheus.utils.AlbumArtCacheManager
@@ -61,6 +62,9 @@ class OrpheusApplication : Application(), ImageLoaderFactory, Configuration.Prov
     @Inject
     lateinit var youTubeInitializer: dagger.Lazy<YouTubeInitializer>
 
+    @Inject
+    lateinit var youTubeDownloadQueue: dagger.Lazy<YouTubeDownloadQueue>
+
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
@@ -106,6 +110,7 @@ class OrpheusApplication : Application(), ImageLoaderFactory, Configuration.Prov
             }
             runCatching { userPreferencesRepository.get().refreshStartupMirrorFromDataStore() }
             youTubeInitializer.get().ensureInitialized()
+            youTubeDownloadQueue.get().resume()
             // SyncManager.start() registers a ProcessLifecycleOwner observer; that API
             // requires the main thread even when the rest of cold-start work stays on IO.
             withContext(Dispatchers.Main.immediate) {

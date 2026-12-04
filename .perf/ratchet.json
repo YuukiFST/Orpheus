@@ -1,0 +1,23 @@
+{
+  "profile": "release",
+  "metrics": [
+    {
+      "id": "download.extract_us",
+      "description": "Fresh JVM: StreamInfo.getInfo for the fixture dQw4w9WgXcQ until the M4A original-track stream is selected",
+      "command": "node .perf/measure/download.mjs",
+      "pick": "extract_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5
+    },
+    {
+      "id": "download.transfer_us",
+      "description": "First audio request until the fixture's M4A file is complete on disk, through the app's transfer engine",
+      "command": "node .perf/measure/download.mjs",
+      "pick": "transfer_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5
+    }
+  ]
+}

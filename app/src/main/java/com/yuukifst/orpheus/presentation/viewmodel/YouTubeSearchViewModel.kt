@@ -1,9 +1,12 @@
 package com.yuukifst.orpheus.presentation.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.database.SearchHistoryDao
 import com.yuukifst.orpheus.data.database.SearchHistoryEntity
+import com.yuukifst.orpheus.data.database.YouTubeDownloadDao
 import com.yuukifst.orpheus.data.database.toSearchHistoryItem
 import com.yuukifst.orpheus.data.model.Playlist
 import com.yuukifst.orpheus.data.model.SearchHistoryItem
@@ -14,22 +17,28 @@ import com.yuukifst.orpheus.data.preferences.DEFAULT_YOUTUBE_SEARCH_DEBOUNCE_MS
 import com.yuukifst.orpheus.data.preferences.YouTubeResultLanguage
 import com.yuukifst.orpheus.data.preferences.YouTubeSearchFilterPreferences
 import com.yuukifst.orpheus.data.youtube.BlockedYouTubeChannel
-import com.yuukifst.orpheus.data.youtube.YouTubeDownloadRepository
 import com.yuukifst.orpheus.data.youtube.YouTubeSearchRepository
 import com.yuukifst.orpheus.data.youtube.YouTubeStreamExtractor
 import com.yuukifst.orpheus.data.youtube.YouTubeSuggestionRepository
 import com.yuukifst.orpheus.data.youtube.filterBlockedChannels
 import com.yuukifst.orpheus.data.youtube.filterByResultLanguage
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
+import com.yuukifst.orpheus.data.youtube.queue.ActiveDownloadProgress
+import com.yuukifst.orpheus.data.youtube.queue.EnqueueResult
+import com.yuukifst.orpheus.data.youtube.queue.YouTubeDownloadQueue
 import com.yuukifst.orpheus.data.youtube.toBlockedChannelOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicLong
@@ -37,6 +46,8 @@ import javax.inject.Inject
 
 /** Reserved id of the "Listen later" playlist, so renaming it keeps it the save target. */
 internal const val LISTEN_LATER_PLAYLIST_ID = "listen_later"
+
+enum class TrackDownloadStatus { QUEUED, DOWNLOADING, DOWNLOADED }
 
 data class YouTubeSearchUiState(
     val query: String = "",
@@ -47,16 +58,17 @@ data class YouTubeSearchUiState(
     val isLoading: Boolean = false,
     val hasSearched: Boolean = false,
     val error: String? = null,
-    val downloadingVideoIds: Set<String> = emptySet(),
     val snackbarMessage: String? = null,
 )
 
 @HiltViewModel
 class YouTubeSearchViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val searchRepository: YouTubeSearchRepository,
     private val suggestionRepository: YouTubeSuggestionRepository,
     private val searchHistoryDao: SearchHistoryDao,
-    private val downloadRepository: YouTubeDownloadRepository,
+    private val downloadQueue: YouTubeDownloadQueue,
+    downloadDao: YouTubeDownloadDao,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val playlistYouTubeMembership: PlaylistYouTubeMembership,
     private val playbackController: YouTubePlaybackController,
@@ -67,6 +79,21 @@ class YouTubeSearchViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(YouTubeSearchUiState())
     val uiState: StateFlow<YouTubeSearchUiState> = _uiState.asStateFlow()
+
+    /** Download status per videoId; tracks absent from the map are not downloaded or queued. */
+    val downloadStatuses: StateFlow<Map<String, TrackDownloadStatus>> = combine(
+        downloadQueue.state,
+        downloadDao.observeAll(),
+    ) { queue, downloaded ->
+        buildMap {
+            downloaded.forEach { put(it.videoId, TrackDownloadStatus.DOWNLOADED) }
+            queue.pending.forEach { put(it.videoId, TrackDownloadStatus.QUEUED) }
+            queue.current?.let { put(it.videoId, TrackDownloadStatus.DOWNLOADING) }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    val downloadProgress: StateFlow<ActiveDownloadProgress?> = downloadQueue.progress
+
     private var debouncedSearchJob: Job? = null
     private var debouncedSuggestionJob: Job? = null
     private var prefetchJob: Job? = null
@@ -393,19 +420,19 @@ class YouTubeSearchViewModel @Inject constructor(
         _uiState.update { it.copy(snackbarMessage = "Added to $resolvedName") }
     }
 
-    fun download(track: YouTubeTrack) {
+    /** Adds [track] to the download queue; with [next], it starts right after the current download. */
+    fun download(track: YouTubeTrack, next: Boolean = false) {
         viewModelScope.launch {
-            _uiState.update { it.copy(downloadingVideoIds = it.downloadingVideoIds + track.videoId) }
-            val result = downloadRepository.download(track)
-            _uiState.update { state ->
-                state.copy(
-                    downloadingVideoIds = state.downloadingVideoIds - track.videoId,
-                    snackbarMessage = result.fold(
-                        onSuccess = { "Downloaded ${it.effectiveTitle}" },
-                        onFailure = { error -> error.message ?: "Download failed" },
-                    ),
-                )
+            val result = downloadQueue.enqueue(track)
+            val movesUp = next && (result == EnqueueResult.ADDED || result == EnqueueResult.ALREADY_QUEUED)
+            if (movesUp) downloadQueue.downloadNext(track.videoId)
+            val messageRes = when {
+                movesUp -> R.string.downloads_snackbar_added_next
+                result == EnqueueResult.ADDED -> R.string.downloads_snackbar_added
+                result == EnqueueResult.ALREADY_DOWNLOADED -> R.string.downloads_snackbar_already_downloaded
+                else -> R.string.downloads_snackbar_already_queued
             }
+            _uiState.update { it.copy(snackbarMessage = context.getString(messageRes)) }
         }
     }
 

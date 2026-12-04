@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Downloads screen -->
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_empty">No downloads yet</string>
+    <string name="downloads_section_downloading">Downloading</string>
+    <string name="downloads_section_up_next">Up next (%1$d)</string>
+    <string name="downloads_section_failed">Failed (%1$d)</string>
+    <string name="downloads_section_downloaded">Downloaded</string>
+    <string name="downloads_progress_with_total">%1$s / %2$s · %3$s/s</string>
+    <string name="downloads_progress_without_total">%1$s · %2$s/s</string>
+    <string name="downloads_failed_unknown_error">Download failed</string>
+    <string name="downloads_cd_more_actions">More actions</string>
+    <string name="downloads_cd_reorder">Reorder download</string>
+    <string name="downloads_action_cancel">Cancel download</string>
+    <string name="downloads_action_download_next">Download next</string>
+    <string name="downloads_action_move_to_bottom">Move to bottom</string>
+    <string name="downloads_action_remove">Remove</string>
+    <string name="downloads_action_retry">Retry</string>
+    <string name="downloads_action_retry_all">Retry all</string>
+    <string name="downloads_action_play">Play</string>
+    <string name="downloads_action_rename">Rename</string>
+    <string name="downloads_action_delete">Delete</string>
+    <string name="downloads_rename_title">Rename download</string>
+    <string name="downloads_rename_label">Title</string>
+    <string name="downloads_rename_save">Save</string>
+    <string name="downloads_rename_cancel">Cancel</string>
+    <string name="downloads_snackbar_deleted">Download deleted</string>
+    <string name="downloads_snackbar_renamed">Download renamed</string>
+
+    <!-- Download queue feedback on YouTube search -->
+    <string name="downloads_action_download">Download</string>
+    <string name="downloads_snackbar_added">Added to download queue</string>
+    <string name="downloads_snackbar_added_next">Will download next</string>
+    <string name="downloads_snackbar_already_downloaded">Already downloaded</string>
+    <string name="downloads_snackbar_already_queued">Already in queue</string>
+    <string name="downloads_cd_queued">Queued for download</string>
+    <string name="downloads_cd_downloading">Downloading</string>
+    <string name="downloads_cd_downloaded">Downloaded</string>
+</resources>
