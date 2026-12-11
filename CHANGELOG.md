@@ -4,6 +4,12 @@ All notable changes to Orpheus will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.46] - 2026-12-11
+
+### Fixed
+- A downloaded YouTube track no longer fails with "Couldn't play this track" when it was already in the queue as a stream, or was in the queue the app restored: it now plays from the downloaded file, with or without a connection.
+- YouTube tracks added to the queue from the library, put back with Undo, or reshuffled no longer fail to play.
+
 ## [1.0.45] - 2026-12-04
 
 ### Added
