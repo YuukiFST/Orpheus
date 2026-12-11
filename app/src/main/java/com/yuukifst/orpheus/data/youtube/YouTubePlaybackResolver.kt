@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import com.yuukifst.orpheus.data.database.YouTubeDownloadDao
+import com.yuukifst.orpheus.data.database.getExistingFile
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
 import com.yuukifst.orpheus.utils.MediaItemBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -29,12 +30,8 @@ class YouTubePlaybackResolver @Inject constructor(
      * Example: `resolveMediaItem(track, warmStream = false)` for a queue neighbour.
      */
     suspend fun resolveMediaItem(track: YouTubeTrack, warmStream: Boolean = true): MediaItem {
-        val download = downloadDao.getByVideoId(track.videoId)
-        if (download != null) {
-            val file = File(download.filePath)
-            if (file.exists()) {
-                return buildLocalMediaItem(track, file.toUri())
-            }
+        downloadDao.getExistingFile(track.videoId)?.let { file ->
+            return buildLocalMediaItem(track, file.toUri())
         }
         if (warmStream) {
             streamExtractor.extractBestAudioWithRetry(track.videoId)

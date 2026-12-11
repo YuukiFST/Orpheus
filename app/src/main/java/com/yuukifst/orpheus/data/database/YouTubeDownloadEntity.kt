@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
+import java.io.File
 
 @Entity(
     tableName = "youtube_downloads",
@@ -29,6 +30,10 @@ data class YouTubeDownloadEntity(
     @ColumnInfo(name = "downloaded_at")
     val downloadedAt: Long = System.currentTimeMillis(),
 )
+
+/** The downloaded audio of [videoId]; null when it was never downloaded or its file is gone. */
+suspend fun YouTubeDownloadDao.getExistingFile(videoId: String): File? =
+    getByVideoId(videoId)?.let { File(it.filePath) }?.takeIf { it.exists() }
 
 fun YouTubeDownloadEntity.toYouTubeTrack(): YouTubeTrack = YouTubeTrack(
     videoId = videoId,

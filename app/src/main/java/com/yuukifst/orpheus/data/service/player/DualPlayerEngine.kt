@@ -36,6 +36,8 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.extractor.flac.FlacExtractor
 import com.yuukifst.orpheus.data.model.TransitionSettings
+import com.yuukifst.orpheus.data.database.YouTubeDownloadDao
+import com.yuukifst.orpheus.data.database.getExistingFile
 import com.yuukifst.orpheus.data.youtube.YouTubeStreamExtractor
 import com.yuukifst.orpheus.utils.envelope
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -176,6 +178,7 @@ internal fun shouldDisableAudioOffloadOnEarlyBuffering(
 class DualPlayerEngine @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val youTubeStreamExtractor: dagger.Lazy<YouTubeStreamExtractor>,
+    private val youTubeDownloadDao: dagger.Lazy<YouTubeDownloadDao>,
 ) {
     private companion object {
         private const val AUDIO_OFFLOAD_STALL_FALLBACK_MS = 4_000L
@@ -213,6 +216,7 @@ class DualPlayerEngine @Inject constructor(
         YouTubeStreamDataSourceFactory(
             upstreamFactory = DefaultDataSource.Factory(context),
             streamExtractor = { youTubeStreamExtractor.get() },
+            downloadedFile = { videoId -> youTubeDownloadDao.get().getExistingFile(videoId) },
             cacheProvider = { youTubeAudioCache },
         )
     }

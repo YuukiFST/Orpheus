@@ -15,21 +15,24 @@ import com.yuukifst.orpheus.data.youtube.isYouTubeAudioCacheKey
 import com.yuukifst.orpheus.data.youtube.youtubeAudioCacheKey
 import com.yuukifst.orpheus.data.youtube.youtubeVideoIdFromPlaybackUri
 import kotlinx.coroutines.runBlocking
+import java.io.File
 import java.io.IOException
 import java.io.InterruptedIOException
 
 /**
- * Player data source: resolves YouTube placeholder URIs (see `youtubePlaybackUri`) into a fresh
- * stream URL when the player loads them, and serves those streams through an on-disk cache so a
- * replayed or re-seeked track re-downloads no audio (a stream lookup still runs once the in-memory
- * URL cache expires, so cached tracks need a connection). Other URIs go straight to [upstreamFactory].
+ * Player data source: resolves YouTube placeholder URIs (see `youtubePlaybackUri`) when the player
+ * loads them: the downloaded file when there is one, a fresh stream URL otherwise. Streams go
+ * through an on-disk cache so a replayed or re-seeked track re-downloads no audio (a stream lookup
+ * still runs once the in-memory URL cache expires, so cached tracks need a connection). Other URIs
+ * go straight to [upstreamFactory].
  *
- * Example: `ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(YouTubeStreamDataSourceFactory(DefaultDataSource.Factory(context), { extractor }, { cache })))`.
+ * Example: `ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(YouTubeStreamDataSourceFactory(DefaultDataSource.Factory(context), { extractor }, { videoId -> file }, { cache })))`.
  */
 @OptIn(UnstableApi::class)
 class YouTubeStreamDataSourceFactory(
     private val upstreamFactory: DataSource.Factory,
     private val streamExtractor: () -> YouTubeStreamExtractor,
+    private val downloadedFile: suspend (videoId: String) -> File?,
     cacheProvider: () -> Cache,
 ) : DataSource.Factory {
 
@@ -41,20 +44,43 @@ class YouTubeStreamDataSourceFactory(
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }
 
-    private val resolver = ResolvingDataSource.Resolver { dataSpec -> resolveYouTubeDataSpec(dataSpec) }
-
     override fun createDataSource(): DataSource =
         ResolvingDataSource(
             YouTubeCacheRoutingDataSource(
                 direct = upstreamFactory.createDataSource(),
                 createCached = { cachedFactory.createDataSource() },
             ),
-            resolver,
+            YouTubeSourceResolver(),
         )
 
-    // Runs on the ExoPlayer loader thread, so blocking on the extract is allowed here.
-    private fun resolveYouTubeDataSpec(dataSpec: DataSpec): DataSpec {
-        val videoId = youtubeVideoIdFromPlaybackUri(dataSpec.uri.toString()) ?: return dataSpec
+    /**
+     * One per data source, which the player keeps for every load of a queue item. The file and the
+     * stream hold different bytes, so an item that began on one must not switch to the other when
+     * it reopens at a byte offset (a seek, or a download that finished while streaming).
+     */
+    private inner class YouTubeSourceResolver : ResolvingDataSource.Resolver {
+        private var source: YouTubeSource? = null
+
+        // Runs on the ExoPlayer loader thread, so blocking on the lookup and the extract is allowed here.
+        override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
+            val videoId = youtubeVideoIdFromPlaybackUri(dataSpec.uri.toString()) ?: return dataSpec
+            return when (val chosen = source ?: findSource(videoId).also { source = it }) {
+                is YouTubeSource.Downloaded -> dataSpec.withUri(Uri.fromFile(chosen.file))
+                YouTubeSource.Stream -> resolveStreamDataSpec(dataSpec, videoId)
+            }
+        }
+    }
+
+    private fun findSource(videoId: String): YouTubeSource {
+        val file = try {
+            runBlocking { downloadedFile(videoId) }
+        } catch (_: InterruptedException) {
+            throw InterruptedIOException("YouTube download lookup interrupted for $videoId")
+        }
+        return if (file != null) YouTubeSource.Downloaded(file) else YouTubeSource.Stream
+    }
+
+    private fun resolveStreamDataSpec(dataSpec: DataSpec, videoId: String): DataSpec {
         val stream = try {
             runBlocking { streamExtractor().extractBestAudioWithRetry(videoId) }
         } catch (_: InterruptedException) {
@@ -75,6 +101,11 @@ class YouTubeStreamDataSourceFactory(
         }
         return resolved.build()
     }
+}
+
+private sealed interface YouTubeSource {
+    data class Downloaded(val file: File) : YouTubeSource
+    data object Stream : YouTubeSource
 }
 
 /** Sends resolved YouTube specs through the disk cache; local files and other hosts bypass it. */

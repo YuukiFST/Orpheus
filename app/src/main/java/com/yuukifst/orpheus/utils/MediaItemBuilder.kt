@@ -12,6 +12,8 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import com.yuukifst.orpheus.data.provider.SharedArtworkContentProvider
 import com.yuukifst.orpheus.data.model.Song
+import com.yuukifst.orpheus.data.youtube.youtubePlaybackUri
+import com.yuukifst.orpheus.data.youtube.youtubeVideoIdFromMediaId
 import java.io.File
 
 object MediaItemBuilder {
@@ -100,7 +102,7 @@ object MediaItemBuilder {
     fun build(song: Song): MediaItem {
         return MediaItem.Builder()
             .setMediaId(song.id)
-            .setUri(playbackUri(song))
+            .setUri(queueItemUri(song))
             .setMimeType(playbackMimeType(song))
             .setMediaMetadata(buildMediaMetadataForSong(song))
             .build()
@@ -109,7 +111,7 @@ object MediaItemBuilder {
     fun buildForExternalController(context: Context, song: Song): MediaItem {
         return MediaItem.Builder()
             .setMediaId(song.id)
-            .setUri(playbackUri(song))
+            .setUri(queueItemUri(song))
             .setMimeType(playbackMimeType(song))
             .setMediaMetadata(
                 buildMediaMetadataForSong(
@@ -118,6 +120,12 @@ object MediaItemBuilder {
                 )
             )
             .build()
+    }
+
+    /** YouTube songs carry no URI of their own, so they get the placeholder the player resolves at load time. */
+    private fun queueItemUri(song: Song): Uri {
+        val videoId = youtubeVideoIdFromMediaId(song.id).takeIf { song.contentUriString.isBlank() }
+        return if (videoId != null) youtubePlaybackUri(videoId).toUri() else playbackUri(song)
     }
 
     fun playbackUri(song: Song): Uri = playbackUri(
