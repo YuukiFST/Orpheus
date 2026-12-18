@@ -55,7 +55,6 @@ import com.yuukifst.orpheus.presentation.library.LibraryTabId
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -144,7 +143,6 @@ fun ReorderTabsSheet(
                     Text(
                         stringResource(R.string.reorder_tabs_sheet_title),
                         style = MaterialTheme.typography.displaySmall,
-                        fontFamily = RoundedSans
                     )
                 }
             },

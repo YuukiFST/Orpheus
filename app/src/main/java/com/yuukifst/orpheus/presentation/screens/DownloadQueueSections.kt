@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.MenuDefaults
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -72,7 +76,14 @@ internal class DownloadQueueActions(
     val onRetryAll: () -> Unit,
 )
 
-/** Downloading, Up next and Failed sections of the Downloads list; each is left out when empty. */
+/** Rows that move between download sections slide to their new place instead of jumping. */
+internal fun LazyItemScope.downloadRowAnimation(): Modifier = Modifier.animateItem(
+    fadeInSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
+    fadeOutSpec = tween(durationMillis = OrpheusMotion.DurationMicro),
+    placementSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
+)
+
+/** Failed, Downloading and Up next sections of the Downloads list, failures first; each is left out when empty. */
 internal fun LazyListScope.downloadQueueSections(
     current: YouTubeTrack?,
     pending: ImmutableList<YouTubeTrack>,
@@ -81,6 +92,31 @@ internal fun LazyListScope.downloadQueueSections(
     reorderableState: ReorderableLazyListState,
     actions: DownloadQueueActions,
 ) {
+    if (failed.isNotEmpty()) {
+        item(key = "header_failed") {
+            DownloadSectionHeader(stringResource(R.string.downloads_section_failed, failed.size)) {
+                OrpheusTextButton(onClick = actions.onRetryAll) {
+                    Text(stringResource(R.string.downloads_action_retry_all))
+                }
+            }
+        }
+        items(failed, key = { "failed_${it.track.videoId}" }) { failure ->
+            DownloadQueueRow(
+                track = failure.track,
+                modifier = downloadRowAnimation(),
+                subtitle = failure.errorMessage.ifBlank { stringResource(R.string.downloads_failed_unknown_error) },
+                subtitleColor = MaterialTheme.colorScheme.error,
+            ) {
+                IconButton(onClick = { actions.onRetry(failure.track.videoId) }) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.downloads_action_retry))
+                }
+                IconButton(onClick = { actions.onRemove(failure.track.videoId) }) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.downloads_action_remove))
+                }
+            }
+        }
+    }
+
     if (current != null) {
         item(key = "header_downloading") {
             DownloadSectionHeader(stringResource(R.string.downloads_section_downloading))
@@ -88,6 +124,7 @@ internal fun LazyListScope.downloadQueueSections(
         item(key = "current_${current.videoId}") {
             DownloadQueueRow(
                 track = current,
+                modifier = downloadRowAnimation(),
                 details = { CurrentDownloadProgress(videoId = current.videoId, downloadProgress = downloadProgress) },
             ) {
                 IconButton(onClick = { actions.onCancelCurrent(current.videoId) }) {
@@ -134,29 +171,6 @@ internal fun LazyListScope.downloadQueueSections(
         }
     }
 
-    if (failed.isNotEmpty()) {
-        item(key = "header_failed") {
-            DownloadSectionHeader(stringResource(R.string.downloads_section_failed, failed.size)) {
-                OrpheusTextButton(onClick = actions.onRetryAll) {
-                    Text(stringResource(R.string.downloads_action_retry_all))
-                }
-            }
-        }
-        items(failed, key = { "failed_${it.track.videoId}" }) { failure ->
-            DownloadQueueRow(
-                track = failure.track,
-                subtitle = failure.errorMessage.ifBlank { stringResource(R.string.downloads_failed_unknown_error) },
-                subtitleColor = MaterialTheme.colorScheme.error,
-            ) {
-                IconButton(onClick = { actions.onRetry(failure.track.videoId) }) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.downloads_action_retry))
-                }
-                IconButton(onClick = { actions.onRemove(failure.track.videoId) }) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.downloads_action_remove))
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -184,6 +198,7 @@ internal fun DownloadSectionHeader(
 @Composable
 private fun DownloadQueueRow(
     track: YouTubeTrack,
+    modifier: Modifier = Modifier,
     subtitle: String = track.channelName,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     background: Color = Color.Transparent,
@@ -191,7 +206,7 @@ private fun DownloadQueueRow(
     actions: @Composable RowScope.() -> Unit,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(TerminalCornerShape)
             .background(background)
@@ -307,6 +322,10 @@ private fun PendingDownloadMenu(
                     onRemove()
                 },
                 leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
+                colors = MenuDefaults.itemColors(
+                    textColor = MaterialTheme.colorScheme.error,
+                    leadingIconColor = MaterialTheme.colorScheme.error,
+                ),
             )
         }
     }

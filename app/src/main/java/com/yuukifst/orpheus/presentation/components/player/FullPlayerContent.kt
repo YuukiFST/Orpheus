@@ -25,6 +25,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -733,7 +734,7 @@ fun FullPlayerContent(
                                     .size(42.dp)
                                     .clip(TerminalCornerShape)
                                     .background(playerOnAccentColor.copy(alpha = 0.7f))
-                                    .clickable(onClick = onCollapse),
+                                    .clickable(role = Role.Button, onClick = onCollapse),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -757,7 +758,7 @@ fun FullPlayerContent(
                                     .size(42.dp)
                                     .clip(TerminalCornerShape)
                                     .background(playerOnAccentColor.copy(alpha = 0.7f))
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         showSongInfoBottomSheet = true
                                         onShowQueueClicked()
                                     },
@@ -1412,40 +1413,35 @@ private fun SongMetadataDisplaySection(
         }
 
         if (showQueueButton) {
+            // Landscape: lyrics and queue are equal peers, so they use the portrait button.
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(height = 42.dp, width = 50.dp)
-                        .clip(
-                            TerminalCornerShape
-                        )
-                        .background(chipColor)
-                        .clickable { onClickLyrics() },
-                    contentAlignment = Alignment.Center
+                OrpheusFilledIconButton(
+                    modifier = Modifier.size(48.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = chipColor,
+                        contentColor = chipContentColor
+                    ),
+                    onClick = onClickLyrics,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.rounded_lyrics_24),
-                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics),
-                        tint = chipContentColor
+                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics)
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(height = 42.dp, width = 50.dp)
-                        .clip(
-                            TerminalCornerShape
-                        )
-                        .background(chipColor)
-                        .clickable { onClickQueue() },
-                    contentAlignment = Alignment.Center
+                OrpheusFilledIconButton(
+                    modifier = Modifier.size(48.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = chipColor,
+                        contentColor = chipContentColor
+                    ),
+                    onClick = onClickQueue,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.rounded_queue_music_24),
-                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                        tint = chipContentColor
+                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue)
                     )
                 }
             }
@@ -2005,11 +2001,8 @@ private fun PlayerSongInfo(
         fontWeight = FontWeight.Bold,
         color = textColor
     )
-    val titleStyle = if (showTerminalChrome) {
-        baseTitleStyle
-    } else {
-        baseTitleStyle.copy(fontFamily = RoundedSans)
-    }
+    // Sakura's Typography already uses RoundedSans; the terminal themes keep their mono font.
+    val titleStyle = baseTitleStyle
 
     val artistStyle = MaterialTheme.typography.bodyMedium.copy(
         color = artistTextColor

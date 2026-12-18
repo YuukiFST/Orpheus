@@ -5,7 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -38,12 +41,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp as lerpColor
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +64,7 @@ import com.yuukifst.orpheus.ui.theme.OrpheusIconButtonShape
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.terminalBorder
+import com.yuukifst.orpheus.ui.theme.terminalPressScale
 import com.yuukifst.orpheus.ui.theme.terminalStaggerEnter
 
 @Immutable
@@ -141,7 +143,7 @@ fun EnhancedSongListItem(
         if (state.isSelected) 1f else 0f
     }
     val selectionScaleProgress by transition.animateFloat(
-        transitionSpec = { tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseBounceStrong) },
+        transitionSpec = { tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut) },
         label = "selectionScaleProgress"
     ) { state ->
         if (state.isSelected) 1f else 0f
@@ -187,7 +189,12 @@ fun EnhancedSongListItem(
     val containerColor = if (usePixelChrome) {
         lerpColor(playbackContainerColor, colors.secondaryContainer, selectionVisualProgress)
     } else {
-        lerpColor(baseContainerColor, colors.surfaceContainerLow, selectionVisualProgress * 0.35f)
+        // Kept opaque: it also feeds the marquee's gradientEdgeColor.
+        lerpColor(
+            baseContainerColor,
+            colors.onSurface.copy(alpha = 0.08f).compositeOver(baseContainerColor),
+            selectionVisualProgress
+        )
     }
 
     val baseContentColor = colors.onSurface
@@ -225,6 +232,7 @@ fun EnhancedSongListItem(
         selectionVisualProgress
     )
     val showSelectionDecoration = selectionVisualProgress > 0.001f
+    val rowInteraction = remember { MutableInteractionSource() }
 
     if (isLoading) {
         // Shimmer Placeholder Layout
@@ -304,37 +312,17 @@ fun EnhancedSongListItem(
                         Modifier
                     }
                 )
-                // Expose a button + click/long-click actions to TalkBack (the raw
-                // pointerInput gestures below are invisible to the a11y tree). Merge the
-                // title/artist text into one node so it's announced as a single item.
-                .semantics(mergeDescendants = true) {
-                    role = Role.Button
-                    onClick {
-                        if (isSelectionMode) {
-                            onLongPress()
-                        } else {
-                            onClick()
-                        }
-                        true
-                    }
-                    onLongClick { onLongPress(); true }
-                }
-                .pointerInput(isSelectionMode) {
-                    detectTapGestures(
-                        onTap = {
-                            if (isSelectionMode) {
-                                // In selection mode, tap toggles selection
-                                onLongPress()
-                            } else {
-                                onClick()
-                            }
-                        },
-                        onLongPress = {
-                            // Long press always activates/toggles selection
-                            onLongPress()
-                        }
-                    )
-                },
+                // Merge the title/artist text into one node so it's announced as a single item.
+                .semantics(mergeDescendants = true) { selected = showSelectionDecoration }
+                .combinedClickable(
+                    interactionSource = rowInteraction,
+                    indication = if (usePixelChrome) ripple() else null,
+                    role = Role.Button,
+                    // In selection mode a tap toggles selection, like a long press.
+                    onClick = { if (isSelectionMode) onLongPress() else onClick() },
+                    onLongClick = onLongPress
+                )
+                .terminalPressScale(rowInteraction),
             shape = surfaceShape,
             color = containerColor,
         ) {
@@ -454,12 +442,12 @@ fun EnhancedSongListItem(
                         onClick = { onMoreOptionsClick(song) },
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = colors.surfaceContainerHigh,
-                            contentColor = colors.onSurface
+                            contentColor = colors.onSurface.copy(alpha = 0.7f)
                         ),
                         shape = trailingButtonShape,
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(36.dp)
-                            .padding(end = OrpheusSpacing.xxs)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,

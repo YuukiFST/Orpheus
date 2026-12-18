@@ -153,7 +153,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.SetupViewModel
 import com.yuukifst.orpheus.ui.theme.ExpTitleTypography
 import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.terminalBorder
 import androidx.compose.ui.text.TextStyle
 import com.yuukifst.orpheus.utils.StorageInfo
@@ -656,7 +655,7 @@ fun WelcomePage() {
                 Text(
                     text = stringResource(R.string.setup_beta_symbol),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     text = stringResource(R.string.setup_beta_label),
@@ -1496,7 +1495,6 @@ fun LibraryHeaderPreview(isCompact: Boolean) {
                                 )
                             } else {
                                 MaterialTheme.typography.displayLarge.copy(
-                                    fontFamily = RoundedSans,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontSize = 40.sp,
@@ -1799,7 +1797,7 @@ private fun SetupRestoreDialog(
                 ) {
                     Text(
                         text = stringResource(R.string.setup_restore_backup_title),
-                        style = setupDialogTitleStyle(),
+                        style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -2464,7 +2462,6 @@ private fun setupPageTitleStyle(): TextStyle {
         MaterialTheme.typography.headlineMedium
     } else {
         MaterialTheme.typography.displayMedium.copy(
-            fontFamily = RoundedSans,
             fontSize = 32.sp
         )
     }
@@ -2493,21 +2490,10 @@ private fun setupHeroTitleStyle(): TextStyle {
         )
     } else {
         MaterialTheme.typography.displayLarge.copy(
-            fontFamily = RoundedSans,
             fontSize = 46.sp,
             color = MaterialTheme.colorScheme.primary,
             lineHeight = 1.1.em
         )
-    }
-}
-
-@Composable
-private fun setupDialogTitleStyle(): TextStyle {
-    val showTerminalChrome = LocalTerminalChrome.current
-    return if (showTerminalChrome) {
-        MaterialTheme.typography.displaySmall
-    } else {
-        MaterialTheme.typography.displaySmall.copy(fontFamily = RoundedSans)
     }
 }
 

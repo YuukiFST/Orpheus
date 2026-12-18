@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.BuildConfig
 import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.OrpheusStatusBarStyle
 import androidx.compose.ui.res.stringResource
 
@@ -64,7 +63,6 @@ fun GenreGradientTopBar(
                 modifier = Modifier.padding(start = 6.dp),
                 text = title,
                 color = contentColor,
-                fontFamily = RoundedSans
             )
         },
         expandedHeight = 160.dp,

@@ -1,24 +1,26 @@
 package com.yuukifst.orpheus.presentation.components.scoped
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
@@ -42,11 +44,13 @@ internal class MiniPlayerDismissGestureHandler(
     private var accumulatedDragX: Float = 0f
     private var offsetJob: Job? = null
     private var dismissTriggered: Boolean = false
+    private val velocityTracker = VelocityTracker()
 
     fun onDragStart() {
         dragPhase = MiniDismissDragPhase.TENSION
         accumulatedDragX = 0f
         dismissTriggered = false
+        velocityTracker.resetTracking()
         offsetJob?.cancel()
         offsetJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             offsetAnimatable.stop()
@@ -55,6 +59,7 @@ internal class MiniPlayerDismissGestureHandler(
 
     fun onHorizontalDrag(dragAmount: Float) {
         accumulatedDragX += dragAmount
+        velocityTracker.addPosition(SystemClock.uptimeMillis(), Offset(accumulatedDragX, 0f))
 
         when (dragPhase) {
             MiniDismissDragPhase.TENSION -> {
@@ -105,20 +110,27 @@ internal class MiniPlayerDismissGestureHandler(
     }
 
     fun onDragEnd() {
+        val pastTension = dragPhase == MiniDismissDragPhase.FREE_DRAG
         dragPhase = MiniDismissDragPhase.IDLE
         offsetJob?.cancel()
         val dismissThreshold = screenWidthPx * 0.4f
-        if (abs(accumulatedDragX) > dismissThreshold && !dismissTriggered) {
+        val velocity = velocityTracker.calculateVelocity().x
+        // A fast throw past the tension zone dismisses even short of the distance threshold.
+        val flick = pastTension &&
+            abs(velocity) > with(density) { 1000.dp.toPx() } &&
+            velocity.sign == accumulatedDragX.sign
+        if ((abs(accumulatedDragX) > dismissThreshold || flick) && !dismissTriggered) {
             dismissTriggered = true
             onDismissStarted()
             val targetDismissOffset = if (accumulatedDragX < 0) -screenWidthPx else screenWidthPx
             offsetJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 offsetAnimatable.animateTo(
                     targetValue = targetDismissOffset,
-                    animationSpec = tween(
-                        durationMillis = OrpheusMotion.DurationQuick,
-                        easing = OrpheusMotion.EaseSmoothOut
-                    )
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    ),
+                    initialVelocity = velocity
                 )
                 onDismissPlaylistAndShowUndo()
                 // Keep offset off-screen: dismiss clears song async, and snapTo(0)
@@ -129,9 +141,10 @@ internal class MiniPlayerDismissGestureHandler(
                 offsetAnimatable.animateTo(
                     targetValue = 0f,
                     animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        dampingRatio = Spring.DampingRatioLowBouncy,
                         stiffness = Spring.StiffnessMedium
-                    )
+                    ),
+                    initialVelocity = velocity
                 )
             }
         }

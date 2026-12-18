@@ -19,7 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.worker.SyncProgress
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.TerminalLinePosition
 import com.yuukifst.orpheus.ui.theme.terminalAccentLine
@@ -46,8 +49,14 @@ fun SyncProgressBar(
     showCancelButton: Boolean = false,
     onCancel: () -> Unit = {}
 ) {
+    // While a sync runs the bar only moves forward, even when a new phase restarts its progress at 0.
+    var shownProgress by remember { mutableFloatStateOf(0f) }
+    val targetProgress = syncProgress.progress.coerceIn(0f, 1f)
+    LaunchedEffect(targetProgress, syncProgress.isRunning) {
+        shownProgress = if (syncProgress.isRunning) maxOf(shownProgress, targetProgress) else targetProgress
+    }
     val animatedProgress by animateFloatAsState(
-        targetValue = syncProgress.progress.coerceIn(0f, 1f),
+        targetValue = shownProgress,
         animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
         label = "progressAnimation"
     )
@@ -75,7 +84,6 @@ fun SyncProgressBar(
                 Text(
                     text = getPhaseText(syncProgress),
                     style = MaterialTheme.typography.titleMedium,
-                    fontFamily = RoundedSans,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -83,7 +91,6 @@ fun SyncProgressBar(
                 Text(
                     text = stringResource(R.string.presentation_batch_g_sync_percent, percentage),
                     style = MaterialTheme.typography.titleMedium,
-                    fontFamily = RoundedSans,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -176,8 +183,14 @@ fun CompactSyncProgressIndicator(
     syncProgress: SyncProgress,
     modifier: Modifier = Modifier
 ) {
+    // While a sync runs the bar only moves forward, even when a new phase restarts its progress at 0.
+    var shownProgress by remember { mutableFloatStateOf(0f) }
+    val targetProgress = syncProgress.progress.coerceIn(0f, 1f)
+    LaunchedEffect(targetProgress, syncProgress.isRunning) {
+        shownProgress = if (syncProgress.isRunning) maxOf(shownProgress, targetProgress) else targetProgress
+    }
     val animatedProgress by animateFloatAsState(
-        targetValue = syncProgress.progress.coerceIn(0f, 1f),
+        targetValue = shownProgress,
         animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
         label = "compactProgressAnimation"
     )

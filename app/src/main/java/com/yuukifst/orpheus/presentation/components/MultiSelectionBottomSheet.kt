@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil.size.Size
 import com.yuukifst.orpheus.data.model.Song
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
@@ -186,7 +185,6 @@ fun MultiSelectionBottomSheet(
                             text = stringResource(R.string.multi_selection_songs_count_upper, selectedSongs.size),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = RoundedSans,
                             modifier = Modifier.padding(end = 4.dp),
                             maxFontSizeLimit = 30.sp,
                         )
@@ -198,7 +196,6 @@ fun MultiSelectionBottomSheet(
                         Text(
                             text = stringResource(R.string.multi_selection_selected),
                             style = MaterialTheme.typography.bodyLarge,
-                            fontFamily = RoundedSans,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

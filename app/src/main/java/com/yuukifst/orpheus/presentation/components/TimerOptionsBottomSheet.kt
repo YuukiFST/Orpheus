@@ -46,7 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.yuukifst.orpheus.ui.theme.RoundedSans
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import android.text.format.DateFormat
+import java.util.Date
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -129,7 +132,6 @@ fun TimerOptionsBottomSheet(
                 Text(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     text = stringResource(R.string.sleep_timer_ui_title),
-                    fontFamily = RoundedSans,
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -148,12 +150,23 @@ fun TimerOptionsBottomSheet(
                 } else {
                     stringResource(R.string.sleep_timer_n_minutes_format, currentMinutes)
                 }
-                Text(
-                    text = timerDisplayText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
-                )
+                Row(modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)) {
+                    Text(
+                        text = timerDisplayText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    // Say when playback stops, so nobody has to add the minutes to the clock.
+                    if (currentMinutes > 0) {
+                        val stopTime = DateFormat.getTimeFormat(context)
+                            .format(Date(System.currentTimeMillis() + currentMinutes * 60_000L))
+                        Text(
+                            text = " · $stopTime",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -194,6 +207,7 @@ fun TimerOptionsBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .semantics { stateDescription = timerDisplayText }
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
@@ -263,6 +277,7 @@ fun TimerOptionsBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .semantics { stateDescription = counterDisplayText }
                     )
                 }
             }

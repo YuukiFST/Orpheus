@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_polish_5_back">Back</string>
+    <string name="ui_polish_5_keep_playlist">Keep playlist</string>
+    <string name="ui_polish_5_eq_band_label">%1$s band</string>
+    <string name="ui_polish_5_eq_band_value">%1$d dB</string>
+</resources>

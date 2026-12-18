@@ -98,7 +98,9 @@ class PlaybackStatsRepository @Inject constructor(
     data class TimelineEntry(
         val label: String,
         val totalDurationMs: Long,
-        val playCount: Int
+        val playCount: Int,
+        /** The bucket starts after now: no data yet, which is not the same as zero. */
+        val isFuture: Boolean = false
     )
 
     data class PlaybackSegment(
@@ -351,7 +353,7 @@ class PlaybackStatsRepository @Inject constructor(
             spans = overallSpans,
             fallbackStart = effectiveStart ?: endBound
         )
-        val timelineEntries = accumulateTimelineEntries(timelineBuckets, overallSpans)
+        val timelineEntries = accumulateTimelineEntries(timelineBuckets, overallSpans, nowMillis)
 
         val topArtists = segmentsBySong.entries
             .flatMap { (songId, segmentsForSong) ->
@@ -872,7 +874,8 @@ class PlaybackStatsRepository @Inject constructor(
 
     private fun accumulateTimelineEntries(
         buckets: List<TimelineBucket>,
-        spans: List<PlaybackSpan>
+        spans: List<PlaybackSpan>,
+        nowMillis: Long
     ): List<TimelineEntry> {
         if (buckets.isEmpty()) return emptyList()
         val durationByBucket = LongArray(buckets.size)
@@ -897,7 +900,8 @@ class PlaybackStatsRepository @Inject constructor(
             TimelineEntry(
                 label = bucket.label,
                 totalDurationMs = durationByBucket[index],
-                playCount = playCountByBucket[index].roundToInt()
+                playCount = playCountByBucket[index].roundToInt(),
+                isFuture = bucket.startMillis > nowMillis
             )
         }
     }

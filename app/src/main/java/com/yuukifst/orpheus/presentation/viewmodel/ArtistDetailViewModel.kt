@@ -38,7 +38,9 @@ data class ArtistDetailUiState(
     val albumSections: List<ArtistAlbumSection> = emptyList(),
     val effectiveImageUrl: String? = null,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    /** True when the artist no longer exists, so the screen offers Back instead of Retry. */
+    val isNotFound: Boolean = false
 )
 
 @Immutable
@@ -82,10 +84,10 @@ class ArtistDetailViewModel @Inject constructor(
                     if (artistId != null) {
                         loadArtistData(artistId)
                     } else {
-                        _uiState.update { it.copy(error = context.getString(R.string.invalid_artist_id), isLoading = false) }
+                        _uiState.update { it.copy(error = context.getString(R.string.invalid_artist_id), isNotFound = true, isLoading = false) }
                     }
                 } else {
-                    _uiState.update { it.copy(error = context.getString(R.string.artist_id_not_found), isLoading = false) }
+                    _uiState.update { it.copy(error = context.getString(R.string.artist_id_not_found), isNotFound = true, isLoading = false) }
                 }
             }
             .launchIn(viewModelScope)
@@ -99,7 +101,7 @@ class ArtistDetailViewModel @Inject constructor(
         currentLoadJob?.cancel()
         currentLoadJob = viewModelScope.launch {
             Timber.tag("ArtistDebug").d("loadArtistData: id=$id")
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, error = null, isNotFound = false) }
             try {
                 val artistDetailsFlow = musicRepository.getArtistById(id)
                 val artistSongsFlow = musicRepository.getSongsForArtist(id)
@@ -111,7 +113,7 @@ class ArtistDetailViewModel @Inject constructor(
                     .catch { e ->
                         _uiState.update {
                             it.copy(
-                                error = context.getString(R.string.error_loading_artist, e.localizedMessage ?: ""),
+                                error = context.getString(R.string.error_loading_artist),
                                 isLoading = false
                             )
                         }
@@ -119,7 +121,7 @@ class ArtistDetailViewModel @Inject constructor(
                     .collect { (artist, songs) ->
                         if (artist == null) {
                             _uiState.update {
-                                it.copy(error = context.getString(R.string.could_not_find_artist), isLoading = false)
+                                it.copy(error = context.getString(R.string.could_not_find_artist), isNotFound = true, isLoading = false)
                             }
                             return@collect
                         }
@@ -168,7 +170,7 @@ class ArtistDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
-                        error = context.getString(R.string.error_loading_artist, e.localizedMessage ?: ""),
+                        error = context.getString(R.string.error_loading_artist),
                         isLoading = false
                     )
                 }

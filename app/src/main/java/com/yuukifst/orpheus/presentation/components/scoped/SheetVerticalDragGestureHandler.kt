@@ -110,22 +110,11 @@ internal class SheetVerticalDragGestureHandler(
         scope.launch {
             if (targetState == PlayerSheetState.EXPANDED) {
                 launch {
-                    onAnimateSheet(true, null, 0f)
+                    onAnimateSheet(true, null, verticalVelocity)
                 }
                 onExpandSheetState()
             } else {
                 val dynamicDamping = collapseSpringDampingForFraction(currentFraction)
-                launch {
-                    val initialSquash = collapseInitialSquashForFraction(currentFraction)
-                    visualOvershootScaleY.snapTo(initialSquash)
-                    visualOvershootScaleY.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessVeryLow
-                        )
-                    )
-                }
                 launch {
                     onAnimateSheet(
                         false,

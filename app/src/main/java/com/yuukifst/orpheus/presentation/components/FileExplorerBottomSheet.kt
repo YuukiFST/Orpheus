@@ -89,7 +89,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yuukifst.orpheus.presentation.screens.TabAnimation
 import com.yuukifst.orpheus.presentation.viewmodel.DirectoryEntry
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.utils.StorageInfo
 import java.io.File
 import kotlinx.collections.immutable.ImmutableList
@@ -238,7 +237,6 @@ fun FileExplorerContent(
                 title = {
                     Text(
                         text = title,
-                        fontFamily = RoundedSans,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 22.sp,
 //                            textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
@@ -333,7 +331,7 @@ fun FileExplorerContent(
                                 text = storage.displayName,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
-                                fontFamily = RoundedSans
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -590,7 +588,7 @@ private fun FileExplorerItem(
             ) {
                 Text(
                     text = when {
-                        audioCount < 0 -> "Scanning..."
+                        audioCount < 0 -> stringResource(R.string.ui_polish_4_scanning)
                         audioCount == 1 -> "1 song"
                         audioCount > 99 -> "99+ songs"
                         else -> "$audioCount songs"

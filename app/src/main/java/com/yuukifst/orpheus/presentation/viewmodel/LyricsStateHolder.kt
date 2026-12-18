@@ -8,6 +8,7 @@ import com.yuukifst.orpheus.data.model.Lyrics
 import com.yuukifst.orpheus.data.model.LyricsSourcePreference
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository
+import com.yuukifst.orpheus.data.repository.LyricsException
 import com.yuukifst.orpheus.data.repository.LyricsSearchResult
 import com.yuukifst.orpheus.data.repository.MusicRepository
 import com.yuukifst.orpheus.data.repository.NoLyricsFoundException
@@ -352,7 +353,9 @@ class LyricsStateHolder @Inject constructor(
         _searchUiState.value = if (error is NoLyricsFoundException) {
             LyricsSearchUiState.NotFound("Lyrics not found")
         } else {
-            LyricsSearchUiState.Error(error.message ?: "Unknown error")
+            // The repository already maps timeouts, network and server failures to readable
+            // LyricsException messages; anything else gets the dialog's generic copy.
+            LyricsSearchUiState.Error((error as? LyricsException)?.message.orEmpty())
         }
     }
 

@@ -1,6 +1,7 @@
 package com.yuukifst.orpheus.presentation.screens
 
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
@@ -92,9 +93,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.HapticFeedbackConstantsCompat
@@ -111,6 +117,9 @@ import com.yuukifst.orpheus.presentation.components.SongPickerBottomSheet
 import com.yuukifst.orpheus.presentation.components.ExpressiveScrollBar
 import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.SongInfoBottomSheet
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyStateSize
+import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
 import com.yuukifst.orpheus.presentation.navigation.Screen
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
@@ -118,7 +127,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel.Companion.FOLDER_PLAYLIST_PREFIX
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistSongsOrderMode
 import com.yuukifst.orpheus.utils.formatSongCount
 import com.yuukifst.orpheus.utils.formatTotalDuration
@@ -177,7 +185,10 @@ fun PlaylistDetailScreen(
     val deletePlaylistLabel = stringResource(R.string.presentation_batch_b_delete_playlist)
     val setDefaultTransitionLabel = stringResource(R.string.presentation_batch_b_set_default_transition)
     val exportPlaylistLabel = stringResource(R.string.presentation_batch_b_export_playlist)
-    val deletePlaylistConfirmTitle = stringResource(R.string.presentation_batch_b_delete_playlist_confirm_title)
+    val deletePlaylistConfirmTitle = stringResource(
+        R.string.presentation_batch_b_delete_playlist_confirm_title,
+        uiState.currentPlaylistDetails?.name.orEmpty()
+    )
     val deletePlaylistConfirmBody = stringResource(R.string.presentation_batch_b_delete_playlist_confirm_body)
     val sortSheetTitle = stringResource(R.string.presentation_batch_b_sort_songs)
     val toastAddedToQueue = stringResource(R.string.toast_added_to_queue)
@@ -270,7 +281,6 @@ fun PlaylistDetailScreen(
                     Text(
                         modifier = Modifier.padding(start = 8.dp),
                         text = currentPlaylist?.name ?: fallbackPlaylistName,
-                        fontFamily = RoundedSans,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -287,7 +297,7 @@ fun PlaylistDetailScreen(
                             formatSongCount(songsInPlaylist.size),
                             formatTotalDuration(songsInPlaylist)
                         ),
-                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = RoundedSans),
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
@@ -329,12 +339,14 @@ fun PlaylistDetailScreen(
             )
         }
     ) { innerPadding ->
-        if (uiState.isLoading && currentPlaylist == null) {
+        val waitingForPlaylist = currentPlaylist == null && (uiState.isLoading || !uiState.playlistNotFound)
+        val showSpinner = rememberDelayedLoading(waitingForPlaylist)
+        if (waitingForPlaylist || showSpinner) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .padding(top = innerPadding.calculateTopPadding()), Alignment.Center
-            ) { ContainedLoadingIndicator() }
+            ) { if (showSpinner) ContainedLoadingIndicator() }
         } else if (uiState.playlistNotFound) {
             Box(
                 Modifier
@@ -342,11 +354,7 @@ fun PlaylistDetailScreen(
                     .padding(top = innerPadding.calculateTopPadding()), Alignment.Center
             ) { Text(stringResource(id = R.string.playlist_not_found)) }
         } else if (currentPlaylist == null) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding()), Alignment.Center
-            ) { ContainedLoadingIndicator() }
+            // Never taken (waitingForPlaylist covers it); kept so the else branch smart-casts currentPlaylist.
         } else {
             Column(
                 modifier = Modifier
@@ -541,18 +549,21 @@ fun PlaylistDetailScreen(
                 if (localReorderableSongs.isEmpty()) {
                     Box(Modifier
                         .fillMaxSize()
-                        .weight(1f), Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Filled.MusicOff, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.height(8.dp))
-                            Text(playlistEmptyTitle, style = MaterialTheme.typography.titleMedium)
-                            val emptyMessage = when {
-                                isFolderPlaylist -> playlistEmptyFolder
-                                isSmartPlaylist -> stringResource(R.string.presentation_batch_b_playlist_empty_smart_body)
-                                else -> playlistEmptyAddHint
-                            }
-                            Text(emptyMessage, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        .weight(1f)
+                        .padding(horizontal = OrpheusSpacing.md), Alignment.Center) {
+                        val emptyMessage = when {
+                            isFolderPlaylist -> playlistEmptyFolder
+                            isSmartPlaylist -> stringResource(R.string.presentation_batch_b_playlist_empty_smart_body)
+                            else -> playlistEmptyAddHint
                         }
+                        OrpheusEmptyState(
+                            title = playlistEmptyTitle,
+                            body = emptyMessage,
+                            icon = Icons.Filled.MusicOff,
+                            actionLabel = if (isEditablePlaylist) addSongsCd else null,
+                            onAction = if (isEditablePlaylist) ({ showAddSongsSheet = true }) else null,
+                            size = OrpheusEmptyStateSize.Page
+                        )
                     }
                 } else {
                     Box(
@@ -822,7 +833,14 @@ fun PlaylistDetailScreen(
             onDismissRequest = { showDeleteConfirmation = false },
             title = { Text(deletePlaylistConfirmTitle) },
             text = {
-                Text(deletePlaylistConfirmBody)
+                val songCount = currentPlaylist.songIds.size
+                Text(
+                    if (songCount > 0) {
+                        pluralStringResource(R.plurals.ui_polish_5_delete_playlist_body, songCount, songCount)
+                    } else {
+                        deletePlaylistConfirmBody
+                    }
+                )
             },
             confirmButton = {
                 OrpheusTextButton(
@@ -832,12 +850,12 @@ fun PlaylistDetailScreen(
                         showDeleteConfirmation = false
                     }
                 ) {
-                    Text(stringResource(R.string.delete_action), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(deletePlaylistLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
             dismissButton = {
                 OrpheusTextButton(onClick = { showDeleteConfirmation = false }) {
-                    Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.ui_polish_5_keep_playlist), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         )
@@ -1064,6 +1082,13 @@ fun RenamePlaylistDialog(currentName: String, onDismiss: () -> Unit, onRename: (
                 label = { Text(newNameLabel) },
                 shape = TerminalCornerShape,
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { if (newName.text.isNotBlank() && newName.text != currentName) onRename(newName.text) }
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
         },

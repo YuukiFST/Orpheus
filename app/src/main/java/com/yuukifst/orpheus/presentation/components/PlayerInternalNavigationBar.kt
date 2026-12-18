@@ -126,8 +126,8 @@ private fun PlayerInternalNavigationItemsRow(
         navItems.forEach { item ->
             val isSelected = currentRoute != null && currentRoute == item.screen.route
             val selectedColor = MaterialTheme.colorScheme.primary
-            val unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
-            val indicatorColorFromTheme = MaterialTheme.colorScheme.secondaryContainer
+            val unselectedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            val indicatorColorFromTheme = MaterialTheme.colorScheme.onSurface
 
             val iconPainterResId = if (isSelected && item.selectedIconResId != null && item.selectedIconResId != 0) {
                 item.selectedIconResId

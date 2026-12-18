@@ -74,7 +74,6 @@ import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.backup.model.BackupSection
 import com.yuukifst.orpheus.data.backup.model.ModuleRestoreDetail
 import com.yuukifst.orpheus.data.backup.model.RestorePlan
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -153,7 +152,6 @@ fun BackupModuleSelectionDialog(
                                             fontSize = 24.sp,
                                             textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
                                         ),
-                                        fontFamily = RoundedSans,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -520,7 +518,6 @@ private fun BackupSectionSelectableCardShared(
                     Text(
                         text = section.label,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = RoundedSans
                         ),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface

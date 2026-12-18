@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ui_polish_5_delete_playlist_body">
+        <item quantity="one">The %1$d song in it stays in your library. This can\'t be undone.</item>
+        <item quantity="other">The %1$d songs in it stay in your library. This can\'t be undone.</item>
+    </plurals>
+</resources>

@@ -5,6 +5,10 @@ import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -16,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,11 +31,19 @@ fun SavePresetDialog(
 ) {
     var name by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
+    val submit: () -> Unit = {
+        if (name.isBlank()) {
+            isError = true
+        } else {
+            onSave(name)
+            onDismiss()
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(text = stringResource(R.string.equalizer_save_custom_preset_title), fontFamily = RoundedSans)
+            Text(text = stringResource(R.string.equalizer_save_custom_preset_title))
         },
         text = {
             Column {
@@ -50,6 +61,11 @@ fun SavePresetDialog(
                     label = { Text(stringResource(R.string.equalizer_preset_name_label)) },
                     singleLine = true,
                     isError = isError,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (isError) {
@@ -63,16 +79,7 @@ fun SavePresetDialog(
             }
         },
         confirmButton = {
-            OrpheusButton(
-                onClick = {
-                    if (name.isBlank()) {
-                        isError = true
-                    } else {
-                        onSave(name)
-                        onDismiss()
-                    }
-                }
-            ) {
+            OrpheusButton(onClick = submit) {
                 Text(stringResource(R.string.action_save))
             }
         },
@@ -92,11 +99,19 @@ fun RenamePresetDialog(
 ) {
     var name by remember { mutableStateOf(currentName) }
     var isError by remember { mutableStateOf(false) }
+    val submit: () -> Unit = {
+        if (name.isBlank()) {
+            isError = true
+        } else {
+            onRename(name.trim())
+            onDismiss()
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(text = stringResource(R.string.equalizer_rename_preset_title), fontFamily = RoundedSans)
+            Text(text = stringResource(R.string.equalizer_rename_preset_title))
         },
         text = {
             Column {
@@ -109,6 +124,11 @@ fun RenamePresetDialog(
                     label = { Text(stringResource(R.string.equalizer_preset_name_label)) },
                     singleLine = true,
                     isError = isError,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (isError) {
@@ -122,16 +142,7 @@ fun RenamePresetDialog(
             }
         },
         confirmButton = {
-            OrpheusButton(
-                onClick = {
-                    if (name.isBlank()) {
-                        isError = true
-                    } else {
-                        onRename(name.trim())
-                        onDismiss()
-                    }
-                }
-            ) {
+            OrpheusButton(onClick = submit) {
                 Text(stringResource(R.string.action_rename))
             }
         },

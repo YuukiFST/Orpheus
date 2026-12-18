@@ -91,6 +91,13 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign // Added
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -788,6 +795,7 @@ private fun GraphBandSliders(
                         value = level.toFloat(),
                         onValueChange = { onBandLevelChanged(index, it.roundToInt()) },
                         valueRange = -15f..15f,
+                        label = stringResource(R.string.ui_polish_5_eq_band_label, frequencies.getOrElse(index) { "" }),
                         enabled = isEnabled,
                         modifier = Modifier
                             .weight(1f)
@@ -808,6 +816,7 @@ private fun GraphBandSliders(
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 10.sp,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -929,6 +938,7 @@ private fun VerticalBandSlider(
             value = level.toFloat(),
             onValueChange = { onLevelChanged(it.roundToInt()) },
             valueRange = -15f..15f,
+            label = stringResource(R.string.ui_polish_5_eq_band_label, frequency),
             enabled = isEnabled,
             modifier = Modifier
                 .weight(1f)
@@ -961,6 +971,7 @@ private fun CustomVerticalSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
+    label: String,
     enabled: Boolean,
     modifier: Modifier = Modifier,
     activeTrackColor: Color,
@@ -1015,6 +1026,7 @@ private fun CustomVerticalSlider(
     val actualActiveTrackColor = if (enabled) activeTrackColor else activeTrackColor.copy(alpha = 0.3f)
     val actualInactiveTrackColor = inactiveTrackColor
     val actualThumbColor = if (enabled) thumbColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val valueDescription = stringResource(R.string.ui_polish_5_eq_band_value, value.roundToInt())
 
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = modifier,
@@ -1034,6 +1046,21 @@ private fun CustomVerticalSlider(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(TerminalCornerShape)
+                .semantics {
+                    contentDescription = label
+                    stateDescription = valueDescription
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        current = value,
+                        range = valueRange,
+                        steps = (valueRange.endInclusive - valueRange.start).toInt() - 1
+                    )
+                    if (enabled) {
+                        setProgress { requested ->
+                            onValueChange(requested.coerceIn(valueRange.start, valueRange.endInclusive))
+                            true
+                        }
+                    }
+                }
                 .pointerInput(enabled, valueRange.start, valueRange.endInclusive, safeTrackHeight, heightPx) {
                     if (!enabled) return@pointerInput
                     fun dispatchValue(touchY: Float, forceHaptic: Boolean = false) {
@@ -1289,7 +1316,8 @@ private fun EffectCard(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -1589,7 +1617,7 @@ private fun HybridBandSliders(
                          listOf("60", "230", "910", "4k", "14k")
                     }
                     labels.forEach { 
-                        Text(it, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=0.5f))
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                     }
                 }
              }
@@ -1652,6 +1680,7 @@ private fun HybridBandSliders(
                                 title, 
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium
                             ) 
                         },
@@ -1771,6 +1800,7 @@ private fun HybridFrequencyResponseGraph(
 ) {
      val primaryColor = MaterialTheme.colorScheme.primary
      val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+     val dotColor = MaterialTheme.colorScheme.onSurface
      
      androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
         val widthPerBand = size.width / bandLevels.size
@@ -1834,7 +1864,7 @@ private fun HybridFrequencyResponseGraph(
             points.forEach { point ->
                 val dot = 3.dp.toPx()
                 drawRect(
-                    color = Color.White,
+                    color = dotColor,
                     topLeft = Offset(point.x - dot, point.y - dot),
                     size = Size(dot * 2f, dot * 2f)
                 )

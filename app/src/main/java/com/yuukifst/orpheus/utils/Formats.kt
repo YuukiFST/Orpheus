@@ -49,15 +49,14 @@ fun formatListeningDurationCompact(milliseconds: Long): String {
     val minutes = totalMinutes % 60
     val seconds = TimeUnit.MILLISECONDS.toSeconds(milliseconds) % 60
     return when {
-        hours > 0 && minutes > 0 -> String.format(Locale.US, "%dh %02dm", hours, minutes)
-        hours > 0 -> String.format(Locale.US, "%dh", hours)
+        hours > 0 -> String.format(Locale.US, "%dh %02dm", hours, minutes)
         minutes > 0 -> String.format(Locale.US, "%dm", minutes)
         else -> String.format(Locale.US, "%ds", seconds)
     }
 }
 
 fun formatSongCount(count: Int): String {
-    return if (count <= 1) "$count Song" else "$count Songs"
+    return if (count == 1) "$count song" else "$count songs"
 }
 
 fun formatTimeAgo(timestamp: Long): String {

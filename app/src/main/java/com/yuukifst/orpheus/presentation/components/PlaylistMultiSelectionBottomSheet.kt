@@ -55,13 +55,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.yuukifst.orpheus.data.model.Playlist
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.utils.resolvePlaylistCoverContentColor
 import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
+import kotlinx.coroutines.delay
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
 /**
@@ -88,6 +93,14 @@ fun PlaylistMultiSelectionBottomSheet(
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val evenCornerRadius = 26.dp
     val buttonShape = TerminalCornerShape
+    // First tap arms the delete, a second tap within 3 s confirms it.
+    var deleteArmed by remember { mutableStateOf(false) }
+    LaunchedEffect(deleteArmed) {
+        if (deleteArmed) {
+            delay(3000)
+            deleteArmed = false
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -135,15 +148,13 @@ fun PlaylistMultiSelectionBottomSheet(
                             text = stringResource(R.string.multi_selection_playlists_count_upper, selectedPlaylists.size),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = RoundedSans,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = stringResource(R.string.multi_selection_selected),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontFamily = RoundedSans
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -170,21 +181,35 @@ fun PlaylistMultiSelectionBottomSheet(
                                     .weight(0.5f)
                                     .heightIn(min = 66.dp),
                                 colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                    containerColor = if (deleteArmed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = if (deleteArmed) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onErrorContainer
                                 ),
                                 shape = TerminalCornerShape,
                                 onClick = {
-                                    onDeleteAll()
-                                    onDismiss()
+                                    if (deleteArmed) {
+                                        onDeleteAll()
+                                        onDismiss()
+                                    } else {
+                                        deleteArmed = true
+                                    }
                                 }
                             ) {
                                 Icon(
                                     Icons.Rounded.Delete,
-                                    contentDescription = stringResource(R.string.cd_delete_all_songs)
+                                    contentDescription = null
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.delete_action))
+                                Text(
+                                    if (deleteArmed) {
+                                        pluralStringResource(
+                                            R.plurals.ui_polish_3_delete_playlists_tap_again,
+                                            selectedPlaylists.size,
+                                            selectedPlaylists.size
+                                        )
+                                    } else {
+                                        stringResource(R.string.delete_action)
+                                    }
+                                )
                             }
 
                             OrpheusFilledTonalButton(

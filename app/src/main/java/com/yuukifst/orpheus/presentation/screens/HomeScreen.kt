@@ -35,11 +35,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeExtendedFloatingActionButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -109,9 +107,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import com.yuukifst.orpheus.ui.theme.ShapeCache
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.presentation.components.ShimmerBox
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.presentation.components.rememberModalSheetState
 
@@ -390,7 +393,7 @@ fun HomeScreen(
                         AlbumArtCollage(
                             modifier = Modifier.fillMaxWidth(),
                             songs = yourMixSongs,
-                            padding = 14.dp,
+                            padding = OrpheusSpacing.md,
                             height = 400.dp,
                             pattern = activePattern,
                             onSongClick = { song ->
@@ -458,7 +461,7 @@ fun HomeScreen(
                             },
                             themeStateHolder = playerViewModel.themeStateHolder,
                             currentSongId = currentSong?.id,
-                            contentPadding = PaddingValues(start = 8.dp, end = 24.dp)
+                            contentPadding = PaddingValues(horizontal = OrpheusSpacing.xs)
                         )
                     }
                 }
@@ -540,13 +543,10 @@ private fun YourMixLoadingPlaceholder() {
         modifier = Modifier
             .fillMaxWidth()
             .height(256.dp)
-            .padding(16.dp),
+            .padding(OrpheusSpacing.md),
         contentAlignment = Alignment.Center
     ) {
-        LoadingIndicator(
-            modifier = Modifier.size(128.dp),
-            color = MaterialTheme.colorScheme.primary
-        )
+        ShimmerBox(Modifier.fillMaxSize().clip(TerminalCornerShape))
     }
 }
 
@@ -568,24 +568,16 @@ private fun YourMixEmptyPlaceholder(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Surface(
-                modifier = Modifier.size(76.dp),
-                shape = ShapeCache.expressiveHero,
-                color = colors.secondaryContainer,
-                contentColor = colors.onSecondaryContainer
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.MusicNote,
-                        contentDescription = null,
-                        modifier = Modifier.size(34.dp)
-                    )
-                }
-            }
+            Icon(
+                imageVector = Icons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(32.dp)
+            )
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
             ) {
                 Text(
                     text = stringResource(R.string.home_empty_placeholder_title),
@@ -638,7 +630,7 @@ fun YourMixHeader(
         Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top = 48.dp, start = 12.dp)
+                .padding(top = OrpheusSpacing.xl)
         ) {
             // Your Mix Title
             Text(
@@ -652,18 +644,16 @@ fun YourMixHeader(
             Text(
                 text = song,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                modifier = Modifier.padding(start = 8.dp)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
         }
         // Play OrpheusButton - color changes based on shuffle state
         LargeExtendedFloatingActionButton(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 12.dp),
+                .align(Alignment.BottomEnd),
             onClick = onPlayShuffled,
-            containerColor = if (isShuffleEnabled) colors.primary else colors.tertiaryContainer,
-            contentColor = if (isShuffleEnabled) colors.onPrimary else colors.onTertiaryContainer,
+            containerColor = if (isShuffleEnabled) colors.primary else colors.onSurface.copy(alpha = 0.12f).compositeOver(colors.surface),
+            contentColor = if (isShuffleEnabled) colors.onPrimary else colors.onSurface,
             shape = TerminalCornerShape
         ) {
             Icon(
@@ -689,7 +679,7 @@ fun SongListItemFavs(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val containerColor = if (isCurrentSong) colors.primaryContainer.copy(alpha = 0.46f) else colors.surfaceContainer
+    val containerColor = if (isCurrentSong) colors.onSurface.copy(alpha = 0.08f).compositeOver(colors.surfaceContainer) else colors.surfaceContainer
     val contentColor = if (isCurrentSong) colors.primary else colors.onSurface
 
     Card(
@@ -716,7 +706,7 @@ fun SongListItemFavs(
                     model = albumArtUrl,
                     contentDescription = stringResource(R.string.cd_album_art_for_title, title),
                     contentScale = ContentScale.Crop,
-                    shape = TerminalCornerShape,
+                    shape = RectangleShape,
                     modifier = Modifier.size(48.dp)
                 )
                 Spacer(Modifier.width(16.dp))
@@ -784,6 +774,7 @@ fun SongListItemFavsWrapper(
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberYourMixTitleStyle(): TextStyle {
+    if (LocalTerminalChrome.current) return MaterialTheme.typography.displayMedium
     return remember {
         TextStyle(
             fontFamily = FontFamily(
@@ -801,7 +792,7 @@ private fun rememberYourMixTitleStyle(): TextStyle {
             ),
             fontWeight = FontWeight(760),
             fontSize = 64.sp,
-            lineHeight = 62.sp
+            lineHeight = 64.sp
         )
     }
 }

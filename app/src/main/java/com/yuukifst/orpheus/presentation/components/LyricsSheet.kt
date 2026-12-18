@@ -14,6 +14,7 @@ import com.yuukifst.orpheus.R
 import androidx.activity.compose.BackHandler
 import com.yuukifst.orpheus.presentation.components.scoped.LyricsPredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import com.yuukifst.orpheus.presentation.components.player.MorphingPlayPauseIcon
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.layout.ContentScale
@@ -112,7 +113,6 @@ import com.yuukifst.orpheus.presentation.components.subcomps.FetchLyricsDialog
 import com.yuukifst.orpheus.presentation.components.subcomps.PlayerSeekBar
 import com.yuukifst.orpheus.presentation.viewmodel.LyricsSearchUiState
 import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerState
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.utils.BubblesLine
 import com.yuukifst.orpheus.utils.ProviderText
 import com.yuukifst.orpheus.presentation.components.snapping.ExperimentalSnapperApi
@@ -949,26 +949,11 @@ fun LyricsSheet(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        AnimatedContent(
-                            targetState = isPlaying,
-                            label = "playPauseIconAnimation"
-                        ) { playing ->
-                            if (playing) {
-                                Icon(
-                                    modifier = Modifier.size(32.dp),
-                                    imageVector = Icons.Rounded.Pause,
-                                    contentDescription = stringResource(R.string.cd_pause),
-                                    tint = onPlayPauseColor
-                                )
-                            } else {
-                                Icon(
-                                    modifier = Modifier.size(32.dp),
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = stringResource(R.string.cd_play),
-                                    tint = onPlayPauseColor
-                                )
-                            }
-                        }
+                        MorphingPlayPauseIcon(
+                            isPlaying = isPlaying,
+                            tint = onPlayPauseColor,
+                            size = 32.dp
+                        )
                     }
 
                     // Progress Bar
@@ -1414,10 +1399,7 @@ fun LyricLineRow(
     val unhighlightedColor = LocalContentColor.current.copy(alpha = 0.45f)
     val lineColor by animateColorAsState(
         targetValue = if (isCurrentLine) accentColor else unhighlightedColor,
-        animationSpec = if (useAnimatedLyrics) spring(
-            stiffness = Spring.StiffnessVeryLow,
-            dampingRatio = Spring.DampingRatioMediumBouncy
-        ) else OrpheusMotion.openColorTween(),
+        animationSpec = OrpheusMotion.openColorTween(),
         label = "lineColor"
     )
 
@@ -1442,9 +1424,10 @@ fun LyricLineRow(
     )
     val verticalPadding by animateDpAsState(
         targetValue = targetPadding,
+        // No bounce: an overshooting padding shoves the neighbouring lines.
         animationSpec = if (useAnimatedLyrics) spring(
             stiffness = Spring.StiffnessVeryLow,
-            dampingRatio = Spring.DampingRatioMediumBouncy
+            dampingRatio = Spring.DampingRatioNoBouncy
         ) else OrpheusMotion.closeDpTween(),
         label = "linePadding"
     )
@@ -1665,10 +1648,7 @@ fun LyricWordSpan(
 
     val color by animateColorAsState(
         targetValue = if (isHighlighted) highlightedColor else unhighlightedColor,
-        animationSpec = if (useAnimatedLyrics) spring(
-            stiffness = Spring.StiffnessVeryLow,
-            dampingRatio = Spring.DampingRatioMediumBouncy
-        ) else OrpheusMotion.closeColorTween(),
+        animationSpec = OrpheusMotion.openColorTween(),
         label = "wordColor"
     )
 

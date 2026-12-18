@@ -32,17 +32,18 @@ fun Modifier.terminalBorder(
 fun Modifier.terminalDivider(): Modifier = terminalBorder(width = 1.dp)
 
 fun Modifier.phosphorGlow(
-    color: Color = VantaAccent,
+    color: Color = Color.Unspecified,
     alpha: Float = 0.22f,
     layers: Int = 2,
 ): Modifier = composed {
     if (!LocalTerminalChrome.current) return@composed this
+    val glowColor = if (color == Color.Unspecified) MaterialTheme.colorScheme.primary else color
     drawBehind {
         val layerStep = 2.dp.toPx()
         repeat(layers) { index ->
             val inset = layerStep * (index + 1)
             drawRect(
-                color = color.copy(alpha = alpha / (index + 1)),
+                color = glowColor.copy(alpha = alpha / (index + 1)),
                 topLeft = Offset(-inset, -inset),
                 size = androidx.compose.ui.geometry.Size(
                     width = size.width + inset * 2,
@@ -64,7 +65,7 @@ fun Modifier.terminalPressScale(
         animationSpec = if (pressed) {
             tween(OrpheusMotion.DurationMicro, easing = OrpheusMotion.EaseSmoothOut)
         } else {
-            tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseBounceStrong)
+            tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)
         },
         label = "terminalPressScale"
     )

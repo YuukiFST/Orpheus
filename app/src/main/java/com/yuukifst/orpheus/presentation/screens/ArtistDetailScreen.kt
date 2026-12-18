@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusDarkTheme
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.OrpheusStatusBarStyle
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
@@ -80,6 +79,7 @@ import com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet
 import com.yuukifst.orpheus.presentation.components.SmartImageCompactListTargetSize
 import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.SongInfoBottomSheet
+import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
 import com.yuukifst.orpheus.presentation.viewmodel.ArtistDetailViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.ArtistAlbumSection
@@ -254,10 +254,12 @@ fun ArtistDetailScreen(
         color = MaterialTheme.colorScheme.surface
     ) {
         Box(modifier = Modifier.nestedScroll(nestedScrollConnection)) {
+            val waitingForArtist = uiState.isLoading && uiState.artist == null
+            val showSpinner = rememberDelayedLoading(waitingForArtist)
             when {
-                uiState.isLoading && uiState.artist == null -> {
+                waitingForArtist || showSpinner -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        ContainedLoadingIndicator()
+                        if (showSpinner) ContainedLoadingIndicator()
                     }
                 }
                 uiState.error != null && uiState.artist == null -> {
@@ -274,8 +276,14 @@ fun ArtistDetailScreen(
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodyLarge
                             )
-                            OrpheusFilledTonalButton(onClick = { viewModel.retry() }) {
-                                Text(stringResource(R.string.library_retry))
+                            if (uiState.isNotFound) {
+                                OrpheusFilledTonalButton(onClick = navigateBackFromArtistDetail) {
+                                    Text(stringResource(R.string.ui_polish_5_back))
+                                }
+                            } else {
+                                OrpheusFilledTonalButton(onClick = { viewModel.retry() }) {
+                                    Text(stringResource(R.string.library_retry))
+                                }
                             }
                         }
                     }
@@ -823,7 +831,6 @@ private fun SharedArtistTopBarProbe(
             expandedTitleEndPadding = 136.dp,
             containerHeightRange = 112.dp to 56.dp,
             titleStyle = MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = RoundedSans,
                 fontWeight = FontWeight.SemiBold,
                 textGeometricTransform = TextGeometricTransform(scaleX = 1.08f)
             ),
@@ -841,7 +848,7 @@ private fun SharedArtistTopBarProbe(
                     modifier = Modifier.padding(end = 12.dp, top = 4.dp)
                 ) {
                     OrpheusFilledIconButton(
-                        onClick = { showImageMenu = true },
+                        onClick = { if (hasCustomImage) showImageMenu = true else onChangeImage() },
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                         )
@@ -869,6 +876,10 @@ private fun SharedArtistTopBarProbe(
                         if (hasCustomImage) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.presentation_batch_d_reset_to_default)) },
+                                colors = MenuDefaults.itemColors(
+                                    textColor = MaterialTheme.colorScheme.error,
+                                    leadingIconColor = MaterialTheme.colorScheme.error
+                                ),
                                 leadingIcon = {
                                     Icon(Icons.Rounded.Delete, contentDescription = null)
                                 },
@@ -1032,7 +1043,7 @@ private fun CustomCollapsingTopBar(
                             .graphicsLayer { alpha = 1f - (collapseFraction * 4).coerceAtMost(1f) }
                     ) {
                         SmallFloatingActionButton(
-                            onClick = { showImageMenu = true },
+                            onClick = { if (hasCustomImage) showImageMenu = true else onChangeImage() },
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ) {
@@ -1053,6 +1064,10 @@ private fun CustomCollapsingTopBar(
                             if (hasCustomImage) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.presentation_batch_d_reset_to_default)) },
+                                    colors = MenuDefaults.itemColors(
+                                        textColor = MaterialTheme.colorScheme.error,
+                                        leadingIconColor = MaterialTheme.colorScheme.error
+                                    ),
                                     leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
                                     onClick = {
                                         showImageMenu = false

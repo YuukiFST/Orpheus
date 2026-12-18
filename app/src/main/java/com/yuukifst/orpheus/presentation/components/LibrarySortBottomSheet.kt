@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.Dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.SortDirection
 import com.yuukifst.orpheus.data.model.SortOption
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import kotlinx.collections.immutable.ImmutableList
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,7 +109,6 @@ fun LibrarySortBottomSheet(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium,
-                fontFamily = RoundedSans,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 2.dp, top = 0.dp, bottom = 16.dp)
             )
@@ -211,7 +209,6 @@ fun LibrarySortBottomSheet(
                 Text(
                     text = viewSectionTitle,
                     style = MaterialTheme.typography.headlineSmall,
-                    fontFamily = RoundedSans,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 8.dp)
                 )
@@ -234,7 +231,6 @@ fun LibrarySortBottomSheet(
                 Text(
                     text = stringResource(R.string.presentation_batch_g_sort_source),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontFamily = RoundedSans,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 8.dp)
                 )

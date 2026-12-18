@@ -63,7 +63,7 @@ import com.yuukifst.orpheus.BuildConfig
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.components.subcomps.SineWaveLine
 import com.yuukifst.orpheus.ui.theme.ExpTitleTypography
-import com.yuukifst.orpheus.ui.theme.RoundedSans
+import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -90,8 +90,7 @@ fun BetaInfoBottomSheet(modifier: Modifier = Modifier) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = BuildConfig.VERSION_NAME,
-                        fontFamily = RoundedSans,
-                        style = ExpTitleTypography.displaySmall,
+                        style = if (LocalTerminalChrome.current) MaterialTheme.typography.headlineMedium else ExpTitleTypography.displaySmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))

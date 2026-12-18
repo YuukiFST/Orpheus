@@ -50,7 +50,8 @@ internal class SheetMotionController(
                 launch {
                     expansionFraction.animateTo(
                         targetValue = targetFraction,
-                        initialVelocity = initialVelocity / velocityScale,
+                        // Y grows as the sheet collapses while the fraction shrinks, so the signs are opposite.
+                        initialVelocity = -initialVelocity / velocityScale,
                         animationSpec = animationSpec
                     )
                 }

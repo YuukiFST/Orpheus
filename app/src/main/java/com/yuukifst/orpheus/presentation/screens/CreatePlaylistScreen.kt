@@ -87,6 +87,9 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -152,7 +155,7 @@ import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
-import com.yuukifst.orpheus.ui.theme.RoundedSans
+import com.yuukifst.orpheus.ui.theme.LocalOrpheusShapes
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.utils.resolvePlaylistCoverContentColor
 import java.util.Locale
@@ -389,7 +392,6 @@ private fun CreatePlaylistContent(
                                 fontSize = 24.sp,
                                 textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
                             ),
-                            fontFamily = RoundedSans,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -583,7 +585,6 @@ private fun CreatePlaylistContent(
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         text = stringResource(labelRes),
-                                        fontFamily = RoundedSans,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(end = 4.dp)
                                     )
@@ -819,7 +820,6 @@ fun EditPlaylistContent(
                             fontSize = 24.sp,
                             textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
                         ),
-                        fontFamily = RoundedSans,
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -1238,6 +1238,11 @@ private fun PlaylistFormContent(
                     .fillMaxWidth()
                     .padding(horizontal = 22.dp),
                 singleLine = true,
+                // The create action lives elsewhere on the screen; Done just closes the keyboard.
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done
+                ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1345,7 +1350,9 @@ private fun PlaylistFormContent(
                          MaterialTheme.colorScheme.errorContainer.toArgb(),
                          MaterialTheme.colorScheme.surfaceContainerHigh.toArgb(),
                          MaterialTheme.colorScheme.inverseSurface.toArgb()
-                     )
+                     ).distinct()
+                     val selectedSwatchBorder = MaterialTheme.colorScheme.onSurface
+                     val swatchInnerShape = LocalOrpheusShapes.current.smooth8
                      
                      FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1361,10 +1368,9 @@ private fun PlaylistFormContent(
                                  modifier = Modifier
                                      .size(52.dp)
                                     .clip(TerminalCornerShape)
-                                     .background(if (isSelected) Color(color) else Color.Transparent)
                                     .border(
-                                        width = if (isSelected) 3.dp else 0.dp,
-                                        color = if (isSelected) Color(color) else Color.Transparent,
+                                        width = 2.dp,
+                                        color = if (isSelected) selectedSwatchBorder else Color.Transparent,
                                         shape = TerminalCornerShape
                                     ),
                                  contentAlignment = Alignment.Center
@@ -1372,7 +1378,7 @@ private fun PlaylistFormContent(
                                   Box(
                                      modifier = Modifier
                                          .size(if (isSelected) 42.dp else 48.dp)
-                                        .clip(TerminalCornerShape)
+                                        .clip(swatchInnerShape)
                                         .background(Color(color))
                                          .clickable { onColorChange(color) }
                                   )

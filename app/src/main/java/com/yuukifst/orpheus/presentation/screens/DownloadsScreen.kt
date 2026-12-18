@@ -60,6 +60,15 @@ import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
 import kotlinx.collections.immutable.toImmutableList
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import com.yuukifst.orpheus.presentation.components.SmartImage
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material.icons.rounded.Download
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import kotlinx.coroutines.delay
 import com.yuukifst.orpheus.presentation.components.SmartImageYouTubeListTargetSize
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
 import com.yuukifst.orpheus.presentation.viewmodel.DownloadsViewModel
@@ -73,7 +82,8 @@ fun DownloadsScreen(
     playerViewModel: PlayerViewModel = hiltViewModel(),
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
-    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val loadedDownloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val downloads = loadedDownloads.orEmpty()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val statusBarTopInset = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
@@ -143,15 +153,19 @@ fun DownloadsScreen(
                 ),
             )
 
-            if (downloads.isEmpty() && queueState.isEmpty) {
+            if (loadedDownloads == null) {
+                // Waiting for the first database answer: show nothing rather than a false empty state.
+            } else if (downloads.isEmpty() && queueState.isEmpty) {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = OrpheusSpacing.lg),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = stringResource(R.string.downloads_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    OrpheusEmptyState(
+                        title = stringResource(R.string.downloads_empty),
+                        body = stringResource(R.string.ui_polish_3_downloads_empty_body),
+                        icon = Icons.Rounded.Download,
                     )
                 }
             } else {
@@ -182,6 +196,7 @@ fun DownloadsScreen(
                     items(downloads, key = { it.videoId }) { track ->
                         DownloadedTrackItem(
                             track = track,
+                            modifier = downloadRowAnimation(),
                             onPlay = { viewModel.play(track) },
                             onRename = { trackToRename = track },
                             onDelete = { viewModel.delete(track.videoId) },
@@ -217,11 +232,24 @@ private fun DownloadedTrackItem(
     onPlay: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    // Delete removes the file for good, so the first tap only arms it; it disarms after 3 s or when the menu closes.
+    var confirmDelete by remember { mutableStateOf(false) }
+    LaunchedEffect(confirmDelete) {
+        if (confirmDelete) {
+            delay(3000)
+            confirmDelete = false
+        }
+    }
+    val closeMenu = {
+        showMenu = false
+        confirmDelete = false
+    }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(TerminalCornerShape)
             .clickable(onClick = onPlay)
@@ -242,34 +270,31 @@ private fun DownloadedTrackItem(
                 text = track.effectiveTitle,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = track.channelName,
+                text = if (track.durationMs > 0L) {
+                    "${track.channelName} · ${formatDuration(track.durationMs)}"
+                } else {
+                    track.channelName
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (track.durationMs > 0L) {
-                Text(
-                    text = formatDuration(track.durationMs),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
         Box {
             IconButton(onClick = { showMenu = true }) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.downloads_cd_more_actions))
             }
-            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+            DropdownMenu(expanded = showMenu, onDismissRequest = closeMenu) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.downloads_action_play)) },
                     onClick = {
-                        showMenu = false
+                        closeMenu()
                         onPlay()
                     },
                     leadingIcon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
@@ -277,18 +302,32 @@ private fun DownloadedTrackItem(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.downloads_action_rename)) },
                     onClick = {
-                        showMenu = false
+                        closeMenu()
                         onRename()
                     },
                     leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.downloads_action_delete)) },
+                    text = {
+                        Text(
+                            stringResource(
+                                if (confirmDelete) R.string.ui_polish_3_downloads_delete_confirm else R.string.downloads_action_delete
+                            )
+                        )
+                    },
                     onClick = {
-                        showMenu = false
-                        onDelete()
+                        if (confirmDelete) {
+                            closeMenu()
+                            onDelete()
+                        } else {
+                            confirmDelete = true
+                        }
                     },
                     leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
+                    colors = MenuDefaults.itemColors(
+                        textColor = MaterialTheme.colorScheme.error,
+                        leadingIconColor = MaterialTheme.colorScheme.error,
+                    ),
                 )
             }
         }
@@ -312,6 +351,13 @@ private fun RenameDownloadDialog(
                 onValueChange = { title = it },
                 label = { Text(stringResource(R.string.downloads_rename_label)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = {
+                    if (title.isNotBlank()) onConfirm(title)
+                }),
                 modifier = Modifier.fillMaxWidth(),
             )
         },

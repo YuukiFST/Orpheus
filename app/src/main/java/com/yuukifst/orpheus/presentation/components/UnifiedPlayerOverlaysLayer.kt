@@ -1,6 +1,5 @@
 package com.yuukifst.orpheus.presentation.components
 
-import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -211,12 +210,12 @@ internal fun UnifiedPlayerSongInfoLayer(
                 onAddToQueue = {
                     playerViewModel.addSongToQueue(liveSong)
                     onDismissSongInfo()
-                    Toast.makeText(context, context.getString(R.string.toast_added_to_queue), Toast.LENGTH_SHORT).show()
+                    OrpheusToast.show(context, context.getString(R.string.toast_added_to_queue))
                 },
                 onAddNextToQueue = {
                     playerViewModel.addSongNextToQueue(liveSong)
                     onDismissSongInfo()
-                    Toast.makeText(context, context.getString(R.string.toast_playing_next), Toast.LENGTH_SHORT).show()
+                    OrpheusToast.show(context, context.getString(R.string.toast_playing_next))
                 },
                 onAddToPlayList = {
                     showPlaylistBottomSheet = true

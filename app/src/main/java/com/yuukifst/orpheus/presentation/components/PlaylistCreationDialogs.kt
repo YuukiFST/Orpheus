@@ -91,7 +91,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import kotlin.math.max
 import kotlin.math.min
@@ -132,7 +131,6 @@ fun PlaylistCreationTypeDialog(
                         text = stringResource(R.string.presentation_batch_e_create_playlist_title),
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = RoundedSans,
                             fontWeight = FontWeight.Bold
                         )
                     )

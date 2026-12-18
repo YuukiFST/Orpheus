@@ -76,7 +76,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusDarkTheme
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.OrpheusStatusBarStyle
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
@@ -94,6 +93,7 @@ import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet
 import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.SongInfoBottomSheet
+import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
 import com.yuukifst.orpheus.presentation.components.subcomps.EnhancedSongListItem
 import com.yuukifst.orpheus.presentation.navigation.Screen
@@ -168,10 +168,12 @@ fun AlbumDetailScreen(
             label = "fabPadding"
         )
 
+        val waitingForAlbum = uiState.isLoading && uiState.album == null
+        val showSpinner = rememberDelayedLoading(waitingForAlbum)
         when {
-            uiState.isLoading && uiState.album == null -> {
+            waitingForAlbum || showSpinner -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    ContainedLoadingIndicator()
+                    if (showSpinner) ContainedLoadingIndicator()
                 }
             }
 
@@ -191,8 +193,14 @@ fun AlbumDetailScreen(
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyLarge
                         )
-                        OrpheusFilledTonalButton(onClick = { viewModel.retry() }) {
-                            Text(stringResource(R.string.library_retry))
+                        if (uiState.isNotFound) {
+                            OrpheusFilledTonalButton(onClick = { navController.popBackStack() }) {
+                                Text(stringResource(R.string.ui_polish_5_back))
+                            }
+                        } else {
+                            OrpheusFilledTonalButton(onClick = { viewModel.retry() }) {
+                                Text(stringResource(R.string.library_retry))
+                            }
                         }
                     }
                 }
@@ -602,7 +610,6 @@ private fun SharedAlbumTopBarProbe(
             expandedTitleEndPadding = 136.dp,
             containerHeightRange = 112.dp to 56.dp,
             titleStyle = MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = RoundedSans,
                 fontWeight = FontWeight.SemiBold,
                 textGeometricTransform = TextGeometricTransform(scaleX = 1.08f)
             ),

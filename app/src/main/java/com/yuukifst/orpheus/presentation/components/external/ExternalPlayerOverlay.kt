@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import coil.size.Size
 import com.yuukifst.orpheus.R
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.data.preferences.sanitizeNavBarCornerRadius
 import com.yuukifst.orpheus.presentation.components.OptimizedAlbumArt
 import com.yuukifst.orpheus.presentation.components.WavySliderExpressive
@@ -213,6 +214,14 @@ fun ExternalPlayerOverlay(
                             Spacer(modifier = Modifier.width(16.dp))
 
                             Column(modifier = Modifier.weight(1f)) {
+                                // This overlay sits over another app, so it names whose it is.
+                                Text(
+                                    text = stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = Modifier.height(OrpheusSpacing.xxs))
                                 Text(
                                     text = currentSong.title,
                                     style = MaterialTheme.typography.headlineSmall.copy(

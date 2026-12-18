@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -25,13 +25,15 @@ import kotlinx.coroutines.delay
 
 /**
  * Staggered list/grid enter — offset capped so total stays under ~300ms.
+ * Rows past [maxStaggerItems] and reduced motion appear at once; a row that already entered does not replay.
  */
 fun Modifier.terminalStaggerEnter(
     index: Int,
     maxStaggerItems: Int = 7,
-    distance: Dp = 8.dp,
+    distance: Dp = OrpheusMotion.DistanceBase,
 ): Modifier = composed {
-    var shown by remember(index) { mutableStateOf(false) }
+    if (index > maxStaggerItems || rememberReduceMotion()) return@composed this
+    var shown by rememberSaveable(index) { mutableStateOf(false) }
     LaunchedEffect(index) {
         delay((index.coerceAtMost(maxStaggerItems) * OrpheusMotion.DurationStagger).toLong())
         shown = true
@@ -52,6 +54,7 @@ fun Modifier.terminalStaggerEnter(
     }
 }
 
+/** Bordered group of related rows on a screen; use [TerminalSurface] for a filled card. */
 @Composable
 fun TerminalPanel(
     modifier: Modifier = Modifier,
@@ -65,6 +68,7 @@ fun TerminalPanel(
     )
 }
 
+/** Section label with a `> ` prefix; use the label type roles for plain labels. */
 @Composable
 fun TerminalPromptLabel(
     text: String,
@@ -80,6 +84,7 @@ fun TerminalPromptLabel(
     )
 }
 
+/** Filled container with an optional accent line; use [TerminalPanel] when only a border is wanted. */
 @Composable
 fun TerminalSurface(
     modifier: Modifier = Modifier,

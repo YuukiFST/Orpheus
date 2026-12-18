@@ -40,7 +40,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
@@ -105,7 +104,6 @@ fun SelectionActionRow(
                     text = stringResource(R.string.presentation_batch_g_selection_all),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium,
-                    fontFamily = RoundedSans
                 )
             }
             
@@ -130,7 +128,6 @@ fun SelectionActionRow(
                     text = stringResource(R.string.presentation_batch_g_selection_deselect),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium,
-                    fontFamily = RoundedSans
                 )
             }
         }
@@ -204,7 +201,6 @@ fun SelectionCountPill(
                     text = selectedCount.toString(),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = RoundedSans,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }

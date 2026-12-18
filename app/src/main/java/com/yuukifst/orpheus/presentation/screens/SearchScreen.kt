@@ -44,7 +44,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -70,7 +69,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -129,7 +127,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.ui.theme.terminalStaggerEnter
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyStateSize
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.stringResource
 
 private data class SearchUiSlice(
@@ -283,7 +284,7 @@ fun SearchScreen(
                                 onExpandedChange = {},
                                 placeholder = {
                                     Text(
-                                        stringResource(R.string.search_placeholder),
+                                        stringResource(R.string.ui_polish_3_search_placeholder),
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -293,7 +294,9 @@ fun SearchScreen(
                                         text = ">",
                                         style = MaterialTheme.typography.titleLarge,
                                         color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(start = 4.dp)
+                                        modifier = Modifier
+                                            .padding(start = 4.dp)
+                                            .clearAndSetSemantics {}
                                     )
                                 },
                                 trailingIcon = {
@@ -413,7 +416,8 @@ fun SearchScreen(
                             if (isEmpty) {
                                 EmptySearchResults(
                                     searchQuery = searchQuery,
-                                    colorScheme = colorScheme
+                                    currentFilter = currentFilter,
+                                    onSearchAllTypes = { playerViewModel.updateSearchFilter(SearchFilterType.ALL) }
                                 )
                             } else {
                                 SearchResultsList(
@@ -639,42 +643,24 @@ fun SearchHistoryListItem(
 
 
 @Composable
-fun EmptySearchResults(searchQuery: String, colorScheme: ColorScheme) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Search,
-            contentDescription = stringResource(R.string.cd_no_search_results),
-            modifier = Modifier
-                .size(80.dp)
-                .padding(bottom = 16.dp),
-            tint = colorScheme.primary.copy(alpha = 0.6f)
-        )
-
-        Text(
-            text = if (searchQuery.isNotBlank()) {
-                stringResource(R.string.search_no_results_for_query, searchQuery)
-            } else {
-                stringResource(R.string.search_nothing_found)
-            },
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.search_try_different_or_filters),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-            textAlign = TextAlign.Center
-        )
-    }
+fun EmptySearchResults(
+    searchQuery: String,
+    currentFilter: SearchFilterType,
+    onSearchAllTypes: () -> Unit
+) {
+    val canWiden = currentFilter != SearchFilterType.ALL
+    OrpheusEmptyState(
+        title = if (searchQuery.isNotBlank()) {
+            stringResource(R.string.search_no_results_for_query, searchQuery)
+        } else {
+            stringResource(R.string.search_nothing_found)
+        },
+        body = stringResource(R.string.search_try_different_or_filters),
+        icon = Icons.Rounded.Search,
+        actionLabel = if (canWiden) stringResource(R.string.ui_polish_3_search_all_types) else null,
+        onAction = if (canWiden) onSearchAllTypes else null,
+        modifier = Modifier.padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.lg)
+    )
 }
 
 
@@ -702,7 +688,10 @@ fun SearchResultsList(
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(stringResource(R.string.search_no_results_found), style = MaterialTheme.typography.bodyLarge)
+            OrpheusEmptyState(
+                title = stringResource(R.string.search_no_results_for_query, searchQuery),
+                size = OrpheusEmptyStateSize.Inline
+            )
         }
         return
     }
@@ -760,6 +749,7 @@ fun SearchResultsList(
             .clip(
                 TerminalCornerShape
             ),
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm),
         contentPadding = PaddingValues(
             top = 8.dp,
             bottom = if (imePadding <= 8.dp) (MiniPlayerHeight + systemBarPaddingBottom) else imePadding
@@ -802,7 +792,7 @@ fun SearchResultsList(
                     }
                 ) { index ->
                     val item = itemsForSection[index]
-                    Box(modifier = Modifier.padding(bottom = 12.dp).terminalStaggerEnter(index)) {
+                    Box {
                         when (item) {
                             is SearchResultItem.SongItem -> {
                                 LibraryPlaybackAwareSongItem(
@@ -970,7 +960,7 @@ fun SearchResultAlbumItem(
             }
             OrpheusFilledIconButton(
                 onClick = onPlayClick,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.minimumInteractiveComponentSize().size(40.dp),
                 shape = TerminalCornerShape,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f),
@@ -1045,7 +1035,7 @@ fun SearchResultArtistItem(
             }
             OrpheusFilledIconButton(
                 onClick = onPlayClick,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.minimumInteractiveComponentSize().size(40.dp),
                 shape = TerminalCornerShape,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.8f),
@@ -1106,7 +1096,7 @@ fun SearchResultPlaylistItem(
             }
             OrpheusFilledIconButton(
                 onClick = onPlayClick,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.minimumInteractiveComponentSize().size(40.dp),
                 shape = TerminalCornerShape,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),

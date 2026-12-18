@@ -1,44 +1,22 @@
 package com.yuukifst.orpheus.presentation.screens
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.LibraryTabId
 import com.yuukifst.orpheus.data.model.StorageFilter
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import com.yuukifst.orpheus.ui.theme.RoundedSans
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.TerminalCursorBlink
-import com.yuukifst.orpheus.ui.theme.phosphorGlow
-import com.yuukifst.orpheus.ui.theme.terminalBorder
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 
 private data class LibraryEmptySpec(
     val iconRes: Int,
@@ -142,90 +120,28 @@ internal fun LibraryExpressiveEmptyState(
     tabId: LibraryTabId,
     storageFilter: StorageFilter,
     bottomBarHeight: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onShowAll: (() -> Unit)? = null
 ) {
     val spec = remember(tabId, storageFilter) { libraryEmptySpec(tabId, storageFilter) }
-    val iconPulse by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(OrpheusMotion.DurationVerySlow, easing = OrpheusMotion.EaseSmoothOut),
-        label = "emptyIconPulse"
-    )
+    val canShowAll = storageFilter != StorageFilter.ALL && onShowAll != null
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .padding(
-                start = 28.dp,
-                end = 28.dp,
-                bottom = bottomBarHeight + MiniPlayerHeight + 24.dp
+                start = OrpheusSpacing.lg,
+                end = OrpheusSpacing.lg,
+                bottom = bottomBarHeight + MiniPlayerHeight + OrpheusSpacing.lg
             ),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .terminalBorder(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-                .padding(horizontal = 20.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Surface(
-                shape = TerminalCornerShape,
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                tonalElevation = 2.dp,
-                modifier = Modifier
-                    .alpha(0.85f + iconPulse * 0.15f)
-                    .phosphorGlow(color = MaterialTheme.colorScheme.primary)
-            ) {
-                Box(
-                    modifier = Modifier.size(56.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = spec.iconRes),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "> ${stringResource(spec.titleRes)}",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = stringResource(spec.subtitleRes),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "await_input",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        fontFamily = RoundedSans
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    TerminalCursorBlink(
-                        modifier = Modifier.size(width = 8.dp, height = 14.dp),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
+        OrpheusEmptyState(
+            title = stringResource(spec.titleRes),
+            body = stringResource(spec.subtitleRes),
+            icon = ImageVector.vectorResource(id = spec.iconRes),
+            actionLabel = if (canShowAll) stringResource(R.string.ui_polish_1_show_all_sources) else null,
+            onAction = if (canShowAll) onShowAll else null
+        )
     }
 }

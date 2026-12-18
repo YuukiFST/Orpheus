@@ -59,7 +59,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
@@ -132,11 +131,19 @@ import com.yuukifst.orpheus.presentation.stats.displayNameRes
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlayCircleOutline
-import com.yuukifst.orpheus.ui.theme.ExpTitleTypography
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.RectangleShape
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyStateSize
+import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
 
-private const val PULL_TO_REFRESH_MIN_DURATION_MS = 3500L
+private const val PULL_TO_REFRESH_MIN_DURATION_MS = 900L
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -269,62 +276,76 @@ fun StatsScreen(
                 .background(MaterialTheme.colorScheme.surface)
                 .nestedScroll(nestedScrollConnection)
         ) {
-            if (uiState.isLoading && summary == null) {
+            val waitingForFirstSummary = uiState.isLoading && summary == null
+            val showLoadingIndicator = rememberDelayedLoading(waitingForFirstSummary)
+            if (waitingForFirstSummary || showLoadingIndicator) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    ContainedLoadingIndicator()
+                    if (showLoadingIndicator) ContainedLoadingIndicator()
                 }
             } else {
                 val showDailyRhythm = summary?.range == StatsTimeRange.DAY || summary?.range == StatsTimeRange.WEEK
 
+                val hasData = (summary?.totalDurationMs ?: 0L) > 0 || (summary?.totalPlayCount ?: 0) > 0
                 LazyColumn(
                     state = lazyListState,
                     modifier = Modifier
-                        .fillMaxSize(),
+                        .fillMaxSize()
+                        .alpha(if (uiState.isLoading) 0.55f else 1f),
                     contentPadding = PaddingValues(
                         top = currentTopBarHeightDp + tabsHeight + tabIndicatorExtraSpacing + tabContentSpacing + 0.dp,
                         bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                    item(key = "hero_section") {
+                    if (!hasData) {
+                        item(key = "no_plays") {
+                            OrpheusEmptyState(
+                                title = stringResource(R.string.ui_polish_2_stats_no_plays_title),
+                                body = stringResource(R.string.ui_polish_2_stats_no_plays_body),
+                                icon = Icons.Outlined.History,
+                                modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
+                            )
+                        }
+                    }
+                    if (hasData) item(key = "hero_section") {
                         StatsHeroSection(
                             summary = summary,
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
                         )
                     }
-                    item {
+                    if (hasData) item {
                         ListeningTimelineSection(
                             summary = summary,
                             selectedMetric = selectedTimelineMetric,
                             onMetricSelected = { selectedTimelineMetric = it },
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
                         )
                     }
-                    item {
+                    if (hasData) item {
                         CategoryMetricsSection(
                             summary = summary,
                             selectedDimension = selectedCategoryDimension,
                             onDimensionSelected = { selectedCategoryDimension = it },
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
                         )
                     }
 
-                    item {
+                    if (hasData) item {
                         ListeningHabitsCard(
                             summary = summary,
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
                         )
                     }
-                    item {
+                    if (hasData) item {
                         TopArtistsCard(
                             summary = summary,
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
                         )
                     }
-                    item {
+                    if (hasData) item {
                         TopAlbumsCard(
                             summary = summary,
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
                         )
                     }
                     item {
@@ -341,19 +362,19 @@ fun StatsScreen(
                                     queueName = topPlayedQueueName,
                                 )
                             },
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
                         )
                     }
-                    item {
+                    if (hasData) item {
                         TrackConcentrationCard(
                             summary = summary,
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
                         )
                     }
-                    item {
+                    if (hasData) item {
                         SongStatsCard(
                             summary = summary,
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
                         )
                     }
                 }
@@ -384,7 +405,7 @@ fun StatsScreen(
                                 modifier = Modifier
                                     .padding(end = 12.dp),
                                 onClick = statsViewModel::requestStatsRefresh,
-                                enabled = !uiState.isLoading && !uiState.isRefreshing && !isPullRefreshAnimating,
+                                enabled = !uiState.isLoading && !uiState.isRefreshing,
                                 colors = IconButtonDefaults.filledIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                     contentColor = MaterialTheme.colorScheme.onSurface
@@ -418,68 +439,54 @@ private fun StatsHeroSection(
     modifier: Modifier = Modifier
 ) {
     val hasData = (summary?.totalDurationMs ?: 0L) > 0 || (summary?.totalPlayCount ?: 0) > 0
-    
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // Time Card - Primary Container
-        HeroCard(
-            title = stringResource(R.string.presentation_batch_g_stats_hero_listening),
-            value = if (hasData) formatListeningDurationCompact(summary?.totalDurationMs ?: 0L) else "--",
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        )
+    val emDash = stringResource(R.string.presentation_batch_g_stats_em_dash)
 
-        // Plays Card - Tertiary Container
-        HeroCard(
-            title = stringResource(R.string.presentation_batch_g_stats_hero_plays),
-            value = if (hasData) "${summary?.totalPlayCount ?: 0}" else "--",
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        )
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = TerminalCornerShape,
+        color = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            HeroCell(
+                title = stringResource(R.string.presentation_batch_g_stats_hero_listening),
+                value = if (hasData) formatListeningDurationCompact(summary?.totalDurationMs ?: 0L) else emDash,
+                modifier = Modifier.weight(1f)
+            )
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HeroCell(
+                title = stringResource(R.string.presentation_batch_g_stats_hero_plays),
+                value = if (hasData) "${summary?.totalPlayCount ?: 0}" else emDash,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
 @Composable
-private fun HeroCard(
+private fun HeroCell(
     title: String,
     value: String,
-    containerColor: Color,
-    contentColor: Color,
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier
-            .clip(TerminalCornerShape)
-            .background(containerColor)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        modifier = modifier.padding(OrpheusSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Medium,
-            color = contentColor.copy(alpha = 0.85f)
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = value,
-            style = ExpTitleTypography.displayMedium.copy(fontSize = 32.sp),
-            fontWeight = FontWeight.Bold,
-            color = contentColor
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
         )
     }
 }
 
-// Empty state component with M3 Expressive styling
 @Composable
 private fun StatsEmptyState(
     icon: ImageVector,
@@ -487,170 +494,13 @@ private fun StatsEmptyState(
     subtitle: String,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(TerminalCornerShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(TerminalCornerShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SummaryPill(
-    label: String,
-    value: String
-) {
-    Column(
-        modifier = Modifier
-            .clip(TerminalCornerShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f))
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
-private fun SummaryHeroTile(
-    title: String,
-    value: String,
-    supporting: String,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(TerminalCornerShape)
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.22f)
-                    )
-                )
-            )
-            .padding(horizontal = 24.dp, vertical = 20.dp)
-            .widthIn(min = 160.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = supporting,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun SummaryProgressRow(
-    title: String,
-    label: String?,
-    supporting: String,
-    progress: Float,
-    modifier: Modifier = Modifier
-) {
-    val displayLabel = label ?: stringResource(R.string.presentation_batch_g_stats_em_dash)
-    val progressValue = progress.coerceIn(0f, 1f)
-    Column(
-        modifier = modifier
-            .clip(TerminalCornerShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.9f))
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = displayLabel,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        LinearWavyProgressIndicator(
-            progress = { progressValue },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(TerminalCornerShape),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-        Text(
-            text = supporting,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    OrpheusEmptyState(
+        title = title,
+        body = subtitle,
+        modifier = modifier,
+        icon = icon,
+        size = OrpheusEmptyStateSize.Card
+    )
 }
 
 @Composable
@@ -672,7 +522,7 @@ private fun RangeTabsHeader(
         PrimaryScrollableTabRow(
             modifier = if (indicatorSpacing > 0.dp) Modifier.padding(bottom = indicatorSpacing) else Modifier,
             selectedTabIndex = selectedIndex,
-            edgePadding = 12.dp,
+            edgePadding = OrpheusSpacing.md,
             divider = {},
             containerColor = Color.Transparent,
             indicator = {
@@ -721,8 +571,8 @@ private fun ListeningHabitsCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            modifier = Modifier.padding(OrpheusSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)
         ) {
             Text(
                 text = stringResource(R.string.presentation_batch_g_stats_section_listening_habits),
@@ -777,14 +627,6 @@ private fun ListeningHabitsCard(
                     },
                     icon = Icons.Outlined.CalendarMonth
                 )
-                summary.peakTimeline?.let { peak ->
-                    HighlightRow(
-                        title = stringResource(R.string.presentation_batch_g_stats_habit_peak_timeline_slot),
-                        value = peak.label,
-                        supporting = formatListeningDurationCompact(peak.totalDurationMs),
-                        icon = Icons.Outlined.AutoGraph
-                    )
-                }
             }
         }
     }
@@ -912,7 +754,7 @@ private enum class TimelineMetric(
 @Composable
 private fun TimelineMetric.formatEntryValue(entry: PlaybackStatsRepository.TimelineEntry): String = when (this) {
     TimelineMetric.ListeningTime -> formatListeningDurationCompact(entry.totalDurationMs)
-    TimelineMetric.PlayCount -> stringResource(R.string.presentation_batch_g_stats_n_plays, entry.playCount)
+    TimelineMetric.PlayCount -> pluralStringResource(R.plurals.ui_polish_2_stats_n_plays, entry.playCount, entry.playCount)
     TimelineMetric.AverageSession -> {
         val average = if (entry.playCount > 0) entry.totalDurationMs / entry.playCount else 0L
         formatListeningDurationCompact(average)
@@ -978,6 +820,7 @@ private data class TrackShareSlice(
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberStatsSectionTitleStyle(): TextStyle {
+    if (LocalTerminalChrome.current) return MaterialTheme.typography.headlineSmall
     return remember {
         androidx.compose.ui.text.TextStyle(
             fontFamily = FontFamily(
@@ -999,11 +842,8 @@ private fun rememberStatsSectionTitleStyle(): TextStyle {
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberStatsAxisLabelStyle(range: StatsTimeRange): TextStyle {
-    val fontSize = when (range) {
-        StatsTimeRange.DAY, StatsTimeRange.WEEK -> 10.sp
-        StatsTimeRange.MONTH, StatsTimeRange.ALL -> 11.sp
-        StatsTimeRange.YEAR -> 10.sp
-    }
+    if (LocalTerminalChrome.current) return MaterialTheme.typography.labelSmall
+    val fontSize = 11.sp
     return remember(range, fontSize) {
         TextStyle(
             fontFamily = FontFamily(
@@ -1016,7 +856,7 @@ private fun rememberStatsAxisLabelStyle(range: StatsTimeRange): TextStyle {
             ),
             fontWeight = FontWeight(520),
             fontSize = fontSize,
-            lineHeight = if (range == StatsTimeRange.YEAR) 12.sp else 11.sp,
+            lineHeight = 12.sp,
             letterSpacing = 0.sp
         )
     }
@@ -1025,6 +865,7 @@ private fun rememberStatsAxisLabelStyle(range: StatsTimeRange): TextStyle {
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberStatsMetricValueStyle(compact: Boolean): TextStyle {
+    if (LocalTerminalChrome.current) return MaterialTheme.typography.bodySmall
     return remember(compact) {
         TextStyle(
             fontFamily = FontFamily(
@@ -1039,7 +880,7 @@ private fun rememberStatsMetricValueStyle(compact: Boolean): TextStyle {
             ),
             fontWeight = FontWeight(650),
             fontSize = if (compact) 10.sp else 12.sp,
-            lineHeight = if (compact) 12.sp else 14.sp,
+            lineHeight = if (compact) 12.sp else 16.sp,
             letterSpacing = 0.sp
         )
     }
@@ -1071,8 +912,17 @@ private fun ListeningTimelineSection(
                 style = sectionTitleStyle,
                 color = MaterialTheme.colorScheme.onSurface
             )
+            val peak = summary?.peakTimeline
             Text(
-                text = timelineSupportingCopy(selectedMetric = selectedMetric, range = range),
+                text = if (peak != null) {
+                    stringResource(
+                        R.string.ui_polish_2_stats_timeline_peak_caption,
+                        formatTimelineLabelForRange(peak.label, range, emDash),
+                        selectedMetric.formatEntryValue(peak)
+                    )
+                } else {
+                    timelineSupportingCopy(selectedMetric = selectedMetric, range = range)
+                },
                 style = MaterialTheme.typography.bodyMedium, // Increased size
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1111,11 +961,13 @@ private fun ListeningTimelineSection(
                 subtitle = stringResource(R.string.presentation_batch_g_stats_empty_no_timeline_subtitle)
             )
         } else {
-            val cardColor = when (range) {
-                StatsTimeRange.DAY, StatsTimeRange.WEEK -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                StatsTimeRange.MONTH, StatsTimeRange.YEAR -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.42f)
-                StatsTimeRange.ALL -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.40f)
+            val cardTintAlpha = when (range) {
+                StatsTimeRange.DAY, StatsTimeRange.WEEK -> 0.08f
+                StatsTimeRange.MONTH, StatsTimeRange.YEAR -> 0.06f
+                StatsTimeRange.ALL -> 0.04f
             }
+            val cardColor = MaterialTheme.colorScheme.onSurface.copy(alpha = cardTintAlpha)
+                .compositeOver(MaterialTheme.colorScheme.surface)
             Card(
                 shape = TerminalCornerShape,
                 colors = CardDefaults.cardColors(containerColor = cardColor)
@@ -1172,21 +1024,6 @@ private fun ListeningTimelineSection(
                 }
             }
 
-            summary?.peakTimeline?.let { peak ->
-                HighlightRow(
-                    title = stringResource(R.string.presentation_batch_g_stats_peak_segment),
-                    value = formatTimelineLabelForRange(peak.label, range, emDash),
-                    supporting = when (selectedMetric) {
-                        TimelineMetric.ListeningTime -> formatListeningDurationCompact(peak.totalDurationMs)
-                        TimelineMetric.PlayCount -> stringResource(R.string.presentation_batch_g_stats_n_plays, peak.playCount)
-                        TimelineMetric.AverageSession -> {
-                            val average = if (peak.playCount > 0) peak.totalDurationMs / peak.playCount else 0L
-                            formatListeningDurationCompact(average)
-                        }
-                    },
-                    icon = Icons.Outlined.AutoGraph
-                )
-            }
         }
     }
 }
@@ -1253,11 +1090,7 @@ private fun CategoryMetricsSection(
                 CategoryMetricEntry(
                     label = it.genre,
                     durationMs = it.totalDurationMs,
-                    supporting = stringResource(
-                        R.string.presentation_batch_g_stats_plays_artists,
-                        it.playCount,
-                        it.uniqueArtists
-                    )
+                    supporting = "${pluralStringResource(R.plurals.ui_polish_2_stats_n_plays, it.playCount, it.playCount)} • ${pluralStringResource(R.plurals.ui_polish_2_stats_n_artists, it.uniqueArtists, it.uniqueArtists)}"
                 )
             }
 
@@ -1265,11 +1098,7 @@ private fun CategoryMetricsSection(
                 CategoryMetricEntry(
                     label = it.artist,
                     durationMs = it.totalDurationMs,
-                    supporting = stringResource(
-                        R.string.presentation_batch_g_stats_plays_tracks,
-                        it.playCount,
-                        it.uniqueSongs
-                    )
+                    supporting = "${pluralStringResource(R.plurals.ui_polish_2_stats_n_plays, it.playCount, it.playCount)} • ${pluralStringResource(R.plurals.ui_polish_2_stats_n_songs, it.uniqueSongs, it.uniqueSongs)}"
                 )
             }
 
@@ -1277,17 +1106,13 @@ private fun CategoryMetricsSection(
                 CategoryMetricEntry(
                     label = it.album,
                     durationMs = it.totalDurationMs,
-                    supporting = stringResource(
-                        R.string.presentation_batch_g_stats_plays_tracks,
-                        it.playCount,
-                        it.uniqueSongs
-                    )
+                    supporting = "${pluralStringResource(R.plurals.ui_polish_2_stats_n_plays, it.playCount, it.playCount)} • ${pluralStringResource(R.plurals.ui_polish_2_stats_n_songs, it.uniqueSongs, it.uniqueSongs)}"
                 )
             }
 
             CategoryDimension.Song -> summary?.topSongs.orEmpty().map {
                 val supportingParts = buildList {
-                    add(stringResource(R.string.presentation_batch_g_stats_n_plays, it.playCount))
+                    add(pluralStringResource(R.plurals.ui_polish_2_stats_n_plays, it.playCount, it.playCount))
                     if (it.artist.isNotBlank()) {
                         add(it.artist)
                     }
@@ -1376,7 +1201,7 @@ private fun CategoryHorizontalBarChart(
                                 text = entry.label,
                                 style = MaterialTheme.typography.titleSmall,
                                 color = palette.contentColor,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (entry.supporting.isNotBlank()) {
@@ -1403,7 +1228,7 @@ private fun CategoryHorizontalBarChart(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(TerminalCornerShape),
-                        color = if (isTop) palette.accentColor else palette.accentColor.copy(alpha = 0.74f),
+                        color = if (isTop) palette.accentColor else palette.accentColor.copy(alpha = 0.28f),
                         trackColor = palette.contentColor.copy(alpha = 0.18f)
                     )
                 }
@@ -1526,7 +1351,7 @@ private fun VerticalTimelineBarChart(
         StatsTimeRange.MONTH, StatsTimeRange.YEAR -> MaterialTheme.colorScheme.secondary
         StatsTimeRange.ALL -> MaterialTheme.colorScheme.tertiary
     }
-    val regularColor = highlightColor.copy(alpha = 0.72f)
+    val regularColor = highlightColor.copy(alpha = 0.28f)
     val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
 
     Column(
@@ -1568,9 +1393,13 @@ private fun VerticalTimelineBarChart(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = metric.formatEntryValue(entry),
+                                text = if (entry.isFuture) blankLabel else metric.formatEntryValue(entry),
                                 style = metricValueStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (entry.isFuture) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1582,7 +1411,7 @@ private fun VerticalTimelineBarChart(
                                     .background(trackColor),
                                 contentAlignment = Alignment.BottomCenter
                             ) {
-                                Box(
+                                if (!entry.isFuture) Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .fillMaxHeight(if (progress == 0f) 0f else progress)
@@ -1624,7 +1453,7 @@ private fun HorizontalTimelineBarChart(
         StatsTimeRange.MONTH, StatsTimeRange.YEAR -> MaterialTheme.colorScheme.secondary
         StatsTimeRange.ALL -> MaterialTheme.colorScheme.tertiary
     }
-    val regularColor = highlightColor.copy(alpha = 0.72f)
+    val regularColor = highlightColor.copy(alpha = 0.28f)
     val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val edgeContentPadding = spec.horizontalContentPadding
 
@@ -1664,7 +1493,7 @@ private fun HorizontalTimelineBarChart(
                             .background(trackColor),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        Box(
+                        if (!entry.isFuture) Box(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .fillMaxWidth(if (progress == 0f) 0f else progress)
@@ -1673,12 +1502,17 @@ private fun HorizontalTimelineBarChart(
                         )
                     }
                     Text(
-                        text = metric.formatEntryValue(entry),
+                        text = if (entry.isFuture) blankLabel else metric.formatEntryValue(entry),
                         modifier = Modifier.widthIn(min = 58.dp),
                         style = metricValueStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (entry.isFuture) {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         textAlign = TextAlign.End,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Spacer(modifier = Modifier.width(edgeContentPadding))
@@ -1881,11 +1715,7 @@ private fun TopArtistsCard(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = stringResource(
-                                            R.string.presentation_batch_g_stats_plays_tracks,
-                                            artistSummary.playCount,
-                                            artistSummary.uniqueSongs
-                                        ),
+                                        text = "${pluralStringResource(R.plurals.ui_polish_2_stats_n_plays, artistSummary.playCount, artistSummary.playCount)} • ${pluralStringResource(R.plurals.ui_polish_2_stats_n_songs, artistSummary.uniqueSongs, artistSummary.uniqueSongs)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = supportingColor,
                                         maxLines = 1,
@@ -1901,7 +1731,7 @@ private fun TopArtistsCard(
                             LinearProgressIndicator(
                                 progress = { (artistSummary.totalDurationMs.toFloat() / maxDuration.toFloat()).coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth(),
-                                color = MaterialTheme.colorScheme.secondary,
+                                color = if (index == 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f),
                                 trackColor = contentColor.copy(alpha = 0.18f)
                             )
                         }
@@ -2001,11 +1831,7 @@ private fun TopAlbumsCard(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = stringResource(
-                                            R.string.presentation_batch_g_stats_plays_tracks,
-                                            albumSummary.playCount,
-                                            albumSummary.uniqueSongs
-                                        ),
+                                        text = "${pluralStringResource(R.plurals.ui_polish_2_stats_n_plays, albumSummary.playCount, albumSummary.playCount)} • ${pluralStringResource(R.plurals.ui_polish_2_stats_n_songs, albumSummary.uniqueSongs, albumSummary.uniqueSongs)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = supportingColor,
                                         maxLines = 1,
@@ -2021,7 +1847,7 @@ private fun TopAlbumsCard(
                             LinearProgressIndicator(
                                 progress = { (albumSummary.totalDurationMs.toFloat() / maxDuration.toFloat()).coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth(),
-                                color = MaterialTheme.colorScheme.tertiary,
+                                color = if (index == 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiary.copy(alpha = 0.28f),
                                 trackColor = contentColor.copy(alpha = 0.18f)
                             )
                         }
@@ -2086,20 +1912,14 @@ private fun SongStatsCard(
                 ) {
                     displayedSongs.forEach { songSummary ->
                         val position = positions[songSummary.songId] ?: songs.indexOf(songSummary)
-                        val accentColor = when {
-                            position == 0 -> MaterialTheme.colorScheme.primary
-                            position < 3 -> MaterialTheme.colorScheme.secondary
-                            else -> MaterialTheme.colorScheme.tertiary
-                        }
-                        val accentOnColor = when {
-                            position == 0 -> MaterialTheme.colorScheme.onPrimary
-                            position < 3 -> MaterialTheme.colorScheme.onSecondary
-                            else -> MaterialTheme.colorScheme.onTertiary
-                        }
-                        val rowContainerColor = when {
-                            position == 0 -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                            position < 3 -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.36f)
-                            else -> MaterialTheme.colorScheme.surfaceContainerLow
+                        val isTop = position == 0
+                        val accentColor = if (isTop) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        val accentOnColor = MaterialTheme.colorScheme.onPrimary
+                        val barColor = if (isTop) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
+                        val rowContainerColor = if (isTop) {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f).compositeOver(containerColor)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
                         }
 
                         Surface(
@@ -2123,16 +1943,16 @@ private fun SongStatsCard(
                                     SmartImage(
                                         model = songSummary.albumArtUri,
                                         contentDescription = songSummary.title,
-                                        modifier = Modifier
-                                            .size(52.dp)
-                                            .clip(TerminalCornerShape),
-                                        shape = TerminalCornerShape
+                                        modifier = Modifier.size(52.dp),
+                                        shape = RectangleShape
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = songSummary.title,
                                             style = MaterialTheme.typography.titleSmall,
-                                            color = contentColor
+                                            color = contentColor,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = songSummary.artist,
@@ -2142,10 +1962,7 @@ private fun SongStatsCard(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = stringResource(
-                                                R.string.presentation_batch_g_stats_n_plays,
-                                                songSummary.playCount
-                                            ),
+                                            text = pluralStringResource(R.plurals.ui_polish_2_stats_n_plays, songSummary.playCount, songSummary.playCount),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = supportingColor
                                         )
@@ -2163,7 +1980,7 @@ private fun SongStatsCard(
                                         .fillMaxWidth()
                                         .height(7.dp)
                                         .clip(TerminalCornerShape),
-                                    color = accentColor,
+                                    color = barColor,
                                     trackColor = supportingColor.copy(alpha = 0.20f)
                                 )
                             }
@@ -2275,20 +2092,12 @@ private fun TopPlayedCard(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     entries.forEachIndexed { index, entry ->
-                        val accentColor = when {
-                            index == 0 -> MaterialTheme.colorScheme.primary
-                            index < 3 -> MaterialTheme.colorScheme.secondary
-                            else -> MaterialTheme.colorScheme.tertiary
-                        }
-                        val accentOnColor = when {
-                            index == 0 -> MaterialTheme.colorScheme.onPrimary
-                            index < 3 -> MaterialTheme.colorScheme.onSecondary
-                            else -> MaterialTheme.colorScheme.onTertiary
-                        }
-                        val rowContainerColor = when {
-                            index == 0 -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                            index < 3 -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.36f)
-                            else -> MaterialTheme.colorScheme.surfaceContainerLow
+                        val accentColor = if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        val accentOnColor = MaterialTheme.colorScheme.onPrimary
+                        val rowContainerColor = if (index < 3) {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f).compositeOver(containerColor)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
                         }
 
                         Surface(
@@ -2310,10 +2119,8 @@ private fun TopPlayedCard(
                                 SmartImage(
                                     model = entry.albumArtUri,
                                     contentDescription = entry.title,
-                                    modifier = Modifier
-                                        .size(52.dp)
-                                        .clip(TerminalCornerShape),
-                                    shape = TerminalCornerShape,
+                                    modifier = Modifier.size(52.dp),
+                                    shape = RectangleShape,
                                     targetSize = SmartImageCompactListTargetSize,
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
@@ -2332,10 +2139,7 @@ private fun TopPlayedCard(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = stringResource(
-                                            R.string.presentation_batch_g_stats_n_plays,
-                                            entry.playCount
-                                        ),
+                                        text = pluralStringResource(R.plurals.ui_polish_2_stats_n_plays, entry.playCount, entry.playCount),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = supportingColor
                                     )
@@ -2546,12 +2350,16 @@ private fun TrackDistributionOverview(
                                     (share * 100f).roundToInt()
                                 ),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = onColor
+                                color = onColor,
+                                modifier = Modifier.width(40.dp),
+                                textAlign = TextAlign.End
                             )
                             Text(
                                 text = formatListeningDurationCompact(slice.durationMs),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = supporting
+                                color = supporting,
+                                modifier = Modifier.widthIn(min = 56.dp),
+                                textAlign = TextAlign.End
                             )
                         }
                     }
@@ -2657,8 +2465,7 @@ private fun TrackDistributionDonut(
             val diameter = (size.minDimension - (arcInset * 2f)).coerceAtLeast(0f)
             val radius = (diameter - strokePx).coerceAtLeast(0f) / 2f
             val gapAngle = if (slices.size > 1 && radius > 0f) {
-                // Round caps extend ~stroke/2 at both ends, so centerline gap must include that.
-                val centerlineGapPx = visualGapPx + strokePx
+                val centerlineGapPx = visualGapPx
                 ((centerlineGapPx / radius) * (180f / PI.toFloat())).coerceIn(1f, 24f)
             } else {
                 0f
@@ -2679,7 +2486,7 @@ private fun TrackDistributionDonut(
                 size = arcSize,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(
                     width = strokePx,
-                    cap = androidx.compose.ui.graphics.StrokeCap.Square
+                    cap = androidx.compose.ui.graphics.StrokeCap.Butt
                 )
             )
 
@@ -2696,7 +2503,7 @@ private fun TrackDistributionDonut(
                         size = arcSize,
                         style = androidx.compose.ui.graphics.drawscope.Stroke(
                             width = strokePx,
-                            cap = androidx.compose.ui.graphics.StrokeCap.Square
+                            cap = androidx.compose.ui.graphics.StrokeCap.Butt
                         )
                     )
                 }

@@ -42,6 +42,7 @@ import com.yuukifst.orpheus.presentation.stats.displayNameRes
 import com.yuukifst.orpheus.utils.formatListeningDurationCompact
 import com.yuukifst.orpheus.utils.formatListeningDurationLong
 import com.yuukifst.orpheus.ui.theme.phosphorGlow
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.terminalBorder
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -68,59 +69,46 @@ fun StatsOverviewCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         onClick = onClick
     ) {
-        Box(
-            modifier = Modifier
-                .background(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
-                )
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(color = MaterialTheme.colorScheme.surfaceContainer),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+        Column(verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(start = OrpheusSpacing.lg, top = OrpheusSpacing.lg, bottom = OrpheusSpacing.lg)
                 ) {
-                    Column(
-                        Modifier.padding(start = 24.dp, top = 24.dp, bottom = 24.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.presentation_batch_g_stats_overview_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource((summary?.range ?: StatsTimeRange.WEEK).displayNameRes()),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 24.dp)
-                            .size(40.dp)
-                            .clip(TerminalCornerShape)//TerminalCornerShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.presentation_batch_g_stats_overview_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource((summary?.range ?: StatsTimeRange.WEEK).displayNameRes()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(end = OrpheusSpacing.lg)
+                        .size(24.dp)
+                )
+            }
 
-                Crossfade(
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-                    targetState = summary
-                ) { currentSummary ->
-                    if (currentSummary == null) {
-                        PlaceholderOverviewContent()
-                    } else {
-                        OverviewContent(currentSummary)
-                    }
+            Crossfade(
+                modifier = Modifier.padding(start = OrpheusSpacing.lg, end = OrpheusSpacing.lg, bottom = OrpheusSpacing.lg),
+                targetState = summary
+            ) { currentSummary ->
+                if (currentSummary == null) {
+                    PlaceholderOverviewContent()
+                } else {
+                    OverviewContent(currentSummary)
                 }
             }
         }
@@ -211,7 +199,7 @@ private fun PlaceholderOverviewContent() {
 
 @Composable
 private fun MiniListeningTimeline(summary: PlaybackStatsRepository.PlaybackStatsSummary?) {
-    val timeline = remember(summary) { (summary?.timeline ?: emptyList()).toImmutableList() }
+    val timeline = remember(summary) { (summary?.timeline ?: emptyList()).filterNot { it.isFuture }.toImmutableList() }
     if (summary?.range == StatsTimeRange.MONTH && timeline.isNotEmpty()) {
         MonthlyHorizontalListeningTimeline(timeline)
         return
@@ -230,7 +218,12 @@ private fun MiniListeningTimeline(summary: PlaybackStatsRepository.PlaybackStats
             timeline.takeLast(minOf(7, timeline.size))
         }
         entries.forEach { entry ->
-            val heightFraction = entry?.let { it.totalDurationMs.toFloat() / maxDuration.toFloat() }?.coerceIn(0f, 1f) ?: 0.1f
+            val heightFraction = entry?.let { it.totalDurationMs.toFloat() / maxDuration.toFloat() }?.coerceIn(0f, 1f) ?: 0f
+            val barColor = when {
+                entry == null || entry.totalDurationMs == 0L -> MaterialTheme.colorScheme.surfaceVariant
+                entry.totalDurationMs == maxDuration -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Bottom,
@@ -239,17 +232,9 @@ private fun MiniListeningTimeline(summary: PlaybackStatsRepository.PlaybackStats
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height((70.dp * heightFraction).coerceAtLeast(10.dp))
+                        .height((70.dp * heightFraction).coerceAtLeast(2.dp))
                         .clip(TerminalCornerShape)
-                        .background(
-                            color = MaterialTheme.colorScheme.primary
-//                            Brush.verticalGradient(
-//                                listOf(
-//                                    MaterialTheme.colorScheme.primary,
-//                                    MaterialTheme.colorScheme.tertiary
-//                                )
-//                            )
-                        )
+                        .background(color = barColor)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -276,8 +261,6 @@ private fun MonthlyHorizontalListeningTimeline(
         timeline.forEach { entry ->
             val widthFraction = (entry.totalDurationMs.toFloat() / maxDuration.toFloat())
                 .coerceIn(0f, 1f)
-                .takeIf { it > 0f }
-                ?: 0.06f
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

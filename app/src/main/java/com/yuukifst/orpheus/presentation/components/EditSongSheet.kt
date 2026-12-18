@@ -61,13 +61,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import java.net.URLEncoder
 import timber.log.Timber
 import com.yuukifst.orpheus.data.model.Song
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -293,7 +299,6 @@ private fun EditSongContent(
                     Text(
                         modifier = Modifier.padding(start = 10.dp),
                         text = stringResource(R.string.edit_song_toolbar_title),
-                        fontFamily = RoundedSans,
                         style = MaterialTheme.typography.displaySmall
                     )
                 },
@@ -354,6 +359,7 @@ private fun EditSongContent(
             // --- Title Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val fieldLabel = stringResource(R.string.song_field_title)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
                         text = stringResource(R.string.song_field_title),
@@ -366,9 +372,15 @@ private fun EditSongContent(
                         colors = textFieldColors,
                         onValueChange = { title = it },
                         placeholder = { Text(stringResource(R.string.song_field_title)) },
-                        leadingIcon = { Icon(Icons.Rounded.MusicNote, tint = MaterialTheme.colorScheme.tertiary, contentDescription = stringResource(R.string.cd_song_title_icon)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        leadingIcon = { Icon(Icons.Rounded.MusicNote, tint = MaterialTheme.colorScheme.tertiary, contentDescription = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = fieldLabel },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next
+                        )
                     )
                 }
             }
@@ -376,6 +388,7 @@ private fun EditSongContent(
             // --- Artist Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val fieldLabel = stringResource(R.string.song_field_artist)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
                         text = stringResource(R.string.song_field_artist),
@@ -388,9 +401,15 @@ private fun EditSongContent(
                         shape = textFieldShape,
                         onValueChange = { artist = it },
                         placeholder = { Text(stringResource(R.string.song_field_artist)) },
-                        leadingIcon = { Icon(Icons.Rounded.Person, tint = MaterialTheme.colorScheme.primary, contentDescription = stringResource(R.string.song_field_artist)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        leadingIcon = { Icon(Icons.Rounded.Person, tint = MaterialTheme.colorScheme.primary, contentDescription = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = fieldLabel },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next
+                        )
                     )
                 }
             }
@@ -398,6 +417,7 @@ private fun EditSongContent(
             // --- Album Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val fieldLabel = stringResource(R.string.song_field_album)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
                         text = stringResource(R.string.song_field_album),
@@ -410,9 +430,15 @@ private fun EditSongContent(
                         shape = textFieldShape,
                         onValueChange = { album = it },
                         placeholder = { Text(stringResource(R.string.song_field_album)) },
-                        leadingIcon = { Icon(Icons.Rounded.Album, tint = MaterialTheme.colorScheme.tertiary, contentDescription = stringResource(R.string.song_field_album)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        leadingIcon = { Icon(Icons.Rounded.Album, tint = MaterialTheme.colorScheme.tertiary, contentDescription = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = fieldLabel },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next
+                        )
                     )
                 }
             }
@@ -420,6 +446,7 @@ private fun EditSongContent(
             // --- Album Artist Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val fieldLabel = stringResource(R.string.song_field_album_artist)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
                         text = stringResource(R.string.song_field_album_artist),
@@ -432,9 +459,15 @@ private fun EditSongContent(
                         shape = textFieldShape,
                         onValueChange = { albumArtist = it },
                         placeholder = { Text(stringResource(R.string.song_field_album_artist)) },
-                        leadingIcon = { Icon(Icons.Rounded.Person, tint = MaterialTheme.colorScheme.secondary, contentDescription = stringResource(R.string.song_field_album_artist)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        leadingIcon = { Icon(Icons.Rounded.Person, tint = MaterialTheme.colorScheme.secondary, contentDescription = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = fieldLabel },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next
+                        )
                     )
                 }
             }
@@ -442,6 +475,7 @@ private fun EditSongContent(
             // --- Genre Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val fieldLabel = stringResource(R.string.song_field_genre)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
                         text = stringResource(R.string.song_field_genre),
@@ -454,9 +488,15 @@ private fun EditSongContent(
                         shape = textFieldShape,
                         onValueChange = { genre = it },
                         placeholder = { Text(stringResource(R.string.song_field_genre)) },
-                        leadingIcon = { Icon(Icons.Rounded.Category, tint = MaterialTheme.colorScheme.secondary, contentDescription = stringResource(R.string.song_field_genre)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        leadingIcon = { Icon(Icons.Rounded.Category, tint = MaterialTheme.colorScheme.secondary, contentDescription = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = fieldLabel },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next
+                        )
                     )
                 }
             }
@@ -464,6 +504,7 @@ private fun EditSongContent(
             // --- Composer Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val fieldLabel = stringResource(R.string.song_field_composer)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
                         text = stringResource(R.string.song_field_composer),
@@ -476,9 +517,15 @@ private fun EditSongContent(
                         shape = textFieldShape,
                         onValueChange = { composer = it },
                         placeholder = { Text(stringResource(R.string.song_field_composer)) },
-                        leadingIcon = { Icon(Icons.Rounded.MusicNote, tint = MaterialTheme.colorScheme.tertiary, contentDescription = stringResource(R.string.song_field_composer)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        leadingIcon = { Icon(Icons.Rounded.MusicNote, tint = MaterialTheme.colorScheme.tertiary, contentDescription = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = fieldLabel },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next
+                        )
                     )
                 }
             }
@@ -486,6 +533,7 @@ private fun EditSongContent(
             // --- Track Number Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val fieldLabel = stringResource(R.string.song_field_track_number)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
                         text = stringResource(R.string.song_field_track_number),
@@ -498,10 +546,12 @@ private fun EditSongContent(
                         colors = textFieldColors,
                         onValueChange = { trackNumber = it },
                         placeholder = { Text(stringResource(R.string.song_field_track_number)) },
-                        leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, tint = MaterialTheme.colorScheme.secondary, contentDescription = stringResource(R.string.cd_track_number_icon)) },
-                        modifier = Modifier.fillMaxWidth(),
+                        leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, tint = MaterialTheme.colorScheme.secondary, contentDescription = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = fieldLabel },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
                     )
                 }
             }
@@ -509,6 +559,7 @@ private fun EditSongContent(
             // --- Disc Number Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val fieldLabel = stringResource(R.string.song_field_disc_number)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
                         text = stringResource(R.string.song_field_disc_number),
@@ -521,10 +572,12 @@ private fun EditSongContent(
                         colors = textFieldColors,
                         onValueChange = { discNumber = it },
                         placeholder = { Text(stringResource(R.string.song_field_disc_number)) },
-                        leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, tint = MaterialTheme.colorScheme.secondary, contentDescription = stringResource(R.string.cd_disc_number_icon)) },
-                        modifier = Modifier.fillMaxWidth(),
+                        leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, tint = MaterialTheme.colorScheme.secondary, contentDescription = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = fieldLabel },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
                     )
                 }
             }
@@ -532,6 +585,7 @@ private fun EditSongContent(
             // --- ReplayGain Track Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val fieldLabel = stringResource(R.string.song_field_replaygain_track_db)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
                         text = stringResource(R.string.song_field_replaygain_track_db),
@@ -548,12 +602,14 @@ private fun EditSongContent(
                             Icon(
                                 Icons.Rounded.RepeatOne,
                                 tint = MaterialTheme.colorScheme.primary,
-                                contentDescription = stringResource(R.string.cd_replaygain_track)
+                                contentDescription = null
                             )
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = fieldLabel },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
                     )
                 }
             }
@@ -561,6 +617,7 @@ private fun EditSongContent(
             // --- ReplayGain Album Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val fieldLabel = stringResource(R.string.song_field_replaygain_album_db)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
                         text = stringResource(R.string.song_field_replaygain_album_db),
@@ -577,12 +634,14 @@ private fun EditSongContent(
                             Icon(
                                 Icons.Rounded.Repeat,
                                 tint = MaterialTheme.colorScheme.tertiary,
-                                contentDescription = stringResource(R.string.cd_replaygain_album)
+                                contentDescription = null
                             )
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = fieldLabel },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
                     )
                 }
             }
@@ -590,9 +649,10 @@ private fun EditSongContent(
             // --- Lyrics Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val lyricsLabel = stringResource(R.string.lyrics)
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.lyrics),
+                        text = lyricsLabel,
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge
                     )
@@ -606,10 +666,11 @@ private fun EditSongContent(
                             shape = textFieldShape,
                             onValueChange = { lyrics = it },
                             placeholder = { Text(stringResource(R.string.lyrics)) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Notes, tint = MaterialTheme.colorScheme.primary, contentDescription = stringResource(R.string.lyrics)) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Notes, tint = MaterialTheme.colorScheme.primary, contentDescription = null) },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(150.dp)
+                                .heightIn(min = 150.dp, max = 320.dp)
+                                .semantics { contentDescription = lyricsLabel }
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         FilledTonalIconButton(
@@ -799,15 +860,15 @@ private fun CoverArtEditorCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
             ) {
                 OrpheusFilledTonalButton(onClick = onPickNewArt) {
-                    Icon(Icons.Rounded.Image, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                     Text(stringResource(R.string.edit_song_change_cover_art), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 if (preview != null || isDeleted) {
                     OrpheusTextButton(onClick = onReset) {
-                        Icon(Icons.Rounded.Restore, contentDescription = null)
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                         Text(stringResource(R.string.action_reset), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 } else if (albumArtUri != null) {
@@ -818,8 +879,8 @@ private fun CoverArtEditorCard(
                             contentColor = MaterialTheme.colorScheme.onErrorContainer
                         )
                     ) {
-                        Icon(Icons.Rounded.Delete, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                         Text(stringResource(R.string.edit_song_delete_cover_art), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -1045,13 +1106,16 @@ fun CoverArtCropperDialog(
                             }
                         }
                     ) {
-                        if (isSaving) {
-                            LoadingIndicator(
-                                modifier = Modifier.size(20.dp)
+                        // The label stays laid out (invisible) while saving, so the button keeps its width.
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                stringResource(R.string.edit_song_apply_cover_art),
+                                modifier = Modifier.alpha(if (isSaving) 0f else 1f)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            if (isSaving) {
+                                LoadingIndicator(modifier = Modifier.size(20.dp))
+                            }
                         }
-                        Text(stringResource(R.string.edit_song_apply_cover_art))
                     }
                 }
             }

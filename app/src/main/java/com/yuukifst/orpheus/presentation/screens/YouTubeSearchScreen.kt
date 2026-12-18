@@ -89,6 +89,17 @@ import com.yuukifst.orpheus.presentation.viewmodel.TrackDownloadStatus
 import kotlinx.coroutines.flow.StateFlow
 import com.yuukifst.orpheus.presentation.components.CreatePlaylistDialogRedesigned
 import com.yuukifst.orpheus.presentation.components.SmartImage
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.rounded.Search
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
+import com.yuukifst.orpheus.presentation.components.ShimmerBox
+import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
+import kotlinx.coroutines.launch
 import com.yuukifst.orpheus.presentation.components.SmartImageYouTubeListTargetSize
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
@@ -115,6 +126,8 @@ fun YouTubeSearchScreen(
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode)
     val listenLaterPlaylistName = stringResource(R.string.listen_later_playlist_name)
+    val undoLabel = stringResource(R.string.action_undo)
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         onSearchBarActiveChange(false)
@@ -172,7 +185,9 @@ fun YouTubeSearchScreen(
                                     text = ">",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(start = 4.dp)
+                                    modifier = Modifier
+                                        .padding(start = 4.dp)
+                                        .clearAndSetSemantics {}
                                 )
                             },
                             trailingIcon = {
@@ -217,15 +232,22 @@ fun YouTubeSearchScreen(
 
             when {
                 uiState.error != null -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = OrpheusSpacing.lg),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.md, Alignment.CenterVertically),
                     ) {
                         Text(
-                            text = uiState.error ?: "Search failed",
+                            text = uiState.error.orEmpty(),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
                         )
+                        OrpheusFilledTonalButton(onClick = { viewModel.search(uiState.query) }) {
+                            Text(stringResource(R.string.library_retry))
+                        }
                     }
                 }
                 uiState.results.isNotEmpty() -> {
@@ -245,7 +267,16 @@ fun YouTubeSearchScreen(
                                 .fillMaxSize()
                                 .then(
                                     if (uiState.isLoading) {
-                                        Modifier.alpha(0.55f)
+                                        // Stale results stay visible but take no taps until the new ones arrive.
+                                        Modifier
+                                            .alpha(0.55f)
+                                            .pointerInput(Unit) {
+                                                awaitPointerEventScope {
+                                                    while (true) {
+                                                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                                    }
+                                                }
+                                            }
                                     } else {
                                         Modifier
                                     },
@@ -275,7 +306,18 @@ fun YouTubeSearchScreen(
                                 },
                                 onDownload = { viewModel.download(track) },
                                 onDownloadNext = { viewModel.download(track, next = true) },
-                                onBlockChannel = { confirmation -> viewModel.blockChannel(track, confirmation) },
+                                onBlockChannel = { confirmation ->
+                                    viewModel.blockChannel(track)
+                                    scope.launch {
+                                        val result = snackbarHostState.showSnackbar(
+                                            message = confirmation,
+                                            actionLabel = undoLabel,
+                                        )
+                                        if (result == SnackbarResult.ActionPerformed) {
+                                            viewModel.unblockChannel(track)
+                                        }
+                                    }
+                                },
                                 onChannelClick = { channelName ->
                                     searchQuery = channelName
                                     viewModel.searchChannel(channelName)
@@ -335,11 +377,20 @@ fun YouTubeSearchScreen(
                     }
                 }
                 uiState.isLoading -> {
-                    Box(
+                    LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
+                        userScrollEnabled = false,
+                        contentPadding = PaddingValues(
+                            start = OrpheusSpacing.lg,
+                            end = OrpheusSpacing.lg,
+                            top = OrpheusSpacing.sm,
+                            bottom = bottomBarHeightDp + OrpheusSpacing.md,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
                     ) {
-                        CircularProgressIndicator()
+                        items(6, key = { "youtube_skeleton_$it" }) {
+                            YouTubeSearchResultSkeleton()
+                        }
                     }
                 }
                 uiState.hasSearched -> {
@@ -349,10 +400,10 @@ fun YouTubeSearchScreen(
                             .padding(horizontal = OrpheusSpacing.lg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = "No results for \"${uiState.query}\"",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        OrpheusEmptyState(
+                            title = stringResource(R.string.search_no_results_for_query, uiState.query),
+                            body = stringResource(R.string.search_try_different_or_filters),
+                            icon = Icons.Rounded.Search,
                         )
                     }
                 }
@@ -622,10 +673,32 @@ private fun YouTubeSearchResultItem(
                             onBlockChannel(blockedMessage)
                         },
                         leadingIcon = { Icon(Icons.Rounded.Block, contentDescription = null) },
+                        colors = MenuDefaults.itemColors(
+                            textColor = MaterialTheme.colorScheme.error,
+                            leadingIconColor = MaterialTheme.colorScheme.error,
+                        ),
                     )
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun YouTubeSearchResultSkeleton() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(OrpheusSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShimmerBox(Modifier.size(72.dp).clip(TerminalCornerShape))
+        Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
+        Column(modifier = Modifier.weight(1f)) {
+            ShimmerBox(Modifier.fillMaxWidth(0.8f).height(16.dp).clip(TerminalCornerShape))
+            Spacer(modifier = Modifier.height(OrpheusSpacing.xxs))
+            ShimmerBox(Modifier.fillMaxWidth(0.5f).height(14.dp).clip(TerminalCornerShape))
         }
     }
 }

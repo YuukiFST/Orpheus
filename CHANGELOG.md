@@ -4,6 +4,26 @@ All notable changes to Orpheus will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- Dark and Light use JetBrains Mono everywhere outside Settings; leftover rounded and variable fonts on rows, sheets, detail titles and Stats are gone. Sakura keeps its rounded font.
+- Secondary text (artist, album, dates) is a step lighter than titles, so each row reads as title and detail.
+- Selected tabs, rows and range chips get a visible tint in Dark and Light instead of a fill that matched the page.
+- Home: one text edge for every section, no gradient band or repeated thumbnails on the Daily Mix card, and a lighter stats card.
+- Stats: the two totals share one strip, only the top bar of each ranking is full color, future days show a dash instead of zero, the donut slices are drawn to their real size, and a range with no plays shows one message instead of seven empty cards.
+- Empty screens (Library, Search, Downloads, playlists, Stats, Recently played) share one design that says what is missing and offers one action, such as "Show all sources" or "Search all types".
+- Spinners wait 300 ms before appearing, so fast screens open without a flash; YouTube search and the Folders tab load with placeholder rows.
+- Animations no longer bounce on buttons, rows, tabs or the mini player, list entrances do not replay when scrolling back, and looping animations stop when Android's "Remove animations" is on.
+- A fast flick now dismisses the mini player or a queue song even when it has not been dragged far.
+- Reorder in Liked sits in the action row beside sort, and long folder paths in the breadcrumb collapse to the first and last folders.
+- Messages and errors are rewritten in plain sentence case, and errors end in an action: Try again, Back, or Search all types.
+
+### Fixed
+- Deleting a downloaded file or several playlists now asks for a second tap first, and blocking a YouTube channel can be undone from its message.
+- "Added to queue" and similar messages no longer pile up one after another.
+- TalkBack can move and remove queue songs, adjust equalizer bands, and hears which bottom tab is selected.
+- The equalizer curve dots are visible in the Light theme.
+- The crash report opens with a short message instead of a raw stack trace, and copies as a Markdown report with the app and Android versions.
+
 ## [1.0.46] - 2026-12-11
 
 ### Fixed

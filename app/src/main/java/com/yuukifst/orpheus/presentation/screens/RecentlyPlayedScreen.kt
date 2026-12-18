@@ -95,6 +95,10 @@ import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
+import com.yuukifst.orpheus.presentation.components.OrpheusEmptyStateSize
+import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
+import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -159,30 +163,20 @@ fun RecentlyPlayedScreen(
         recentlyPlayedSongs.map { it.song }.toImmutableList()
     }
 
-    val bgColors = listOf(
-        MaterialTheme.colorScheme.secondary.copy(alpha = 0.24f),
-        MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-        MaterialTheme.colorScheme.surface
-    )
-
-    val backgroundBrush = remember {
-        Brush.verticalGradient(
-            colors = bgColors,
-            endY = 1200f
-        )
-    }
+    val waitingForSongs = recentlyPlayedSourceSongs == null
+    val showLoadingIndicator = rememberDelayedLoading(waitingForSongs)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(backgroundBrush)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        if (recentlyPlayedSourceSongs == null) {
+        if (waitingForSongs || showLoadingIndicator) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                ContainedLoadingIndicator()
+                if (showLoadingIndicator) ContainedLoadingIndicator()
             }
         } else {
             LazyColumn(
@@ -388,9 +382,6 @@ private fun ExpressiveRecentlyPlayedHeader(
         }
     }
 
-    val surface = MaterialTheme.colorScheme.surface
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
     val titleStyle = rememberRecentlyPlayedTitleStyle()
 
     Box(
@@ -402,22 +393,6 @@ private fun ExpressiveRecentlyPlayedHeader(
                 alpha = headerAlpha
             }
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            secondary.copy(alpha = 0.24f),
-                            primary.copy(alpha = 0.10f),
-                            surface.copy(alpha = 0.95f),
-                            surface
-                        ),
-                        endY = 780f
-                    )
-                )
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -438,6 +413,7 @@ private fun ExpressiveRecentlyPlayedHeader(
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberRecentlyPlayedTitleStyle(): TextStyle {
+    if (LocalTerminalChrome.current) return MaterialTheme.typography.headlineMedium
     return remember {
         TextStyle(
             fontFamily = FontFamily(
@@ -456,7 +432,7 @@ private fun rememberRecentlyPlayedTitleStyle(): TextStyle {
             ),
             fontWeight = FontWeight(560),
             fontSize = 34.sp,
-            lineHeight = 38.sp,
+            lineHeight = 40.sp,
             letterSpacing = (-0.4).sp
         )
     }
@@ -590,32 +566,15 @@ private fun RecentlyPlayedEmptyState(
     range: StatsTimeRange,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = TerminalCornerShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(
-                    R.string.presentation_batch_b_recent_empty_title,
-                    range.displayName.lowercase()
-                ),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = stringResource(R.string.presentation_batch_b_recent_empty_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+    OrpheusEmptyState(
+        title = stringResource(
+            R.string.presentation_batch_b_recent_empty_title,
+            range.displayName.lowercase()
+        ),
+        body = stringResource(R.string.presentation_batch_b_recent_empty_subtitle),
+        modifier = modifier,
+        size = OrpheusEmptyStateSize.Card
+    )
 }
 
 private data class TimestampGroup(

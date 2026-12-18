@@ -19,7 +19,7 @@
     <string name="downloads_action_retry">Retry</string>
     <string name="downloads_action_retry_all">Retry all</string>
     <string name="downloads_action_play">Play</string>
-    <string name="downloads_action_rename">Rename</string>
+    <string name="downloads_action_rename">Rename…</string>
     <string name="downloads_action_delete">Delete</string>
     <string name="downloads_rename_title">Rename download</string>
     <string name="downloads_rename_label">Title</string>
