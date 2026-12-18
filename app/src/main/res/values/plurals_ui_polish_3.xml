@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ui_polish_3_delete_playlists_tap_again">
+        <item quantity="one">Tap again to delete %d playlist</item>
+        <item quantity="other">Tap again to delete %d playlists</item>
+    </plurals>
+</resources>

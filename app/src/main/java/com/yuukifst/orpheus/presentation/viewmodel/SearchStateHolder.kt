@@ -51,6 +51,10 @@ class SearchStateHolder @Inject constructor(
     private val _searchResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
     val searchResults = _searchResults.asStateFlow()
 
+    // The query whose answer (results or failure) is in searchResults, so "no results" shows only after it arrives.
+    private val _completedQuery = MutableStateFlow<String?>(null)
+    val completedQuery = _completedQuery.asStateFlow()
+
     private val _selectedSearchFilter = MutableStateFlow(SearchFilterType.ALL)
     val selectedSearchFilter = _selectedSearchFilter.asStateFlow()
 
@@ -113,6 +117,7 @@ class SearchStateHolder @Inject constructor(
                             if (_searchResults.value != immutableResults) {
                                 _searchResults.value = immutableResults
                             }
+                            _completedQuery.value = normalizedQuery
                         }
                     } catch (_: CancellationException) {
                         // Superseded by a newer query; ignore.
@@ -120,6 +125,7 @@ class SearchStateHolder @Inject constructor(
                         if (request.requestId == latestSearchRequestId.get()) {
                             Timber.e(e, "Error performing search for query: $normalizedQuery")
                             _searchResults.value = persistentListOf()
+                            _completedQuery.value = normalizedQuery
                         }
                     }
                 }

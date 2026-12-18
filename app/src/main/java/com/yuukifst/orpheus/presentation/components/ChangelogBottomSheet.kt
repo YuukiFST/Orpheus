@@ -47,7 +47,7 @@ import androidx.core.net.toUri
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.components.subcomps.SineWaveLine
 import com.yuukifst.orpheus.ui.theme.ExpTitleTypography
-import com.yuukifst.orpheus.ui.theme.RoundedSans
+import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
 
 data class ChangelogSection(
     @StringRes val titleRes: Int,
@@ -103,8 +103,7 @@ fun ChangelogBottomSheet(
         ) {
             Text(
                 text = stringResource(R.string.presentation_batch_g_changelog_title),
-                fontFamily = RoundedSans,
-                style = ExpTitleTypography.displaySmall,
+                style = if (LocalTerminalChrome.current) MaterialTheme.typography.headlineMedium else ExpTitleTypography.displaySmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
 

@@ -3,6 +3,7 @@ import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
+import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
 
 import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 
@@ -116,19 +117,6 @@ fun DailyMixScreen(
 
     var showSongInfoSheet by remember { mutableStateOf(false) }
 
-    val surfaceContainer = MaterialTheme.colorScheme.surface
-    val headerColor = MaterialTheme.colorScheme.primary
-    val backgroundBrush = remember(surfaceContainer, headerColor) {
-        Brush.verticalGradient(
-            colors = listOf(
-                headerColor.copy(alpha = 0.25f),
-                surfaceContainer.copy(alpha = 0.5f),
-                surfaceContainer
-            ),
-            endY = 1200f
-        )
-    }
-
     if (showSongInfoSheet && selectedSongForInfo != null) {
         val song = selectedSongForInfo!!
         val removeFromListTrigger = remember(dailyMixSongs) {
@@ -213,7 +201,7 @@ fun DailyMixScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(backgroundBrush)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         if (dailyMixSongs.isEmpty()) {
             Box(
@@ -512,6 +500,7 @@ private fun ExpressiveDailyMixHeader(
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberDailyMixTitleStyle(): TextStyle {
+    if (LocalTerminalChrome.current) return MaterialTheme.typography.headlineMedium
     return remember {
         TextStyle(
             fontFamily = FontFamily(
@@ -530,8 +519,7 @@ private fun rememberDailyMixTitleStyle(): TextStyle {
             ),
             fontWeight = FontWeight(760),
             fontSize = 44.sp,
-            //lineHeight = 62.sp,
-//            letterSpacing = (-0.4).sp
+            lineHeight = 48.sp,
         )
     }
 }

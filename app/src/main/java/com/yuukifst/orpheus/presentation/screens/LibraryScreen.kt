@@ -1,10 +1,14 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package com.yuukifst.orpheus.presentation.screens
 
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import com.yuukifst.orpheus.presentation.navigation.navigateSafely
@@ -16,9 +20,7 @@ import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
@@ -233,7 +235,6 @@ import com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet
 import com.yuukifst.orpheus.presentation.components.PlaylistContainer
 import com.yuukifst.orpheus.presentation.components.subcomps.PlayingEqIcon
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import java.util.Locale
 import android.widget.Toast
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -629,7 +630,6 @@ fun LibraryScreen(
                             Text(
                                 modifier = Modifier.padding(start = 8.dp),
                                 text = stringResource(R.string.presentation_batch_d_library_title),
-                                fontFamily = RoundedSans,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontSize = 40.sp,
@@ -664,7 +664,7 @@ fun LibraryScreen(
                     PrimaryScrollableTabRow(
                         selectedTabIndex = currentTabIndex,
                         containerColor = Color.Transparent,
-                        edgePadding = 12.dp,
+                        edgePadding = OrpheusSpacing.sm,
                         indicator = {
                             if (showTabIndicator) {
                                 TabRowDefaults.PrimaryIndicator(
@@ -698,7 +698,7 @@ fun LibraryScreen(
                                 Text(
                                     text = tabId.title,
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (currentTabIndex == index) FontWeight.Bold else FontWeight.Medium
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
@@ -937,9 +937,7 @@ fun LibraryScreen(
                                 }
                             } else {
                                 LibraryActionRow(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(end = 4.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                     onMainActionClick = {
                                         when (tabTitles.getOrNull(currentTabIndex)?.toLibraryTabIdOrNull()) {
                                             LibraryTabId.PLAYLISTS -> showPlaylistCreationTypeDialog = true
@@ -971,31 +969,19 @@ fun LibraryScreen(
                                             currentTabId == LibraryTabId.LIKED ||
                                             (ENABLE_FOLDERS_STORAGE_FILTER && currentTabId == LibraryTabId.FOLDERS),
                                     currentStorageFilter = libraryPrefs.currentStorageFilter,
-                                    onStorageFilterClick = { playerViewModel.toggleStorageFilter() }
+                                    onStorageFilterClick = { playerViewModel.toggleStorageFilter() },
+                                    showReorderButton = currentTabId == LibraryTabId.LIKED ||
+                                            currentTabId == LibraryTabId.PLAYLISTS,
+                                    isReorderModeEnabled = if (currentTabId == LibraryTabId.PLAYLISTS) isPlaylistReorderMode else isLikedReorderMode,
+                                    onReorderToggle = {
+                                        if (currentTabId == LibraryTabId.PLAYLISTS) {
+                                            playlistViewModel.setPlaylistReorderMode(!isPlaylistReorderMode)
+                                        } else {
+                                            playerViewModel.setLikedReorderMode(!isLikedReorderMode)
+                                        }
+                                    }
                                 )
                             }
-                        }
-
-                        AnimatedVisibility(
-                            visible = currentTabId == LibraryTabId.LIKED &&
-                                !(isSelectionMode || isPlaylistSelectionMode || isAlbumSelectionMode)
-                        ) {
-                            ReorderModeToggleRow(
-                                isReorderModeEnabled = isLikedReorderMode,
-                                onToggle = { playerViewModel.setLikedReorderMode(!isLikedReorderMode) },
-                                reorderContentDescription = stringResource(R.string.presentation_batch_b_reorder_songs),
-                            )
-                        }
-
-                        AnimatedVisibility(
-                            visible = currentTabId == LibraryTabId.PLAYLISTS &&
-                                !(isSelectionMode || isPlaylistSelectionMode || isAlbumSelectionMode)
-                        ) {
-                            ReorderModeToggleRow(
-                                isReorderModeEnabled = isPlaylistReorderMode,
-                                onToggle = { playlistViewModel.setPlaylistReorderMode(!isPlaylistReorderMode) },
-                                reorderContentDescription = stringResource(R.string.presentation_batch_b_reorder_songs),
-                            )
                         }
 
                         // Slim inline sync indicator. Automatic startup syncs use this
@@ -1132,7 +1118,6 @@ fun LibraryScreen(
                                         Text(
                                             text = stringResource(R.string.presentation_batch_d_cloud_sources_heading),
                                             style = MaterialTheme.typography.headlineSmall,
-                                            fontFamily = com.yuukifst.orpheus.ui.theme.RoundedSans,
                                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                             modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
                                         )
@@ -1699,6 +1684,18 @@ fun LibraryScreen(
     // Merge Playlists Dialog
     if (showMergePlaylistDialog && pendingMergePlaylistIds.isNotEmpty()) {
         var mergePlaylistName by remember { mutableStateOf("") }
+        val confirmMerge = {
+            if (mergePlaylistName.isNotEmpty()) {
+                playlistViewModel.mergePlaylistsIntoOne(
+                    pendingMergePlaylistIds,
+                    mergePlaylistName
+                )
+                playlistMultiSelectionState.clearSelection()
+                showMergePlaylistDialog = false
+                pendingMergePlaylistIds = emptyList()
+                mergePlaylistName = ""
+            }
+        }
 
         AlertDialog(
             onDismissRequest = {
@@ -1714,8 +1711,13 @@ fun LibraryScreen(
                     OutlinedTextField(
                         value = mergePlaylistName,
                         onValueChange = { mergePlaylistName = it },
-                        placeholder = { Text(stringResource(R.string.presentation_batch_d_merge_playlists_placeholder)) },
+                        label = { Text(stringResource(R.string.create_playlist_name_label)) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { confirmMerge() }),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -1730,20 +1732,7 @@ fun LibraryScreen(
                 }
             },
             confirmButton = {
-                OrpheusTextButton(
-                    onClick = {
-                        if (mergePlaylistName.isNotEmpty()) {
-                            playlistViewModel.mergePlaylistsIntoOne(
-                                pendingMergePlaylistIds,
-                                mergePlaylistName
-                            )
-                            playlistMultiSelectionState.clearSelection()
-                            showMergePlaylistDialog = false
-                            pendingMergePlaylistIds = emptyList()
-                            mergePlaylistName = ""
-                        }
-                    }
-                ) {
+                OrpheusTextButton(onClick = confirmMerge) {
                     Text(stringResource(R.string.action_merge))
                 }
             },
@@ -2113,7 +2102,6 @@ private val LibraryNavigationPillArrowPaddingExpanded = 10.dp
 @Composable
 private fun rememberLibraryNavigationPillTitleStyle(): TextStyle {
     return MaterialTheme.typography.titleLarge.copy(
-        fontFamily = RoundedSans,
         fontWeight = FontWeight.SemiBold,
         fontSize = 22.sp,
         lineHeight = 26.sp,
@@ -2145,8 +2133,7 @@ private fun LibraryTabSwitcherSheet(
         ) {
             Text(
                 text = stringResource(R.string.presentation_batch_d_library_tabs_sheet_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontFamily = RoundedSans
+                style = MaterialTheme.typography.headlineSmall
             )
             Text(
                 text = stringResource(R.string.presentation_batch_d_library_tabs_sheet_subtitle),
@@ -2515,8 +2502,25 @@ fun LibraryFoldersTab(
         Column(modifier = Modifier.fillMaxSize()) {
             when {
                 shouldShowLoading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        LoadingIndicator()
+                    LazyColumn(
+                        modifier = Modifier
+                            .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg)
+                            .fillMaxSize()
+                            .clip(TerminalCornerShape),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
+                    ) {
+                        items(8, key = { "skeleton_folder_$it" }) { index ->
+                            EnhancedSongListItem(
+                                enterIndex = index,
+                                song = Song.emptySong(),
+                                isPlaying = false,
+                                isLoading = true,
+                                isCurrentSong = false,
+                                onMoreOptionsClick = {},
+                                onClick = {}
+                            )
+                        }
                     }
                 }
 
@@ -2546,7 +2550,7 @@ fun LibraryFoldersTab(
                         Box(modifier = Modifier.fillMaxSize()) {
                             LazyColumn(
                                 modifier = Modifier
-                                    .padding(start = 12.dp, end = if (listState.canScrollForward || listState.canScrollBackward) 22.dp else 12.dp)
+                                    .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg)
                                     .fillMaxSize()
                                     .clip(
                                         TerminalCornerShape
@@ -2641,7 +2645,7 @@ fun FolderPlaylistItem(folder: MusicFolder, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     folder.name,
-                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -3243,58 +3247,6 @@ fun AlbumListItem(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ReorderModeToggleRow(
-    isReorderModeEnabled: Boolean,
-    onToggle: () -> Unit,
-    reorderContentDescription: String,
-) {
-    val reorderLabel = stringResource(R.string.presentation_batch_b_reorder)
-    val reorderButtonColor by animateColorAsState(
-        targetValue = if (isReorderModeEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHigh,
-        label = "reorderButtonColor"
-    )
-    val reorderIconColor by animateColorAsState(
-        targetValue = if (isReorderModeEnabled) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface,
-        label = "reorderIconColor"
-    )
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, bottom = 6.dp, top = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        OrpheusButton(
-            onClick = onToggle,
-            shape = TerminalCornerShape,
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = reorderButtonColor,
-                contentColor = reorderIconColor
-            ),
-            modifier = Modifier
-                .height(42.dp)
-                .animateContentSize()
-                .clip(TerminalCornerShape)
-        ) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.drag_order_icon),
-                contentDescription = reorderContentDescription,
-                tint = reorderIconColor
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = reorderLabel,
-                color = reorderIconColor,
-                style = MaterialTheme.typography.labelMedium
-            )
         }
     }
 }

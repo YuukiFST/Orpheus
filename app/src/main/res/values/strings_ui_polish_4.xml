@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_polish_4_scanning">Scanning…</string>
+    <string name="ui_polish_4_lyrics_fetch_failed_title">Couldn\'t fetch lyrics</string>
+    <string name="ui_polish_4_try_again">Try again</string>
+    <string name="ui_polish_4_close">Close</string>
+    <string name="ui_polish_4_reset_lyrics">Reset lyrics</string>
+    <string name="ui_polish_4_move_up">Move up</string>
+    <string name="ui_polish_4_move_down">Move down</string>
+    <string name="ui_polish_4_remove_from_queue">Remove from queue</string>
+    <string name="ui_polish_4_clear_queue">Clear queue</string>
+    <string name="ui_polish_4_keep_queue">Keep queue</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ui_polish_4_clear_queue_body">
+        <item quantity="one">Removes %1$d song. The current song keeps playing.</item>
+        <item quantity="other">Removes %1$d songs. The current song keeps playing.</item>
+    </plurals>
+</resources>

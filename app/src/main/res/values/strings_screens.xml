@@ -45,17 +45,17 @@
     <string name="setup_beta_label">Beta</string>
     <string name="setup_intro_body">Let\'s get everything set up for you.</string>
     <string name="setup_checking_backup">Checking backup package…</string>
-    <string name="setup_theme_title">App Theme</string>
+    <string name="setup_theme_title">App theme</string>
     <string name="setup_theme_subtitle">Pick the look you want before you start exploring your library.</string>
     <string name="setup_theme_footer">You can change this later in Settings &gt; Appearance &gt; App Theme.</string>
-    <string name="setup_external_services_title">Optional Online Services</string>
+    <string name="setup_external_services_title">Optional online services</string>
     <string name="setup_external_services_subtitle">Orpheus works offline by default. Enable only the lookups you want.</string>
     <string name="setup_external_lyrics_title">Online lyrics from LRCLIB</string>
     <string name="setup_external_lyrics_description">Search lrclib.net when local or embedded lyrics are missing.</string>
     <string name="setup_external_artist_images_title">Artist artwork from Deezer</string>
     <string name="setup_external_artist_images_description">Fetch missing artist photos from Deezer and cache them locally.</string>
     <string name="setup_external_services_footer">You can change these later in Settings &gt; Music Management &gt; Optional online services.</string>
-    <string name="setup_library_layout_title">Library Layout</string>
+    <string name="setup_library_layout_title">Library layout</string>
     <string name="setup_library_layout_subtitle">Choose your preferred way to navigate your library.</string>
     <string name="setup_compact_mode">Compact Mode</string>
     <string name="setup_library_layout_footer">You can change this later in Settings &gt; Appearance &gt; Library Navigation.</string>
@@ -73,7 +73,7 @@
     <string name="unknown_version">Unknown version</string>
     <string name="setup_lets_go">Let\'s Go!</string>
     <string name="setup_step_format">Step %1$d of %2$d</string>
-    <string name="setup_app_navigation_title">App Navigation</string>
+    <string name="setup_app_navigation_title">App navigation</string>
     <string name="setup_app_navigation_subtitle">Choose the style of the bottom navigation bar.</string>
     <string name="setup_navbar_default_style">Default Style</string>
     <string name="setup_navbar_footer">You can change this later in Settings &gt; Appearance &gt; Navbar Style.</string>
@@ -105,7 +105,7 @@
     <string name="setup_permission_required">Required</string>
     <string name="setup_permission_optional">Optional</string>
     <string name="setup_grant_all_required_permissions">Grant required permissions</string>
-    <string name="setup_permission_media_title">Media Permission</string>
+    <string name="setup_permission_media_title">Media permission</string>
     <string name="setup_permission_media_description">Orpheus needs access to your audio files to build your music library.</string>
     <string name="setup_permission_granted">Permission Granted</string>
     <string name="setup_grant_media_permission">Grant Media Permission</string>
@@ -154,8 +154,8 @@
     <string name="cd_song_cover">Song cover</string>
 
     <!-- Crash report dialog -->
-    <string name="crash_report_title">Oops! Something went wrong</string>
-    <string name="crash_report_subtitle">The app crashed during your last session. Help us fix this by sharing the crash report.</string>
+    <string name="crash_report_title">Orpheus closed unexpectedly</string>
+    <string name="crash_report_subtitle">Share this report in a GitHub issue at github.com/YuukiFST/Orpheus/issues so it can be fixed.</string>
     <string name="crash_report_date_line">Date: %1$s</string>
     <string name="crash_report_error_label">Error:</string>
     <string name="crash_report_stack_preview_label">Stack trace (preview):</string>

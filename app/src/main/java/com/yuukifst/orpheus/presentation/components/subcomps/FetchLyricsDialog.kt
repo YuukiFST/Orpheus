@@ -58,6 +58,10 @@ import com.yuukifst.orpheus.data.repository.LyricsSearchResult
 import com.yuukifst.orpheus.presentation.viewmodel.LyricsSearchUiState
 import com.yuukifst.orpheus.utils.ProviderText
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import androidx.compose.ui.tooling.preview.Preview
+import com.yuukifst.orpheus.ui.theme.AppThemeScheme
+import com.yuukifst.orpheus.ui.theme.OrpheusTheme
 
 @Composable
 fun FetchLyricsDialog(
@@ -124,6 +128,7 @@ fun FetchLyricsDialog(
                     is LyricsSearchUiState.Error -> {
                         ErrorContent(
                             message = uiState.message,
+                            onRetry = { onConfirm(forcePickResults) },
                             onDismiss = onDismiss
                         )
                     }
@@ -553,6 +558,7 @@ fun NotFoundContent(
 @Composable
 private fun ErrorContent(
     message: String,
+    onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
     Box(
@@ -573,15 +579,15 @@ private fun ErrorContent(
     Spacer(modifier = Modifier.height(24.dp))
 
     Text(
-        text = stringResource(R.string.error),
+        text = stringResource(R.string.ui_polish_4_lyrics_fetch_failed_title),
         style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.error
+        textAlign = TextAlign.Center
     )
 
     Spacer(modifier = Modifier.height(8.dp))
 
     Text(
-        text = message,
+        text = message.ifBlank { stringResource(R.string.failed_to_fetch_lyrics_from_remote) },
         style = MaterialTheme.typography.bodyLarge,
         textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -590,14 +596,61 @@ private fun ErrorContent(
     Spacer(modifier = Modifier.height(32.dp))
 
     OrpheusButton(
-        onClick = onDismiss,
+        onClick = onRetry,
         modifier = Modifier.fillMaxWidth().height(50.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError
-        ),
         shape = TerminalCornerShape
     ) {
-        Text(stringResource(R.string.ok), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.ui_polish_4_try_again), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    OrpheusTextButton(
+        onClick = onDismiss,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(stringResource(R.string.ui_polish_4_close), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+// --------------------------------------------------------------------------
+// Previews: one per LyricsSearchUiState the dialog renders
+// --------------------------------------------------------------------------
+
+@Composable
+private fun FetchLyricsDialogPreview(uiState: LyricsSearchUiState) {
+    OrpheusTheme(darkTheme = true, scheme = AppThemeScheme.DARK) {
+        FetchLyricsDialog(
+            uiState = uiState,
+            currentSong = Song.emptySong().copy(title = "Midnight City", artist = "M83"),
+            onConfirm = {},
+            onPickResult = {},
+            onManualSearch = { _, _ -> },
+            onDismiss = {},
+            onImport = {}
+        )
+    }
+}
+
+@Preview(name = "Idle")
+@Composable
+private fun FetchLyricsDialogIdlePreview() = FetchLyricsDialogPreview(LyricsSearchUiState.Idle)
+
+@Preview(name = "Loading")
+@Composable
+private fun FetchLyricsDialogLoadingPreview() = FetchLyricsDialogPreview(LyricsSearchUiState.Loading)
+
+@Preview(name = "Pick result")
+@Composable
+private fun FetchLyricsDialogPickResultPreview() =
+    FetchLyricsDialogPreview(LyricsSearchUiState.PickResult(query = "Midnight City", results = persistentListOf()))
+
+@Preview(name = "Not found")
+@Composable
+private fun FetchLyricsDialogNotFoundPreview() =
+    FetchLyricsDialogPreview(LyricsSearchUiState.NotFound(message = "Lyrics not found"))
+
+@Preview(name = "Error")
+@Composable
+private fun FetchLyricsDialogErrorPreview() =
+    FetchLyricsDialogPreview(LyricsSearchUiState.Error(message = ""))

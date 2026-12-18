@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
+import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -166,9 +167,10 @@ fun EditTransitionScreen(
             )
         }
     ) { paddingValues ->
-        if (uiState.isLoading) {
+        val showSpinner = rememberDelayedLoading(uiState.isLoading)
+        if (uiState.isLoading || showSpinner) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                ContainedLoadingIndicator()
+                if (showSpinner) ContainedLoadingIndicator()
             }
         } else {
             LazyColumn(

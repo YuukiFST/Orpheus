@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -138,7 +139,7 @@ fun AnimatedPlaybackControls(
                     .fillMaxHeight()
                     .clip(TerminalCornerShape)
                     .background(colorPreviousButton)
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         lastClicked = PlaybackButtonType.PREVIOUS
                         onPrevious()
                     },
@@ -179,7 +180,7 @@ fun AnimatedPlaybackControls(
                     .fillMaxHeight()
                     .clip(playShape)
                     .background(colorPlayPause)
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         lastClicked = PlaybackButtonType.PLAY_PAUSE
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onPlayPause()
@@ -204,7 +205,7 @@ fun AnimatedPlaybackControls(
                     .fillMaxHeight()
                     .clip(TerminalCornerShape)
                     .background(colorNextButton)
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         lastClicked = PlaybackButtonType.NEXT
                         onNext()
                     },

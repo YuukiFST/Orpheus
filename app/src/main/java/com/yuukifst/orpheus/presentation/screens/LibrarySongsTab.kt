@@ -1,5 +1,6 @@
 package com.yuukifst.orpheus.presentation.screens
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.compose.foundation.layout.Arrangement
@@ -255,7 +256,7 @@ fun LibrarySongsTab(
             // Initial loading - show skeleton placeholders
             LazyColumn(
                 modifier = Modifier
-                    .padding(start = 12.dp, end = 24.dp, bottom = 6.dp)
+                    .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
                     .clip(
                         TerminalCornerShape
                     )
@@ -281,7 +282,8 @@ fun LibrarySongsTab(
             LibraryExpressiveEmptyState(
                 tabId = LibraryTabId.SONGS,
                 storageFilter = storageFilter,
-                bottomBarHeight = bottomBarHeight
+                bottomBarHeight = bottomBarHeight,
+                onShowAll = { playerViewModel.setStorageFilter(StorageFilter.ALL) }
             )
         }
         else -> {
@@ -303,7 +305,7 @@ fun LibrarySongsTab(
                     Box(modifier = Modifier.fillMaxSize()) {
                         LazyColumn(
                             modifier = Modifier
-                                .padding(start = 12.dp, end = if (listState.canScrollForward || listState.canScrollBackward) 22.dp else 12.dp, bottom = 6.dp)
+                                .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
                                 .clip(
                                     TerminalCornerShape
                                 ),

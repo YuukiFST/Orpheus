@@ -63,7 +63,3 @@ internal fun collapseSpringDampingForFraction(currentFraction: Float): Float {
         fraction = currentFraction
     )
 }
-
-internal fun collapseInitialSquashForFraction(currentFraction: Float): Float {
-    return lerp(1.0f, 0.97f, currentFraction)
-}

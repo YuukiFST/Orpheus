@@ -39,7 +39,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.media.CoverArtUpdate
 import com.yuukifst.orpheus.data.model.Song
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import androidx.compose.ui.graphics.ImageBitmap
 import android.net.Uri
 import androidx.compose.ui.graphics.Brush
@@ -216,7 +215,6 @@ private fun EditMultipleSongsContent(
                     Text(
                         modifier = Modifier.padding(start = 10.dp),
                         text = stringResource(R.string.batch_edit_toolbar_title, songs.size),
-                        fontFamily = RoundedSans,
                         style = MaterialTheme.typography.displaySmall
                     )
                 }
@@ -606,8 +604,8 @@ private fun BatchCoverArtEditorCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
             ) {
                 OrpheusFilledTonalButton(onClick = onPickNewArt) {
-                    Icon(Icons.Rounded.Image, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                     Text(
                         stringResource(R.string.batch_edit_set_cover_art),
                         maxLines = 1,
@@ -621,8 +619,8 @@ private fun BatchCoverArtEditorCard(
                 ) {
                     if (preview != null || isDeleted) {
                         OrpheusTextButton(onClick = onReset) {
-                            Icon(Icons.Rounded.Restore, contentDescription = null)
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                             Text(
                                 stringResource(R.string.action_reset),
                                 maxLines = 1,
@@ -637,8 +635,8 @@ private fun BatchCoverArtEditorCard(
                                 contentColor = MaterialTheme.colorScheme.onErrorContainer
                             )
                         ) {
-                            Icon(Icons.Rounded.Delete, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                             Text(
                                 stringResource(R.string.batch_edit_remove_all_art),
                                 maxLines = 1,

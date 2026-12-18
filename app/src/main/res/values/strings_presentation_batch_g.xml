@@ -5,14 +5,14 @@
     <string name="presentation_batch_g_stats_range_month_to_date">Month to Date</string>
     <string name="presentation_batch_g_stats_range_year_to_date">Year to Date</string>
     <string name="presentation_batch_g_stats_range_all_time">All Time</string>
-    <string name="presentation_batch_g_stats_title">Listening Stats</string>
+    <string name="presentation_batch_g_stats_title">Listening stats</string>
     <string name="presentation_batch_g_stats_cd_refresh">Refresh listening stats</string>
     <string name="presentation_batch_g_stats_hero_listening">Listening</string>
     <string name="presentation_batch_g_stats_hero_plays">Plays</string>
     <string name="presentation_batch_g_stats_em_dash">—</string>
     <string name="presentation_batch_g_stats_section_listening_habits">Listening habits</string>
     <string name="presentation_batch_g_stats_empty_no_habits_title">No habits yet</string>
-    <string name="presentation_batch_g_stats_empty_no_habits_subtitle">We will surface your listening habits once we know you better.</string>
+    <string name="presentation_batch_g_stats_empty_no_habits_subtitle">Habits show up after a few listening sessions.</string>
     <string name="presentation_batch_g_stats_habit_total_sessions">Total sessions</string>
     <string name="presentation_batch_g_stats_habit_avg_session">Avg session</string>
     <string name="presentation_batch_g_stats_habit_longest_session">Longest session</string>
@@ -235,7 +235,7 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Avg per day</string>
     <string name="presentation_batch_g_stats_overview_top_track">Top track</string>
     <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d plays</string>
-    <string name="presentation_batch_g_recently_played_title">Recently Played</string>
+    <string name="presentation_batch_g_recently_played_title">Recently played</string>
     <string name="presentation_batch_g_lyrics_offset_minus_half">−.5</string>
     <string name="presentation_batch_g_lyrics_offset_minus_point_one">−.1</string>
     <string name="presentation_batch_g_lyrics_offset_plus_point_one">+.1</string>

@@ -1,5 +1,9 @@
 package com.yuukifst.orpheus.presentation.components
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -88,7 +92,6 @@ import com.yuukifst.orpheus.data.model.LibraryTabId
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.presentation.screens.TabAnimation
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.ShapeCache
 import kotlinx.coroutines.flow.map
 import kotlinx.collections.immutable.ImmutableList
@@ -155,7 +158,6 @@ fun SongPickerContent(
                 Text(
                     stringResource(R.string.song_picker_title),
                     style = MaterialTheme.typography.displaySmall,
-                    fontFamily = RoundedSans
                 )
             }
         },
@@ -214,7 +216,6 @@ fun SongPickerContent(
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         text = stringResource(labelRes),
-                                        fontFamily = RoundedSans,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(end = 4.dp)
                                     )
@@ -261,7 +262,6 @@ fun SongPickerContent(
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = stringResource(R.string.song_picker_action_add),
-                            fontFamily = RoundedSans,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleMedium
                         )
@@ -346,7 +346,6 @@ fun SongPickerSelectionPane(
                 label = {
                     Text(
                         text = stringResource(R.string.song_picker_filter_favorites),
-                        fontFamily = RoundedSans,
                         fontWeight = if (favoritesOnly) FontWeight.Bold else FontWeight.Medium
                     )
                 },
@@ -428,6 +427,7 @@ private fun SongPickerSearchField(
     onSearchQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
     OutlinedTextField(
         value = searchQuery,
         colors = TextFieldDefaults.colors(
@@ -447,13 +447,15 @@ private fun SongPickerSearchField(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = TerminalCornerShape,
         singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
         leadingIcon = {
             Icon(Icons.Rounded.Search, contentDescription = null)
         },
         trailingIcon = {
             if (searchQuery.isNotEmpty()) {
                 IconButton(onClick = { onSearchQueryChange("") }) {
-                    Icon(Icons.Filled.Clear, null)
+                    Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.cd_clear_search))
                 }
             }
         }
@@ -755,7 +757,6 @@ fun SongPickerEmptyState(
                 Text(
                     text = stringResource(spec.second),
                     style = MaterialTheme.typography.titleLarge,
-                    fontFamily = RoundedSans,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
                 )
@@ -829,7 +830,6 @@ fun SongPickerList(
                         else
                             stringResource(R.string.search_no_results_found),
                         style = MaterialTheme.typography.titleLarge,
-                        fontFamily = RoundedSans,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )

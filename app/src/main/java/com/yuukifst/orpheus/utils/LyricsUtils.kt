@@ -16,6 +16,9 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.withLink
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import com.yuukifst.orpheus.ui.theme.rememberReduceMotion
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -1212,17 +1215,23 @@ fun BubblesLine(
 ) {
     val position by positionFlow.collectAsStateWithLifecycle(initialValue = 0L)
     val isCurrent = position in time until nextTime
-    val transition = rememberInfiniteTransition(label = "bubbles_transition")
-
-    // Slowed-down animation to better appreciate the effect.
-    val animatedValue by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ), label = "bubble_animation_progress"
-    )
+    // The loop runs only while the bubbles are on screen and motion is allowed.
+    val animate = isCurrent && !rememberReduceMotion()
+    val animatedState: State<Float> = if (animate) {
+        val transition = rememberInfiniteTransition(label = "bubbles_transition")
+        // Slowed-down animation to better appreciate the effect.
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3500, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ), label = "bubble_animation_progress"
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
+    val animatedValue by animatedState
 
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(isCurrent) {

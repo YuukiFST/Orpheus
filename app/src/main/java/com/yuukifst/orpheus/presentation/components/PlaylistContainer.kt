@@ -10,8 +10,13 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.yuukifst.orpheus.data.model.StorageFilter
+import com.yuukifst.orpheus.presentation.screens.LibraryExpressiveEmptyState
+import com.yuukifst.orpheus.data.model.LibraryTabId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -33,7 +38,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -89,14 +93,12 @@ import com.yuukifst.orpheus.data.model.SortOption
 import com.yuukifst.orpheus.data.model.isSmartPlaylist
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
-import com.yuukifst.orpheus.presentation.components.subcomps.SineWaveLine
 import com.yuukifst.orpheus.presentation.navigation.Screen
 import com.yuukifst.orpheus.presentation.screens.PlayerSheetCollapsedCornerRadius
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistUiState
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistSelectionStateHolder
 import com.yuukifst.orpheus.utils.formatSongCount
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import kotlinx.coroutines.flow.map
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -128,56 +130,21 @@ fun PlaylistContainer(
 ) {
 
     Column(modifier = Modifier.fillMaxSize()) {
-        if (playlistUiState.isLoading && filteredPlaylists.isEmpty()) {
+        val waitingForPlaylists = playlistUiState.isLoading && filteredPlaylists.isEmpty()
+        val showPlaylistSpinner = rememberDelayedLoading(waitingForPlaylists)
+        if (waitingForPlaylists) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
-            ) { ContainedLoadingIndicator() }
+            ) { if (showPlaylistSpinner) ContainedLoadingIndicator() }
         }
 
         if (filteredPlaylists.isEmpty() && !playlistUiState.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                Column(
-                    modifier = Modifier.padding(top = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    SineWaveLine(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(32.dp)
-                            .padding(horizontal = 8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
-                        alpha = 0.95f,
-                        strokeWidth = 3.dp,
-                        amplitude = 4.dp,
-                        waves = 7.6f,
-                        phase = 0f
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Icon(
-                        Icons.AutoMirrored.Rounded.PlaylistPlay,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.presentation_batch_e_no_playlist_created),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        stringResource(R.string.presentation_batch_e_new_playlist_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            LibraryExpressiveEmptyState(
+                tabId = LibraryTabId.PLAYLISTS,
+                storageFilter = StorageFilter.ALL,
+                bottomBarHeight = bottomBarHeight
+            )
         } else {
             if (isAddingToPlaylist) {
                 PlaylistItems(
@@ -502,10 +469,7 @@ fun PlaylistItem(
 
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.98f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = if (isSelected) OrpheusMotion.openTween() else OrpheusMotion.closeTween(),
         label = "playlistSelectionScaleAnimation"
     )
 
@@ -579,7 +543,7 @@ fun PlaylistItem(
                 ) {
                     Text(
                         text = playlist.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -670,7 +634,6 @@ fun CreatePlaylistDialogRedesigned(
                     text = stringResource(R.string.create_playlist_dialog_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = RoundedSans,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
 
@@ -684,6 +647,13 @@ fun CreatePlaylistDialogRedesigned(
                         .fillMaxWidth()
                         .padding(bottom = 24.dp),
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = {
+                        if (playlistName.isNotEmpty()) onCreate(playlistName)
+                    }),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outline

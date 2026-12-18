@@ -23,7 +23,9 @@ data class AlbumDetailUiState(
     val album: Album? = null,
     val songs: List<Song> = emptyList(),
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    /** True when the album no longer exists, so the screen offers Back instead of Retry. */
+    val isNotFound: Boolean = false
 )
 
 @HiltViewModel
@@ -46,10 +48,10 @@ class AlbumDetailViewModel @Inject constructor(
                 loadedAlbumId = albumId
                 loadAlbumData(albumId)
             } else {
-                _uiState.update { it.copy(error = context.getString(R.string.invalid_album_id), isLoading = false) }
+                _uiState.update { it.copy(error = context.getString(R.string.invalid_album_id), isNotFound = true, isLoading = false) }
             }
         } else {
-            _uiState.update { it.copy(error = context.getString(R.string.album_id_not_found), isLoading = false) }
+            _uiState.update { it.copy(error = context.getString(R.string.album_id_not_found), isNotFound = true, isLoading = false) }
         }
     }
 
@@ -74,6 +76,7 @@ class AlbumDetailViewModel @Inject constructor(
                     } else {
                         AlbumDetailUiState(
                             error = context.getString(R.string.album_not_found),
+                            isNotFound = true,
                             isLoading = false
                         )
                     }
@@ -81,7 +84,7 @@ class AlbumDetailViewModel @Inject constructor(
                     .catch { e ->
                         emit(
                             AlbumDetailUiState(
-                                error = context.getString(R.string.error_loading_album, e.localizedMessage ?: ""),
+                                error = context.getString(R.string.error_loading_album),
                                 isLoading = false
                             )
                         )
@@ -93,7 +96,7 @@ class AlbumDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
-                        error = context.getString(R.string.error_loading_album, e.localizedMessage ?: ""),
+                        error = context.getString(R.string.error_loading_album),
                         isLoading = false
                     )
                 }

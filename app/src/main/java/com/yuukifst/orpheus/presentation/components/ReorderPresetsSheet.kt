@@ -71,7 +71,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.equalizer.EqualizerPreset
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -182,7 +181,6 @@ fun ReorderPresetsSheet(
                             title = {
                                 Text(
                                     text = stringResource(R.string.presentation_batch_e_manage_presets_title),
-                                    fontFamily = RoundedSans,
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontSize = 22.sp,
                                         textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),

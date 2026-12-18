@@ -9,7 +9,7 @@
     <string name="presentation_batch_e_queue_named_suffix">%1$s queue</string>
     <string name="presentation_batch_e_queue_current">Current queue</string>
     <string name="presentation_batch_e_removed">removed</string>
-    <string name="presentation_batch_e_clear_queue_dialog_title">Clear queue</string>
+    <string name="presentation_batch_e_clear_queue_dialog_title">Clear queue?</string>
     <string name="presentation_batch_e_clear_queue_dialog_message">Are you sure you want to clear all songs from the queue except the current one?</string>
     <string name="presentation_batch_e_next_up">Next up</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Queue is empty for now.</string>

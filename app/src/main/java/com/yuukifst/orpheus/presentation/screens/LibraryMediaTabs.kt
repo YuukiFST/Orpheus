@@ -6,6 +6,7 @@
 package com.yuukifst.orpheus.presentation.screens
 
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.compose.foundation.layout.Arrangement
@@ -247,7 +248,7 @@ fun LibraryAlbumsTab(
             if (isListView) {
                 LazyColumn(
                     modifier = Modifier
-                        .padding(start = 14.dp, end = 14.dp, bottom = 6.dp)
+                        .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
                         .clip(
                             TerminalCornerShape
                         )
@@ -268,7 +269,7 @@ fun LibraryAlbumsTab(
             } else {
                 LazyVerticalGrid(
                     modifier = Modifier
-                        .padding(start = 14.dp, end = 14.dp, bottom = 6.dp)
+                        .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
                         .clip(
                             TerminalCornerShape
                         )
@@ -295,7 +296,8 @@ fun LibraryAlbumsTab(
             LibraryExpressiveEmptyState(
                 tabId = LibraryTabId.ALBUMS,
                 storageFilter = storageFilter,
-                bottomBarHeight = bottomBarHeight
+                bottomBarHeight = bottomBarHeight,
+                onShowAll = { playerViewModel.setStorageFilter(StorageFilter.ALL) }
             )
         }
 
@@ -319,7 +321,7 @@ fun LibraryAlbumsTab(
                         if (isListView) {
                             LazyColumn(
                                 modifier = Modifier
-                                    .padding(start = 14.dp, end = if (listState.canScrollForward || listState.canScrollBackward) 24.dp else 14.dp, bottom = 6.dp)
+                                    .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
                                     .clip(
                                         TerminalCornerShape
                                     ),
@@ -386,7 +388,7 @@ fun LibraryAlbumsTab(
                         } else {
                             LazyVerticalGrid(
                                 modifier = Modifier
-                                    .padding(start = 14.dp, end = if (gridState.canScrollForward || gridState.canScrollBackward) 24.dp else 14.dp, bottom = 6.dp)
+                                    .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
                                     .clip(
                                         TerminalCornerShape
                                     ),
@@ -544,7 +546,7 @@ fun LibraryArtistsTab(
         shouldShowInitialLoading -> {
             LazyColumn(
                 modifier = Modifier
-                    .padding(start = 12.dp, end = 12.dp, bottom = 6.dp)
+                    .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
                     .clip(
                         TerminalCornerShape
                     )
@@ -568,7 +570,8 @@ fun LibraryArtistsTab(
             LibraryExpressiveEmptyState(
                 tabId = LibraryTabId.ARTISTS,
                 storageFilter = storageFilter,
-                bottomBarHeight = bottomBarHeight
+                bottomBarHeight = bottomBarHeight,
+                onShowAll = { playerViewModel.setStorageFilter(StorageFilter.ALL) }
             )
         }
 
@@ -593,7 +596,7 @@ fun LibraryArtistsTab(
                     Box(modifier = Modifier.fillMaxSize()) {
                         LazyColumn(
                             modifier = Modifier
-                                .padding(start = 12.dp, end = if (listState.canScrollForward || listState.canScrollBackward) 22.dp else 12.dp, bottom = 6.dp)
+                                .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
                                 .clip(
                                     TerminalCornerShape
                                 ),

@@ -25,8 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.ui.draw.scale
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.tween
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -78,13 +78,14 @@ fun LyricsFloatingToolbar(
         val backInteractionSource = remember { MutableInteractionSource() }
         val isBackPressed by backInteractionSource.collectIsPressedAsState()
 
-        // Animate scale on press: shrinks on press, springs back on release.
+        // Same press as the rest of the app: a slight shrink, no bounce on release.
         val backPressScale by animateFloatAsState(
-            targetValue = if (isBackPressed) 0.82f else 1f,
-            animationSpec = spring(
-                stiffness = Spring.StiffnessMedium,
-                dampingRatio = Spring.DampingRatioMediumBouncy
-            ),
+            targetValue = if (isBackPressed) 0.96f else 1f,
+            animationSpec = if (isBackPressed) {
+                tween(OrpheusMotion.DurationMicro, easing = OrpheusMotion.EaseSmoothOut)
+            } else {
+                tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)
+            },
             label = "backPressScale"
         )
 

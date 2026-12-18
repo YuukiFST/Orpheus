@@ -2,9 +2,12 @@ package com.yuukifst.orpheus.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
+import com.yuukifst.orpheus.BuildConfig
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.text.SimpleDateFormat
+import java.time.Instant
 import java.util.Date
 import java.util.Locale
 
@@ -18,16 +21,26 @@ data class CrashLogData(
     val stackTrace: String
 ) {
     /**
-     * Returns the full crash log formatted for display or sharing.
+     * Returns the full crash log as Markdown, ready to paste into a GitHub issue.
      */
     fun getFullLog(): String {
         return buildString {
-            appendLine("=== Orpheus Crash Report ===")
-            appendLine("Date: $formattedDate")
-            appendLine("Exception: $exceptionMessage")
+            appendLine("# Orpheus crash report")
             appendLine()
-            appendLine("Stack Trace:")
-            appendLine(stackTrace)
+            appendLine("- Date: ${Instant.ofEpochMilli(timestamp)}")
+            appendLine("- App: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            appendLine("- Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+            appendLine("- Device: ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine()
+            appendLine("## Exception")
+            appendLine()
+            appendLine(exceptionMessage)
+            appendLine()
+            appendLine("## Stack trace")
+            appendLine()
+            appendLine("```text")
+            appendLine(stackTrace.trimEnd())
+            appendLine("```")
         }
     }
 }

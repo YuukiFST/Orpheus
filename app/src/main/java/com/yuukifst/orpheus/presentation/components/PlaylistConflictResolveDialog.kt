@@ -36,7 +36,6 @@ import com.yuukifst.orpheus.data.backup.model.PlaylistConflict
 import com.yuukifst.orpheus.data.backup.model.PlaylistConflictAction
 import com.yuukifst.orpheus.data.backup.model.PlaylistConflictMatchReason
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -72,7 +71,7 @@ fun PlaylistConflictResolveDialog(
                         title = {
                             Text(
                                 text = stringResource(R.string.backup_playlist_conflicts_title),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = RoundedSans),
+                                style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
                         },
@@ -171,7 +170,7 @@ private fun PlaylistConflictCard(
         ) {
             Text(
                 text = conflict.backupPlaylistName.ifBlank { conflict.backupPlaylistId },
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(

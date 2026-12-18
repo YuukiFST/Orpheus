@@ -73,6 +73,11 @@ import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -129,6 +134,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -152,7 +162,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SettingsViewModel
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.roundToInt
@@ -812,6 +821,9 @@ fun QueueBottomSheet(
                                         )
                                     }
                                 ) { isDragging ->
+                                    val moveUpLabel = stringResource(R.string.ui_polish_4_move_up)
+                                    val moveDownLabel = stringResource(R.string.ui_polish_4_move_down)
+                                    val removeLabel = stringResource(R.string.ui_polish_4_remove_from_queue)
                                     val scale by animateFloatAsState(
                                         targetValue = if (isDragging) 1.015f else 1f,
                                         animationSpec = spring(
@@ -828,6 +840,20 @@ fun QueueBottomSheet(
                                             .graphicsLayer {
                                                 scaleX = scale
                                                 scaleY = scale
+                                            }
+                                            // Reorder and remove are gestures; TalkBack gets them as actions.
+                                            .semantics {
+                                                if (canReorder) {
+                                                    customActions = buildList {
+                                                        if (index - 1 > currentSongDisplayIndex) {
+                                                            add(CustomAccessibilityAction(moveUpLabel) { onReorder(queueIndex, queueIndex - 1); true })
+                                                        }
+                                                        if (index + 1 < displaySongCount) {
+                                                            add(CustomAccessibilityAction(moveDownLabel) { onReorder(queueIndex, queueIndex + 1); true })
+                                                        }
+                                                        add(CustomAccessibilityAction(removeLabel) { onRemoveSong(song.id); true })
+                                                    }
+                                                }
                                             },
                                         onClick = { onPlaySong(song, queueIndex) },
                                         song = song,
@@ -867,6 +893,7 @@ fun QueueBottomSheet(
                                                         }
                                                     )
                                                     .size(40.dp)
+                                                    .clearAndSetSemantics {}
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.DragIndicator,
@@ -1135,7 +1162,10 @@ fun QueueBottomSheet(
             AlertDialog(
                 onDismissRequest = { showClearQueueDialog = false },
                 title = { Text(stringResource(R.string.presentation_batch_e_clear_queue_dialog_title)) },
-                text = { Text(stringResource(R.string.presentation_batch_e_clear_queue_dialog_message)) },
+                text = {
+                    val removedCount = (queue.size - 1).coerceAtLeast(0)
+                    Text(pluralStringResource(R.plurals.ui_polish_4_clear_queue_body, removedCount, removedCount))
+                },
                 confirmButton = {
                     OrpheusTextButton(
                         onClick = {
@@ -1143,14 +1173,14 @@ fun QueueBottomSheet(
                             showClearQueueDialog = false
                         }
                     ) {
-                        Text(stringResource(R.string.presentation_batch_b_clear), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_polish_4_clear_queue), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
                 dismissButton = {
                     OrpheusTextButton(
                         onClick = { showClearQueueDialog = false }
                     ) {
-                        Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_polish_4_keep_queue), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             )
@@ -1286,7 +1316,6 @@ private fun QueueHeader(
                 },
                 text = stringResource(R.string.presentation_batch_e_next_up),
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = RoundedSans,
                     fontWeight = FontWeight.SemiBold
                 ),
                 color = MaterialTheme.colorScheme.onSurface
@@ -1425,6 +1454,7 @@ fun SaveQueueAsPlaylistSheet(
     onConfirm: (String, Set<String>) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
     val animatedAlbumCornerRadius = 60.dp
     val albumShape = remember(animatedAlbumCornerRadius) {
         TerminalCornerShape
@@ -1481,7 +1511,6 @@ fun SaveQueueAsPlaylistSheet(
                                     modifier = Modifier.padding(start = 4.dp),
                                     text = stringResource(R.string.presentation_batch_e_save_as_playlist_sheet_title),
                                     style = MaterialTheme.typography.headlineMedium,
-                                    fontFamily = RoundedSans,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1517,7 +1546,7 @@ fun SaveQueueAsPlaylistSheet(
                                     modifier = Modifier
                                         .padding(end = 12.dp)
                                         .height(40.dp)
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             if (allSelected) {
                                                 selectedSongIds.keys.forEach {
                                                     selectedSongIds[it] = false
@@ -1575,6 +1604,12 @@ fun SaveQueueAsPlaylistSheet(
                                     .focusRequester(focusRequester),
                                 shape = TerminalCornerShape,
                                 singleLine = true,
+                                // Done only closes the keyboard: the song picker below still needs a look.
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Sentences,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
                                 colors = TextFieldDefaults.colors(
                                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1607,6 +1642,8 @@ fun SaveQueueAsPlaylistSheet(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = TerminalCornerShape,
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
                                 colors = TextFieldDefaults.colors(
                                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

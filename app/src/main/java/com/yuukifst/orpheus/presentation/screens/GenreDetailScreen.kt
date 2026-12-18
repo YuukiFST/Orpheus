@@ -65,6 +65,7 @@ import com.yuukifst.orpheus.presentation.components.SmartImageCompactListTargetS
 import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.SongInfoBottomSheet
 import com.yuukifst.orpheus.presentation.components.extractFastScrollGlyph
+import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
 import com.yuukifst.orpheus.presentation.components.subcomps.EnhancedSongListItem
 import com.yuukifst.orpheus.presentation.screens.QuickFillDialog
 import com.yuukifst.orpheus.presentation.viewmodel.GenreDetailListItem
@@ -563,7 +564,9 @@ fun GenreDetailScreen(
             }
         
             // Loading/Error States
-            if (uiState.isLoadingSongs) {
+            // A sort change reloads with songs on screen; only an empty list gets the spinner.
+            val showSpinner = rememberDelayedLoading(uiState.isLoadingSongs && uiState.songs.isEmpty())
+            if (showSpinner) {
                 ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
             }
         }

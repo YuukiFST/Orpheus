@@ -1,16 +1,12 @@
 package com.yuukifst.orpheus.presentation.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -32,10 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -60,6 +54,9 @@ import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.persistentListOf
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
+import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import androidx.compose.foundation.layout.PaddingValues
 
 
 // 2) DailyMixSection y DailyMixCard quedan igual de ligeras...
@@ -89,7 +86,6 @@ fun DailyMixSection(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
     ) {
-        Spacer(Modifier.height(16.dp))
         DailyMixCard(
             songs = songs,
             playerViewModel = playerViewModel,
@@ -185,7 +181,6 @@ private fun DailyMixCard(
     onMoreOptionsClick: (Song) -> Unit
 ) {
     // O(n) copies — keyed on songs so they don't re-allocate on every recomposition.
-    val headerSongs = remember(songs) { songs.take(3).toImmutableList() }
     val visibleSongs = remember(songs) { songs.take(4).toImmutableList() }
     Card(
         shape = TerminalCornerShape,
@@ -194,7 +189,7 @@ private fun DailyMixCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            DailyMixHeader(thumbnails = headerSongs)
+            DailyMixHeader()
             DailyMixSongList(
                 songs = visibleSongs,
                 playbackQueue = songs,
@@ -204,12 +199,7 @@ private fun DailyMixCard(
             ViewAllDailyMixButton(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = 10.dp,
-                        end = 10.dp,
-                        top = 6.dp,
-                        bottom = 6.dp
-                    ),
+                    .padding(horizontal = OrpheusSpacing.xs, vertical = OrpheusSpacing.xxs),
                 onClickOpen = {
                     onClickOpen()
                 },
@@ -219,75 +209,32 @@ private fun DailyMixCard(
 }
 
 @Composable
-fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
+fun DailyMixHeader() {
     val titleStyle = rememberDailyMixTitleStyle()
-
-    fun shapeConditionalModifier(index: Int): Modifier {
-        if (index == 0){
-            return Modifier.size(50.dp).padding(top = 4.dp)
-        } else {
-            if (index == 1) {
-                return Modifier.size(44.dp).aspectRatio(1f).padding(bottom = 4.dp)
-            }
-            return Modifier.size(48.dp) //.padding( = 4.dp)
-        }
-    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(80.dp)
-            .background(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary, //.copy(alpha = 0.7f),
-                        MaterialTheme.colorScheme.tertiary //.copy(alpha = 0.7f)
-                    )
-                )
-            ),
+            .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.CenterStart
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 22.dp, end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Absolute.SpaceBetween
+                .padding(start = OrpheusSpacing.lg, end = OrpheusSpacing.md)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.presentation_batch_g_daily_mix_heading),
-                    style = titleStyle,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-                Text(
-                    modifier = Modifier.padding(start = 1.dp),
-                    text = stringResource(R.string.presentation_batch_g_daily_mix_based_on_history),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
-                )
-            }
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy((-16).dp)
-            ) {
-                thumbnails.forEachIndexed { index, song ->
-                    val modifier = shapeConditionalModifier(index)
-                    Box(
-                        modifier = modifier
-                            .clip(threeShapeSwitch(index))
-                            .border(2.dp, MaterialTheme.colorScheme.surface, threeShapeSwitch(index))
-                    ) {
-                        SmartImage(
-                            model = song.albumArtUriString,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-            }
+            Text(
+                text = stringResource(R.string.presentation_batch_g_daily_mix_heading),
+                style = titleStyle,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+            Text(
+                text = stringResource(R.string.presentation_batch_g_daily_mix_based_on_history),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+            )
         }
     }
 }
@@ -319,11 +266,10 @@ private fun DailyMixSongList(
             .fillMaxWidth()
             .padding(top = 8.dp, start = 8.dp, end = 8.dp)
             .clip(TerminalCornerShape),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)
     ) {
-        songs.forEachIndexed { index, song ->
+        songs.forEach { song ->
             EnhancedSongListItem(
-                enterIndex = index,
                 song = song,
                 isCurrentSong = stablePlayerState.currentSong?.id == song.id,
                 isPlaying = stablePlayerState.isPlaying && stablePlayerState.currentSong?.id == song.id,
@@ -359,7 +305,8 @@ private fun ViewAllDailyMixButton(
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = Color.Transparent
         ),
-        shape = TerminalCornerShape
+        shape = TerminalCornerShape,
+        contentPadding = PaddingValues(horizontal = OrpheusSpacing.md)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -374,7 +321,7 @@ private fun ViewAllDailyMixButton(
             Icon(
                 painter = painterResource(R.drawable.rounded_arrow_forward_24),
                 contentDescription = null,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
     }
@@ -383,6 +330,7 @@ private fun ViewAllDailyMixButton(
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberDailyMixTitleStyle(): TextStyle {
+    if (LocalTerminalChrome.current) return MaterialTheme.typography.titleLarge
     return remember {
         TextStyle(
             fontFamily = FontFamily(
@@ -401,7 +349,7 @@ private fun rememberDailyMixTitleStyle(): TextStyle {
             ),
             fontWeight = FontWeight(630),
             fontSize = 20.sp,
-            lineHeight = 22.sp,
+            lineHeight = 24.sp,
             letterSpacing = (-0.35).sp
         )
     }

@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
+import timber.log.Timber
 
 /** Reserved id of the "Listen later" playlist, so renaming it keeps it the save target. */
 internal const val LISTEN_LATER_PLAYLIST_ID = "listen_later"
@@ -316,10 +317,11 @@ class YouTubeSearchViewModel @Inject constructor(
                 _uiState.update { it.copy(isLoading = false) }
                 return
             }
+            Timber.w(error, "YouTube search failed: %s", message)
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    error = message.ifBlank { "Search failed" },
+                    error = context.getString(R.string.ui_polish_3_youtube_search_failed),
                 )
             }
         } finally {
@@ -362,11 +364,17 @@ class YouTubeSearchViewModel @Inject constructor(
     }
 
     /** Hides every result from the channel that published [track], now and in later searches. */
-    fun blockChannel(track: YouTubeTrack, confirmation: String) {
+    fun blockChannel(track: YouTubeTrack) {
         val channel = track.toBlockedChannelOrNull() ?: return
         viewModelScope.launch {
             searchFilterPreferences.blockChannel(channel)
-            _uiState.update { it.copy(snackbarMessage = confirmation) }
+        }
+    }
+
+    fun unblockChannel(track: YouTubeTrack) {
+        val channel = track.toBlockedChannelOrNull() ?: return
+        viewModelScope.launch {
+            searchFilterPreferences.unblockChannel(channel)
         }
     }
 

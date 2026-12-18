@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,7 +44,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -103,7 +103,6 @@ fun QuickFillContent(
                             else stringResource(R.string.presentation_batch_b_quick_fill_choose_genre),
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = RoundedSans,
                                 textGeometricTransform = TextGeometricTransform(scaleX = 1.1f)
                             )
                         )
@@ -140,6 +139,7 @@ fun QuickFillContent(
                 modifier = Modifier.weight(1f)
             ) { s ->
                 if (s == 0) {
+                    val keyboardController = LocalSoftwareKeyboardController.current
                     Column(modifier = Modifier.fillMaxSize()) {
                         OutlinedTextField(
                                value = searchQuery,
@@ -150,9 +150,11 @@ fun QuickFillContent(
                                label = { Text(stringResource(R.string.presentation_batch_b_search_songs_label)) },
                                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                                trailingIcon = if (searchQuery.isNotEmpty()) {
-                                   { OrpheusFilledIconButton(onClick = { searchQuery = "" }) { Icon(Icons.Rounded.Clear, contentDescription = null) } }
+                                   { OrpheusFilledIconButton(onClick = { searchQuery = "" }) { Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.cd_clear_search)) } }
                                } else null,
                                singleLine = true,
+                               keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                               keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
                                shape = TerminalCornerShape,
                                colors = OutlinedTextFieldDefaults.colors(
                                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

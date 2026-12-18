@@ -1,11 +1,7 @@
 package com.yuukifst.orpheus.presentation.components
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
@@ -137,7 +133,7 @@ fun UnifiedPlayerSheetV2(
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             launch {
                 playerViewModel.toastEvents.collect { message ->
-                    Toast.makeText(latestContext, message, Toast.LENGTH_SHORT).show()
+                    OrpheusToast.show(latestContext, message)
                 }
             }
             launch {
@@ -348,46 +344,11 @@ fun UnifiedPlayerSheetV2(
         sheetMotionController.syncToExpansion(sheetCollapsedTargetY)
     }
 
-    var previousSheetState by remember { mutableStateOf(currentSheetContentState) }
     LaunchedEffect(showPlayerContentArea, currentSheetContentState) {
         val targetExpanded = showPlayerContentArea && currentSheetContentState == PlayerSheetState.EXPANDED
-        val shouldBounceCollapse =
-            showPlayerContentArea &&
-                previousSheetState == PlayerSheetState.EXPANDED &&
-                currentSheetContentState == PlayerSheetState.COLLAPSED
-
-        previousSheetState = currentSheetContentState
+        // No squash/stretch: scaling the mini player non-uniformly stretches its text.
+        scope.launch { visualOvershootScaleY.snapTo(1f) }
         animatePlayerSheet(targetExpanded = targetExpanded)
-
-        if (showPlayerContentArea) {
-            scope.launch {
-                visualOvershootScaleY.snapTo(1f)
-                if (targetExpanded) {
-                    visualOvershootScaleY.animateTo(
-                        targetValue = 1f,
-                        animationSpec = keyframes {
-                            durationMillis = 50
-                            1.0f at 0
-                            1.05f at 125
-                            1.0f at 250
-                        }
-                    )
-                } else if (shouldBounceCollapse) {
-                    visualOvershootScaleY.snapTo(0.96f)
-                    visualOvershootScaleY.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessLow
-                        )
-                    )
-                } else {
-                    visualOvershootScaleY.snapTo(1f)
-                }
-            }
-        } else {
-            scope.launch { visualOvershootScaleY.snapTo(1f) }
-        }
     }
 
     val sheetVisualState = rememberSheetVisualState(
@@ -588,7 +549,7 @@ fun UnifiedPlayerSheetV2(
         isDragging = sheetBackAndDragState.isDragging,
         onAnimateSheet = { targetExpanded, animationSpec, initialVelocity ->
             if (animationSpec == null) {
-                animatePlayerSheet(targetExpanded = targetExpanded)
+                animatePlayerSheet(targetExpanded = targetExpanded, initialVelocity = initialVelocity)
             } else {
                 animatePlayerSheet(
                     targetExpanded = targetExpanded,

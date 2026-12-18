@@ -41,7 +41,6 @@ import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Artist
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.presentation.components.SmartImage
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import kotlinx.collections.immutable.ImmutableList
 
 private data class PlayerArtistShortcutItem(
@@ -110,7 +109,6 @@ internal fun PlayerArtistPickerBottomSheet(
             Text(
                 text = stringResource(R.string.artist_picker_title),
                 style = MaterialTheme.typography.headlineMedium,
-                fontFamily = RoundedSans,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onSurface
             )
@@ -216,7 +214,6 @@ private fun PlayerArtistShortcutCard(
                 Text(
                     text = artist.name,
                     style = MaterialTheme.typography.titleMedium,
-                    fontFamily = RoundedSans,
                     fontWeight = FontWeight.SemiBold,
                     color = contentColor,
                     maxLines = 1,

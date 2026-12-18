@@ -1,4 +1,8 @@
 package com.yuukifst.orpheus.presentation.components
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -49,7 +53,6 @@ import com.yuukifst.orpheus.presentation.components.subcomps.LibraryActionRow
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistUiState
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -134,9 +137,9 @@ fun PlaylistBottomSheet(
                             stringResource(R.string.playlist_picker_select_playlists)
                         },
                         style = MaterialTheme.typography.displaySmall,
-                        fontFamily = RoundedSans
                     )
                 }
+                val keyboardController = LocalSoftwareKeyboardController.current
                 OutlinedTextField(
                     value = searchQuery,
                     colors = TextFieldDefaults.colors(
@@ -156,10 +159,12 @@ fun PlaylistBottomSheet(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     shape = TerminalCornerShape,
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) IconButton(onClick = {
                             searchQuery = ""
-                        }) { Icon(Icons.Filled.Clear, null) }
+                        }) { Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.cd_clear_search)) }
                     }
                 )
 

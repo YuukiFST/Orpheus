@@ -40,9 +40,10 @@ class DownloadsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(DownloadsUiState())
     val uiState: StateFlow<DownloadsUiState> = _uiState.asStateFlow()
 
-    val downloads: StateFlow<List<YouTubeTrack>> = downloadDao.observeAll()
+    /** Null until the database answers, so the screen never shows "No downloads yet" before it knows. */
+    val downloads: StateFlow<List<YouTubeTrack>?> = downloadDao.observeAll()
         .map { entities -> entities.map { it.toYouTubeTrack() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val queueState: StateFlow<DownloadQueueState> = downloadQueue.state
 
@@ -51,7 +52,7 @@ class DownloadsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             downloads.collect { tracks ->
-                _uiState.update { it.copy(downloads = tracks) }
+                _uiState.update { it.copy(downloads = tracks.orEmpty()) }
             }
         }
     }

@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -65,6 +64,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -86,7 +87,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
 import androidx.compose.ui.graphics.TransformOrigin
 import com.yuukifst.orpheus.presentation.screens.TabAnimation
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.utils.AudioMetaUtils
 import com.yuukifst.orpheus.utils.isYouTubeMediaId
 import androidx.compose.ui.res.stringResource
@@ -154,21 +154,17 @@ fun SongInfoBottomSheet(
                     is SongInfoBottomSheetViewModel.ToneActionResult.Error -> result.message
                     is SongInfoBottomSheetViewModel.ToneActionResult.NeedsSystemWritePermission -> result.message
                 }
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                OrpheusToast.show(context, message, long = true)
             }
         } else {
-            Toast.makeText(
-                context,
-                context.getString(R.string.song_info_ringtone_permission_missing),
-                Toast.LENGTH_LONG
-            ).show()
+            OrpheusToast.show(context, context.getString(R.string.song_info_ringtone_permission_missing), long = true)
         }
     }
 
     fun requestToneSystemWritePermission(songToSet: Song, target: ToneTarget, message: String) {
         pendingTonePermissionSong = songToSet
         pendingTonePermissionTarget = target
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        OrpheusToast.show(context, message, long = true)
         try {
             ringtonePermissionLauncher.launch(songInfoViewModel.createSystemWriteSettingsIntent())
         } catch (_: ActivityNotFoundException) {
@@ -177,14 +173,10 @@ fun SongInfoBottomSheet(
             } catch (e: Exception) {
                 pendingTonePermissionSong = null
                 pendingTonePermissionTarget = null
-                Toast.makeText(
-                    context,
-                    context.getString(
+                OrpheusToast.show(context, context.getString(
                         R.string.song_info_ringtone_failed,
                         e.localizedMessage ?: ""
-                    ),
-                    Toast.LENGTH_LONG
-                ).show()
+                    ), long = true)
             }
         }
     }
@@ -196,10 +188,10 @@ fun SongInfoBottomSheet(
     ) {
         when (result) {
             is SongInfoBottomSheetViewModel.ToneActionResult.Success -> {
-                Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                OrpheusToast.show(context, result.message, long = true)
             }
             is SongInfoBottomSheetViewModel.ToneActionResult.Error -> {
-                Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                OrpheusToast.show(context, result.message, long = true)
             }
             is SongInfoBottomSheetViewModel.ToneActionResult.NeedsSystemWritePermission -> {
                 requestToneSystemWritePermission(songToSet, target, result.message)
@@ -328,7 +320,7 @@ fun SongInfoBottomSheet(
                             ) {
                                 AutoSizingTextToFill(
                                     modifier = Modifier.padding(end = 4.dp),
-                                    fontWeight = FontWeight.Light,
+                                    fontWeight = FontWeight.Normal,
                                     text = song.title
                                 )
                             }
@@ -444,11 +436,7 @@ fun SongInfoBottomSheet(
                                                                 )
                                                             )
                                                         } catch (e: Exception) {
-                                                            Toast.makeText(
-                                                            context,
-                                                            context.getString(R.string.error_share_song_format, e.localizedMessage ?: ""),
-                                                            Toast.LENGTH_LONG
-                                                        ).show()
+                                                            OrpheusToast.show(context, context.getString(R.string.error_share_song_format, e.localizedMessage ?: ""), long = true)
                                                         }
                                                     },
                                                     shape = TerminalCornerShape
@@ -734,7 +722,6 @@ fun SongInfoBottomSheet(
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 stringResource(R.string.song_info_tab_options_badge),
-                                fontFamily = RoundedSans,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
@@ -760,7 +747,6 @@ fun SongInfoBottomSheet(
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 stringResource(R.string.song_info_tab_info_badge),
-                                fontFamily = RoundedSans,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -1020,11 +1006,7 @@ private fun ToneDialogIcon(
 }
 
 private fun showYouTubeTonePreparingToast(context: Context) {
-    Toast.makeText(
-        context,
-        context.getString(R.string.song_info_ringtone_downloading),
-        Toast.LENGTH_SHORT
-    ).show()
+    OrpheusToast.show(context, context.getString(R.string.song_info_ringtone_downloading))
 }
 
 @Composable
@@ -1115,7 +1097,7 @@ private fun SongInfoSegmentedListItem(
         .clip(shape)
         .let { baseModifier ->
             if (onClick != null) {
-                baseModifier.clickable(onClick = onClick)
+                baseModifier.clickable(onClickLabel = headline, role = Role.Button, onClick = onClick)
             } else {
                 baseModifier
             }
@@ -1129,11 +1111,15 @@ private fun SongInfoSegmentedListItem(
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             content = { Text(headline) },
-            supportingContent = { Text(supporting) },
+            // Read-only values (such as the file path) can be selected and copied.
+            supportingContent = {
+                if (onClick == null) SelectionContainer { Text(supporting) } else Text(supporting)
+            },
             leadingContent = {
+                // The headline already names the row; the icon is decorative.
                 Icon(
                     imageVector = icon,
-                    contentDescription = iconDescription,
+                    contentDescription = null,
                 )
             }
         )
