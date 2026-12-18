@@ -27,11 +27,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.style.TextOverflow
 import com.yuukifst.orpheus.R
+import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 private const val DefaultTopBarTitleWidthAxis = 100f
@@ -96,41 +99,56 @@ fun ExpressiveTopBarContent(
         val compressionTargetWidthPx = thresholdWidthPx
             ?.coerceAtMost(availableTitleWidthPx)
             ?: availableTitleWidthPx
+        // Terminal chrome (Dark/Light) keeps the theme's mono title; the gflex face and its
+        // width-axis compression are Sakura's look.
+        val useFlexTitle = !LocalTerminalChrome.current
         val baseTitleStyle = titleStyle.copy(
             fontSize = titleFontSize,
-            lineHeight = titleFontSize * 1.1f,
-            fontWeight = titleFontWeight,
-            fontFamily = rememberRoundedFlexFontFamily(
-                fontWeight = titleFontWeight,
-                widthAxis = DefaultTopBarTitleWidthAxis
-            )
-        )
-        val naturalTitleWidthPx = remember(title, baseTitleStyle) {
-            textMeasurer.measure(
-                text = AnnotatedString(title),
-                style = baseTitleStyle,
-                overflow = TextOverflow.Clip,
-                softWrap = false,
-                maxLines = 1
-            ).size.width
+            // Rounded up to the 4 sp grid.
+            lineHeight = (ceil(titleFontSize.value * 1.2f / 4f) * 4f).sp,
+        ).let { style ->
+            if (useFlexTitle) {
+                style.copy(
+                    fontWeight = titleFontWeight,
+                    fontFamily = rememberRoundedFlexFontFamily(
+                        fontWeight = titleFontWeight,
+                        widthAxis = DefaultTopBarTitleWidthAxis
+                    )
+                )
+            } else {
+                style
+            }
         }
-        val shouldCompressTitle = currentMinWidthAxis < DefaultTopBarTitleWidthAxis &&
-                availableTitleWidthPx > 0 &&
-                naturalTitleWidthPx > compressionTargetWidthPx
-        val resolvedWidthAxis = if (shouldCompressTitle && naturalTitleWidthPx > 0) {
-            (DefaultTopBarTitleWidthAxis * compressionTargetWidthPx.toFloat() / naturalTitleWidthPx.toFloat())
-                .coerceIn(currentMinWidthAxis, DefaultTopBarTitleWidthAxis)
-                .roundToInt()
-                .toFloat()
+        val resolvedTitleStyle = if (!useFlexTitle) {
+            baseTitleStyle
         } else {
-            DefaultTopBarTitleWidthAxis
-        }
-        val resolvedTitleStyle = baseTitleStyle.copy(
-            fontFamily = rememberRoundedFlexFontFamily(
-                fontWeight = titleFontWeight,
-                widthAxis = resolvedWidthAxis
+            val naturalTitleWidthPx = remember(title, baseTitleStyle) {
+                textMeasurer.measure(
+                    text = AnnotatedString(title),
+                    style = baseTitleStyle,
+                    overflow = TextOverflow.Clip,
+                    softWrap = false,
+                    maxLines = 1
+                ).size.width
+            }
+            val shouldCompressTitle = currentMinWidthAxis < DefaultTopBarTitleWidthAxis &&
+                    availableTitleWidthPx > 0 &&
+                    naturalTitleWidthPx > compressionTargetWidthPx
+            val resolvedWidthAxis = if (shouldCompressTitle && naturalTitleWidthPx > 0) {
+                (DefaultTopBarTitleWidthAxis * compressionTargetWidthPx.toFloat() / naturalTitleWidthPx.toFloat())
+                    .coerceIn(currentMinWidthAxis, DefaultTopBarTitleWidthAxis)
+                    .roundToInt()
+                    .toFloat()
+            } else {
+                DefaultTopBarTitleWidthAxis
+            }
+            baseTitleStyle.copy(
+                fontFamily = rememberRoundedFlexFontFamily(
+                    fontWeight = titleFontWeight,
+                    widthAxis = resolvedWidthAxis
+                )
             )
-        )
+        }
 
         Box(
             modifier = Modifier

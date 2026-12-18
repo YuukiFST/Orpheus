@@ -62,7 +62,7 @@ fun TabAnimation(
     )
     val scale by animateFloatAsState(
         targetValue = if (isSelected) 1.02f else 1f,
-        animationSpec = tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseBounce),
+        animationSpec = tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut),
         label = "tabScale"
     )
 

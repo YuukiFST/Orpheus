@@ -77,7 +77,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.MusicFolder
-import com.yuukifst.orpheus.ui.theme.RoundedSans
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import java.io.File
 import androidx.compose.ui.res.stringResource
 
@@ -107,14 +118,18 @@ fun LibraryActionRow(
     // Storage Filter
     showStorageFilterButton: Boolean = false,
     currentStorageFilter: com.yuukifst.orpheus.data.model.StorageFilter = com.yuukifst.orpheus.data.model.StorageFilter.ALL,
-    onStorageFilterClick: () -> Unit = {}
+    onStorageFilterClick: () -> Unit = {},
+    // Reorder toggle, shown beside the sort button instead of on a row of its own
+    showReorderButton: Boolean = false,
+    isReorderModeEnabled: Boolean = false,
+    onReorderToggle: () -> Unit = {}
 ) {
     val shouldShowImport = isPlaylistTab && showImportButton
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 4.dp),
+            .padding(start = OrpheusSpacing.xs),
         horizontalArrangement = Arrangement.Absolute.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -277,6 +292,11 @@ fun LibraryActionRow(
 
         Spacer(modifier = Modifier.width(8.dp))
 
+        if (showReorderButton) {
+            ReorderModeButton(isReorderModeEnabled = isReorderModeEnabled, onToggle = onReorderToggle)
+            Spacer(modifier = Modifier.width(OrpheusSpacing.xxs))
+        }
+
         if (showSortButton) {
             val outerCorner = 26.dp
             
@@ -353,24 +373,36 @@ fun LibraryActionRow(
                      }
                      val tooltipState = rememberTooltipState()
 
-                    TooltipBox(
-                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                        tooltip = {
-                            PlainTooltip {
-                                Text(tooltipText)
-                            }
-                        },
-                        state = tooltipState
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = onStorageFilterClick,
-                            shape = TerminalCornerShape,
-                            modifier = Modifier.size(genHeight)
-                        ) {
-                             Icon(
-                                imageVector = finalIcon,
-                                contentDescription = tooltipText
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // A narrowed library says so, not only in a tooltip.
+                        if (currentStorageFilter != com.yuukifst.orpheus.data.model.StorageFilter.ALL) {
+                            Text(
+                                text = tooltipText,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
                             )
+                            Spacer(modifier = Modifier.width(OrpheusSpacing.xxs))
+                        }
+                        TooltipBox(
+                            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                            tooltip = {
+                                PlainTooltip {
+                                    Text(tooltipText)
+                                }
+                            },
+                            state = tooltipState
+                        ) {
+                            FilledTonalIconButton(
+                                onClick = onStorageFilterClick,
+                                shape = TerminalCornerShape,
+                                modifier = Modifier.size(genHeight)
+                            ) {
+                                Icon(
+                                    imageVector = finalIcon,
+                                    contentDescription = tooltipText
+                                )
+                            }
                         }
                     }
                 }
@@ -422,12 +454,21 @@ fun Breadcrumbs(
         }
     }
 
+    // Long paths keep the root and the last two folders; the ones between fold into a menu.
+    val isCollapsed = pathSegments.size > 3
+    val hiddenSegments = if (isCollapsed) pathSegments.subList(1, pathSegments.size - 2) else emptyList()
+    val visibleSegments: List<Pair<String, String>?> = if (isCollapsed) {
+        listOf(pathSegments.first(), null) + pathSegments.takeLast(2)
+    } else {
+        pathSegments
+    }
+
     val showStartFade by remember { derivedStateOf { rowState.canScrollBackward } }
     val showEndFade by remember { derivedStateOf { rowState.canScrollForward } }
 
     LaunchedEffect(pathSegments.size) {
         if (pathSegments.isNotEmpty()) {
-            rowState.animateScrollToItem(pathSegments.lastIndex + 1)
+            rowState.animateScrollToItem(visibleSegments.lastIndex + 1)
         }
     }
 
@@ -439,7 +480,7 @@ fun Breadcrumbs(
     ) {
         FilledTonalIconButton(
             onClick = onNavigateBack,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.minimumInteractiveComponentSize().size(36.dp),
             enabled = currentFolder != null
         ) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.auth_cd_back))
@@ -488,20 +529,27 @@ fun Breadcrumbs(
         ) {
             item { Spacer(modifier = Modifier.width(12.dp)) }
 
-            items(pathSegments.size, key = { pathSegments[it].second }) { index ->
-                val (name, path) = pathSegments[index]
-                val isLast = index == pathSegments.lastIndex
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = if (isLast) FontWeight.Bold else FontWeight.Normal,
-                    fontFamily = RoundedSans,
-                    color = if (isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .clip(TerminalCornerShape)
-                        .clickable(enabled = !isLast) { onFolderClick(path) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+            items(visibleSegments.size, key = { visibleSegments[it]?.second ?: "breadcrumb_hidden" }) { index ->
+                val segment = visibleSegments[index]
+                val isLast = index == visibleSegments.lastIndex
+                if (segment == null) {
+                    HiddenBreadcrumbs(segments = hiddenSegments, onFolderClick = onFolderClick)
+                } else {
+                    val (name, path) = segment
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (isLast) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .widthIn(max = 160.dp)
+                            .clip(TerminalCornerShape)
+                            .clickable(enabled = !isLast, role = Role.Button) { onFolderClick(path) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
                 if (!isLast) {
                     Icon(
                         imageVector = Icons.Rounded.ChevronRight,
@@ -514,5 +562,80 @@ fun Breadcrumbs(
 
             item { Spacer(modifier = Modifier.width(12.dp)) }
         }
+    }
+}
+
+@Composable
+private fun HiddenBreadcrumbs(
+    segments: List<Pair<String, String>>,
+    onFolderClick: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Text(
+            text = "\u2026",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .clip(TerminalCornerShape)
+                .clickable(
+                    onClickLabel = stringResource(R.string.ui_polish_1_breadcrumb_show_hidden),
+                    role = Role.Button
+                ) { expanded = true }
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            segments.forEach { (name, path) ->
+                DropdownMenuItem(
+                    text = { Text(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    onClick = {
+                        expanded = false
+                        onFolderClick(path)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReorderModeButton(
+    isReorderModeEnabled: Boolean,
+    onToggle: () -> Unit
+) {
+    val buttonColor by animateColorAsState(
+        targetValue = if (isReorderModeEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        animationSpec = OrpheusMotion.openColorTween(),
+        label = "reorderButtonColor"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (isReorderModeEnabled) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface,
+        animationSpec = OrpheusMotion.openColorTween(),
+        label = "reorderContentColor"
+    )
+    OrpheusButton(
+        onClick = onToggle,
+        shape = TerminalCornerShape,
+        contentPadding = PaddingValues(horizontal = OrpheusSpacing.sm),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = buttonColor,
+            contentColor = contentColor
+        ),
+        modifier = Modifier
+            .height(genHeight)
+            .semantics { selected = isReorderModeEnabled }
+    ) {
+        Icon(
+            modifier = Modifier.size(20.dp),
+            painter = painterResource(R.drawable.drag_order_icon),
+            contentDescription = null,
+            tint = contentColor
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.presentation_batch_b_reorder),
+            color = contentColor,
+            style = MaterialTheme.typography.labelMedium
+        )
     }
 }

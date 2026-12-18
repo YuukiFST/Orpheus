@@ -24,7 +24,6 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -306,15 +305,9 @@ class MainActivity : ComponentActivity() {
             ) {
                 var contentVisible by remember { mutableStateOf(true) }
                 val contentAlpha = if (contentVisible) 1f else 0f
-                val animatedBackground by animateColorAsState(
-                    targetValue = MaterialTheme.colorScheme.background,
-                    animationSpec = OrpheusMotion.openColorTween(),
-                    label = "appThemeBackground"
-                )
-
                 Surface(
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha },
-                    color = animatedBackground
+                    color = MaterialTheme.colorScheme.background
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         if (showSetupScreen == null) {

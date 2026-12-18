@@ -11,7 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,9 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layoutId
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -87,15 +85,6 @@ fun RowScope.CustomNavigationBarItem(
         label = "textColor"
     )
 
-    val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.1f else 1f,
-        animationSpec = tween(
-            durationMillis = if (selected) OrpheusMotion.DurationFast else OrpheusMotion.DurationQuick,
-            easing = if (selected) OrpheusMotion.EaseBounce else OrpheusMotion.EaseBounceStrong
-        ),
-        label = "iconScale"
-    )
-
     // Determine whether to show the label
     val showLabel = label != null && (alwaysShowLabel || selected)
     val indicatorWidth = 64.dp
@@ -112,7 +101,8 @@ fun RowScope.CustomNavigationBarItem(
             .weight(1f)
             .fillMaxHeight()
             .terminalPressScale(interactionSource)
-            .clickable(
+            .selectable(
+                selected = selected,
                 onClick = onClick,
                 enabled = enabled,
                 role = Role.Tab,
@@ -136,12 +126,16 @@ fun RowScope.CustomNavigationBarItem(
             // Background indicator (pill shape for Material 3 Expressive)
             androidx.compose.animation.AnimatedVisibility(
                 visible = selected,
-                enter = fadeIn(animationSpec = tween(OrpheusMotion.DurationMicro)) +
+                enter = fadeIn(animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)) +
                         scaleIn(
-                            animationSpec = tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseBounce),
+                            initialScale = 0.9f,
+                            animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
                         ),
-                exit = fadeOut(animationSpec = tween(OrpheusMotion.DurationQuick)) +
-                        scaleOut(animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut))
+                exit = fadeOut(animationSpec = tween(OrpheusMotion.DurationMicro)) +
+                        scaleOut(
+                            targetScale = OrpheusMotion.ContentSwapScale,
+                            animationSpec = OrpheusMotion.closeTween()
+                        )
             ) {
                 Box(
                     modifier = Modifier
@@ -152,7 +146,7 @@ fun RowScope.CustomNavigationBarItem(
                             width = 1.dp
                         )
                         .background(
-                            color = indicatorColor.copy(alpha = 0.35f),
+                            color = indicatorColor.copy(alpha = 0.12f),
                             shape = indicatorShape
                         )
                 )
@@ -164,10 +158,6 @@ fun RowScope.CustomNavigationBarItem(
                 modifier = Modifier
                     .size(iconWidth, iconHeight)
                     .clip(iconShape)
-                    .graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    }
 
             ) {
                 // Icon

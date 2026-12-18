@@ -19,12 +19,15 @@ private val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 // so the entry feels as weighty/grounded as the pop-exit
 private val EmphasizedDecelerateEasing = CubicBezierEasing(0.2f, 0.85f, 0.7f, 1f)
 
-// Accelerate for elements leaving the screen
+// Accelerate curve, used only on the entering fade (keeps alpha low while the slide works)
 private val EmphasizedAccelerateEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
 // Base duration aligned with OrpheusMotion.DurationFast — looks good at full speed,
 // still smooth at 0.5x (system halves it to ~125 ms).
 const val TRANSITION_DURATION = OrpheusMotion.DurationFast // 250
+
+// Going back is faster than going forward (200 ms): leaving should never feel slower than arriving.
+const val POP_DURATION = TRANSITION_DURATION * 4 / 5
 
 // Push: Enter from Right — slides in 50% of screen width + slight scale up (mirrors popExit's weight)
 // Fade uses an accelerate-style curve so alpha stays low while slide does its work,
@@ -42,31 +45,31 @@ fun enterTransition() = slideInHorizontally(
 
 // Push: Exit to Left — recedes 25% (parallax, barely moves)
 fun exitTransition() = slideOutHorizontally(
-    animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedAccelerateEasing),
+    animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedEasing),
     targetOffsetX = { -(it * 0.25f).toInt() }
 ) + fadeOut(
-    animationSpec = tween(TRANSITION_DURATION / 2, easing = EmphasizedAccelerateEasing)
+    animationSpec = tween(TRANSITION_DURATION / 2, easing = EmphasizedEasing)
 )
 
 // Pop: Enter from Left — parallax slide-in 25% + subtle scale up
 fun popEnterTransition() = slideInHorizontally(
-    animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedDecelerateEasing),
+    animationSpec = tween(POP_DURATION, easing = EmphasizedDecelerateEasing),
     initialOffsetX = { -(it * 0.25f).toInt() }
 ) + scaleIn(
-    animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedDecelerateEasing),
+    animationSpec = tween(POP_DURATION, easing = EmphasizedDecelerateEasing),
     initialScale = 0.95f
 ) + fadeIn(
-    animationSpec = tween(TRANSITION_DURATION / 2, easing = EmphasizedDecelerateEasing)
+    animationSpec = tween(POP_DURATION / 2, easing = EmphasizedDecelerateEasing)
 )
 
 // Pop: Exit to Right — slides out 50% + slight scale down
 fun popExitTransition() = slideOutHorizontally(
-    animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedAccelerateEasing),
+    animationSpec = tween(POP_DURATION, easing = EmphasizedEasing),
     targetOffsetX = { (it * 0.5f).toInt() }
 ) + scaleOut(
-    animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedAccelerateEasing),
+    animationSpec = tween(POP_DURATION, easing = EmphasizedEasing),
     targetScale = 0.92f,
     transformOrigin = TransformOrigin(0.5f, 0.5f)
 ) + fadeOut(
-    animationSpec = tween(TRANSITION_DURATION / 2, easing = EmphasizedAccelerateEasing)
+    animationSpec = tween(POP_DURATION / 2, easing = EmphasizedEasing)
 )

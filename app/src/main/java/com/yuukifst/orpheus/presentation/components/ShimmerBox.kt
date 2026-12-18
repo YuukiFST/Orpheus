@@ -10,15 +10,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import com.yuukifst.orpheus.ui.theme.VantaAccent
+import com.yuukifst.orpheus.ui.theme.rememberReduceMotion
 
 @Composable
 fun ShimmerBox(modifier: Modifier = Modifier) {
     val baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val phosphor = VantaAccent.copy(alpha = 0.12f)
+    if (rememberReduceMotion()) {
+        Box(modifier = modifier.background(baseColor))
+        return
+    }
+    val phosphor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val highlightColor = MaterialTheme.colorScheme.surfaceContainerHighest
 
     val shimmerColors = listOf(
@@ -42,11 +47,11 @@ fun ShimmerBox(modifier: Modifier = Modifier) {
         label = "shimmerTranslate"
     )
 
-    val brush = Brush.linearGradient(
-        colors = shimmerColors,
-        start = Offset.Zero,
-        end = Offset(x = translateAnim.value, y = translateAnim.value)
+    // Read the animated value in the draw phase so a frame redraws without recomposing.
+    Box(
+        modifier = modifier.drawBehind {
+            val x = translateAnim.value
+            drawRect(Brush.linearGradient(shimmerColors, start = Offset.Zero, end = Offset(x, x)))
+        }
     )
-
-    Box(modifier = modifier.background(brush = brush))
 }

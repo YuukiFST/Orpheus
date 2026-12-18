@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -112,7 +113,7 @@ fun AutoScrollingText(
                             // Left fade-in: Animates its color from opaque to transparent
                             drawRect(
                                 brush = Brush.horizontalGradient(
-                                    colors = listOf(animatedLeftGradientStartColor, gradientEdgeColor),
+                                    colorStops = *easedFadeStops(from = gradientEdgeColor, to = animatedLeftGradientStartColor, reversed = true),
                                     startX = 0f,
                                     endX = gradientWidthPx
                                 ),
@@ -121,7 +122,7 @@ fun AutoScrollingText(
                             // Right fade-out: Always visible for overflow
                             drawRect(
                                 brush = Brush.horizontalGradient(
-                                    colors = listOf(gradientEdgeColor, Color.Transparent),
+                                    colorStops = *easedFadeStops(from = gradientEdgeColor, to = Color.Transparent),
                                     startX = size.width - gradientWidthPx,
                                     endX = size.width
                                 ),
@@ -153,7 +154,7 @@ fun AutoScrollingText(
                             // Right fade-out: Always visible for overflow
                             drawRect(
                                 brush = Brush.horizontalGradient(
-                                    colors = listOf(gradientEdgeColor, Color.Transparent),
+                                    colorStops = *easedFadeStops(from = gradientEdgeColor, to = Color.Transparent),
                                     startX = size.width - gradientWidthPx,
                                     endX = size.width
                                 ),
@@ -188,4 +189,19 @@ fun AutoScrollingText(
             contentPlaceable.place(0, 0)
         }
     }
+}
+
+/**
+ * Eased fade for a DstIn mask (only alpha matters): stays near [from] longer, then eases into [to],
+ * so the fade has no visible start line. [reversed] mirrors it for a left edge, where [to] sits at x = 0.
+ */
+private fun easedFadeStops(from: Color, to: Color, reversed: Boolean = false): Array<Pair<Float, Color>> {
+    val stops = arrayOf(
+        0f to from,
+        0.3f to lerp(from, to, 0.15f),
+        0.6f to lerp(from, to, 0.55f),
+        0.85f to lerp(from, to, 0.88f),
+        1f to to,
+    )
+    return if (reversed) stops.reversedArray().map { (x, c) -> (1f - x) to c }.toTypedArray() else stops
 }

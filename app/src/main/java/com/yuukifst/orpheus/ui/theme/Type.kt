@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -155,11 +156,12 @@ val Typography = Typography(
         fontFamily = RoundedSans,
         fontWeight = FontWeight.Normal,
         fontSize = 30.sp,
-        lineHeight = 38.sp,
+        lineHeight = 40.sp,
         letterSpacing = 0.sp
     ),
     headlineLarge = TextStyle(
         fontFamily = RoundedSans,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.SemiBold,
         fontSize = 32.sp,
         lineHeight = 40.sp,
@@ -167,6 +169,7 @@ val Typography = Typography(
     ),
     headlineMedium = TextStyle(
         fontFamily = RoundedSans,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.SemiBold,
         fontSize = 28.sp,
         lineHeight = 36.sp,
@@ -174,6 +177,7 @@ val Typography = Typography(
     ),
     headlineSmall = TextStyle(
         fontFamily = RoundedSans,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 32.sp,
@@ -181,6 +185,7 @@ val Typography = Typography(
     ),
     titleLarge = TextStyle(
         fontFamily = RoundedSans,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.Normal,
         fontSize = 22.sp,
         lineHeight = 28.sp,
@@ -188,6 +193,7 @@ val Typography = Typography(
     ),
     titleMedium = TextStyle(
         fontFamily = RoundedSans,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.Medium,
         fontSize = 18.sp,
         lineHeight = 24.sp,
@@ -195,6 +201,7 @@ val Typography = Typography(
     ),
     titleSmall = TextStyle(
         fontFamily = RoundedSans,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -202,6 +209,7 @@ val Typography = Typography(
     ),
     bodyLarge = TextStyle(
         fontFamily = RoundedSans,
+        lineBreak = LineBreak.Paragraph,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
@@ -209,6 +217,7 @@ val Typography = Typography(
     ),
     bodyMedium = TextStyle(
         fontFamily = RoundedSans,
+        lineBreak = LineBreak.Paragraph,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -276,11 +285,12 @@ val TerminalTypography = Typography(
         fontFamily = JetBrainsMonoNerd,
         fontWeight = FontWeight.Normal,
         fontSize = 30.sp,
-        lineHeight = 38.sp,
+        lineHeight = 40.sp,
         letterSpacing = 0.sp
     ),
     headlineLarge = TextStyle(
         fontFamily = JetBrainsMonoNerd,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.SemiBold,
         fontSize = 32.sp,
         lineHeight = 36.sp,
@@ -288,6 +298,7 @@ val TerminalTypography = Typography(
     ),
     headlineMedium = TextStyle(
         fontFamily = JetBrainsMonoNerd,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.SemiBold,
         fontSize = 28.sp,
         lineHeight = 32.sp,
@@ -295,6 +306,7 @@ val TerminalTypography = Typography(
     ),
     headlineSmall = TextStyle(
         fontFamily = JetBrainsMonoNerd,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 28.sp,
@@ -302,6 +314,7 @@ val TerminalTypography = Typography(
     ),
     titleLarge = TextStyle(
         fontFamily = JetBrainsMonoNerd,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.Normal,
         fontSize = 22.sp,
         lineHeight = 28.sp,
@@ -309,6 +322,7 @@ val TerminalTypography = Typography(
     ),
     titleMedium = TextStyle(
         fontFamily = JetBrainsMonoNerd,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.Medium,
         fontSize = 18.sp,
         lineHeight = 24.sp,
@@ -316,6 +330,7 @@ val TerminalTypography = Typography(
     ),
     titleSmall = TextStyle(
         fontFamily = JetBrainsMonoNerd,
+        lineBreak = LineBreak.Heading,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -323,6 +338,7 @@ val TerminalTypography = Typography(
     ),
     bodyLarge = TextStyle(
         fontFamily = JetBrainsMonoNerd,
+        lineBreak = LineBreak.Paragraph,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
@@ -330,6 +346,7 @@ val TerminalTypography = Typography(
     ),
     bodyMedium = TextStyle(
         fontFamily = JetBrainsMonoNerd,
+        lineBreak = LineBreak.Paragraph,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,

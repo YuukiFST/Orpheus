@@ -3,14 +3,15 @@ import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,7 +54,6 @@ import com.yuukifst.orpheus.presentation.components.SmartImage
 import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.ui.theme.terminalBorder
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -103,23 +103,20 @@ fun SelectionHeader(
                 AnimatedContent(
                     targetState = selectedSongs.size,
                     transitionSpec = {
-                        if (targetState > initialState) {
-                            // Counting up
-                            scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn() togetherWith
-                                scaleOut() + fadeOut()
-                        } else {
-                            // Counting down
-                            scaleIn() + fadeIn() togetherWith
-                                scaleOut() + fadeOut()
-                        }
+                        // The new number rolls in from the direction of the change.
+                        val up = targetState > initialState
+                        (slideInVertically(OrpheusMotion.openOffsetTween()) { h -> if (up) h / 2 else -h / 2 } +
+                            fadeIn(OrpheusMotion.openTween())) togetherWith
+                            (slideOutVertically(OrpheusMotion.closeOffsetTween()) { h -> if (up) -h / 2 else h / 2 } +
+                                fadeOut(OrpheusMotion.closeTween())) using
+                            SizeTransform(clip = false)
                     },
                     label = "countAnimation"
                 ) { count ->
                     Text(
                         text = count.toString(),
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
-                        fontFamily = RoundedSans,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -127,7 +124,6 @@ fun SelectionHeader(
                     text = if (selectedSongs.size == 1) stringResource(R.string.presentation_batch_g_selection_one_song) else stringResource(R.string.presentation_batch_g_selection_n_songs),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = RoundedSans
                 )
             }
         }
@@ -186,7 +182,6 @@ fun SelectionHeader(
                     text = stringResource(R.string.presentation_batch_g_selection_play),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = RoundedSans
                 )
             }
         }
@@ -262,7 +257,6 @@ private fun StackedCoverArts(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    fontFamily = RoundedSans
                 )
             }
         }

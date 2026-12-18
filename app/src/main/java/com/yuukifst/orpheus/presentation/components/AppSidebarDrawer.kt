@@ -1,4 +1,5 @@
 package com.yuukifst.orpheus.presentation.components
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.compose.foundation.layout.Column
@@ -76,7 +77,7 @@ private fun DrawerContent(
             .padding(horizontal = 16.dp)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 24.dp, horizontal = 8.dp)
+            modifier = Modifier.padding(vertical = OrpheusSpacing.xl, horizontal = OrpheusSpacing.md)
         ) {
             Text(
                 text = stringResource(R.string.presentation_batch_g_app_name),
@@ -103,7 +104,7 @@ private fun DrawerContent(
             icon = {
                 Icon(
                     imageVector = Icons.Rounded.Home,
-                    contentDescription = stringResource(R.string.tab_home)
+                    contentDescription = null
                 )
             },
             label = {
@@ -114,7 +115,6 @@ private fun DrawerContent(
             },
             selected = selectedRoute == DrawerDestination.Home.route,
             onClick = { onDestinationSelected(DrawerDestination.Home) },
-            modifier = Modifier.padding(vertical = 4.dp),
             colors = NavigationDrawerItemDefaults.colors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -130,7 +130,7 @@ private fun DrawerContent(
             icon = {
                 Icon(
                     imageVector = Icons.Rounded.GraphicEq,
-                    contentDescription = stringResource(R.string.settings_category_equalizer_title)
+                    contentDescription = null
                 )
             },
             label = {
@@ -141,7 +141,6 @@ private fun DrawerContent(
             },
             selected = selectedRoute == DrawerDestination.Equalizer.route,
             onClick = { onDestinationSelected(DrawerDestination.Equalizer) },
-            modifier = Modifier.padding(vertical = 4.dp),
             colors = NavigationDrawerItemDefaults.colors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -164,7 +163,7 @@ private fun DrawerContent(
             icon = {
                 Icon(
                     painter = painterResource(R.drawable.rounded_settings_24),
-                    contentDescription = stringResource(R.string.settings_top_bar_title)
+                    contentDescription = null
                 )
             },
             label = {
@@ -175,7 +174,6 @@ private fun DrawerContent(
             },
             selected = selectedRoute == DrawerDestination.Settings.route,
             onClick = { onDestinationSelected(DrawerDestination.Settings) },
-            modifier = Modifier.padding(vertical = 4.dp, horizontal = 0.dp),
             colors = NavigationDrawerItemDefaults.colors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,

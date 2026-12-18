@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
+import com.yuukifst.orpheus.ui.theme.rememberReduceMotion
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -45,8 +46,8 @@ fun SineWaveLine(
 ) {
     val density = LocalDensity.current
 
-    // Only allocate an infinite transition when animation is enabled.
-    val currentPhase = if (animate == true) {
+    // Only allocate an infinite transition when animation is enabled and motion is not reduced.
+    val currentPhase = if (animate == true && !rememberReduceMotion()) {
         val infiniteTransition = rememberInfiniteTransition(label = "SineWaveAnimation")
         val animatedPhase by infiniteTransition.animateFloat(
             initialValue = 0f,

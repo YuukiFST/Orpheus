@@ -32,7 +32,6 @@ object OrpheusMotion {
 
     val EaseSmoothOut: Easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
     val EaseBounce: Easing = CubicBezierEasing(0.34f, 1.36f, 0.64f, 1f)
-    val EaseBounceStrong: Easing = CubicBezierEasing(0.34f, 3.85f, 0.64f, 1f)
 
     fun openTween(): FiniteAnimationSpec<Float> =
         tween(durationMillis = DurationFast, easing = EaseSmoothOut)
@@ -63,12 +62,6 @@ object OrpheusMotion {
 
     fun closeColorTween(): FiniteAnimationSpec<Color> =
         tween(durationMillis = DurationQuick, easing = EaseSmoothOut)
-
-    fun hoverInTween(): FiniteAnimationSpec<Float> =
-        tween(durationMillis = DurationQuick, easing = EaseSmoothOut)
-
-    fun hoverOutTween(): FiniteAnimationSpec<Float> =
-        tween(durationMillis = DurationFast, easing = EaseBounceStrong)
 
     /** Settings/about-style screen enter — fast fade, no heavy slide. */
     fun screenEnterAlphaTween(): FiniteAnimationSpec<Float> = openTween()
