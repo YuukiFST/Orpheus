@@ -4,6 +4,8 @@ All notable changes to Orpheus will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.47] - 2026-12-18
+
 ### Changed
 - Dark and Light use JetBrains Mono everywhere outside Settings; leftover rounded and variable fonts on rows, sheets, detail titles and Stats are gone. Sakura keeps its rounded font.
 - Secondary text (artist, album, dates) is a step lighter than titles, so each row reads as title and detail.
