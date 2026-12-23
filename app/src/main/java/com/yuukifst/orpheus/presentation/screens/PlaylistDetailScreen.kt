@@ -1,10 +1,10 @@
 package com.yuukifst.orpheus.presentation.screens
 
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.presentation.navigation.navigateSafely
-import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -95,7 +95,6 @@ import com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet
 import com.yuukifst.orpheus.presentation.components.QueuePlaylistSongItem
 import com.yuukifst.orpheus.presentation.components.SongPickerBottomSheet
 import com.yuukifst.orpheus.presentation.components.ExpressiveScrollBar
-import com.yuukifst.orpheus.presentation.components.SongInfoBottomSheet
 import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
 import com.yuukifst.orpheus.presentation.components.OrpheusEmptyStateSize
 import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
@@ -167,8 +166,6 @@ fun PlaylistDetailScreen(
     )
     val deletePlaylistConfirmBody = stringResource(R.string.presentation_batch_b_delete_playlist_confirm_body)
     val sortSheetTitle = stringResource(R.string.presentation_batch_b_sort_songs)
-    val toastAddedToQueue = stringResource(R.string.toast_added_to_queue)
-    val toastPlayingNext = stringResource(R.string.toast_playing_next)
     val currentPlaylist = uiState.currentPlaylistDetails
     val isFolderPlaylist = currentPlaylist?.id?.startsWith(FOLDER_PLAYLIST_PREFIX) == true
     val isSmartPlaylist = currentPlaylist?.isSmartPlaylist == true
@@ -835,82 +832,17 @@ fun PlaylistDetailScreen(
         }.value ?: false
 
         if (currentSong != null) {
-            SongInfoBottomSheet(
+            NavigableSongInfoSheet(
                 song = currentSong,
                 isFavorite = isFavorite,
-                onToggleFavorite = {
-                    playerViewModel.toggleFavoriteSpecificSong(currentSong)
-                },
+                navController = navController,
+                playerViewModel = playerViewModel,
                 onDismiss = { showSongInfoBottomSheet = false },
-                onPlaySong = {
-                    playerViewModel.showAndPlaySong(currentSong)
-                    showSongInfoBottomSheet = false
-                },
-                onAddToQueue = {
-                    playerViewModel.addSongToQueue(currentSong)
-                    showSongInfoBottomSheet = false
-                    playerViewModel.sendToast(toastAddedToQueue)
-                },
-                onAddNextToQueue = {
-                    playerViewModel.addSongNextToQueue(currentSong)
-                    showSongInfoBottomSheet = false
-                    playerViewModel.sendToast(toastPlayingNext)
-                },
-                onAddToPlayList = {
-                    showPlaylistBottomSheet = true;
-                },
-                onDeleteFromDevice = playerViewModel::deleteFromDevice,
-                onNavigateToAlbum = {
-                    navController.navigateSafelyReplacing(
-                        route = Screen.AlbumDetail.createRoute(currentSong.albumId),
-                        patternToPop = Screen.AlbumDetail.route
-                    )
-                    showSongInfoBottomSheet = false
-                },
-                onNavigateToArtist = {
-                    navController.navigateSafelyReplacing(
-                        route = Screen.ArtistDetail.createRoute(currentSong.artistId),
-                        patternToPop = Screen.ArtistDetail.route
-                    )
-                    showSongInfoBottomSheet = false
-                },
-                onNavigateToArtistById = { artistId ->
-                    navController.navigateSafelyReplacing(
-                        route = Screen.ArtistDetail.createRoute(artistId),
-                        patternToPop = Screen.ArtistDetail.route
-                    )
-                    showSongInfoBottomSheet = false
-                },
-                onNavigateToGenre = {
-                    currentSong.genre?.let {
-                        navController.navigateSafelyReplacing(
-                            route = Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")),
-                            patternToPop = Screen.GenreDetail.route
-                        )
-                    }
-                    showSongInfoBottomSheet = false
-                },
-                onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate ->
-                    playerViewModel.editSongMetadata(
-                        currentSong,
-                        newTitle,
-                        newArtist,
-                        newAlbum,
-                        newAlbumArtist,
-                        newComposer,
-                        newGenre,
-                        newLyrics,
-                        newTrackNumber,
-                        newDiscNumber,
-                        replayGainTrackGainDb,
-                        replayGainAlbumGainDb,
-                        coverArtUpdate
-                    )
-                },
+                onAddToPlaylist = { showPlaylistBottomSheet = true },
                 removeFromListTrigger = {
                     playlistViewModel.removeSongFromPlaylist(playlistId, currentSong.id)
                 },
-                showRemoveFromPlaylist = true,
+                showRemoveFromPlaylist = true
             )
             if (showPlaylistBottomSheet) {
                 val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()

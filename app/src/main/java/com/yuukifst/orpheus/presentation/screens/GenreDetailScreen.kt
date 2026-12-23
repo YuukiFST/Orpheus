@@ -1,9 +1,9 @@
 package com.yuukifst.orpheus.presentation.screens
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
-import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.animation.*
@@ -55,7 +55,6 @@ import com.yuukifst.orpheus.presentation.components.GenreSortBottomSheet
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.components.SmartImageCompactListTargetSize
 import com.yuukifst.orpheus.presentation.components.SmartImage
-import com.yuukifst.orpheus.presentation.components.SongInfoBottomSheet
 import com.yuukifst.orpheus.presentation.components.extractFastScrollGlyph
 import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
 import com.yuukifst.orpheus.presentation.components.subcomps.EnhancedSongListItem
@@ -208,8 +207,6 @@ fun GenreDetailScreen(
         }
     }
     
-    val toastAddedToQueue = stringResource(R.string.toast_added_to_queue)
-    val toastPlayingNext = stringResource(R.string.toast_playing_next)
 
     var showSortSheet by remember { mutableStateOf(false) }
     var showSongOptionsSheet by remember { mutableStateOf<Song?>(null) }
@@ -437,79 +434,16 @@ fun GenreDetailScreen(
                     typography = MaterialTheme.typography,
                     shapes = MaterialTheme.shapes
                 ) {
-                    SongInfoBottomSheet(
+                    NavigableSongInfoSheet(
                         song = song,
                         isFavorite = isFavorite,
-                        onToggleFavorite = {
-                            playerViewModel.toggleFavoriteSpecificSong(song)
-                        },
+                        navController = navController,
+                        playerViewModel = playerViewModel,
                         onDismiss = { showSongOptionsSheet = null },
+                        onAddToPlaylist = { showPlaylistBottomSheet = true },
                         onPlaySong = {
                             playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
-                            showSongOptionsSheet = null
-                        },
-                        onAddToQueue = {
-                            playerViewModel.addSongToQueue(song)
-                            showSongOptionsSheet = null
-                            playerViewModel.sendToast(toastAddedToQueue)
-                        },
-                        onAddNextToQueue = {
-                            playerViewModel.addSongNextToQueue(song)
-                            showSongOptionsSheet = null
-                            playerViewModel.sendToast(toastPlayingNext)
-                        },
-                        onAddToPlayList = {
-                            showPlaylistBottomSheet = true
-                        },
-                        onDeleteFromDevice = playerViewModel::deleteFromDevice,
-                        onNavigateToAlbum = {
-                            navController.navigateSafelyReplacing(
-                                route = com.yuukifst.orpheus.presentation.navigation.Screen.AlbumDetail.createRoute(song.albumId),
-                                patternToPop = com.yuukifst.orpheus.presentation.navigation.Screen.AlbumDetail.route
-                            )
-                            showSongOptionsSheet = null
-                        },
-                        onNavigateToArtist = {
-                            navController.navigateSafelyReplacing(
-                                route = com.yuukifst.orpheus.presentation.navigation.Screen.ArtistDetail.createRoute(song.artistId),
-                                patternToPop = com.yuukifst.orpheus.presentation.navigation.Screen.ArtistDetail.route
-                            )
-                            showSongOptionsSheet = null
-                        },
-                        onNavigateToArtistById = { artistId ->
-                            navController.navigateSafelyReplacing(
-                                route = com.yuukifst.orpheus.presentation.navigation.Screen.ArtistDetail.createRoute(artistId),
-                                patternToPop = com.yuukifst.orpheus.presentation.navigation.Screen.ArtistDetail.route
-                            )
-                            showSongOptionsSheet = null
-                        },
-                        onNavigateToGenre = {
-                            song.genre?.let {
-                                navController.navigateSafelyReplacing(
-                                    route = com.yuukifst.orpheus.presentation.navigation.Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")),
-                                    patternToPop = com.yuukifst.orpheus.presentation.navigation.Screen.GenreDetail.route
-                                )
-                            }
-                            showSongOptionsSheet = null
-                        },
-                        onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate ->
-                            playerViewModel.editSongMetadata(
-                                song,
-                                newTitle,
-                                newArtist,
-                                newAlbum,
-                                newAlbumArtist,
-                                newComposer,
-                                newGenre,
-                                newLyrics,
-                                newTrackNumber,
-                                newDiscNumber,
-                                replayGainTrackGainDb,
-                                replayGainAlbumGainDb,
-                                coverArtUpdate
-                            )
-                        },
-                        removeFromListTrigger = {}
+                        }
                     )
                 }
 

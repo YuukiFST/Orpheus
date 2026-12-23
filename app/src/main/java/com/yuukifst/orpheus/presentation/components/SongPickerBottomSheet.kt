@@ -153,82 +153,12 @@ fun SongPickerContent(
         },
         bottomBar = {
             if (showCloudFilter) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    val tabs = listOf(
-                        StorageFilter.OFFLINE to R.string.library_storage_filter_offline,
-                        StorageFilter.ONLINE to R.string.library_storage_filter_online
-                    )
-                    val selectedTabIndex = tabs.indexOfFirst { it.first == storageFilter }.coerceAtLeast(0)
-
-                    PrimaryTabRow(
-                        selectedTabIndex = selectedTabIndex,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(TerminalCornerShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .padding(5.dp),
-                        containerColor = Color.Transparent,
-                        divider = {},
-                        indicator = {}
-                    ) {
-                        tabs.forEachIndexed { index, (filter, labelRes) ->
-                            TabAnimation(
-                                index = index,
-                                selectedIndex = selectedTabIndex,
-                                onClick = { playerViewModel.setPlaylistPickerStorageFilter(filter) },
-                                transformOrigin = if (index == 0) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    if (filter == StorageFilter.OFFLINE) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_phonef),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Cloud,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(labelRes),
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(end = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    OrpheusFilledIconButton(
-                        onClick = { onConfirm(selectedSongIds.filterValues { it }.keys) },
-                        modifier = Modifier.size(56.dp),
-                        shape = TerminalCornerShape,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                    ) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.cd_confirm_add_songs),
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                }
+                StorageFilterConfirmBar(
+                    storageFilter = storageFilter,
+                    onFilterChange = playerViewModel::setPlaylistPickerStorageFilter,
+                    onConfirm = { onConfirm(selectedSongIds.filterValues { it }.keys) },
+                    confirmDescription = stringResource(R.string.cd_confirm_add_songs)
+                )
             } else {
                 Box(
                     modifier = Modifier
@@ -582,7 +512,7 @@ fun SongPickerPagingList(
 }
 
 @Composable
-private fun SongPickerRow(
+internal fun SongPickerRow(
     song: Song,
     selectedSongIds: MutableMap<String, Boolean>,
     albumShape: androidx.compose.ui.graphics.Shape
@@ -858,6 +788,91 @@ fun SongPickerList(
                         bottom = contentPadding.calculateBottomPadding(),
                         top = contentPadding.calculateTopPadding() + 10.dp
                     )
+            )
+        }
+    }
+}
+
+@Composable
+internal fun StorageFilterConfirmBar(
+    storageFilter: StorageFilter,
+    onFilterChange: (StorageFilter) -> Unit,
+    onConfirm: () -> Unit,
+    confirmDescription: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        val tabs = listOf(
+            StorageFilter.OFFLINE to R.string.library_storage_filter_offline,
+            StorageFilter.ONLINE to R.string.library_storage_filter_online
+        )
+        val selectedTabIndex = tabs.indexOfFirst { it.first == storageFilter }.coerceAtLeast(0)
+
+        PrimaryTabRow(
+            selectedTabIndex = selectedTabIndex,
+            modifier = Modifier
+                .weight(1f)
+                .clip(TerminalCornerShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(5.dp),
+            containerColor = Color.Transparent,
+            divider = {},
+            indicator = {}
+        ) {
+            tabs.forEachIndexed { index, (filter, labelRes) ->
+                TabAnimation(
+                    index = index,
+                    selectedIndex = selectedTabIndex,
+                    onClick = { onFilterChange(filter) },
+                    transformOrigin = if (index == 0) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        if (filter == StorageFilter.OFFLINE) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_phonef),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Cloud,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(labelRes),
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(end = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        OrpheusFilledIconButton(
+            onClick = onConfirm,
+            modifier = Modifier.size(56.dp),
+            shape = TerminalCornerShape,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+        ) {
+            Icon(
+                Icons.Rounded.Check,
+                contentDescription = confirmDescription,
+                modifier = Modifier.size(28.dp)
             )
         }
     }

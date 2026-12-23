@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Checkbox
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -166,7 +165,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.yuukifst.orpheus.presentation.components.scoped.QueueItemDismissGestureHandler
 import androidx.compose.ui.zIndex
-import coil.size.Size
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.util.RandomAccess
@@ -1709,54 +1707,11 @@ fun SaveQueueAsPlaylistSheet(
                         }
                     } else {
                         items(filteredSongs, key = { it.id }) { song ->
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clip(TerminalCornerShape)
-                                    .clickable {
-                                        val currentSelection = selectedSongIds[song.id] ?: false
-                                        selectedSongIds[song.id] = !currentSelection
-                                    }
-                                    .background(
-                                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                        shape = TerminalCornerShape
-                                    )
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Checkbox(
-                                    checked = selectedSongIds[song.id] ?: false,
-                                    onCheckedChange = { isChecked ->
-                                        selectedSongIds[song.id] = isChecked
-                                    }
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceVariant,
-                                            TerminalCornerShape
-                                        )
-                                ) {
-                                    SmartImage(
-                                        model = song.albumArtUriString,
-                                        contentDescription = song.title,
-                                        shape = albumShape,
-                                        targetSize = Size(168, 168),
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                                Spacer(Modifier.width(16.dp))
-                                Column {
-                                    Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(
-                                        song.displayArtist,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
+                            SongPickerRow(
+                                song = song,
+                                selectedSongIds = selectedSongIds,
+                                albumShape = albumShape
+                            )
                         }
                     }
                 }

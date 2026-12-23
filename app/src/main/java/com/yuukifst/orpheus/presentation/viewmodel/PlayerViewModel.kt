@@ -4374,44 +4374,7 @@ class PlayerViewModel @Inject constructor(
             if (result.success && result.updatedSong != null) {
                 successCount++
                 val updatedSong = result.updatedSong
-                val refreshedAlbumArtUri = result.updatedAlbumArtUri
-
-                invalidateCoverArtCaches(song.albumArtUriString, refreshedAlbumArtUri)
-
-                _playerUiState.update { state ->
-                    val updatedQueue = state.currentPlaybackQueue.replaceSong(updatedSong)
-                    if (updatedQueue === state.currentPlaybackQueue) {
-                        state
-                    } else {
-                        state.copy(currentPlaybackQueue = updatedQueue)
-                    }
-                }
-
-                libraryStateHolder.updateSong(updatedSong)
-
-                if (playbackStateHolder.stablePlayerState.value.currentSong?.id == song.id) {
-                    playbackStateHolder.updateStablePlayerState {
-                        it.copy(
-                            currentSong = updatedSong,
-                            lyrics = result.parsedLyrics
-                        )
-                    }
-
-                    val controller = playbackStateHolder.mediaController
-                    if (controller != null) {
-                        val currentIndex = controller.currentMediaItemIndex
-                        if (currentIndex >= 0 && currentIndex < controller.mediaItemCount) {
-                            val currentPosition = controller.currentPosition
-                            val newMediaItem = MediaItemBuilder.build(updatedSong)
-                            controller.replaceMediaItem(currentIndex, newMediaItem)
-                            controller.seekTo(currentIndex, currentPosition)
-                        }
-                    }
-                }
-
-                if (_selectedSongForInfo.value?.id == song.id) {
-                    _selectedSongForInfo.value = updatedSong
-                }
+                applyEditedSong(song, updatedSong, result)
             } else {
                 failureCount++
             }
@@ -4615,6 +4578,49 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    private fun applyEditedSong(
+        original: Song,
+        updatedSong: Song,
+        result: MetadataEditStateHolder.MetadataEditResult
+    ) {
+        invalidateCoverArtCaches(original.albumArtUriString, result.updatedAlbumArtUri)
+
+        _playerUiState.update { state ->
+            val updatedQueue = state.currentPlaybackQueue.replaceSong(updatedSong)
+            if (updatedQueue === state.currentPlaybackQueue) {
+                state
+            } else {
+                state.copy(currentPlaybackQueue = updatedQueue)
+            }
+        }
+
+        libraryStateHolder.updateSong(updatedSong)
+
+        if (playbackStateHolder.stablePlayerState.value.currentSong?.id == original.id) {
+            playbackStateHolder.updateStablePlayerState {
+                it.copy(
+                    currentSong = updatedSong,
+                    lyrics = result.parsedLyrics
+                )
+            }
+
+            val controller = playbackStateHolder.mediaController
+            if (controller != null) {
+                val currentIndex = controller.currentMediaItemIndex
+                if (currentIndex >= 0 && currentIndex < controller.mediaItemCount) {
+                    val currentPosition = controller.currentPosition
+                    val newMediaItem = MediaItemBuilder.build(updatedSong)
+                    controller.replaceMediaItem(currentIndex, newMediaItem)
+                    controller.seekTo(currentIndex, currentPosition)
+                }
+            }
+        }
+
+        if (_selectedSongForInfo.value?.id == original.id) {
+            _selectedSongForInfo.value = updatedSong
+        }
+    }
+
     private suspend fun performMetadataEdit(
         song: Song,
         newTitle: String,
@@ -4652,44 +4658,7 @@ class PlayerViewModel @Inject constructor(
 
         if (result.success && result.updatedSong != null) {
             val updatedSong = result.updatedSong
-            val refreshedAlbumArtUri = result.updatedAlbumArtUri
-
-            invalidateCoverArtCaches(previousAlbumArt, refreshedAlbumArtUri)
-
-            _playerUiState.update { state ->
-                val updatedQueue = state.currentPlaybackQueue.replaceSong(updatedSong)
-                if (updatedQueue === state.currentPlaybackQueue) {
-                    state
-                } else {
-                    state.copy(currentPlaybackQueue = updatedQueue)
-                }
-            }
-
-            libraryStateHolder.updateSong(updatedSong)
-
-            if (playbackStateHolder.stablePlayerState.value.currentSong?.id == song.id) {
-                playbackStateHolder.updateStablePlayerState {
-                    it.copy(
-                        currentSong = updatedSong,
-                        lyrics = result.parsedLyrics
-                    )
-                }
-
-                val controller = playbackStateHolder.mediaController
-                if (controller != null) {
-                    val currentIndex = controller.currentMediaItemIndex
-                    if (currentIndex >= 0 && currentIndex < controller.mediaItemCount) {
-                        val currentPosition = controller.currentPosition
-                        val newMediaItem = MediaItemBuilder.build(updatedSong)
-                        controller.replaceMediaItem(currentIndex, newMediaItem)
-                        controller.seekTo(currentIndex, currentPosition)
-                    }
-                }
-            }
-
-            if (_selectedSongForInfo.value?.id == song.id) {
-                _selectedSongForInfo.value = updatedSong
-            }
+            applyEditedSong(song, updatedSong, result)
 
             if (coverArtUpdate != null) {
                 purgeAlbumArtThemes(previousAlbumArt, updatedSong.albumArtUriString)

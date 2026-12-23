@@ -140,14 +140,12 @@ fun AppNavigation(
         }
         detailScreen(Screen.AlbumDetail.route, "albumId") { albumId ->
             AlbumDetailScreen(
-                albumId = albumId,
                 navController = navController,
                 playerViewModel = playerViewModel
             )
         }
         detailScreen(Screen.ArtistDetail.route, "artistId") { artistId ->
             ArtistDetailScreen(
-                artistId = artistId,
                 navController = navController,
                 playerViewModel = playerViewModel
             )

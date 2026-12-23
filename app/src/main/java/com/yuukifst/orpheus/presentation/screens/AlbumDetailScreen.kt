@@ -2,9 +2,9 @@
 
 package com.yuukifst.orpheus.presentation.screens
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
-import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
 
 import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import androidx.compose.animation.core.animateDpAsState
@@ -79,10 +79,8 @@ import com.yuukifst.orpheus.presentation.components.ExpressiveScrollBar
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet
 import com.yuukifst.orpheus.presentation.components.SmartImage
-import com.yuukifst.orpheus.presentation.components.SongInfoBottomSheet
 import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
-import com.yuukifst.orpheus.presentation.navigation.Screen
 import com.yuukifst.orpheus.presentation.viewmodel.AlbumDetailViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
@@ -95,7 +93,6 @@ import kotlinx.collections.immutable.persistentListOf
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AlbumDetailScreen(
-    albumId: String,
     navController: NavController,
     playerViewModel: PlayerViewModel,
     viewModel: AlbumDetailViewModel = hiltViewModel(),
@@ -320,76 +317,14 @@ fun AlbumDetailScreen(
                         viewModel.update(uiState.songs.filterNot { it.id == currentSong.id })
                     }
                 }
-                SongInfoBottomSheet(
+                NavigableSongInfoSheet(
                     song = currentSong,
                     isFavorite = isFavorite,
-                    onToggleFavorite = {
-                        playerViewModel.toggleFavoriteSpecificSong(currentSong)
-                    },
+                    navController = navController,
+                    playerViewModel = playerViewModel,
                     onDismiss = { showSongInfoBottomSheet = false },
-                    onPlaySong = {
-                        playerViewModel.showAndPlaySong(currentSong)
-                        showSongInfoBottomSheet = false
-                    },
-                    onAddToQueue = {
-                        playerViewModel.addSongToQueue(currentSong)
-                        showSongInfoBottomSheet = false
-                    },
-                    onAddNextToQueue = {
-                        playerViewModel.addSongNextToQueue(currentSong)
-                        showSongInfoBottomSheet = false
-                    },
-                    onAddToPlayList = {
-                        showPlaylistBottomSheet = true;
-                    },
-                    onDeleteFromDevice = playerViewModel::deleteFromDevice,
-                    onNavigateToAlbum = {
-                        navController.navigateSafelyReplacing(
-                            route = Screen.AlbumDetail.createRoute(currentSong.albumId),
-                            patternToPop = Screen.AlbumDetail.route
-                        )
-                        showSongInfoBottomSheet = false
-                    },
-                    onNavigateToArtist = {
-                        navController.navigateSafelyReplacing(
-                            route = Screen.ArtistDetail.createRoute(currentSong.artistId),
-                            patternToPop = Screen.ArtistDetail.route
-                        )
-                        showSongInfoBottomSheet = false
-                    },
-                    onNavigateToArtistById = { artistId ->
-                        navController.navigateSafelyReplacing(
-                            route = Screen.ArtistDetail.createRoute(artistId),
-                            patternToPop = Screen.ArtistDetail.route
-                        )
-                        showSongInfoBottomSheet = false
-                    },
-                    onNavigateToGenre = {
-                        currentSong.genre?.let {
-                            navController.navigateSafelyReplacing(
-                                route = Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")),
-                                patternToPop = Screen.GenreDetail.route
-                            )
-                        }
-                        showSongInfoBottomSheet = false
-                    },
-                    onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate ->
-                        playerViewModel.editSongMetadata(
-                            currentSong,
-                            newTitle,
-                            newArtist,
-                            newAlbum,
-                            newAlbumArtist,
-                            newComposer,
-                            newGenre,
-                            newLyrics,
-                            newTrackNumber,
-                            newDiscNumber,
-                            replayGainTrackGainDb,
-                            replayGainAlbumGainDb,
-                            coverArtUpdate
-                        )
-                    },
+                    onAddToPlaylist = { showPlaylistBottomSheet = true },
+                    showQueueToasts = false,
                     removeFromListTrigger = removeFromListTrigger
                 )
                 if (showPlaylistBottomSheet) {

@@ -49,7 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.presentation.library.LibraryTabId
+import com.yuukifst.orpheus.data.model.toLibraryTabIdOrNull
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
@@ -207,7 +207,7 @@ fun ReorderTabsSheet(
                                             modifier = Modifier.draggableHandle()
                                         )
                                         Spacer(modifier = Modifier.width(16.dp))
-                                        Text(text = LibraryTabId.fromStableKey(tab)?.label ?: tab, style = MaterialTheme.typography.bodyLarge)
+                                        Text(text = tab.toLibraryTabIdOrNull()?.title ?: tab, style = MaterialTheme.typography.bodyLarge)
                                     }
                                 }
                             }
