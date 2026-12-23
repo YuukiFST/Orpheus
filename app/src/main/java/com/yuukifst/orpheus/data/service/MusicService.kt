@@ -1410,7 +1410,7 @@ class MusicService : MediaLibraryService() {
 
     private suspend fun persistPlaybackSnapshot() {
         if (isRestoringPlaybackSnapshot) return
-        val snapshot = capturePlaybackSnapshot(null)
+        val snapshot = capturePlaybackSnapshot()
         runCatching {
             userPreferencesRepository.setPlaybackQueueSnapshot(snapshot)
         }.onFailure { e ->
@@ -1418,9 +1418,9 @@ class MusicService : MediaLibraryService() {
         }
     }
 
-    private suspend fun capturePlaybackSnapshot(playWhenReadyOverride: Boolean? = null): PlaybackQueueSnapshot? =
+    private suspend fun capturePlaybackSnapshot(): PlaybackQueueSnapshot? =
         withContext(Dispatchers.Main.immediate) {
-            capturePlaybackSnapshotFromPlayer(playWhenReadyOverride)
+            capturePlaybackSnapshotFromPlayer(null)
         }
 
     private fun capturePlaybackSnapshotFromPlayer(

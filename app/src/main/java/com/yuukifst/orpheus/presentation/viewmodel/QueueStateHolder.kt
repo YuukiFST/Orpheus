@@ -19,8 +19,7 @@ class QueueStateHolder @Inject constructor() {
     fun hasOriginalQueue(): Boolean = _originalQueueOrder.isNotEmpty()
 
     suspend fun prepareShuffledQueueSuspending(
-        songs: List<Song>,
-        startAtZero: Boolean = false
+        songs: List<Song>
     ): Pair<List<Song>, Song>? {
         if (songs.isEmpty()) return null
 
@@ -29,7 +28,7 @@ class QueueStateHolder @Inject constructor() {
 
         val startIndex = songs.indexOfFirst { it.id == startSong.id }.coerceAtLeast(0)
         val shuffledQueue = withContext(Dispatchers.Default) {
-            QueueUtils.buildAnchoredShuffleQueueSuspending(songs, startIndex, startAtZero)
+            QueueUtils.buildAnchoredShuffleQueueSuspending(songs, startIndex, true)
         }
         return Pair(shuffledQueue, startSong)
     }

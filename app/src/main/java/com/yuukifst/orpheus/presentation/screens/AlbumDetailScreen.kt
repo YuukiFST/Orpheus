@@ -579,7 +579,6 @@ private fun SharedAlbumTopBarProbe(
             titleScaleRange = 1f to 1f,
             titleFontSizeRange = 30.sp to 18.sp,
             maxLines = if (collapseFraction < 0.5f) 2 else 1,
-            collapsedSubtitleMaxLines = 1,
             expandedSubtitleMaxLines = 2,
             contentColor = MaterialTheme.colorScheme.onSurface,
             subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,

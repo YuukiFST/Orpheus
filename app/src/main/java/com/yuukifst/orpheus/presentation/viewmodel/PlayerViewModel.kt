@@ -757,7 +757,7 @@ class PlayerViewModel @Inject constructor(
                     song = song,
                     fullQueue = fullQueue,
                     queueName = queueName,
-                    isVoluntaryPlay = isVoluntaryPlay,
+                    isVoluntaryPlay = true,
                     earlyStarted = earlyStarted,
                     requestToken = requestToken,
                 )
@@ -776,7 +776,7 @@ class PlayerViewModel @Inject constructor(
                     song = song,
                     fullQueue = fallbackQueue,
                     queueName = queueName,
-                    isVoluntaryPlay = isVoluntaryPlay,
+                    isVoluntaryPlay = true,
                     earlyStarted = earlyStarted,
                     requestToken = requestToken,
                 )
@@ -797,14 +797,14 @@ class PlayerViewModel @Inject constructor(
                 song = song,
                 fullQueue = fullQueue,
                 queueName = queueName,
-                isVoluntaryPlay = isVoluntaryPlay,
+                isVoluntaryPlay = true,
                 requestToken = requestToken,
             )
             return
         }
         fullQueuePlaybackJob = null
         if (earlyStarted) {
-            if (isVoluntaryPlay) incrementSongScore(song)
+            incrementSongScore(song)
             playSongs(
                 songsToPlay = fullQueue.takeIf { songs -> songs.any { it.id == song.id } } ?: listOf(song),
                 startSong = song,
@@ -817,7 +817,7 @@ class PlayerViewModel @Inject constructor(
             song = song,
             contextSongs = fullQueue.ifEmpty { listOf(song) },
             queueName = queueName,
-            isVoluntaryPlay = isVoluntaryPlay,
+            isVoluntaryPlay = true,
             cancelPendingQueueBuild = false
         )
     }
@@ -2930,7 +2930,7 @@ class PlayerViewModel @Inject constructor(
         hushCurrentAudioForTrackSwitch()
         val requestToken = beginDirectPlaybackRequest()
         directPlaybackJob = viewModelScope.launch {
-            val result = queueStateHolder.prepareShuffledQueueSuspending(songsToPlay, true)
+            val result = queueStateHolder.prepareShuffledQueueSuspending(songsToPlay)
             throwIfDirectPlaybackRequestIsStale(requestToken)
             if (result == null) {
                 sendToast(context.getString(R.string.player_no_songs_to_shuffle))
@@ -3472,12 +3472,8 @@ class PlayerViewModel @Inject constructor(
                 controller.removeMediaItems(from, toExclusive)
             }
             controller.addMediaItem(plan.insertIndex, mediaItem)
-            if (plan.forceRepeatOff) {
-                applyControllerRepeatModeWithoutPersist(Player.REPEAT_MODE_OFF)
-            }
-            if (plan.markUserQueueTailActive) {
-                playbackStateHolder.userQueueTailActive = true
-            }
+            applyControllerRepeatModeWithoutPersist(Player.REPEAT_MODE_OFF)
+            playbackStateHolder.userQueueTailActive = true
         }
     }
 

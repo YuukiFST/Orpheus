@@ -231,8 +231,6 @@ fun LyricsSheet(
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    highlightZoneFraction: Float = 0.08f,
-    highlightOffsetDp: Dp = 32.dp,
     autoscrollAnimationSpec: AnimationSpec<Float>? = null
 ) {
     var backProgress by remember { mutableFloatStateOf(1f) }
@@ -728,8 +726,6 @@ fun LyricsSheet(
                                     )
                                     resetImmersiveTimer()
                                 },
-                                highlightZoneFraction = 0.08f,
-                                highlightOffsetDp = 32.dp,
                                 autoscrollAnimationSpec = resolvedAutoscrollSpec,
                                 useAnimatedLyrics = useAnimatedLyrics,
                                 animatedLyricsBlurEnabled = animatedLyricsBlurEnabled,
@@ -1093,8 +1089,6 @@ fun SyncedLyricsList(
     accentColor: Color,
     textStyle: TextStyle,
     onLineClick: (SyncedLine) -> Unit,
-    highlightZoneFraction: Float,
-    highlightOffsetDp: Dp,
     autoscrollAnimationSpec: AnimationSpec<Float>,
     useAnimatedLyrics: Boolean = false,
     animatedLyricsBlurEnabled: Boolean = true,
@@ -1122,10 +1116,10 @@ fun SyncedLyricsList(
     var lastAutoScrolledLineIndex by remember(lines) { mutableIntStateOf(-1) }
 
     BoxWithConstraints(modifier = modifier) {
-        val metrics = remember(maxHeight, highlightZoneFraction, highlightOffsetDp) {
-            calculateHighlightMetrics(maxHeight, highlightZoneFraction, highlightOffsetDp)
+        val metrics = remember(maxHeight, 0.08f, 32.dp) {
+            calculateHighlightMetrics(maxHeight)
         }
-        val highlightOffsetPx = remember(highlightOffsetDp, density) { with(density) { highlightOffsetDp.toPx() } }
+        val highlightOffsetPx = remember(32.dp, density) { with(density) { 32.dp.toPx() } }
 
         val snapperLayoutInfo = rememberLazyListSnapperLayoutInfo(
             lazyListState = listState,
@@ -1755,13 +1749,11 @@ internal data class HighlightZoneMetrics(
 )
 
 internal fun calculateHighlightMetrics(
-    containerHeight: Dp,
-    highlightZoneFraction: Float,
-    highlightOffset: Dp
+    containerHeight: Dp
 ): HighlightZoneMetrics {
     val container = containerHeight.value
-    val zoneHeight = (containerHeight * highlightZoneFraction).value.coerceAtLeast(0f)
-    val offset = highlightOffset.value
+    val zoneHeight = (containerHeight * 0.08f).value.coerceAtLeast(0f)
+    val offset = 32.dp.value
     val minCenter = zoneHeight / 2f
     val maxCenter = (container - zoneHeight / 2f).coerceAtLeast(minCenter)
     val unclampedCenter = container / 2f - offset

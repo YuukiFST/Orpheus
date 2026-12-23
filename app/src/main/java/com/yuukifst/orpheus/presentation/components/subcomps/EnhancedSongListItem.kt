@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp as lerpDp
 import com.yuukifst.orpheus.data.model.Song
@@ -86,7 +85,6 @@ fun EnhancedSongListItem(
     isCurrentSong: Boolean = false,
     isLoading: Boolean = false,
     showAlbumArt: Boolean = true,
-    albumArtSize: Dp = 50.dp,
     customShape: androidx.compose.ui.graphics.Shape? = null,
     isSelected: Boolean = false,
     selectionIndex: Int? = null,
@@ -229,7 +227,7 @@ fun EnhancedSongListItem(
                 if(showAlbumArt) {
                     ShimmerBox(
                         modifier = Modifier
-                            .size(albumArtSize)
+                            .size(50.dp)
                             .clip(albumLoadingShape)
                     )
                     Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
@@ -309,7 +307,7 @@ fun EnhancedSongListItem(
                 if (showAlbumArt) {
                     Box(
                         modifier = Modifier
-                            .size(albumArtSize)
+                            .size(50.dp)
                             .then(
                                 if (usePixelChrome) {
                                     Modifier

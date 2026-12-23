@@ -197,7 +197,6 @@ fun FullPlayerContent(
     isShuffleEnabledProvider: () -> Boolean,
     totalDurationProvider: () -> Long,
     lyricsProvider: () -> Lyrics? = { null }, 
-    isOutputConnecting: Boolean = false,
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onNext: () -> Unit,
@@ -653,26 +652,24 @@ fun FullPlayerContent(
                         titleContentColor = LocalMaterialTheme.current.onPrimaryContainer,
                     ),
                     title = {
-                        if (!isOutputConnecting) {
-                            AnimatedVisibility(visible = true) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        modifier = Modifier.padding(start = 18.dp),
-                                        text = stringResource(R.string.setcat_now_playing),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelLargeEmphasized,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                        AnimatedVisibility(visible = true) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    modifier = Modifier.padding(start = 18.dp),
+                                    text = stringResource(R.string.setcat_now_playing),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelLargeEmphasized,
+                                    fontWeight = FontWeight.SemiBold
+                                )
 
-                                    if (currentSong != null && currentSong.contentUriString.startsWith("http")) {
-                                        Icon(
-                                            imageVector = androidx.compose.material.icons.Icons.Rounded.Cloud,
-                                            contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
-                                            tint = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.6f),
-                                            modifier = Modifier.padding(start = OrpheusSpacing.xs).size(16.dp)
-                                        )
-                                    }
+                                if (currentSong != null && currentSong.contentUriString.startsWith("http")) {
+                                    Icon(
+                                        imageVector = androidx.compose.material.icons.Icons.Rounded.Cloud,
+                                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
+                                        tint = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.6f),
+                                        modifier = Modifier.padding(start = OrpheusSpacing.xs).size(16.dp)
+                                    )
                                 }
                             }
                         }

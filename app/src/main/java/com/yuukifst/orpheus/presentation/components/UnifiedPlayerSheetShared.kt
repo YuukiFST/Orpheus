@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularWavyProgressIndicator
 import com.yuukifst.orpheus.presentation.components.player.MorphingPlayPauseIcon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +51,6 @@ val MiniPlayerBottomSpacer = OrpheusSpacing.xs
 internal fun MiniPlayerContentInternal(
     song: Song,
     isPlaying: Boolean,
-    isOutputConnecting: Boolean,
     isPreparingPlayback: Boolean,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
@@ -61,7 +59,7 @@ internal fun MiniPlayerContentInternal(
     canScroll: Boolean = true
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    val controlsEnabled = !isOutputConnecting
+    val controlsEnabled = true
 
     val previousInteraction = remember { MutableInteractionSource() }
     val playPauseInteraction = remember { MutableInteractionSource() }
@@ -87,12 +85,7 @@ internal fun MiniPlayerContentInternal(
                 allowHardware = true,
                 modifier = Modifier.size(44.dp)
             )
-            if (isOutputConnecting) {
-                LoadingIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = LocalMaterialTheme.current.onPrimaryContainer
-                )
-            } else if (isPreparingPlayback) {
+            if (isPreparingPlayback) {
                 CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
             }
         }
@@ -110,7 +103,7 @@ internal fun MiniPlayerContentInternal(
             )
 
             AutoScrollingText(
-                text = if (isOutputConnecting) "Connecting to device…" else song.title,
+                text = song.title,
                 style = titleStyle,
                 gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
                 canScroll = canScroll

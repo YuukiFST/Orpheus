@@ -717,7 +717,7 @@ private fun CapabilityCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 0.dp

@@ -148,9 +148,6 @@ internal data class UserQueueInsertPlan(
     val removeFromIndex: Int?,
     val removeToExclusive: Int?,
     val insertIndex: Int,
-    val forceRepeatOff: Boolean,
-    val enableStopOnEnd: Boolean,
-    val markUserQueueTailActive: Boolean,
 )
 
 internal fun planUserQueueInsert(
@@ -166,9 +163,6 @@ internal fun planUserQueueInsert(
             removeFromIndex = null,
             removeToExclusive = null,
             insertIndex = mediaItemCount,
-            forceRepeatOff = true,
-            enableStopOnEnd = true,
-            markUserQueueTailActive = true,
         )
     }
 
@@ -178,9 +172,6 @@ internal fun planUserQueueInsert(
         removeFromIndex = if (needsTrim) insertIndex else null,
         removeToExclusive = if (needsTrim) mediaItemCount else null,
         insertIndex = insertIndex,
-        forceRepeatOff = true,
-        enableStopOnEnd = true,
-        markUserQueueTailActive = true,
     )
 }
 
@@ -352,15 +343,9 @@ class YouTubePlaybackController @Inject constructor(
                 }
                 player.addMediaItem(plan.insertIndex, mediaItem)
 
-                if (plan.forceRepeatOff) {
-                    playbackStateHolder.applyRepeatModeWithoutPersist(Player.REPEAT_MODE_OFF)
-                }
-                if (plan.enableStopOnEnd) {
-                    attachPlaybackListener(player, stopOnEnd = true)
-                }
-                if (plan.markUserQueueTailActive) {
-                    playbackStateHolder.userQueueTailActive = true
-                }
+                playbackStateHolder.applyRepeatModeWithoutPersist(Player.REPEAT_MODE_OFF)
+                attachPlaybackListener(player, stopOnEnd = true)
+                playbackStateHolder.userQueueTailActive = true
 
                 if (ownsQueue) {
                     publishQueueUpdate(player.currentMediaItemIndex)

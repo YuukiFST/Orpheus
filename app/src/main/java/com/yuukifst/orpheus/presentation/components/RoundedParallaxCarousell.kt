@@ -210,7 +210,7 @@ fun RoundedHorizontalMultiBrowseCarousel(
         contentPadding = PaddingValues(0.dp),
         maxNonFocalVisibleItemCount = maxNonFocalItems,
         modifier = modifier,
-        itemSpacing = itemSpacing,
+        itemSpacing = 8.dp,
         flingBehavior = flingBehavior,
         userScrollEnabled = true,
         itemCornerRadius = itemCornerRadius,

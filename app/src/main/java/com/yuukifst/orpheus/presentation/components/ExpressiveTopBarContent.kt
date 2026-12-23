@@ -59,14 +59,10 @@ fun ExpressiveTopBarContent(
     titleScaleRange: Pair<Float, Float> = 1.2f to 0.8f,
     titleFontSizeRange: Pair<TextUnit, TextUnit>? = null,
     maxLines: Int = 2,
-    collapsedSubtitleMaxLines: Int = 1,
     expandedSubtitleMaxLines: Int = 1,
     contentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
     subtitleColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
     fadeSubtitleOnCollapse: Boolean = true,
-    enableCollapsedTitleWidthCompression: Boolean = true,
-    enableExpandedTitleWidthCompression: Boolean = true,
-    titleWidthCompressionThreshold: Dp? = null,
     titleMinWidthAxis: Float = DefaultTopBarTitleCompressedWidthAxis,
     supportingContent: (@Composable () -> Unit)? = null
 ) {
@@ -78,13 +74,13 @@ fun ExpressiveTopBarContent(
     val animatedTitleAlignment = BiasAlignment(horizontalBias = -1f, verticalBias = titleVerticalBias)
     val titleContainerHeight = lerp(containerHeightRange.first, containerHeightRange.second, clampedFraction)
     val subtitleAlpha = if (fadeSubtitleOnCollapse) 1f - clampedFraction else 1f
-    val subtitleMaxLines = if (clampedFraction < 0.5f) expandedSubtitleMaxLines else collapsedSubtitleMaxLines
+    val subtitleMaxLines = if (clampedFraction < 0.5f) expandedSubtitleMaxLines else 1
     val titleFontSize = (titleFontSizeRange?.let { lerp(it.first, it.second, clampedFraction) } ?: titleStyle.fontSize) * titleScale
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val sanitizedMinWidthAxis = titleMinWidthAxis.coerceIn(1f, DefaultTopBarTitleWidthAxis)
-    val expandedMinWidthAxis = if (enableExpandedTitleWidthCompression) sanitizedMinWidthAxis else DefaultTopBarTitleWidthAxis
-    val collapsedMinWidthAxis = if (enableCollapsedTitleWidthCompression) sanitizedMinWidthAxis else DefaultTopBarTitleWidthAxis
+    val expandedMinWidthAxis = sanitizedMinWidthAxis
+    val collapsedMinWidthAxis = sanitizedMinWidthAxis
     val currentMinWidthAxis = lerp(expandedMinWidthAxis, collapsedMinWidthAxis, clampedFraction)
     val titleFontWeight = FontWeight.Bold
 
@@ -93,7 +89,7 @@ fun ExpressiveTopBarContent(
             (maxWidth - titlePaddingStart - titlePaddingEnd).coerceAtLeast(0.dp).roundToPx()
         }
         val thresholdWidthPx = with(density) {
-            titleWidthCompressionThreshold?.coerceAtLeast(0.dp)?.roundToPx()
+            null
         }
         val compressionTargetWidthPx = thresholdWidthPx
             ?.coerceAtMost(availableTitleWidthPx)

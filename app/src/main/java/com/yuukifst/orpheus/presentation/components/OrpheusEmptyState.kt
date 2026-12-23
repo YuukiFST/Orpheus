@@ -100,7 +100,7 @@ private fun InlineEmptyState(
     onAction: (() -> Unit)?,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
     ) {
