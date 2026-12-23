@@ -13,7 +13,6 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @Composable
 fun LyricsPredictiveBackHandler(
-    enabled: Boolean,
     onProgressChanged: (Float) -> Unit,
     onBack: () -> Unit
 ) {

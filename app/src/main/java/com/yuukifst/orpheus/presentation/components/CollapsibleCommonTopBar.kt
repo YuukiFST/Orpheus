@@ -34,7 +34,6 @@ fun CollapsibleCommonTopBar(
     collapseFraction: Float,
     headerHeight: Dp,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier,
     subtitle: String? = null,
     collapsedTitleStartPadding: Dp = 68.dp,
     expandedTitleStartPadding: Dp = 20.dp,
@@ -50,9 +49,7 @@ fun CollapsibleCommonTopBar(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     fadeSubtitleOnCollapse: Boolean = true,
-    titleMinWidthAxis: Float = 78f,
     syncStatusBarWithContainer: Boolean = true,
-    supportingContent: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)

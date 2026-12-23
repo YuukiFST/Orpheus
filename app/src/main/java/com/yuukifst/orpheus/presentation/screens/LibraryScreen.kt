@@ -162,12 +162,10 @@ import com.yuukifst.orpheus.presentation.components.SyncProgressBar
 import com.yuukifst.orpheus.presentation.viewmodel.LibraryViewModel
 import com.yuukifst.orpheus.utils.formatSongCount
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -220,7 +218,6 @@ private const val PULL_REFRESH_MIN_VISIBLE_MS = 900L
 private const val PULL_REFRESH_MAX_VISIBLE_MS = 1_500L
 private const val INLINE_SYNC_MIN_VISIBLE_MS = 600L
 
-@RequiresApi(Build.VERSION_CODES.R)
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -546,7 +543,6 @@ fun LibraryScreen(
                     title = {
                         if (isCompactNavigation) {
                             LibraryNavigationPill(
-                                modifier = Modifier,
                                 title = currentTabTitle,
                                 isExpanded = showTabSwitcherSheet,
                                 iconRes = currentTab.iconRes(),
@@ -1794,7 +1790,6 @@ private fun LibrarySyncOverlay(syncManager: com.yuukifst.orpheus.data.worker.Syn
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun LibraryNavigationPill(
-    modifier: Modifier = Modifier,
     title: String,
     isExpanded: Boolean,
     iconRes: Int,

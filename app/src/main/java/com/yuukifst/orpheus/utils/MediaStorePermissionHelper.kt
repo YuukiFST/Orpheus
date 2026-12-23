@@ -4,10 +4,8 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.IntentSender
 import android.net.Uri
-import android.os.Build
 import android.provider.BaseColumns
 import android.provider.MediaStore
-import androidx.annotation.RequiresApi
 import timber.log.Timber
 
 object MediaStorePermissionHelper {
@@ -49,11 +47,6 @@ object MediaStorePermissionHelper {
             }
             MediaStore.Audio.Media.getContentUri(targetVolume, songId)
         }
-    }
-
-    fun getMediaStoreUri(songId: Long): Uri? {
-        if (songId <= 0) return null
-        return MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY, songId)
     }
 
     fun getAudioMediaStoreUris(context: Context, songId: Long): List<Uri> {
@@ -144,7 +137,6 @@ object MediaStorePermissionHelper {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     fun createWriteRequestIntentSender(
         context: Context,
         uris: Collection<Uri>
@@ -193,7 +185,6 @@ object MediaStorePermissionHelper {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     fun createDeleteRequestIntentSender(
         context: Context,
         uris: Collection<Uri>
@@ -201,7 +192,6 @@ object MediaStorePermissionHelper {
         return createDeleteRequest(context, uris)?.intentSender
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     fun createDeleteRequest(
         context: Context,
         uris: Collection<Uri>
@@ -228,7 +218,6 @@ object MediaStorePermissionHelper {
         )
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     private fun createPlatformDeleteRequest(
         context: Context,
         uris: Collection<Uri>
@@ -240,7 +229,6 @@ object MediaStorePermissionHelper {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     fun createWriteRequestForSong(context: Context, songId: Long): IntentSender? {
         val uri = getMediaStoreUri(context, songId) ?: return null
         return createWriteRequestIntentSender(context, listOf(uri))

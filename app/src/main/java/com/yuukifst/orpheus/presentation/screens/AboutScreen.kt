@@ -690,7 +690,6 @@ private fun ContributorAvatar(
     name: String,
     avatarUrl: String?,
     @DrawableRes iconRes: Int?,
-    modifier: Modifier = Modifier,
 ) {
     val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -772,7 +771,6 @@ private fun SocialIconButton(
     painterRes: Int,
     contentDescription: String,
     url: String?,
-    modifier: Modifier = Modifier,
 ) {
     if (url.isNullOrBlank()) return
     val context = LocalContext.current

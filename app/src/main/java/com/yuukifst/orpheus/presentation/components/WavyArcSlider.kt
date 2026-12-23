@@ -36,9 +36,7 @@ fun WavyArcSlider(
     activeTrackColor: Color = MaterialTheme.colorScheme.primary,
     inactiveTrackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     thumbColor: Color = MaterialTheme.colorScheme.primary,
-    thumbSize: Dp = 16.dp, 
-    startAngle: Float = 135f,
-    sweepAngle: Float = 270f
+    thumbSize: Dp = 16.dp
 ) {
     val density = LocalDensity.current
     val hapticFeedback = LocalHapticFeedback.current

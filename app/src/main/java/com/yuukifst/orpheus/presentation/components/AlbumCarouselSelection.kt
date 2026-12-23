@@ -40,7 +40,6 @@ fun AlbumCarouselSection(
     onAlbumClick: (Song) -> Unit = {},
     modifier: Modifier = Modifier,
     carouselStyle: String = CarouselStyle.NO_PEEK,
-    itemSpacing: Dp = 8.dp,
     albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM,
     playerViewModel: PlayerViewModel? = null,
 ) {
@@ -150,7 +149,6 @@ fun AlbumCarouselSection(
         RoundedHorizontalMultiBrowseCarousel(
             state = carouselState,
             modifier = Modifier.fillMaxSize(),
-            itemSpacing = 8.dp,
             itemCornerRadius = corner,
             suppressNoPeekSettleCorrection = requestedTargetIndex != null || programmaticScrollInProgress,
             carouselStyle = if (carouselState.pagerState.pageCount == 1) CarouselStyle.NO_PEEK else carouselStyle,

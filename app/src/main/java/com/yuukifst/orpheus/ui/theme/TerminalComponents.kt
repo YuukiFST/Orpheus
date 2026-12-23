@@ -62,7 +62,6 @@ fun TerminalPanel(
 @Composable
 fun TerminalPromptLabel(
     text: String,
-    modifier: Modifier = Modifier,
 ) {
     Text(
         text = "> $text",

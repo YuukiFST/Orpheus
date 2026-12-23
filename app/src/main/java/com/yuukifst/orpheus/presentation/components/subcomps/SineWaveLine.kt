@@ -18,9 +18,7 @@ import kotlin.math.sin
 fun SineWaveLine(
     modifier: Modifier = Modifier,
     color: Color = Color.Black,
-    alpha: Float = 1f,
-    strokeWidth: Dp = 2.dp,
-    cap: StrokeCap = StrokeCap.Square
+    strokeWidth: Dp = 2.dp
 ) {
     val density = LocalDensity.current
 

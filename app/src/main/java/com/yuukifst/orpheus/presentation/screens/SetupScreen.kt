@@ -643,7 +643,6 @@ fun WelcomePage() {
                 .padding(horizontal = 8.dp)
                 .padding(bottom = 4.dp),
                 color = MaterialTheme.colorScheme.surface,
-                alpha = 0.95f,
                 strokeWidth = 16.dp
             )
             Box(
@@ -664,7 +663,6 @@ fun WelcomePage() {
                 .padding(horizontal = 8.dp)
                 .padding(bottom = 4.dp),
                 color = MaterialTheme.colorScheme.primary,
-                alpha = 0.95f,
                 strokeWidth = 4.dp
             )
         }
@@ -1757,7 +1755,6 @@ fun LibraryNavigationPillSetupShow(
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
 @Composable
 fun SetupBottomBar(
-    modifier: Modifier = Modifier,
     pagerState: PagerState,
     onBackClicked: () -> Unit = {},
     onNextClicked: () -> Unit,

@@ -153,7 +153,6 @@ private fun PlayerInternalNavigationItemsRow(
                 modifier = Modifier.weight(1f),
                 selected = isSelected,
                 onClick = onClickLambda,
-                enabled = true,
                 icon = iconLambda,
                 selectedIcon = selectedIconLambda,
                 label = labelLambda,

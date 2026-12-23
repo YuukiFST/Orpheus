@@ -413,8 +413,7 @@ fun SongPickerSelectionPane(
 @Composable
 private fun SongPickerSearchField(
     searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onSearchQueryChange: (String) -> Unit
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     OutlinedTextField(

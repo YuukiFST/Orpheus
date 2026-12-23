@@ -229,9 +229,7 @@ fun LyricsSheet(
     isFavoriteProvider: () -> Boolean,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-    autoscrollAnimationSpec: AnimationSpec<Float>? = null
+    onFavoriteToggle: () -> Unit
 ) {
     var backProgress by remember { mutableFloatStateOf(1f) }
 
@@ -249,7 +247,6 @@ fun LyricsSheet(
     }
 
     LyricsPredictiveBackHandler(
-        enabled = true,
         onProgressChanged = { backProgress = it },
         onBack = onBackClick
     )
@@ -1535,8 +1532,7 @@ fun LyricWordSpan(
     useAnimatedLyrics: Boolean = false,
     style: TextStyle,
     highlightedColor: Color,
-    unhighlightedColor: Color,
-    modifier: Modifier = Modifier
+    unhighlightedColor: Color
 ) {
     val wordAnimSpec = if (useAnimatedLyrics) spring<Float>(
         stiffness = Spring.StiffnessVeryLow,

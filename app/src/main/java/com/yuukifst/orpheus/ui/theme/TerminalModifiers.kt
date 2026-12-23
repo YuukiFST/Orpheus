@@ -28,7 +28,6 @@ fun Modifier.terminalBorder(
 
 fun Modifier.phosphorGlow(
     color: Color = Color.Unspecified,
-    alpha: Float = 0.22f,
 ): Modifier = composed {
     if (!LocalTerminalChrome.current) return@composed this
     val glowColor = if (color == Color.Unspecified) MaterialTheme.colorScheme.primary else color

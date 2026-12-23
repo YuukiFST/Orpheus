@@ -107,7 +107,6 @@ private const val MaxPhysicsStepsPerFrame = 8
 
 @Composable
 fun BrickBreakerOverlay(
-    modifier: Modifier = Modifier,
     isMiniPlayerVisible: Boolean = false,
     onPlayRandom: () -> Unit,
     onClose: () -> Unit

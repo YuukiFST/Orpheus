@@ -199,7 +199,6 @@ internal data class OptimisticYouTubePlaybackUi(
 
 internal fun optimisticUiForTrack(
     track: YouTubeTrack,
-    queueName: String = "YouTube",
 ): OptimisticYouTubePlaybackUi = OptimisticYouTubePlaybackUi(
     song = track.toPlaybackSong(),
     mediaItemIndex = 0.coerceAtLeast(0),
@@ -286,7 +285,6 @@ class YouTubePlaybackController @Inject constructor(
             dualPlayerEngine.hushImmediateAudio()
             publishOptimisticPlaybackState(optimistic)
         }
-        listeningStatsTracker.onVoluntarySelection(track.mediaId)
         scheduleRecordPlayed(listOf(track))
 
         return runCatching {
@@ -361,7 +359,6 @@ class YouTubePlaybackController @Inject constructor(
         tracks: List<PlaylistMixedTrack>,
         startIndex: Int = 0,
         repeatMode: Int = Player.REPEAT_MODE_ALL,
-        stopOnEnd: Boolean = false,
         playlistId: String? = null,
     ) {
         if (tracks.isEmpty()) return
@@ -464,7 +461,7 @@ class YouTubePlaybackController @Inject constructor(
             player.setMediaItem(startItem, 0L)
             player.prepare()
             player.play()
-            publishPlaybackState(safeIndex, repeatMode, false, queueName)
+            publishPlaybackState(safeIndex, repeatMode, queueName)
         }
 
         if (tracks.size > 1) {
@@ -666,7 +663,6 @@ class YouTubePlaybackController @Inject constructor(
     private fun publishPlaybackState(
         index: Int,
         repeatMode: Int,
-        isShuffleEnabled: Boolean,
         queueName: String = "YouTube",
     ) {
         val startSong = songForMixedIndex(index)

@@ -3,7 +3,6 @@ package com.yuukifst.orpheus.presentation.viewmodel
 import android.os.SystemClock
 import androidx.media3.common.C
 import com.yuukifst.orpheus.data.DailyMixManager
-import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.stats.PlaybackStatsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +20,6 @@ class ListeningStatsTracker @Inject constructor(
     private val playbackStatsRepository: PlaybackStatsRepository
 ) {
     private var currentSession: ActiveSession? = null
-    private var pendingVoluntarySongId: String? = null
     private var scope: CoroutineScope? = null
     private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -30,27 +28,6 @@ class ListeningStatsTracker @Inject constructor(
         if (activeScope == null || activeScope.coroutineContext[Job]?.isActive != true) {
             scope = coroutineScope
         }
-    }
-
-    @Synchronized
-    fun onVoluntarySelection(songId: String) {
-        pendingVoluntarySongId = songId
-    }
-
-    @Synchronized
-    fun onTrackChanged(
-        songId: String?,
-        positionMs: Long,
-        durationMs: Long,
-        isPlaying: Boolean
-    ) {
-        onTrackChanged(
-            songId = songId,
-            positionMs = positionMs,
-            durationMs = durationMs,
-            fallbackDurationMs = 0L,
-            isPlaying = isPlaying
-        )
     }
 
     @Synchronized
@@ -81,9 +58,6 @@ class ListeningStatsTracker @Inject constructor(
             lastUpdateEpochMs = nowEpoch,
             isPlaying = isPlaying
         )
-        if (pendingVoluntarySongId == safeSongId) {
-            pendingVoluntarySongId = null
-        }
     }
 
     @Synchronized
@@ -95,37 +69,6 @@ class ListeningStatsTracker @Inject constructor(
         session.lastRealtimeMs = nowRealtime
         session.lastKnownPositionMs = positionMs.coerceAtLeast(0L)
         session.lastUpdateEpochMs = System.currentTimeMillis()
-    }
-
-    fun ensureSession(
-        song: Song?,
-        positionMs: Long,
-        durationMs: Long,
-        isPlaying: Boolean
-    ) {
-        ensureSession(
-            songId = song?.id,
-            positionMs = positionMs,
-            durationMs = durationMs,
-            fallbackDurationMs = song?.duration ?: 0L,
-            isPlaying = isPlaying
-        )
-    }
-
-    @Synchronized
-    fun ensureSession(
-        songId: String?,
-        positionMs: Long,
-        durationMs: Long,
-        isPlaying: Boolean
-    ) {
-        ensureSession(
-            songId = songId,
-            positionMs = positionMs,
-            durationMs = durationMs,
-            fallbackDurationMs = 0L,
-            isPlaying = isPlaying
-        )
     }
 
     @Synchronized
@@ -193,9 +136,6 @@ class ListeningStatsTracker @Inject constructor(
             )
         }
         currentSession = null
-        if (pendingVoluntarySongId == session.songId) {
-            pendingVoluntarySongId = null
-        }
     }
 
     @Synchronized

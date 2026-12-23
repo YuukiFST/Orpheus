@@ -259,8 +259,7 @@ private fun DeviceCapabilitiesContent(
 private fun PlaybackReadinessCard(
     audioCapabilities: AudioCapabilities?,
     storageSummary: LocalMusicStorageSummary?,
-    playbackCompatibility: PlaybackCompatibilitySummary?,
-    modifier: Modifier = Modifier
+    playbackCompatibility: PlaybackCompatibilitySummary?
 ) {
     val needsReview = playbackCompatibility?.let {
         it.unsupportedLibrarySongCount > 0 || it.resampledLocalSongCount > 0
@@ -349,8 +348,7 @@ private fun PlaybackReadinessCard(
 
 @Composable
 private fun LocalMusicStorageCard(
-    storageSummary: LocalMusicStorageSummary,
-    modifier: Modifier = Modifier
+    storageSummary: LocalMusicStorageSummary
 ) {
     val context = LocalContext.current
     val musicSize = remember(storageSummary.localMusicBytes) {
@@ -367,8 +365,7 @@ private fun LocalMusicStorageCard(
 
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_storage_title),
-        icon = Icons.Rounded.Storage,
-        modifier = Modifier
+        icon = Icons.Rounded.Storage
     ) {
         Row(
             modifier = Modifier.height(IntrinsicSize.Min),
@@ -437,8 +434,7 @@ private fun LocalMusicStorageCard(
 private fun PlaybackPathCard(
     audioCapabilities: AudioCapabilities,
     memorySummary: MemorySummary?,
-    exoPlayerInfo: ExoPlayerInfo?,
-    modifier: Modifier = Modifier
+    exoPlayerInfo: ExoPlayerInfo?
 ) {
     val context = LocalContext.current
     val availableRam = memorySummary?.availableRamBytes?.let {
@@ -450,8 +446,7 @@ private fun PlaybackPathCard(
 
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_playback_path_title),
-        icon = Icons.Rounded.Speaker,
-        modifier = Modifier
+        icon = Icons.Rounded.Speaker
     ) {
         Row(
             modifier = Modifier.height(IntrinsicSize.Min),
@@ -538,14 +533,12 @@ private fun PlaybackPathCard(
 @Composable
 private fun FormatCompatibilityCard(
     formats: ImmutableList<FormatSupportInfo>,
-    playbackCompatibility: PlaybackCompatibilitySummary?,
-    modifier: Modifier = Modifier
+    playbackCompatibility: PlaybackCompatibilitySummary?
 ) {
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_formats_title),
         icon = Icons.Rounded.GraphicEq,
-        verticalSpacing = 0.dp,
-        modifier = Modifier
+        verticalSpacing = 0.dp
     ) {
         val rows = formats.chunked(2)
         Spacer(
@@ -600,8 +593,7 @@ private fun FormatCompatibilityCard(
 
 @Composable
 private fun PlaybackFindingsCard(
-    compatibility: PlaybackCompatibilitySummary,
-    modifier: Modifier = Modifier
+    compatibility: PlaybackCompatibilitySummary
 ) {
     val hasFindings = compatibility.unsupportedLibrarySongCount > 0 ||
         compatibility.unknownFormatSongCount > 0 ||
@@ -609,8 +601,7 @@ private fun PlaybackFindingsCard(
 
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_findings_title),
-        icon = if (hasFindings) Icons.Rounded.Warning else Icons.Rounded.CheckCircle,
-        modifier = Modifier
+        icon = if (hasFindings) Icons.Rounded.Warning else Icons.Rounded.CheckCircle
     ) {
         if (!hasFindings) {
             FindingRow(
@@ -670,8 +661,7 @@ private fun PlaybackFindingsCard(
 
 @Composable
 private fun DeviceInfoPanel(
-    deviceInfo: Map<String, String>,
-    modifier: Modifier = Modifier
+    deviceInfo: Map<String, String>
 ) {
     val orderedEntries = remember(deviceInfo) { orderedDeviceInfoEntries(deviceInfo) }
     val localized = localizedDeviceInfoEntries(orderedEntries)
@@ -680,8 +670,7 @@ private fun DeviceInfoPanel(
         title = stringResource(R.string.presentation_batch_g_device_info_title),
         icon = Icons.Rounded.Info,
         verticalSpacing = 0.dp,
-        enableTopSpacer = true,
-        modifier = Modifier
+        enableTopSpacer = true
     ) {
         val rows = localized.chunked(2)
         rows.forEachIndexed { index, entries ->
@@ -709,7 +698,6 @@ private fun DeviceInfoPanel(
 
 @Composable
 private fun CapabilityCard(
-    modifier: Modifier = Modifier,
     title: String,
     icon: ImageVector,
     enableTopSpacer: Boolean = false,
@@ -761,8 +749,7 @@ private fun CapabilityCard(
 private fun StatusIcon(
     icon: ImageVector,
     containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier
+    contentColor: Color
 ) {
     Surface(
         modifier = Modifier.size(44.dp),
@@ -967,7 +954,6 @@ private fun ProgressReadout(
     label: String,
     value: String,
     progress: Float,
-    modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary
 ) {
     Column(modifier = Modifier) {
@@ -1018,8 +1004,7 @@ private fun Float.visibleProgress(): Float {
 @Composable
 private fun OutputRouteRow(
     name: String,
-    category: AudioOutputCategory,
-    modifier: Modifier = Modifier
+    category: AudioOutputCategory
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -1067,8 +1052,7 @@ private fun FindingRow(
     icon: ImageVector,
     title: String,
     body: String,
-    tone: FindingTone,
-    modifier: Modifier = Modifier
+    tone: FindingTone
 ) {
     val containerColor = when (tone) {
         FindingTone.Success -> MaterialTheme.colorScheme.primaryContainer
@@ -1119,7 +1103,6 @@ private fun FindingRow(
 @Composable
 private fun TonalChip(
     text: String,
-    modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     compact: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1161,8 +1144,7 @@ private fun TonalChip(
 @Composable
 private fun ChipRow(
     chips: ImmutableList<String>,
-    emptyText: String,
-    modifier: Modifier = Modifier
+    emptyText: String
 ) {
     if (chips.isEmpty()) {
         Text(

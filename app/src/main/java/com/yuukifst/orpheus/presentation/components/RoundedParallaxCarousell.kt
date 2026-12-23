@@ -115,18 +115,16 @@ fun rememberCarouselState(initialItem: Int = 0, itemCount: () -> Int): CarouselS
 fun RoundedHorizontalMultiBrowseCarousel(
     state: CarouselState,
     modifier: Modifier = Modifier,
-    itemSpacing: Dp = 0.dp,
     flingBehavior: TargetedFlingBehavior = PagerDefaults.flingBehavior(
         state = state.pagerState,
         pagerSnapDistance = PagerSnapDistance.atMost(1)
     ),
-    userScrollEnabled: Boolean = true,
     itemCornerRadius: Dp = 16.dp,
     suppressNoPeekSettleCorrection: Boolean = false,
     carouselStyle: String,
     carouselWidth: Dp,
     itemKey: ((itemIndex: Int) -> Any)? = null,
-    content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit,
+    content: @Composable (itemIndex: Int) -> Unit,
 ) {
     val density = LocalDensity.current
     val carouselWidthPx = with(density) { carouselWidth.toPx() }
@@ -212,7 +210,6 @@ fun RoundedHorizontalMultiBrowseCarousel(
         modifier = modifier,
         itemSpacing = 8.dp,
         flingBehavior = flingBehavior,
-        userScrollEnabled = true,
         itemCornerRadius = itemCornerRadius,
         carouselStyle = carouselStyle,
         itemKey = itemKey,
@@ -231,11 +228,10 @@ private fun RoundedCarousel(
     modifier: Modifier = Modifier,
     itemSpacing: Dp = 0.dp,
     flingBehavior: TargetedFlingBehavior,
-    userScrollEnabled: Boolean,
     itemCornerRadius: Dp,
     carouselStyle: String,
     itemKey: ((itemIndex: Int) -> Any)? = null,
-    content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit,
+    content: @Composable (itemIndex: Int) -> Unit,
 ) {
     val beforeContentPadding = contentPadding.calculateBeforeContentPadding(orientation)
     val afterContentPadding = contentPadding.calculateAfterContentPadding(orientation)
@@ -259,8 +255,7 @@ private fun RoundedCarousel(
         key = itemKey,
         modifier = modifier.semantics { role = Role.Carousel }
     ) { page ->
-        val carouselItemInfo = remember { CarouselItemDrawInfoImpl() }
-        val scope = remember { CarouselItemScopeImpl() }
+        val carouselItemInfo = remember { CarouselItemDrawInfo() }
 
         val cachedShape = remember(itemCornerRadius) {
             TerminalCornerShape
@@ -305,7 +300,7 @@ private fun RoundedCarousel(
                     clipShape = clipShape
                 )
         ) {
-            scope.content(page)
+            content(page)
         }
     }
 }
@@ -331,26 +326,8 @@ private class CarouselPageSize(
     }
 }
 
-@ExperimentalMaterial3Api
-sealed interface CarouselItemScope {
-}
-
-@ExperimentalMaterial3Api
-private class CarouselItemScopeImpl() : CarouselItemScope {
-}
-
-@ExperimentalMaterial3Api
-sealed interface CarouselItemDrawInfo {
-    val maskRect: Rect
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-private class CarouselItemDrawInfoImpl : CarouselItemDrawInfo {
-    var sizeState by mutableFloatStateOf(0f)
-    var minSizeState by mutableFloatStateOf(0f)
-    var maxSizeState by mutableFloatStateOf(0f)
-    var maskRectState by mutableStateOf(Rect.Zero)
-    override val maskRect: Rect get() = maskRectState
+private class CarouselItemDrawInfo {
+    var maskRect by mutableStateOf(Rect.Zero)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -358,7 +335,7 @@ private fun Modifier.carouselItem(
     index: Int,
     state: CarouselState,
     strategy: () -> Strategy,
-    carouselItemDrawInfo: CarouselItemDrawInfoImpl,
+    carouselItemDrawInfo: CarouselItemDrawInfo,
     clipShape: Shape,
 ): Modifier = this then CarouselItemModifierNodeElement(
     index = index,
@@ -373,7 +350,7 @@ private data class CarouselItemModifierNodeElement(
     val index: Int,
     val state: CarouselState,
     val strategy: () -> Strategy,
-    val carouselItemDrawInfo: CarouselItemDrawInfoImpl,
+    val carouselItemDrawInfo: CarouselItemDrawInfo,
     val clipShape: Shape,
 ) : ModifierNodeElement<CarouselItemModifierNode>() {
     override fun create(): CarouselItemModifierNode {
@@ -401,7 +378,7 @@ private class CarouselItemModifierNode(
     var index: Int,
     var state: CarouselState,
     var strategy: () -> Strategy,
-    var carouselItemDrawInfo: CarouselItemDrawInfoImpl,
+    var carouselItemDrawInfo: CarouselItemDrawInfo,
     var clipShape: Shape,
 ) : Modifier.Node(), LayoutModifierNode {
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
@@ -437,10 +414,6 @@ private class CarouselItemModifierNode(
                 val maxScrollOffset = calculateMaxScrollOffset(state, strategyResult)
                 val keylines =
                     strategyResult.getKeylineListForScrollOffset(scrollOffset, maxScrollOffset)
-                val roundedKeylines =
-                    strategyResult.getKeylineListForScrollOffset(
-                        scrollOffset, maxScrollOffset, roundToNearestStep = true
-                    )
 
                 val itemSizeWithSpacing =
                     strategyResult.itemMainAxisSize + strategyResult.itemSpacing
@@ -486,10 +459,7 @@ private class CarouselItemModifierNode(
                 val layerBounds = Rect(0f, 0f, size.width, size.height)
                 val maskRect = Rect(left, top, right, bottom).intersect(layerBounds)
 
-                carouselItemDrawInfo.sizeState = ik.size
-                carouselItemDrawInfo.minSizeState = roundedKeylines.minBy { it.size }.size
-                carouselItemDrawInfo.maxSizeState = roundedKeylines.firstFocal.size
-                carouselItemDrawInfo.maskRectState = maskRect
+                carouselItemDrawInfo.maskRect = maskRect
 
                 clip = true
                 shape = clipShape
@@ -545,7 +515,6 @@ private class Strategy(
     fun getKeylineListForScrollOffset(
         scrollOffset: Float,
         maxScrollOffset: Float,
-        roundToNearestStep: Boolean = false,
     ): KeylineList {
         val positiveScrollOffset = max(0f, scrollOffset)
         val startShiftOffset = startShiftDistance
@@ -570,10 +539,6 @@ private class Strategy(
         }
 
         val range = getShiftPointRange(steps.size, shiftPoints, interpolation)
-        if (roundToNearestStep) {
-            val rounded = if (range.steppedInterpolation.roundToInt() == 0) range.fromStepIndex else range.toStepIndex
-            return steps[rounded]
-        }
         return lerp(steps[range.fromStepIndex], steps[range.toStepIndex], range.steppedInterpolation)
     }
 

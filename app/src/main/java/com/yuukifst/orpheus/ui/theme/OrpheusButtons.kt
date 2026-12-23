@@ -138,13 +138,11 @@ fun OrpheusOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape? = null,
     colors: ButtonColors = OrpheusButtonDefaults.outlinedColors(),
     border: BorderStroke? = BorderStroke(
         1.dp,
         MaterialTheme.colorScheme.outline,
     ),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -169,7 +167,6 @@ fun OrpheusTextButton(
     enabled: Boolean = true,
     shape: Shape? = null,
     colors: ButtonColors = OrpheusButtonDefaults.textColors(),
-    contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -212,8 +209,6 @@ fun OrpheusFilledIconButton(
 fun OrpheusFilledTonalIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    shape: Shape? = null,
     colors: IconButtonColors = OrpheusButtonDefaults.filledTonalIconColors(),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable () -> Unit,

@@ -33,7 +33,6 @@ import kotlinx.collections.immutable.ImmutableList
 fun PlaylistCover(
     playlist: Playlist,
     playlistSongs: ImmutableList<Song>,
-    modifier: Modifier = Modifier,
     size: Dp = 48.dp
 ) {
     val shape = remember(playlist.coverShapeType, playlist.coverShapeDetail1, playlist.coverShapeDetail2, playlist.coverShapeDetail3, size) {

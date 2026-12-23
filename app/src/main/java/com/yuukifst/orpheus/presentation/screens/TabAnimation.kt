@@ -26,7 +26,6 @@ import com.yuukifst.orpheus.ui.theme.terminalPressScale
 
 @Composable
 fun TabAnimation(
-    modifier: Modifier = Modifier,
     index: Int,
     selectedColor: Color = MaterialTheme.colorScheme.primary,
     onSelectedColor: Color = MaterialTheme.colorScheme.onPrimary,

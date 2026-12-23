@@ -120,7 +120,6 @@ internal fun LibraryExpressiveEmptyState(
     tabId: LibraryTabId,
     storageFilter: StorageFilter,
     bottomBarHeight: Dp,
-    modifier: Modifier = Modifier,
     onShowAll: (() -> Unit)? = null
 ) {
     val spec = remember(tabId, storageFilter) { libraryEmptySpec(tabId, storageFilter) }

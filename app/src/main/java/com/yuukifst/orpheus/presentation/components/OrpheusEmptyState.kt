@@ -30,14 +30,13 @@ enum class OrpheusEmptyStateSize { Page, Card, Inline }
 fun OrpheusEmptyState(
     title: String,
     body: String? = null,
-    modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     size: OrpheusEmptyStateSize = OrpheusEmptyStateSize.Page,
 ) {
     if (size == OrpheusEmptyStateSize.Inline) {
-        InlineEmptyState(title, Modifier, actionLabel, onAction)
+        InlineEmptyState(title, actionLabel, onAction)
         return
     }
     val isPage = size == OrpheusEmptyStateSize.Page
@@ -95,7 +94,6 @@ fun OrpheusEmptyState(
 @Composable
 private fun InlineEmptyState(
     title: String,
-    modifier: Modifier,
     actionLabel: String?,
     onAction: (() -> Unit)?,
 ) {

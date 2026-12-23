@@ -93,7 +93,6 @@ fun PlaylistCreationTypeDialog(
                         )
                     },
                     onClick = onManualSelected,
-                    enabled = true,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
@@ -108,7 +107,6 @@ private fun CreationModeCard(
     subtitle: String,
     icon: @Composable () -> Unit,
     onClick: () -> Unit,
-    enabled: Boolean,
     containerColor: Color,
     contentColor: Color
 ) {

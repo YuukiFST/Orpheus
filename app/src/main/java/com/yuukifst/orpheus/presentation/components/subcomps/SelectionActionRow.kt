@@ -46,8 +46,7 @@ private val segmentGap = 3.dp
 fun SelectionActionRow(
     onSelectAll: () -> Unit,
     onDeselect: () -> Unit,
-    onOptionsClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onOptionsClick: () -> Unit
 ) {
     val leftSegmentShape = TerminalCornerShape
     

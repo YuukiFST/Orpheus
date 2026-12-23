@@ -145,7 +145,6 @@ fun ReorderTabsSheet(
             },
             floatingActionButton = {
                 FloatingToolBar(
-                    modifier = Modifier,
                     onReset = { showResetDialog = true },
                     onClick = {
                         scope.launch {
@@ -222,7 +221,6 @@ fun ReorderTabsSheet(
 
 @Composable
 fun FloatingToolBar(
-    modifier: Modifier,
     onReset: () -> Unit,
     onClick: () -> Unit,
 ){

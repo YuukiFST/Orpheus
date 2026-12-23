@@ -185,8 +185,6 @@ fun rememberLazyListSnapperLayoutInfo(
 fun rememberSnapperFlingBehavior(
     layoutInfo: SnapperLayoutInfo,
     decayAnimationSpec: DecayAnimationSpec<Float> = rememberSplineBasedDecay(),
-    springAnimationSpec: AnimationSpec<Float> = SnapperFlingBehaviorDefaults.SpringAnimationSpec,
-    snapIndex: (SnapperLayoutInfo, startIndex: Int, targetIndex: Int) -> Int = SnapperFlingBehaviorDefaults.SnapIndex,
 ): SnapperFlingBehavior = remember(layoutInfo, decayAnimationSpec, SnapperFlingBehaviorDefaults.SpringAnimationSpec, SnapperFlingBehaviorDefaults.SnapIndex) {
     SnapperFlingBehavior(
         layoutInfo = layoutInfo,

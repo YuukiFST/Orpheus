@@ -186,7 +186,6 @@ fun FileExplorerContent(
     onStorageSelected: (Int) -> Unit,
     onDone: () -> Unit,
     onDismiss: () -> Unit,
-    title: String = "Excluded folders",
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()

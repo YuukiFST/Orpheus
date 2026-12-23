@@ -18,18 +18,6 @@ fun NavController.navigateSafely(route: String): Boolean {
     return true
 }
 
-fun NavController.navigateSafely(
-    route: String,
-    builder: NavOptionsBuilder.() -> Unit
-): Boolean {
-    if (!isReadyForNavigation()) return false
-    navigate(route) {
-        launchSingleTop = true
-        builder()
-    }
-    return true
-}
-
 fun NavController.navigateSafelyReplacing(
     route: String,
     patternToPop: String,

@@ -2,11 +2,9 @@ package com.yuukifst.orpheus.data.service.tile
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.widget.Toast
-import androidx.annotation.RequiresApi
 import com.yuukifst.orpheus.MainActivity
 import com.yuukifst.orpheus.MainActivityIntentContract
 import com.yuukifst.orpheus.R
@@ -26,7 +24,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@RequiresApi(Build.VERSION_CODES.N)
 class LastPlaylistTileService : TileService() {
     companion object {
         private const val FOLDER_PLAYLIST_PREFIX = "folder_playlist:"

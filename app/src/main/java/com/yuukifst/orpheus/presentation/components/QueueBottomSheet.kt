@@ -45,7 +45,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragIndicator
@@ -205,7 +204,6 @@ fun QueueBottomSheet(
     isPlaying: Boolean,
     repeatMode: Int,
     isShuffleOn: Boolean,
-    onDismiss: () -> Unit,
     onSongInfoClick: (Song) -> Unit,
     onPlaySong: (Song, Int) -> Unit,
     onRemoveSong: (String) -> Unit,
@@ -231,8 +229,6 @@ fun QueueBottomSheet(
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
-    tonalElevation: Dp = 10.dp,
-    shape: RoundedCornerShape? = null,
 ) {
     val sheetShape = TerminalCornerShape
     val colors = MaterialTheme.colorScheme
@@ -1135,7 +1131,6 @@ private fun QueueToolbarMenuButton(
     containerColor: Color,
     contentColor: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
 
@@ -1317,8 +1312,7 @@ private fun QueueControlsToolbar(
     isTimerActive: androidx.compose.runtime.State<Boolean>,
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
-    onTimerClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onTimerClick: () -> Unit
 ) {
     val activeColors = IconButtonDefaults.filledIconButtonColors(
         containerColor = MaterialTheme.colorScheme.primary,

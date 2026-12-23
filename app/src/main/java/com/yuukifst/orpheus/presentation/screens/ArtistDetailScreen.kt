@@ -538,7 +538,6 @@ private fun CollapsibleAlbumSectionHeader(
     section: ArtistAlbumSection,
     isExpanded: Boolean,
     onToggleExpanded: () -> Unit,
-    modifier: Modifier = Modifier,
     onPlayAlbum: () -> Unit
 ) {
     val expandIconRotation by animateFloatAsState(

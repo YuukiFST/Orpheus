@@ -64,7 +64,6 @@ internal fun UnifiedPlayerQueueLayer(
     activeTimerDurationMinutes: State<Int?>,
     playCount: State<Float>,
     isEndOfTrackTimerActive: State<Boolean>,
-    onDismissQueue: () -> Unit,
     onSongInfoClick: (Song) -> Unit,
     onPlaySong: (Song, Int) -> Unit,
     onRemoveSong: (String) -> Unit,
@@ -82,7 +81,6 @@ internal fun UnifiedPlayerQueueLayer(
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit
 ) {
-
     LaunchedEffect(configurationResetKey) {
         onQueueSheetHeightPxChange(0f)
     }
@@ -127,7 +125,6 @@ internal fun UnifiedPlayerQueueLayer(
                     currentMediaItemIndex = currentMediaItemIndex,
                     isVisible = showQueueSheet,
                     isPlaying = isPlaying,
-                    onDismiss = onDismissQueue,
                     onSongInfoClick = onSongInfoClick,
                     onPlaySong = onPlaySong,
                     onRemoveSong = onRemoveSong,
@@ -275,7 +272,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
     playerViewModel: PlayerViewModel,
     selectedSongForInfo: Song?,
     onSelectedSongForInfoChange: (Song?) -> Unit,
-    onAnimateQueueSheet: (Boolean) -> Unit,
     onBeginQueueDrag: () -> Unit,
     onDragQueueBy: (Float) -> Unit,
     onEndQueueDrag: (Float, Float) -> Unit,
@@ -324,7 +320,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
         LocalMaterialTheme provides albumColorScheme
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            val onDismissQueueRequest = remember(onAnimateQueueSheet) { { onAnimateQueueSheet(false) } }
             val onQueueSongInfoClick = remember(onSelectedSongForInfoChange) {
                 { song: Song -> onSelectedSongForInfoChange(song) }
             }
@@ -393,7 +388,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 activeTimerDurationMinutes = activeTimerDurationMinutes,
                 playCount = playCount,
                 isEndOfTrackTimerActive = isEndOfTrackTimerActive,
-                onDismissQueue = onDismissQueueRequest,
                 onSongInfoClick = onQueueSongInfoClick,
                 onPlaySong = onPlayQueueSong,
                 onRemoveSong = onRemoveQueueSong,

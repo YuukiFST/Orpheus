@@ -650,14 +650,11 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun showAndPlaySongFromLibrary(
-        song: Song,
-        queueName: String = "Library",
-        isVoluntaryPlay: Boolean = true
+        song: Song
     ) {
         launchLatestFullQueuePlayback(
             song = song,
             queueName = "Library",
-            isVoluntaryPlay = true,
             failureMessage = "Failed to build full library queue for songId=%s",
             allowEarlyStart = true
         ) {
@@ -669,14 +666,11 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun showAndPlaySongFromFavorites(
-        song: Song,
-        queueName: String = "Liked Songs",
-        isVoluntaryPlay: Boolean = true
+        song: Song
     ) {
         launchLatestFullQueuePlayback(
             song = song,
             queueName = "Liked Songs",
-            isVoluntaryPlay = true,
             failureMessage = "Failed to build favorites queue for songId=%s"
         ) {
             getFavoriteSongsForSelection()
@@ -732,7 +726,6 @@ class PlayerViewModel @Inject constructor(
     private fun launchLatestFullQueuePlayback(
         song: Song,
         queueName: String,
-        isVoluntaryPlay: Boolean,
         failureMessage: String,
         allowEarlyStart: Boolean = false,
         queueProvider: suspend () -> List<Song>
@@ -757,7 +750,6 @@ class PlayerViewModel @Inject constructor(
                     song = song,
                     fullQueue = fullQueue,
                     queueName = queueName,
-                    isVoluntaryPlay = true,
                     earlyStarted = earlyStarted,
                     requestToken = requestToken,
                 )
@@ -776,7 +768,6 @@ class PlayerViewModel @Inject constructor(
                     song = song,
                     fullQueue = fallbackQueue,
                     queueName = queueName,
-                    isVoluntaryPlay = true,
                     earlyStarted = earlyStarted,
                     requestToken = requestToken,
                 )
@@ -788,7 +779,6 @@ class PlayerViewModel @Inject constructor(
         song: Song,
         fullQueue: List<Song>,
         queueName: String,
-        isVoluntaryPlay: Boolean,
         earlyStarted: Boolean,
         requestToken: Long,
     ) {
@@ -797,14 +787,13 @@ class PlayerViewModel @Inject constructor(
                 song = song,
                 fullQueue = fullQueue,
                 queueName = queueName,
-                isVoluntaryPlay = true,
                 requestToken = requestToken,
             )
             return
         }
         fullQueuePlaybackJob = null
         if (earlyStarted) {
-            incrementSongScore(song)
+            incrementSongScore()
             playSongs(
                 songsToPlay = fullQueue.takeIf { songs -> songs.any { it.id == song.id } } ?: listOf(song),
                 startSong = song,
@@ -826,10 +815,9 @@ class PlayerViewModel @Inject constructor(
         song: Song,
         fullQueue: List<Song>,
         queueName: String,
-        isVoluntaryPlay: Boolean,
         requestToken: Long,
     ) {
-        if (isVoluntaryPlay) incrementSongScore(song)
+        incrementSongScore()
         val previousQueueName = _playerUiState.value.currentQueueSourceName
         reconcileRepeatModeForQueueChange(queueName, previousQueueName)
         throwIfFullQueuePlaybackRequestIsStale(requestToken)
@@ -1498,8 +1486,7 @@ class PlayerViewModel @Inject constructor(
 
     private var transitionSchedulerJob: Job? = null
 
-    private fun incrementSongScore(song: Song) {
-        listeningStatsTracker.onVoluntarySelection(song.id)
+    private fun incrementSongScore() {
     }
 
     fun updatePredictiveBackCollapseFraction(fraction: Float) {
@@ -1943,13 +1930,13 @@ class PlayerViewModel @Inject constructor(
             cancelPendingDirectPlaybackBuild()
             playLoadedControllerItem(controller, reusableTargetIndex)
             if (isVoluntaryPlay) {
-                incrementSongScore(song)
+                incrementSongScore()
                 if (playlistId != null && queueName != "None") {
                     appShortcutManager.updateLastPlaylistShortcut(playlistId, queueName)
                 }
             }
         } else {
-            if (isVoluntaryPlay) incrementSongScore(song)
+            if (isVoluntaryPlay) incrementSongScore()
             viewModelScope.launch {
                 if (needsPlaySongsPrep(playbackContext)) {
                     playSongs(playbackContext, song, queueName, playlistId)
@@ -3270,7 +3257,6 @@ class PlayerViewModel @Inject constructor(
             tracks = songsToPlay.toPlaylistMixedTracks(),
             startIndex = startIndex,
             repeatMode = playerState.repeatMode,
-            stopOnEnd = false,
         )
         _playerUiState.update { it.copy(isLoadingInitialSongs = false) }
     }

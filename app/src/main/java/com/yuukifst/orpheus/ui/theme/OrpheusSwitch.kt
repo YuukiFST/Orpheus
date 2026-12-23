@@ -115,7 +115,6 @@ fun OrpheusSwitch(
 @Composable
 fun OrpheusSwitchThumbIcon(
     checked: Boolean,
-    modifier: Modifier = Modifier,
     content: @Composable (Boolean) -> Unit,
 ) {
     AnimatedContent(

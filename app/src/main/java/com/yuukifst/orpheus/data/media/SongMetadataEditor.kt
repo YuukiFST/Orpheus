@@ -5,11 +5,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.media.MediaScannerConnection
-import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.util.Base64
-import androidx.annotation.RequiresApi
 import com.kyant.taglib.Picture
 import com.kyant.taglib.TagLib
 import com.yuukifst.orpheus.data.database.ArtistEntity
@@ -214,7 +212,6 @@ class SongMetadataEditor(
         )
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     suspend fun editSongMetadata(
         songId: Long,
         newTitle: String,
@@ -1004,7 +1001,6 @@ class SongMetadataEditor(
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     private fun updateMediaStoreMetadata(
         songId: Long,
         title: String,

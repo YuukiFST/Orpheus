@@ -217,8 +217,7 @@ private fun AlbumSelectionActionButton(
 
 @Composable
 private fun StackedAlbumCovers(
-    albums: ImmutableList<Album>,
-    modifier: Modifier = Modifier
+    albums: ImmutableList<Album>
 ) {
     val imageSize = 64.dp
     val overlap = 30.dp

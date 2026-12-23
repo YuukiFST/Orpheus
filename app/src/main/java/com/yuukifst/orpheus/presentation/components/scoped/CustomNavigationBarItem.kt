@@ -53,7 +53,6 @@ fun RowScope.CustomNavigationBarItem(
     icon: @Composable () -> Unit,
     selectedIcon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
     label: @Composable (() -> Unit)? = null,
     contentDescription: String? = null,
     selectedIconColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,

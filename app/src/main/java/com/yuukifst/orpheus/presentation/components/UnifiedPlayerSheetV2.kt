@@ -683,7 +683,6 @@ fun UnifiedPlayerSheetV2(
                 playerViewModel = playerViewModel,
                 selectedSongForInfo = selectedSongForInfo,
                 onSelectedSongForInfoChange = sheetActionHandlers.onSelectedSongForInfoChange,
-                onAnimateQueueSheet = sheetActionHandlers.animateQueueSheet,
                 onBeginQueueDrag = sheetActionHandlers.beginQueueDrag,
                 onDragQueueBy = sheetActionHandlers.dragQueueBy,
                 onEndQueueDrag = sheetActionHandlers.endQueueDrag,

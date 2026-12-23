@@ -57,7 +57,6 @@ fun MorphingPlayPauseIcon(
     isPlaying: Boolean,
     tint: Color,
     size: Dp,
-    modifier: Modifier = Modifier,
 ) {
     val progress by animateFloatAsState(
         targetValue = if (isPlaying) 1f else 0f,

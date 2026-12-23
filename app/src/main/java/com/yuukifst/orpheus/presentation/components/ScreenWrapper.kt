@@ -33,7 +33,6 @@ import com.yuukifst.orpheus.presentation.navigation.isMainRootRoute
 @Composable
 fun ScreenWrapper(
     navController: androidx.navigation.NavController,
-    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current

@@ -1442,8 +1442,7 @@ private fun PlayerProgressBarSection(
     timeTextColor: Color,
     allowRealtimeUpdates: Boolean = true,
     isSheetDragGestureActive: Boolean = false,
-    loadingTweaks: FullPlayerLoadingTweaks? = null,
-    modifier: Modifier = Modifier
+    loadingTweaks: FullPlayerLoadingTweaks? = null
 ) {
     val progressSectionHorizontalInset = 0.dp
     val isVisible by remember(expansionFractionProvider) {
