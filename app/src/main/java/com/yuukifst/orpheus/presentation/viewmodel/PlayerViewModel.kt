@@ -24,7 +24,6 @@ import androidx.media3.session.MediaController
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -261,15 +260,11 @@ class PlayerViewModel @Inject constructor(
     private val dualPlayerEngine: DualPlayerEngine,
     private val appShortcutManager: AppShortcutManager,
     private val listeningStatsTracker: ListeningStatsTracker,
-    private val dailyMixStateHolder: DailyMixStateHolder,
     private val lyricsStateHolder: LyricsStateHolder,
     private val queueStateHolder: QueueStateHolder,
     private val queueUndoStateHolder: QueueUndoStateHolder,
-    private val playlistDismissUndoStateHolder: PlaylistDismissUndoStateHolder,
     private val playbackStateHolder: PlaybackStateHolder,
-    private val connectivityStateHolder: ConnectivityStateHolder,
     private val sleepTimerStateHolder: SleepTimerStateHolder,
-    private val searchStateHolder: SearchStateHolder,
     private val libraryStateHolder: LibraryStateHolder,
     private val folderNavigationStateHolder: FolderNavigationStateHolder,
     private val libraryTabsStateHolder: LibraryTabsStateHolder,
@@ -293,15 +288,6 @@ class PlayerViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = persistentListOf()
-        )
-
-    val searchUiState: StateFlow<SearchUiState> = _playerUiState
-        .map { it.toSearchUiState() }
-        .distinctUntilChanged()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = SearchUiState(),
         )
 
     val libraryPrefsUiState: StateFlow<LibraryPrefsUiState> = _playerUiState
@@ -403,13 +389,8 @@ class PlayerViewModel @Inject constructor(
 
     private val _sheetState = MutableStateFlow(PlayerSheetState.COLLAPSED)
     val sheetState: StateFlow<PlayerSheetState> = _sheetState.asStateFlow()
-    private val _isSheetVisible = MutableStateFlow(false)
-    private val _bottomBarHeight = MutableStateFlow(0)
-    val bottomBarHeight: StateFlow<Int> = _bottomBarHeight.asStateFlow()
     private val _predictiveBackCollapseFraction = MutableStateFlow(0f)
     val predictiveBackCollapseFraction: StateFlow<Float> = _predictiveBackCollapseFraction.asStateFlow()
-    private val _predictiveBackSwipeEdge = MutableStateFlow<Int?>(null)
-    private val _isQueueSheetVisible = MutableStateFlow(false)
 
     val playerContentExpansionFraction = Animatable(0f)
 
@@ -425,12 +406,6 @@ class PlayerViewModel @Inject constructor(
     fun onMiniPlayerDismissStarted() {
         setMiniPlayerDismissing(true)
         hushCurrentAudioForTrackSwitch()
-    }
-
-    private fun setSheetVisibleUnlessDismissUndoPending() {
-        if (!_playerUiState.value.showDismissUndoBar && !_dismissJustCommitted.value) {
-            _isSheetVisible.value = true
-        }
     }
 
     private fun clearDismissCommittedIfPlayingNewSong(songId: String?) {
@@ -587,7 +562,6 @@ class PlayerViewModel @Inject constructor(
             initialValue = true
         )
 
-    private val _isInitialThemePreloadComplete = MutableStateFlow(false)
 
     val isEndOfTrackTimerActive: StateFlow<Boolean> = sleepTimerStateHolder.isEndOfTrackTimerActive
     val activeTimerValueDisplay: StateFlow<String?> = sleepTimerStateHolder.activeTimerValueDisplay
@@ -628,7 +602,6 @@ class PlayerViewModel @Inject constructor(
     val artistNavigationRequests = _artistNavigationRequests.asSharedFlow()
     private val _youTubeChannelSearchRequests = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val youTubeChannelSearchRequests = _youTubeChannelSearchRequests.asSharedFlow()
-    private val _searchNavDoubleTapEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     
     private val _scrollToIndexEvent = MutableSharedFlow<Int>(extraBufferCapacity = 1)
     val scrollToIndexEvent = _scrollToIndexEvent.asSharedFlow()
@@ -971,9 +944,6 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    val isWifiEnabled: StateFlow<Boolean> = connectivityStateHolder.isWifiEnabled
-    val isBluetoothEnabled: StateFlow<Boolean> = connectivityStateHolder.isBluetoothEnabled
-    val bluetoothName: StateFlow<String?> = connectivityStateHolder.bluetoothName
 
     @Inject
     lateinit var mediaMapper: com.yuukifst.orpheus.data.media.MediaMapper
@@ -983,7 +953,6 @@ class PlayerViewModel @Inject constructor(
 
     init {
         listeningStatsTracker.initialize(viewModelScope)
-        dailyMixStateHolder.initialize(viewModelScope)
         lyricsStateHolder.initialize(viewModelScope, lyricsLoadCallback, playbackStateHolder.stablePlayerState)
         playbackStateHolder.initialize(coroutineScope = viewModelScope)
         themeStateHolder.initialize(viewModelScope)
@@ -1119,7 +1088,6 @@ class PlayerViewModel @Inject constructor(
         playbackStateHolder.updateStablePlayerState { state ->
             state.copy(currentMediaItemIndex = update.currentIndex)
         }
-        setSheetVisibleUnlessDismissUndoPending()
         if (_sheetState.value == PlayerSheetState.EXPANDED) {
             _sheetState.value = PlayerSheetState.COLLAPSED
         }
@@ -1129,10 +1097,6 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             _toastEvents.emit(message)
         }
-    }
-
-    fun onSearchNavIconDoubleTapped() {
-        _searchNavDoubleTapEvents.tryEmit(Unit)
     }
 
     val lastLibraryTabIndexFlow: StateFlow<Int> =
@@ -1236,9 +1200,6 @@ class PlayerViewModel @Inject constructor(
     val albumsFlow: StateFlow<ImmutableList<Album>> = libraryStateHolder.albums
     val artistsFlow: StateFlow<ImmutableList<Artist>> = libraryStateHolder.artists
 
-    var searchQuery by mutableStateOf("")
-        private set
-
     private var mediaController: MediaController? = null
     private var mediaControllerPlaybackListener: Player.Listener? = null
     private val _isMediaControllerReady = MutableStateFlow(false)
@@ -1331,9 +1292,7 @@ class PlayerViewModel @Inject constructor(
         val showPlayerFileInfo: Boolean = true,
         val immersiveLyricsEnabled: Boolean = false,
         val immersiveLyricsTimeout: Long = 4000L,
-        val isImmersiveTemporarilyDisabled: Boolean = false,
-        val isBluetoothEnabled: Boolean = false,
-        val bluetoothName: String? = null
+        val isImmersiveTemporarilyDisabled: Boolean = false
     )
 
     private val fullPlayerSlicePart1 = combine(
@@ -1341,26 +1300,16 @@ class PlayerViewModel @Inject constructor(
         currentSongLyricsSyncOffset,
         albumArtQuality,
         playbackAudioMetadata,
-        showPlayerFileInfo
-    ) { artists: ImmutableList<Artist>, syncOffset: Int, artQuality: AlbumArtQuality,
-        audioMeta: PlaybackAudioMetadata, showFileInfo: Boolean ->
-        FullPlayerSlicePart1(artists, syncOffset, artQuality, audioMeta, showFileInfo)
-    }
-
-    private data class BluetoothSlice(val enabled: Boolean, val name: String?)
-
-    private val bluetoothSlice = combine(isBluetoothEnabled, bluetoothName) { bt, btName ->
-        BluetoothSlice(bt, btName)
-    }
+        showPlayerFileInfo,
+        ::FullPlayerSlicePart1
+    )
 
     private val fullPlayerSlicePart2 = combine(
         immersiveLyricsEnabled,
         immersiveLyricsTimeout,
         isImmersiveTemporarilyDisabled,
-        bluetoothSlice
-    ) { immersive: Boolean, immersiveTimeout: Long, immersiveDisabled: Boolean, bt: BluetoothSlice ->
-        FullPlayerSlicePart2(immersive, immersiveTimeout, immersiveDisabled, bt.enabled, bt.name)
-    }
+        ::FullPlayerSlicePart2
+    )
 
     private data class FullPlayerSlicePart1(
         val currentSongArtists: ImmutableList<Artist>,
@@ -1373,9 +1322,7 @@ class PlayerViewModel @Inject constructor(
     private data class FullPlayerSlicePart2(
         val immersiveLyricsEnabled: Boolean,
         val immersiveLyricsTimeout: Long,
-        val isImmersiveTemporarilyDisabled: Boolean,
-        val isBluetoothEnabled: Boolean,
-        val bluetoothName: String?
+        val isImmersiveTemporarilyDisabled: Boolean
     )
 
     val fullPlayerSlice: StateFlow<FullPlayerSlice> = combine(
@@ -1390,9 +1337,7 @@ class PlayerViewModel @Inject constructor(
             showPlayerFileInfo = p1.showPlayerFileInfo,
             immersiveLyricsEnabled = p2.immersiveLyricsEnabled,
             immersiveLyricsTimeout = p2.immersiveLyricsTimeout,
-            isImmersiveTemporarilyDisabled = p2.isImmersiveTemporarilyDisabled,
-            isBluetoothEnabled = p2.isBluetoothEnabled,
-            bluetoothName = p2.bluetoothName
+            isImmersiveTemporarilyDisabled = p2.isImmersiveTemporarilyDisabled
         )
     }
         .distinctUntilChanged()
@@ -1413,10 +1358,9 @@ class PlayerViewModel @Inject constructor(
         navBarStyle,
         carouselStyle,
         fullPlayerLoadingTweaks,
-        tapBackgroundClosesPlayer
-    ) { radius, style, carousel, tweaks, tapClose ->
-        PlayerConfigSlicePart1(radius, style, carousel, tweaks, tapClose)
-    }
+        tapBackgroundClosesPlayer,
+        ::PlayerConfigSlicePart1
+    )
 
     private data class PlayerConfigSlicePart1(
         val navBarCornerRadius: Int,
@@ -1452,12 +1396,6 @@ class PlayerViewModel @Inject constructor(
         ) { song, favorites ->
             song?.copy(isFavorite = favorites.contains(songId))
         }.distinctUntilChanged()
-    }
-
-    private fun updateDailyMix() {
-        dailyMixStateHolder.updateDailyMix(
-            favoriteSongIdsFlow = favoriteSongIds
-        )
     }
 
     fun shuffleAllSongs(queueName: String = "All Songs (Shuffled)") {
@@ -1561,16 +1499,6 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    private fun loadPersistedDailyMix() {
-        dailyMixStateHolder.loadPersistedDailyMix()
-    }
-
-    fun forceUpdateDailyMix() {
-        dailyMixStateHolder.forceUpdate(
-            favoriteSongIdsFlow = favoriteSongIds
-        )
-    }
-
     private var transitionSchedulerJob: Job? = null
 
     private fun incrementSongScore(song: Song) {
@@ -1581,17 +1509,8 @@ class PlayerViewModel @Inject constructor(
         _predictiveBackCollapseFraction.value = fraction.coerceIn(0f, 1f)
     }
 
-    fun updatePredictiveBackSwipeEdge(edge: Int?) {
-        _predictiveBackSwipeEdge.value = edge
-    }
-
     fun resetPredictiveBackState() {
         _predictiveBackCollapseFraction.value = 0f
-        _predictiveBackSwipeEdge.value = null
-    }
-
-    fun updateQueueSheetVisibility(visible: Boolean) {
-        _isQueueSheetVisible.value = visible
     }
 
     private fun resolveSortOption(
@@ -1785,9 +1704,6 @@ class PlayerViewModel @Inject constructor(
                 }
             }
 
-            loadPersistedDailyMix()
-            loadSearchHistory()
-
             viewModelScope.launch {
                 isSyncingStateFlow.collect { isSyncing ->
                     val oldSyncingLibraryState = _playerUiState.value.isSyncingLibrary
@@ -1807,8 +1723,6 @@ class PlayerViewModel @Inject constructor(
                 }
             }
 
-            connectivityStateHolder.initialize()
-
             val currentSongIdFlow = stablePlayerState.map { it.currentSong?.id }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
             sleepTimerStateHolder.initialize(
@@ -1818,26 +1732,6 @@ class PlayerViewModel @Inject constructor(
                 currentSongIdProvider = { currentSongIdFlow },
                 songTitleResolver = { songId -> libraryStateHolder.allSongsById.value[songId]?.title ?: "Unknown" }
             )
-
-            searchStateHolder.initialize(viewModelScope)
-
-            viewModelScope.launch {
-                combine(
-                    searchStateHolder.searchResults,
-                    searchStateHolder.selectedSearchFilter,
-                    searchStateHolder.searchHistory,
-                ) { results, filter, history ->
-                    Triple(results, filter, history)
-                }.collect { (results, filter, history) ->
-                    _playerUiState.update {
-                        it.copy(
-                            searchResults = results,
-                            selectedSearchFilter = filter,
-                            searchHistory = history,
-                        )
-                    }
-                }
-            }
 
             libraryStateHolder.initialize(viewModelScope)
 
@@ -1905,23 +1799,6 @@ class PlayerViewModel @Inject constructor(
                     }
             }
 
-            playlistDismissUndoStateHolder.observeUndoStateAgainstPlayback(
-                scope = viewModelScope,
-                currentSongIdFlow = stablePlayerState.map { it.currentSong?.id },
-                getUiState = { _playerUiState.value },
-                onHideDismissUndoBar = { hideDismissUndoBar() }
-            )
-
-            viewModelScope.launch {
-                _playerUiState
-                    .map { it.showDismissUndoBar }
-                    .distinctUntilChanged()
-                    .collect { showingUndo ->
-                        if (!showingUndo) {
-                            setMiniPlayerDismissing(false)
-                        }
-                    }
-            }
         }
     }
 
@@ -1930,7 +1807,6 @@ class PlayerViewModel @Inject constructor(
         try {
             ensureMediaControllerConnected()
             preloadThemesAndInitialData()
-            checkAndUpdateDailyMixIfNeeded()
         } finally {
             Trace.endSection()
         }
@@ -1957,22 +1833,13 @@ class PlayerViewModel @Inject constructor(
         }, ContextCompat.getMainExecutor(context))
     }
 
-    private fun checkAndUpdateDailyMixIfNeeded() {
-        dailyMixStateHolder.checkAndUpdateIfNeeded(
-            favoriteSongIdsFlow = favoriteSongIds
-        )
-    }
-
     private fun preloadThemesAndInitialData() {
         Trace.beginSection("PlayerViewModel.preloadThemesAndInitialData")
         try {
             viewModelScope.launch {
-                _isInitialThemePreloadComplete.value = false
-                if (isSyncingStateFlow.value && !_isInitialDataLoaded.value) {
-                } else if (!_isInitialDataLoaded.value && libraryStateHolder.allSongs.value.isEmpty()) {
+                if (!isSyncingStateFlow.value && !_isInitialDataLoaded.value && libraryStateHolder.allSongs.value.isEmpty()) {
                     resetAndLoadInitialData("preloadThemesAndInitialData")
                 }
-                _isInitialThemePreloadComplete.value = true
             }
         } finally {
             Trace.endSection()
@@ -1991,7 +1858,6 @@ class PlayerViewModel @Inject constructor(
         try {
             Timber.tag("PlayerViewModel").d("resetAndLoadInitialData called by $caller")
             loadInitialLibraryDataParallel()
-            updateDailyMix()
         } finally {
             Trace.endSection()
         }
@@ -2198,12 +2064,6 @@ class PlayerViewModel @Inject constructor(
             getUiState = { _playerUiState.value },
             updateUiState = { mutation -> _playerUiState.update(mutation) }
         )
-    }
-
-    fun hideQueueItemUndoBar() {
-        queueUndoStateHolder.hideQueueItemUndoBar { mutation ->
-            _playerUiState.update(mutation)
-        }
     }
 
     fun reorderQueueItem(fromIndex: Int, toIndex: Int) {
@@ -2461,9 +2321,6 @@ class PlayerViewModel @Inject constructor(
 
             lastQueueSignature = signature
             _playerUiState.update { it.copy(currentPlaybackQueue = queue.toPlaybackQueue()) }
-            if (queue.isNotEmpty()) {
-                setSheetVisibleUnlessDismissUndoPending()
-            }
         }
     }
 
@@ -2659,7 +2516,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun syncDisplayedMediaItemIfChanged(player: Player) {
-        if (_playerUiState.value.showDismissUndoBar || _dismissJustCommitted.value) return
+        if (_dismissJustCommitted.value) return
 
         val mediaItem = player.currentMediaItem ?: return
         val currentSongId = playbackStateHolder.stablePlayerState.value.currentSong?.id
@@ -2762,7 +2619,6 @@ class PlayerViewModel @Inject constructor(
                 }
                 loadLyricsForCurrentSong()
                 if (playerCtrl.isPlaying) {
-                    setSheetVisibleUnlessDismissUndoPending()
                     startProgressUpdates()
                 }
             } else {
@@ -2789,7 +2645,7 @@ class PlayerViewModel @Inject constructor(
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (_playerUiState.value.showDismissUndoBar || _dismissJustCommitted.value) {
+                if (_dismissJustCommitted.value) {
                     playbackStateHolder.updateStablePlayerState {
                         it.copy(isPlaying = false, playWhenReady = false)
                     }
@@ -2805,7 +2661,6 @@ class PlayerViewModel @Inject constructor(
                     playerCtrl.playbackState != Player.STATE_IDLE &&
                     playerCtrl.playbackState != Player.STATE_ENDED
                 if (isPlaying || shouldKeepSampling) {
-                    setSheetVisibleUnlessDismissUndoPending()
                     if (isPlaying) {
                         clearPreparingSongIfMatching(playerCtrl.currentMediaItem?.mediaId)
                     }
@@ -2835,7 +2690,7 @@ class PlayerViewModel @Inject constructor(
                     player = playerCtrl,
                 )
                 clearDismissCommittedIfPlayingNewSong(mediaItem?.mediaId)
-                if (_playerUiState.value.showDismissUndoBar || _dismissJustCommitted.value) {
+                if (_dismissJustCommitted.value) {
                     if (mediaItem == null) {
                         playbackStateHolder.updateStablePlayerState {
                             it.copy(
@@ -3125,11 +2980,6 @@ class PlayerViewModel @Inject constructor(
                 state.copy(
                     currentPlaybackQueue = immutableQueue,
                     currentQueueSourceName = context.getString(R.string.external_queue_label),
-                    showDismissUndoBar = false,
-                    dismissedSong = null,
-                    dismissedQueue = persistentListOf(),
-                    dismissedQueueName = "",
-                    dismissedPosition = 0L
                 )
             }
             playbackStateHolder.setCurrentPosition(0L)
@@ -3146,7 +2996,6 @@ class PlayerViewModel @Inject constructor(
             }
 
             _sheetState.value = PlayerSheetState.COLLAPSED
-            _isSheetVisible.value = true
 
             internalPlaySongs(
                 queueSongs,
@@ -3161,7 +3010,6 @@ class PlayerViewModel @Inject constructor(
 
     fun showPlayer() {
         if (stablePlayerState.value.currentSong != null) {
-            _isSheetVisible.value = true
         }
     }
 
@@ -3175,7 +3023,6 @@ class PlayerViewModel @Inject constructor(
         return MiniPlayerVisibilityPolicy.shouldIgnoreStaleEmptyPlayerClear(
             preparingSongId = _playerUiState.value.preparingSongId,
             currentSongId = playbackStateHolder.stablePlayerState.value.currentSong?.id,
-            showDismissUndoBar = _playerUiState.value.showDismissUndoBar,
             dismissJustCommitted = _dismissJustCommitted.value,
         )
     }
@@ -3208,7 +3055,6 @@ class PlayerViewModel @Inject constructor(
                 totalDuration = song.duration.coerceAtLeast(0L),
             )
         }
-        setSheetVisibleUnlessDismissUndoPending()
 
         if (_playerUiState.value.preparingSongId != song.id) {
             beginPreparingSong(song)
@@ -3441,7 +3287,6 @@ class PlayerViewModel @Inject constructor(
             stopOnEnd = false,
         )
         _playerUiState.update { it.copy(isLoadingInitialSongs = false) }
-        setSheetVisibleUnlessDismissUndoPending()
     }
 
     private fun loadAndPlaySong(song: Song) {
@@ -3728,7 +3573,6 @@ class PlayerViewModel @Inject constructor(
                 }
 
                 playSongs(resolvedSelection.songs, resolvedSelection.songs.first(), queueName, null)
-                _isSheetVisible.value = true
 
                 if (resolvedSelection.wasTrimmed) {
                     _toastEvents.emit(
@@ -4140,7 +3984,6 @@ class PlayerViewModel @Inject constructor(
                 currentQueueSourceName = ""
             )
         }
-        _isSheetVisible.value = false
         songRemovalStateHolder.removeSongFromLibrary(song)
     }
 
@@ -4346,22 +4189,6 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun loadSearchHistory(limit: Int = 15) {
-        searchStateHolder.loadSearchHistory(limit)
-    }
-
-    fun performSearch(query: String) {
-        searchStateHolder.performSearch(query)
-    }
-
-    fun deleteSearchHistoryItem(query: String) {
-        searchStateHolder.deleteSearchHistoryItem(query)
-    }
-
-    fun clearSearchHistory() {
-        searchStateHolder.clearSearchHistory()
-    }
-
     fun clearQueueExceptCurrent() {
         mediaController?.let { controller ->
             val currentSongIndex = controller.currentMediaItemIndex
@@ -4390,15 +4217,11 @@ class PlayerViewModel @Inject constructor(
         stopProgressUpdates()
         playbackStateHolder.onCleared()
         listeningStatsTracker.onCleared()
-        dailyMixStateHolder.onCleared()
         lyricsStateHolder.onCleared()
         themeStateHolder.onCleared()
-        searchStateHolder.onCleared()
         libraryStateHolder.onCleared()
         sleepTimerStateHolder.onCleared()
-        connectivityStateHolder.onCleared()
         queueUndoStateHolder.onCleared()
-        playlistDismissUndoStateHolder.onCleared()
     }
 
     fun setSleepTimer(durationMinutes: Int) {
@@ -4422,67 +4245,33 @@ class PlayerViewModel @Inject constructor(
         sleepTimerStateHolder.cancelSleepTimer(overrideToastMessage, suppressDefaultToast)
     }
 
-    fun dismissPlaylistAndShowUndo() {
-        if (_playerUiState.value.showDismissUndoBar) return
+    fun dismissPlaylist() {
         val currentSong = playbackStateHolder.stablePlayerState.value.currentSong
         val queue = _playerUiState.value.currentPlaybackQueue
         if (currentSong == null && queue.isEmpty()) {
             setMiniPlayerDismissing(false)
             return
         }
-        playlistDismissUndoStateHolder.dismissPlaylistWithoutUndo(
-            scope = viewModelScope,
-            currentSong = currentSong,
-            queue = queue,
-            updateUiState = { mutation -> _playerUiState.update(mutation) },
-            disconnectRemoteIfNeeded = {},
-            clearPlayback = { clearPlaybackForDismiss() },
-            clearStablePlaybackState = {
-                playbackStateHolder.updateStablePlayerState {
-                    it.copy(
-                        currentSong = null,
-                        currentMediaItemIndex = 0,
-                        isPlaying = false,
-                        playWhenReady = false,
-                        totalDuration = 0L
-                    )
-                }
-            },
-            setCurrentPosition = { playbackStateHolder.setCurrentPosition(it) },
-            setSheetVisible = { _isSheetVisible.value = it },
-            onDismissCommitted = {
-                if (playbackStateHolder.stablePlayerState.value.currentSong != null) {
-                    setMiniPlayerDismissing(false)
-                    return@dismissPlaylistWithoutUndo
-                }
+        viewModelScope.launch {
+            _playerUiState.update {
+                it.copy(currentPlaybackQueue = persistentListOf(), currentQueueSourceName = "")
+            }
+            playbackStateHolder.updateStablePlayerState {
+                it.copy(
+                    currentSong = null,
+                    currentMediaItemIndex = 0,
+                    isPlaying = false,
+                    playWhenReady = false,
+                    totalDuration = 0L
+                )
+            }
+            clearPlaybackForDismiss()
+            playbackStateHolder.setCurrentPosition(0L)
+            if (playbackStateHolder.stablePlayerState.value.currentSong == null) {
                 _dismissJustCommitted.value = true
-                setMiniPlayerDismissing(false)
-            },
-        )
-    }
-
-    fun hideDismissUndoBar() {
-        playlistDismissUndoStateHolder.hideDismissUndoBar { mutation ->
-            _playerUiState.update(mutation)
+            }
+            setMiniPlayerDismissing(false)
         }
-        setMiniPlayerDismissing(false)
-    }
-
-    fun undoDismissPlaylist() {
-        _dismissJustCommitted.value = false
-        setMiniPlayerDismissing(false)
-        playlistDismissUndoStateHolder.undoDismissPlaylist(
-            scope = viewModelScope,
-            getUiState = { _playerUiState.value },
-            updateUiState = { mutation -> _playerUiState.update(mutation) },
-            playSongs = { songs, startSong, queueName ->
-                playSongs(songs, startSong, queueName)
-            },
-            seekTo = { position -> mediaController?.seekTo(position) },
-            setSheetVisible = { _isSheetVisible.value = it },
-            setSheetCollapsed = { _sheetState.value = PlayerSheetState.COLLAPSED },
-            emitToast = { message -> _toastEvents.emit(message) }
-        )
     }
 
     fun showSortingSheet() {

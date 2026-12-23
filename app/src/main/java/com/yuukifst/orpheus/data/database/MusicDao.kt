@@ -167,13 +167,6 @@ interface MusicDao {
         }
     }
 
-    @Transaction
-    suspend fun insertMusicData(songs: List<SongEntity>, albums: List<AlbumEntity>, artists: List<ArtistEntity>) {
-        insertArtists(artists)
-        insertAlbums(albums)
-        insertSongs(songs)
-    }
-
     @Query("DELETE FROM songs WHERE source_type = 0")
     suspend fun clearLocalSongs()
 
@@ -325,54 +318,6 @@ interface MusicDao {
     @Query("SELECT * FROM songs WHERE album_id = :albumId ORDER BY disc_number ASC, track_number ASC")
     fun getSongsByAlbumId(albumId: Long): Flow<List<SongEntity>>
 
-    @Query("""
-        SELECT songs.* FROM songs
-        INNER JOIN songs_fts ON songs_fts.rowid = songs.id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND songs_fts MATCH :matchQuery
-        ORDER BY songs.title ASC
-    """)
-    fun searchSongsMatch(
-        matchQuery: String,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): Flow<List<SongEntity>>
-
-    @Query("""
-        SELECT * FROM songs
-        WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
-        AND (title LIKE '%' || :query || '%' OR artist_name LIKE '%' || :query || '%')
-        ORDER BY title ASC
-    """)
-    fun searchSongsLike(
-        query: String,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): Flow<List<SongEntity>>
-
-    fun searchSongs(
-        query: String,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): Flow<List<SongEntity>> {
-        val ftsFlow = searchSongsMatch(
-            matchQuery = buildSongSearchMatchQuery(query),
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter
-        )
-        val likeFlow = searchSongsLike(
-            query = query.trim(),
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter
-        )
-        return ftsFlow.combine(likeFlow) { ftsResults, likeResults ->
-            val seen = LinkedHashMap<Long, SongEntity>(ftsResults.size + likeResults.size)
-            ftsResults.forEach { seen.putIfAbsent(it.id, it) }
-            likeResults.forEach { seen.putIfAbsent(it.id, it) }
-            seen.values.toList()
-        }
-    }
-
     @Query("SELECT COUNT(*) FROM songs")
     fun getSongCount(): Flow<Int>
 
@@ -444,19 +389,6 @@ interface MusicDao {
     ): Flow<List<SongEntity>>
 
     @Query("""
-        SELECT """ + SONG_LIST_PROJECTION + """
-        FROM songs
-        WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
-        ORDER BY date_added DESC, id DESC
-        LIMIT :limit
-    """)
-    fun getHomeMixPreviewSongs(
-        limit: Int,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): Flow<List<SongEntity>>
-
-    @Query("""
         SELECT id, parent_directory_path, title, album_art_uri_string FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
         AND (
@@ -515,40 +447,6 @@ interface MusicDao {
     ): List<Long>
 
     @Query("""
-        SELECT songs.id FROM songs
-        INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
-        )
-        ORDER BY
-            CASE WHEN :sortOrder = 'liked_title_az' THEN songs.title END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_title_za' THEN songs.title END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'liked_artist' THEN songs.artist_name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_artist_desc' THEN songs.artist_name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'liked_album' THEN songs.album_name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_album_desc' THEN songs.album_name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'liked_date_liked' THEN favorites.timestamp END DESC,
-            CASE WHEN :sortOrder = 'liked_date_liked_asc' THEN favorites.timestamp END ASC,
-            songs.title COLLATE NOCASE ASC,
-            songs.id ASC
-    """)
-    suspend fun getFavoriteSongIdsSorted(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
-        sortOrder: String,
-        filterMode: Int
-    ): List<Long>
-
-    @Query("""
         SELECT * FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
         AND (
@@ -585,46 +483,6 @@ interface MusicDao {
         sortOrder: String,
         filterMode: Int
     ): PagingSource<Int, SongEntity>
-
-    @Query("""
-        SELECT """ + SONG_LIST_PROJECTION + """
-        FROM songs
-        WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND source_type != 0
-            )
-        )
-        ORDER BY
-            CASE WHEN :sortOrder = 'song_default_order' THEN track_number END ASC,
-            CASE WHEN :sortOrder = 'song_title_az' THEN title END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'song_title_za' THEN title END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'song_artist' THEN artist_name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'song_artist_desc' THEN artist_name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'song_album' THEN album_name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'song_album_desc' THEN album_name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'song_date_added' THEN date_added END DESC,
-            CASE WHEN :sortOrder = 'song_date_added_asc' THEN date_added END ASC,
-            CASE WHEN :sortOrder = 'song_duration' THEN duration END DESC,
-            CASE WHEN :sortOrder = 'song_duration_asc' THEN duration END ASC,
-            title COLLATE NOCASE ASC,
-            id ASC
-        LIMIT :limit OFFSET :offset
-    """)
-    suspend fun getSongsPage(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
-        sortOrder: String,
-        filterMode: Int,
-        limit: Int,
-        offset: Int
-    ): List<SongEntity>
 
     @Query("""
         SELECT songs.* FROM songs
@@ -682,66 +540,6 @@ interface MusicDao {
         applyDirectoryFilter: Boolean,
         filterMode: Int
     ): List<SongEntity>
-
-    @Query("""
-        SELECT """ + SONG_LIST_PROJECTION + """
-        FROM songs
-        INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
-        )
-        ORDER BY
-            CASE WHEN :sortOrder = 'liked_title_az' THEN songs.title END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_title_za' THEN songs.title END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'liked_artist' THEN songs.artist_name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_artist_desc' THEN songs.artist_name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'liked_album' THEN songs.album_name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_album_desc' THEN songs.album_name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'liked_date_liked' THEN favorites.timestamp END DESC,
-            CASE WHEN :sortOrder = 'liked_date_liked_asc' THEN favorites.timestamp END ASC,
-            songs.title COLLATE NOCASE ASC,
-            songs.id ASC
-        LIMIT :limit OFFSET :offset
-    """)
-    suspend fun getFavoriteSongsPage(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
-        sortOrder: String,
-        filterMode: Int,
-        limit: Int,
-        offset: Int
-    ): List<SongEntity>
-
-    @Query("""
-        SELECT COUNT(*) FROM songs
-        INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
-        )
-    """)
-    fun getFavoriteSongCount(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
-        filterMode: Int
-    ): Flow<Int>
 
     @Query("""
         SELECT songs.* FROM songs
@@ -931,66 +729,6 @@ interface MusicDao {
             albums.artist_id AS artist_id,
             albums.album_artist AS album_artist,
             albums.album_art_uri_string AS album_art_uri_string,
-            COUNT(songs.id) AS song_count,
-            albums.date_added AS date_added,
-            albums.year AS year
-        FROM songs
-        INNER JOIN albums ON albums.id = songs.album_id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
-        )
-        GROUP BY
-            albums.id,
-            albums.title,
-            albums.artist_name,
-            albums.artist_id,
-            albums.album_artist,
-            albums.album_art_uri_string,
-            albums.date_added,
-            albums.year
-        HAVING COUNT(songs.id) >= :minTracks
-        ORDER BY
-            CASE WHEN :sortOrder = 'album_title_az' THEN albums.title END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'album_title_za' THEN albums.title END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'album_artist' THEN COALESCE(NULLIF(TRIM(albums.album_artist), ''), albums.artist_name) END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'album_artist_desc' THEN COALESCE(NULLIF(TRIM(albums.album_artist), ''), albums.artist_name) END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'album_release_year' THEN albums.year END DESC,
-            CASE WHEN :sortOrder = 'album_release_year_asc' THEN albums.year END ASC,
-            CASE WHEN :sortOrder = 'album_date_added' THEN albums.date_added END DESC,
-            CASE WHEN :sortOrder = 'album_size_asc' THEN song_count END ASC,
-            CASE WHEN :sortOrder = 'album_size_desc' THEN song_count END DESC,
-            albums.title COLLATE NOCASE ASC,
-            albums.artist_name COLLATE NOCASE ASC,
-            albums.id ASC
-        LIMIT :limit OFFSET :offset
-    """)
-    suspend fun getAlbumsPage(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
-        filterMode: Int,
-        sortOrder: String,
-        minTracks: Int,
-        limit: Int,
-        offset: Int
-    ): List<AlbumEntity>
-
-    @Query("""
-        SELECT
-            albums.id AS id,
-            albums.title AS title,
-            albums.artist_name AS artist_name,
-            albums.artist_id AS artist_id,
-            albums.album_artist AS album_artist,
-            albums.album_art_uri_string AS album_art_uri_string,
             (
                 SELECT COUNT(*)
                 FROM songs
@@ -1003,28 +741,6 @@ interface MusicDao {
         LIMIT 1
     """)
     fun getAlbumById(albumId: Long): Flow<AlbumEntity?>
-
-    @Query("""
-        SELECT
-            albums.id AS id,
-            albums.title AS title,
-            albums.artist_name AS artist_name,
-            albums.artist_id AS artist_id,
-            albums.album_artist AS album_artist,
-            albums.album_art_uri_string AS album_art_uri_string,
-            (
-                SELECT COUNT(*)
-                FROM songs
-                WHERE songs.album_id = albums.id
-            ) AS song_count,
-            albums.date_added AS date_added,
-            albums.year AS year
-        FROM albums
-        WHERE albums.title LIKE '%' || :query || '%'
-        AND song_count >= :minTracks
-        ORDER BY albums.title ASC
-    """)
-    fun searchAlbums(query: String, minTracks: Int = 1): Flow<List<AlbumEntity>>
 
     @Query("""
         SELECT
@@ -1057,51 +773,6 @@ interface MusicDao {
         applyDirectoryFilter: Boolean,
         minTracks: Int
     ): List<AlbumEntity>
-
-    @Query("""
-        SELECT
-            albums.id AS id,
-            albums.title AS title,
-            albums.artist_name AS artist_name,
-            albums.artist_id AS artist_id,
-            albums.album_artist AS album_artist,
-            albums.album_art_uri_string AS album_art_uri_string,
-            COUNT(songs.id) AS song_count,
-            albums.date_added AS date_added,
-            albums.year AS year
-        FROM songs
-        INNER JOIN albums ON albums.id = songs.album_id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (albums.title LIKE '%' || :query || '%' OR albums.artist_name LIKE '%' || :query || '%')
-        GROUP BY
-            albums.id,
-            albums.title,
-            albums.artist_name,
-            albums.artist_id,
-            albums.album_artist,
-            albums.album_art_uri_string,
-            albums.date_added,
-            albums.year
-        HAVING COUNT(songs.id) >= :minTracks
-        ORDER BY albums.title ASC
-    """)
-    fun searchAlbums(
-        query: String,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
-        minTracks: Int
-    ): Flow<List<AlbumEntity>>
-
-    @Query("""
-        SELECT DISTINCT artists.* FROM artists
-        INNER JOIN songs ON artists.id = songs.artist_id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        ORDER BY artists.name ASC
-    """)
-    fun getArtists(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): Flow<List<ArtistEntity>>
 
     @Query("""
         SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
@@ -1170,68 +841,11 @@ interface MusicDao {
         sortOrder: String
     ): PagingSource<Int, ArtistEntity>
 
-    @Query("""
-        SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
-               COUNT(DISTINCT songs.id) AS track_count
-        FROM songs
-        INNER JOIN song_artist_cross_ref ON song_artist_cross_ref.song_id = songs.id
-        INNER JOIN artists ON artists.id = song_artist_cross_ref.artist_id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
-        )
-        GROUP BY artists.id
-        ORDER BY
-            CASE WHEN :sortOrder = 'artist_name_az' THEN artists.name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'artist_name_za' THEN artists.name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'artist_num_songs_desc' THEN track_count END DESC,
-            CASE WHEN :sortOrder = 'artist_num_songs_asc' THEN track_count END ASC,
-            artists.name COLLATE NOCASE ASC,
-            artists.id ASC
-        LIMIT :limit OFFSET :offset
-    """)
-    suspend fun getArtistsPage(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
-        filterMode: Int,
-        sortOrder: String,
-        limit: Int,
-        offset: Int
-    ): List<ArtistEntity>
-
     @Query("SELECT * FROM artists WHERE id = :artistId")
     fun getArtistById(artistId: Long): Flow<ArtistEntity?>
 
-    @Query("SELECT * FROM artists WHERE name LIKE '%' || :query || '%' ORDER BY name ASC")
-    fun searchArtists(query: String): Flow<List<ArtistEntity>>
-
     @Query("SELECT * FROM artists ORDER BY name ASC")
     suspend fun getAllArtistsListRaw(): List<ArtistEntity>
-
-    @Query("""
-        SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
-               COUNT(DISTINCT songs.id) AS track_count
-        FROM songs
-        INNER JOIN song_artist_cross_ref ON song_artist_cross_ref.song_id = songs.id
-        INNER JOIN artists ON artists.id = song_artist_cross_ref.artist_id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND artists.name LIKE '%' || :query || '%'
-        GROUP BY artists.id
-        ORDER BY artists.name ASC
-    """)
-    fun searchArtists(
-        query: String,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): Flow<List<ArtistEntity>>
 
     @Query("SELECT image_url FROM artists WHERE id = :artistId")
     suspend fun getArtistImageUrl(artistId: Long): String?
@@ -1317,20 +931,6 @@ interface MusicDao {
     """)
     suspend fun deleteOrphanedArtists()
 
-    @Query("UPDATE songs SET is_favorite = :isFavorite WHERE id = :songId")
-    suspend fun setFavoriteStatus(songId: Long, isFavorite: Boolean)
-
-    @Query("SELECT is_favorite FROM songs WHERE id = :songId")
-    suspend fun getFavoriteStatus(songId: Long): Boolean?
-
-    @Transaction
-    suspend fun toggleFavoriteStatus(songId: Long): Boolean {
-        val currentStatus = getFavoriteStatus(songId) ?: false
-        val newStatus = !currentStatus
-        setFavoriteStatus(songId, newStatus)
-        return newStatus
-    }
-
     @Query("""
         UPDATE songs
         SET title = :title,
@@ -1402,15 +1002,6 @@ interface MusicDao {
 
     @Query("UPDATE songs SET album_art_uri_string = :albumArtUri WHERE id = :songId")
     suspend fun updateSongAlbumArt(songId: Long, albumArtUri: String?)
-
-    @Query("UPDATE songs SET lyrics = :lyrics WHERE id = :songId")
-    suspend fun updateLyrics(songId: Long, lyrics: String)
-
-    @Query("UPDATE songs SET lyrics = NULL WHERE id = :songId")
-    suspend fun resetLyrics(songId: Long)
-
-    @Query("UPDATE songs SET lyrics = NULL")
-    suspend fun resetAllLyrics()
 
     @Query("SELECT id, title, artist_name, album_name, duration FROM songs WHERE source_type = 0")
     suspend fun getAllLocalSongSummaries(): List<SongSummary>

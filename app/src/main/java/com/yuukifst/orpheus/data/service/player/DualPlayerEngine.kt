@@ -190,8 +190,7 @@ class DualPlayerEngine @Inject constructor(
 
     data class TransitionTarget(
         val mediaItem: MediaItem,
-        val absoluteIndex: Int,
-        val queueSize: Int
+        val absoluteIndex: Int
     )
 
     private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -258,7 +257,6 @@ class DualPlayerEngine @Inject constructor(
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var audioFocusRequest: AudioFocusRequest? = null
     private var isFocusLossPause = false
-    private var lastPlayWhenReadyAtMs: Long = 0L
     private var lastPlayingAtMs: Long = 0L
     private var lastSeekAtMs: Long = 0L
     private var lastTransitionFinishedAtMs: Long = 0L
@@ -302,7 +300,6 @@ class DualPlayerEngine @Inject constructor(
     private val masterPlayerListener = object : Player.Listener, AnalyticsListener, ExoPlayer.AudioOffloadListener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (playWhenReady) {
-                lastPlayWhenReadyAtMs = SystemClock.elapsedRealtime()
                 requestAudioFocus()
                 scheduleAudioOffloadFallbackIfNeeded(playerA)
             } else {
@@ -877,8 +874,7 @@ class DualPlayerEngine @Inject constructor(
         val targetItem = snapshot[targetIndex]
         return TransitionTarget(
             mediaItem = targetItem,
-            absoluteIndex = targetIndex,
-            queueSize = snapshot.size
+            absoluteIndex = targetIndex
         )
     }
 

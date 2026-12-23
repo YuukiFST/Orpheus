@@ -50,16 +50,3 @@ fun AlbumEntity.toAlbum(): Album {
     )
 }
 
-fun Album.toEntity(artistIdForAlbum: Long): AlbumEntity {
-    return AlbumEntity(
-        id = this.id,
-        title = this.title,
-        artistName = this.artist,
-        artistId = artistIdForAlbum,
-        albumArtUriString = this.albumArtUriString,
-        songCount = this.songCount,
-        dateAdded = this.dateAdded,
-        year = this.year,
-        albumArtist = this.albumArtist
-    )
-}

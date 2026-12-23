@@ -738,11 +738,6 @@ fun LibraryScreen(
                                 .map { state -> state.currentSong != null && state.currentSong != Song.emptySong() }
                                 .distinctUntilChanged()
                         }.collectAsStateWithLifecycle(initialValue = false)
-                        val isShuffleEnabled by remember(playerViewModel) {
-                            playerViewModel.stablePlayerState
-                                .map { it.isShuffleEnabled }
-                                .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = false)
 
                         val currentSelectedSortOption: SortOption? = when (currentTabId) {
                             LibraryTabId.SONGS -> libraryPrefs.currentSongSortOption
@@ -951,8 +946,6 @@ fun LibraryScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             val isList = libraryPrefs.isAlbumsListView
-                                            val primaryColor = MaterialTheme.colorScheme.tertiaryContainer
-                                            val surfaceColor = MaterialTheme.colorScheme.surfaceVariant
 
                                             ToggleSegmentButton(
                                                 modifier = Modifier.weight(1f),

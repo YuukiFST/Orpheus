@@ -22,12 +22,6 @@ class MediaStoreObserver @Inject constructor(
     @ApplicationContext private val context: Context
 ) : ContentObserver(Handler(Looper.getMainLooper())), DefaultLifecycleObserver {
 
-    private val _mediaStoreChanges = MutableSharedFlow<Unit>(
-        replay = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val mediaStoreChanges: SharedFlow<Unit> = _mediaStoreChanges.asSharedFlow()
-
     private val _externalMediaStoreChanges = MutableSharedFlow<Unit>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
@@ -77,11 +71,6 @@ class MediaStoreObserver @Inject constructor(
 
     override fun onChange(selfChange: Boolean, uri: Uri?) {
         super.onChange(selfChange, uri)
-        _mediaStoreChanges.tryEmit(Unit)
         _externalMediaStoreChanges.tryEmit(Unit)
-    }
-
-    fun forceRescan() {
-        _mediaStoreChanges.tryEmit(Unit)
     }
 }

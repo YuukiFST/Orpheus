@@ -30,18 +30,6 @@ class YouTubeCachedTrackRepository @Inject constructor(
         )
     }
 
-    suspend fun setFavorite(track: YouTubeTrack, isFavorite: Boolean) = withContext(Dispatchers.IO) {
-        val existing = dao.getByVideoId(track.videoId)
-        val now = System.currentTimeMillis()
-        dao.upsert(
-            track.toCachedTrackEntity(
-                isFavorite = isFavorite,
-                lastPlayedAt = existing?.lastPlayedAt ?: now,
-                favoritedAt = if (isFavorite) now else null,
-            ),
-        )
-    }
-
     suspend fun setFavoriteByMediaId(mediaId: String, isFavorite: Boolean) = withContext(Dispatchers.IO) {
         val videoId = mediaId.removePrefix("youtube_")
         val existing = dao.getByVideoId(videoId) ?: return@withContext

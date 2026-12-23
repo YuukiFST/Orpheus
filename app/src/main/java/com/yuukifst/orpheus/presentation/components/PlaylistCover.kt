@@ -40,10 +40,6 @@ fun PlaylistCover(
         when (playlist.coverShapeType) {
             PlaylistShapeType.Circle.name -> TerminalCornerShape
             PlaylistShapeType.SmoothRect.name -> {
-                val referenceSize = 200f
-                val currentSize = size.value
-                val scale = currentSize / referenceSize
-                val r = ((playlist.coverShapeDetail1 ?: 20f) * scale).dp
                 val s = (playlist.coverShapeDetail2 ?: 60f).toInt()
                 TerminalCornerShape
             }

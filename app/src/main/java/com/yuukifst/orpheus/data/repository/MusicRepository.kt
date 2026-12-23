@@ -5,10 +5,6 @@ import com.yuukifst.orpheus.data.model.Album
 import com.yuukifst.orpheus.data.model.Artist
 import com.yuukifst.orpheus.data.model.Lyrics
 import com.yuukifst.orpheus.data.model.LyricsSourcePreference
-import com.yuukifst.orpheus.data.model.Playlist
-import com.yuukifst.orpheus.data.model.SearchFilterType
-import com.yuukifst.orpheus.data.model.SearchHistoryItem
-import com.yuukifst.orpheus.data.model.SearchResultItem
 import com.yuukifst.orpheus.data.model.Song
 import kotlinx.coroutines.flow.Flow
 
@@ -39,44 +35,11 @@ interface MusicRepository {
         storageFilter: com.yuukifst.orpheus.data.model.StorageFilter = com.yuukifst.orpheus.data.model.StorageFilter.ALL
     ): List<Song>
 
-    suspend fun getFavoriteSongsPage(
-        limit: Int,
-        offset: Int,
-        sortOption: com.yuukifst.orpheus.data.model.SortOption = com.yuukifst.orpheus.data.model.SortOption.LikedSongTitleAZ,
-        storageFilter: com.yuukifst.orpheus.data.model.StorageFilter = com.yuukifst.orpheus.data.model.StorageFilter.ALL
-    ): List<Song>
-
-    fun getFavoriteSongCountFlow(
-        storageFilter: com.yuukifst.orpheus.data.model.StorageFilter = com.yuukifst.orpheus.data.model.StorageFilter.ALL
-    ): Flow<Int>
-
     fun getSongCountFlow(): Flow<Int>
 
     fun getCloudSongCountFlow(): Flow<Int>
 
     suspend fun getRandomSongs(limit: Int): List<Song>
-
-    suspend fun getSongsPage(
-        limit: Int,
-        offset: Int,
-        sortOption: com.yuukifst.orpheus.data.model.SortOption = com.yuukifst.orpheus.data.model.SortOption.SongDefaultOrder,
-        storageFilter: com.yuukifst.orpheus.data.model.StorageFilter = com.yuukifst.orpheus.data.model.StorageFilter.ALL
-    ): List<Song>
-
-    suspend fun getAlbumsPage(
-        limit: Int,
-        offset: Int,
-        sortOption: com.yuukifst.orpheus.data.model.SortOption = com.yuukifst.orpheus.data.model.SortOption.AlbumTitleAZ,
-        storageFilter: com.yuukifst.orpheus.data.model.StorageFilter = com.yuukifst.orpheus.data.model.StorageFilter.ALL,
-        minTracks: Int = 1
-    ): List<Album>
-
-    suspend fun getArtistsPage(
-        limit: Int,
-        offset: Int,
-        sortOption: com.yuukifst.orpheus.data.model.SortOption = com.yuukifst.orpheus.data.model.SortOption.ArtistNameAZ,
-        storageFilter: com.yuukifst.orpheus.data.model.StorageFilter = com.yuukifst.orpheus.data.model.StorageFilter.ALL
-    ): List<Artist>
 
     suspend fun getFirstPlayableSong(): Song?
 
@@ -93,8 +56,6 @@ interface MusicRepository {
 
     fun getDistinctAlbumArtSongs(): Flow<List<Song>>
 
-    fun getHomeMixPreviewSongs(limit: Int): Flow<List<Song>>
-
     fun getAlbumById(id: Long): Flow<Album?>
 
     fun getSongsForAlbum(albumId: Long): Flow<List<Song>>
@@ -108,14 +69,6 @@ interface MusicRepository {
     suspend fun invalidateCachesDependentOnAllowedDirectories()
 
     fun searchSongs(query: String, titleOnly: Boolean = false): Flow<List<Song>>
-    fun searchAlbums(query: String, minTracks: Int = 1): Flow<List<Album>>
-    fun searchArtists(query: String): Flow<List<Artist>>
-    suspend fun searchPlaylists(query: String): List<Playlist>
-    fun searchAll(query: String, filterType: SearchFilterType): Flow<List<SearchResultItem>>
-
-    suspend fun getRecentSearchHistory(limit: Int): List<SearchHistoryItem>
-    suspend fun deleteSearchHistoryItemByQuery(query: String)
-    suspend fun clearSearchHistory()
 
     fun getMusicByGenre(genreId: String): Flow<List<Song>>
 
@@ -169,11 +122,6 @@ interface MusicRepository {
     suspend fun deleteById(id: Long)
 
     suspend fun getSongIdsSorted(
-        sortOption: com.yuukifst.orpheus.data.model.SortOption,
-        storageFilter: com.yuukifst.orpheus.data.model.StorageFilter
-    ): List<Long>
-
-    suspend fun getFavoriteSongIdsSorted(
         sortOption: com.yuukifst.orpheus.data.model.SortOption,
         storageFilter: com.yuukifst.orpheus.data.model.StorageFilter
     ): List<Long>

@@ -1791,11 +1791,6 @@ fun QueuePlaylistSongItem(
 ) {
     val colors = MaterialTheme.colorScheme
 
-    val cornerRadius by animateDpAsState(
-        targetValue = if (isCurrentSong) 60.dp else 22.dp,
-        label = "cornerRadiusAnimation"
-    )
-
     val itemShape = TerminalCornerShape
 
     val albumShape = TerminalCornerShape

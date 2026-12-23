@@ -21,7 +21,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.ThemeStateHolder
 import com.yuukifst.orpheus.utils.AlbumArtCacheManager
 import com.yuukifst.orpheus.utils.AlbumArtUtils
 import com.yuukifst.orpheus.utils.CrashHandler
-import com.yuukifst.orpheus.utils.MediaMetadataRetrieverPool
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -151,7 +150,6 @@ class OrpheusApplication : Application(), ImageLoaderFactory, Configuration.Prov
             level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
         ) {
             artistImageRepository.get().clearCache()
-            MediaMetadataRetrieverPool.clear()
         }
 
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE) {

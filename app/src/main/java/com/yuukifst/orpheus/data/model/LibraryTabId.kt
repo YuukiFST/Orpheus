@@ -24,9 +24,6 @@ enum class LibraryTabId(
             ARTISTS.storageKey,
             FOLDERS.storageKey,
         )
-
-        fun fromStorageKey(key: String): LibraryTabId =
-            entries.firstOrNull { it.storageKey == key } ?: SONGS
     }
 }
 

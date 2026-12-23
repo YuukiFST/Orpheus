@@ -1,94 +1,36 @@
 package com.yuukifst.orpheus.presentation.library
 
-import com.yuukifst.orpheus.data.model.SortOption
 
 enum class LibraryTabId(
     val stableKey: String,
-    val label: String,
-    val sortOptions: List<SortOption>
+    val label: String
 ) {
     Liked(
         stableKey = "LIKED",
-        label = "LIKED",
-        sortOptions = listOf(
-            SortOption.LikedSongTitleAZ,
-            SortOption.LikedSongTitleZA,
-            SortOption.LikedSongArtist,
-            SortOption.LikedSongArtistDesc,
-            SortOption.LikedSongAlbum,
-            SortOption.LikedSongAlbumDesc,
-            SortOption.LikedSongDateLiked,
-            SortOption.LikedSongDateLikedAsc,
-            SortOption.LikedSongManual,
-        )
+        label = "LIKED"
     ),
     Songs(
         stableKey = "SONGS",
-        label = "OFFLINE",
-        sortOptions = listOf(
-            SortOption.SongTitleAZ,
-            SortOption.SongTitleZA,
-            SortOption.SongArtist,
-            SortOption.SongArtistDesc,
-            SortOption.SongAlbum,
-            SortOption.SongAlbumDesc,
-            SortOption.SongDateAdded,
-            SortOption.SongDateAddedAsc,
-            SortOption.SongDuration,
-            SortOption.SongDurationAsc
-        )
+        label = "OFFLINE"
     ),
     Albums(
         stableKey = "ALBUMS",
-        label = "ALBUMS",
-        sortOptions = listOf(
-            SortOption.AlbumTitleAZ,
-            SortOption.AlbumTitleZA,
-            SortOption.AlbumArtist,
-            SortOption.AlbumArtistDesc,
-            SortOption.AlbumReleaseYear,
-            SortOption.AlbumReleaseYearAsc,
-            SortOption.AlbumDateAdded
-        )
+        label = "ALBUMS"
     ),
     Artists(
         stableKey = "ARTIST",
-        label = "ARTIST",
-        sortOptions = listOf(
-            SortOption.ArtistNameAZ,
-            SortOption.ArtistNameZA,
-            SortOption.ArtistNumSongsDesc,
-            SortOption.ArtistNumSongsAsc
-        )
+        label = "ARTIST"
     ),
     Playlists(
         stableKey = "PLAYLISTS",
-        label = "PLAYLISTS",
-        sortOptions = listOf(
-            SortOption.PlaylistNameAZ,
-            SortOption.PlaylistNameZA,
-            SortOption.PlaylistDateCreated,
-            SortOption.PlaylistDateCreatedAsc,
-            SortOption.PlaylistManual,
-        )
+        label = "PLAYLISTS"
     ),
     Folders(
         stableKey = "FOLDERS",
-        label = "FOLDERS",
-        sortOptions = listOf(
-            SortOption.FolderNameAZ,
-            SortOption.FolderNameZA,
-            SortOption.FolderSongCountAsc,
-            SortOption.FolderSongCountDesc,
-            SortOption.FolderSubdirCountAsc,
-            SortOption.FolderSubdirCountDesc
-        )
+        label = "FOLDERS"
     );
 
     companion object {
-        val defaultOrder: List<LibraryTabId> = listOf(
-            Liked, Playlists, Songs, Albums, Artists, Folders,
-        )
 
         fun fromStableKey(key: String): LibraryTabId? = entries.firstOrNull { it.stableKey == key }
     }

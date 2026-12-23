@@ -718,8 +718,6 @@ fun EditPlaylistContent(
     var starScale by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail3 ?: 1f) }
     var starSides by remember { androidx.compose.runtime.mutableIntStateOf(initialShapeDetail4?.toInt() ?: 5) }
 
-    val searchQuery = ""
-
     LaunchedEffect(selectedImageUri) {
          if (selectedImageUri != null) {
              val loader = ImageLoader(context)

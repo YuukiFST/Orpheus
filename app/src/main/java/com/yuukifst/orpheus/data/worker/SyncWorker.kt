@@ -70,7 +70,6 @@ constructor(
 ) : CoroutineWorker(appContext, workerParams) {
     private val contentResolver: ContentResolver = appContext.contentResolver
     private var minSongDurationMs: Int = 10000
-    private var minTracksPerAlbum: Int = 1
 
     private fun hasMediaReadPermission(): Boolean {
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -136,7 +135,6 @@ constructor(
                     val lastSyncTimestamp = userPreferencesRepository.getLastSyncTimestamp()
 
                     minSongDurationMs = userPreferencesRepository.getMinSongDuration()
-                    minTracksPerAlbum = userPreferencesRepository.minTracksPerAlbumFlow.first()
 
                     Timber.tag(TAG)
                         .d(

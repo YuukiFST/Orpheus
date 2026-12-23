@@ -86,10 +86,8 @@ data class GenreDetailUiState(
     val genre: Genre? = null,
     val songs: List<Song> = emptyList(),
     val sortedSongs: List<Song> = emptyList(),
-    val displaySections: List<SectionData> = emptyList(),
     val flattenedItems: List<GenreDetailListItem> = emptyList(),
     val sortOption: SortOption = SortOption.ARTIST,
-    val isLoadingGenreName: Boolean = false,
     val isLoadingSongs: Boolean = false,
     val error: String? = null
 )
@@ -110,7 +108,7 @@ class GenreDetailViewModel @Inject constructor(
             val decodedGenreId = java.net.URLDecoder.decode(genreId, "UTF-8")
             loadGenreDetails(decodedGenreId)
         } ?: run {
-            _uiState.update { it.copy(error = "Genre ID not found", isLoadingGenreName = false, isLoadingSongs = false) }
+            _uiState.update { it.copy(error = "Genre ID not found", isLoadingSongs = false) }
         }
     }
 
@@ -124,7 +122,7 @@ class GenreDetailViewModel @Inject constructor(
 
     private fun loadGenreDetails(genreId: String) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingGenreName = true, isLoadingSongs = true, error = null) }
+            _uiState.update { it.copy(isLoadingSongs = true, error = null) }
 
             try {
                 val initialGenre = withContext(dispatchers.default) {
@@ -133,7 +131,7 @@ class GenreDetailViewModel @Inject constructor(
                 }
                 
                 if (initialGenre != null) {
-                    _uiState.update { it.copy(genre = initialGenre, isLoadingGenreName = false) }
+                    _uiState.update { it.copy(genre = initialGenre) }
                 }
 
                 val result = withContext(dispatchers.default) {
@@ -162,9 +160,7 @@ class GenreDetailViewModel @Inject constructor(
                         genre = result.genre,
                         songs = result.songs,
                         sortedSongs = result.sortedSongs,
-                        displaySections = result.sections,
                         flattenedItems = result.flattened,
-                        isLoadingGenreName = false,
                         isLoadingSongs = false
                     )
                 }
@@ -173,7 +169,6 @@ class GenreDetailViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         error = "Failed to load genre details: ${e.message}",
-                        isLoadingGenreName = false,
                         isLoadingSongs = false
                     )
                 }
@@ -200,7 +195,6 @@ class GenreDetailViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     sortOption = newSort,
-                    displaySections = updatedSections,
                     flattenedItems = updatedFlattened,
                     sortedSongs = updatedSorted,
                     isLoadingSongs = false

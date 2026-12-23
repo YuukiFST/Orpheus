@@ -69,9 +69,6 @@ interface YouTubePlaylistDao {
     @Query("DELETE FROM playlist_youtube_tracks WHERE playlist_id = :playlistId AND video_id = :videoId")
     suspend fun removeTrack(playlistId: String, videoId: String)
 
-    @Query("UPDATE playlist_youtube_tracks SET display_title = :displayTitle WHERE playlist_id = :playlistId AND video_id = :videoId")
-    suspend fun updateDisplayTitle(playlistId: String, videoId: String, displayTitle: String?)
-
     @Query("SELECT COALESCE(MAX(sort_order), -1) FROM playlist_youtube_tracks WHERE playlist_id = :playlistId")
     suspend fun getMaxSortOrder(playlistId: String): Int
 

@@ -77,8 +77,6 @@ fun PlaylistMultiSelectionBottomSheet(
     onShareAll: () -> Unit
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
-    val evenCornerRadius = 26.dp
-    val buttonShape = TerminalCornerShape
     var deleteArmed by remember { mutableStateOf(false) }
     LaunchedEffect(deleteArmed) {
         if (deleteArmed) {

@@ -88,7 +88,6 @@ private data class BrickState(
     val rect: Rect,
     val hitsRemaining: Int,
     val type: BrickType,
-    val maxHits: Int,
     val color: Color
 )
 
@@ -245,7 +244,6 @@ fun BrickBreakerOverlay(
                     bricks.add(BrickState(
                         rect = Rect(leftX, topY, leftX + brickWidth, topY + brickHeight),
                         hitsRemaining = hits,
-                        maxHits = hits,
                         type = type,
                         color = baseColor
                     ))
@@ -256,7 +254,6 @@ fun BrickBreakerOverlay(
                     bricks.add(BrickState(
                         rect = Rect(mirrorLeftX, topY, mirrorLeftX + brickWidth, topY + brickHeight),
                         hitsRemaining = hits,
-                        maxHits = hits,
                         type = type,
                         color = baseColor
                     ))

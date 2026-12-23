@@ -187,7 +187,6 @@ fun SettingsCategoryScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     settingsViewModel: SettingsViewModel = hiltViewModel(),
-    statsViewModel: com.yuukifst.orpheus.presentation.viewmodel.StatsViewModel = hiltViewModel(),
     onBackClick: () -> Unit
 ) {
     val category = SettingsCategory.fromId(categoryId) ?: return
@@ -216,8 +215,6 @@ fun SettingsCategoryScreen(
     var showClearLyricsDialog by remember { mutableStateOf(false) }
     var showBlockedChannelsDialog by remember { mutableStateOf(false) }
     var showRebuildDatabaseWarning by remember { mutableStateOf(false) }
-    var showRegenerateDailyMixDialog by remember { mutableStateOf(false) }
-    var showRegenerateStatsDialog by remember { mutableStateOf(false) }
     var showRegenerateAllPalettesDialog by remember { mutableStateOf(false) }
     var showExportDataDialog by remember { mutableStateOf(false) }
     var showImportFlow by remember { mutableStateOf(false) }
@@ -1007,20 +1004,6 @@ fun SettingsCategoryScreen(
 
                             SettingsSubsection(title = stringResource(R.string.setcat_maintenance)) {
                                 ActionSettingsItem(
-                                    title = stringResource(R.string.setcat_force_daily_mix_title),
-                                    subtitle = stringResource(R.string.setcat_force_daily_mix_subtitle),
-                                    icon = { Icon(painterResource(R.drawable.rounded_instant_mix_24), null, tint = MaterialTheme.colorScheme.secondary) },
-                                    primaryActionLabel = stringResource(R.string.setcat_regenerate_daily_mix_action),
-                                    onPrimaryAction = { showRegenerateDailyMixDialog = true }
-                                )
-                                ActionSettingsItem(
-                                    title = stringResource(R.string.setcat_force_stats_title),
-                                    subtitle = stringResource(R.string.setcat_force_stats_subtitle),
-                                    icon = { Icon(painterResource(R.drawable.rounded_monitoring_24), null, tint = MaterialTheme.colorScheme.secondary) },
-                                    primaryActionLabel = stringResource(R.string.setcat_regenerate_stats_action),
-                                    onPrimaryAction = { showRegenerateStatsDialog = true }
-                                )
-                                ActionSettingsItem(
                                     title = stringResource(R.string.setcat_force_palette_title),
                                     subtitle = if (paletteRegenerateTargets.isEmpty()) {
                                         stringResource(R.string.setcat_force_palette_empty)
@@ -1319,48 +1302,6 @@ fun SettingsCategoryScreen(
                 } 
             },
             dismissButton = { OrpheusTextButton(onClick = { showRebuildDatabaseWarning = false }) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
-        )
-    }
-
-    if (showRegenerateDailyMixDialog) {
-        AlertDialog(
-            icon = { Icon(painterResource(R.drawable.rounded_instant_mix_24), null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text(stringResource(R.string.dialog_regenerate_daily_mix_title)) },
-            text = { Text(stringResource(R.string.dialog_regenerate_daily_mix_body)) },
-            onDismissRequest = { showRegenerateDailyMixDialog = false },
-            confirmButton = {
-                OrpheusTextButton(
-                    onClick = {
-                        showRegenerateDailyMixDialog = false
-                        playerViewModel.forceUpdateDailyMix()
-                        Toast.makeText(context, context.getString(R.string.toast_daily_mix_regeneration_started), Toast.LENGTH_SHORT).show()
-                    }
-                ) {
-                    Text(stringResource(R.string.dialog_regenerate), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            },
-            dismissButton = { OrpheusTextButton(onClick = { showRegenerateDailyMixDialog = false }) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
-        )
-    }
-
-    if (showRegenerateStatsDialog) {
-        AlertDialog(
-            icon = { Icon(painterResource(R.drawable.rounded_monitoring_24), null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text(stringResource(R.string.dialog_regenerate_stats_title)) },
-            text = { Text(stringResource(R.string.dialog_regenerate_stats_body)) },
-            onDismissRequest = { showRegenerateStatsDialog = false },
-            confirmButton = {
-                OrpheusTextButton(
-                    onClick = {
-                        showRegenerateStatsDialog = false
-                        statsViewModel.forceRegenerateStats()
-                        Toast.makeText(context, context.getString(R.string.toast_stats_regeneration_started), Toast.LENGTH_SHORT).show()
-                    }
-                ) {
-                    Text(stringResource(R.string.dialog_regenerate), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            },
-            dismissButton = { OrpheusTextButton(onClick = { showRegenerateStatsDialog = false }) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         )
     }
 

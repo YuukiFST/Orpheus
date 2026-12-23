@@ -2010,10 +2010,6 @@ fun NavBarLayoutPage(
 
 @Composable
 fun NavBarPreview(isDefault: Boolean) {
-    val gradientColors = listOf(
-        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f),
-        MaterialTheme.colorScheme.surfaceContainer,
-    )
     
     Card(
         shape = TerminalCornerShape,

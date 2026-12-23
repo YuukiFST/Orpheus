@@ -220,10 +220,6 @@ class SetupViewModel @Inject constructor(
         fileExplorerStateHolder.selectStorage(index)
     }
 
-    fun refreshAvailableStorages() {
-        fileExplorerStateHolder.refreshAvailableStorages()
-    }
-
     fun refreshCurrentDirectory() {
         fileExplorerStateHolder.refreshCurrentDirectory()
     }
@@ -253,12 +249,6 @@ class SetupViewModel @Inject constructor(
     fun setNavBarStyle(style: String) {
         viewModelScope.launch {
             userPreferencesRepository.setNavBarStyle(style)
-        }
-    }
-
-    fun setNavBarCornerRadius(radius: Int) {
-        viewModelScope.launch {
-            userPreferencesRepository.setNavBarCornerRadius(radius)
         }
     }
 

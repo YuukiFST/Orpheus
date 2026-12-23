@@ -88,7 +88,6 @@ import kotlin.math.roundToInt
 private data class PlayerUiSheetSliceV2(
     val currentQueueSourceName: String = "",
     val preparingSongId: String? = null,
-    val showDismissUndoBar: Boolean = false,
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -160,14 +159,12 @@ fun UnifiedPlayerSheetV2(
                 PlayerUiSheetSliceV2(
                     currentQueueSourceName = state.currentQueueSourceName,
                     preparingSongId = state.preparingSongId,
-                    showDismissUndoBar = state.showDismissUndoBar,
                 )
             }
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = PlayerUiSheetSliceV2())
     val currentQueueSourceName = playerUiSheetSlice.currentQueueSourceName
     val preparingSongId = playerUiSheetSlice.preparingSongId
-    val showDismissUndoBar = playerUiSheetSlice.showDismissUndoBar
 
     val currentSheetContentState by playerViewModel.sheetState.collectAsStateWithLifecycle()
     val predictiveBackCollapseProgress by playerViewModel.predictiveBackCollapseFraction.collectAsStateWithLifecycle()
@@ -206,13 +203,11 @@ fun UnifiedPlayerSheetV2(
     val dismissJustCommitted by playerViewModel.dismissJustCommitted.collectAsStateWithLifecycle()
     val showPlayerContentArea by remember(
         playerSheetShell.currentSong,
-        showDismissUndoBar,
         dismissJustCommitted,
     ) {
         derivedStateOf {
             MiniPlayerVisibilityPolicy.shouldShowPlayerContent(
                 currentSongId = playerSheetShell.currentSong?.id,
-                showDismissUndoBar = showDismissUndoBar,
                 dismissJustCommitted = dismissJustCommitted,
             )
         }
@@ -345,7 +340,6 @@ fun UnifiedPlayerSheetV2(
         swipeDismissProgress = swipeDismissProgress
     )
     val currentBottomPadding = sheetVisualState.currentBottomPadding
-    val baseBottomPadding = sheetVisualState.baseBottomPadding
     val playerContentAreaHeightPxProvider = sheetVisualState.playerContentAreaHeightPxProvider
     val visualSheetTranslationYProvider = sheetVisualState.visualSheetTranslationYProvider
     val overallSheetTopCornerRadiusProvider = sheetVisualState.overallSheetTopCornerRadiusProvider
@@ -408,7 +402,7 @@ fun UnifiedPlayerSheetV2(
         hapticFeedback = hapticFeedback,
         offsetAnimatable = offsetAnimatable,
         screenWidthPx = screenWidthPx,
-        onDismissPlaylistAndShowUndo = { playerViewModel.dismissPlaylistAndShowUndo() },
+        onDismissPlaylist = { playerViewModel.dismissPlaylist() },
         onDismissStarted = { playerViewModel.onMiniPlayerDismissStarted() }
     )
 
@@ -430,7 +424,6 @@ fun UnifiedPlayerSheetV2(
         sheetExpandedTargetY = sheetExpandedTargetY,
         sheetMotionController = sheetMotionController,
         animationDurationMs = ANIMATION_DURATION_MS,
-        onSwipeEdgeChanged = { playerViewModel.updatePredictiveBackSwipeEdge(it) },
         registrationKey = currentBackStackEntry?.id
     )
 
@@ -453,15 +446,6 @@ fun UnifiedPlayerSheetV2(
         }
     }
     val isQueueTelemetryActive = showQueueSheet
-
-    LaunchedEffect(showQueueSheet) {
-        playerViewModel.updateQueueSheetVisibility(showQueueSheet)
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            playerViewModel.updateQueueSheetVisibility(false)
-        }
-    }
 
     val activePlayerSchemePair by playerViewModel.activePlayerColorSchemePair.collectAsStateWithLifecycle()
     val themedAlbumArtUri by playerViewModel.currentThemedAlbumArtUri.collectAsStateWithLifecycle()

@@ -12,7 +12,6 @@ import com.yuukifst.orpheus.data.backup.model.BackupHistoryEntry
 import com.yuukifst.orpheus.data.backup.model.PlaylistConflictAction
 import com.yuukifst.orpheus.data.backup.model.RestorePlan
 import com.yuukifst.orpheus.data.backup.model.RestoreResult
-import com.yuukifst.orpheus.data.backup.model.ValidationError
 import com.yuukifst.orpheus.data.preferences.AppThemeMode
 import com.yuukifst.orpheus.data.preferences.CarouselStyle
 import com.yuukifst.orpheus.data.preferences.LibraryNavigationMode
@@ -101,7 +100,6 @@ data class SettingsUiState(
     val isDataTransferInProgress: Boolean = false,
     val restorePlan: RestorePlan? = null,
     val backupHistory: ImmutableList<BackupHistoryEntry> = persistentListOf(),
-    val backupValidationErrors: List<ValidationError> = emptyList(),
     val isInspectingBackup: Boolean = false,
     val collagePattern: CollagePattern = CollagePattern.default,
     val collageAutoRotate: Boolean = false,
@@ -472,10 +470,6 @@ class SettingsViewModel @Inject constructor(
         fileExplorerStateHolder.loadDirectory(file)
     }
 
-    fun primeExplorer() {
-        fileExplorerStateHolder.primeExplorerRoot()
-    }
-
     fun openExplorer() {
         fileExplorerStateHolder.openExplorerRoot()
     }
@@ -490,10 +484,6 @@ class SettingsViewModel @Inject constructor(
 
     fun selectStorage(index: Int) {
         fileExplorerStateHolder.selectStorage(index)
-    }
-
-    fun refreshAvailableStorages() {
-        fileExplorerStateHolder.refreshAvailableStorages()
     }
 
     fun isAtRoot(): Boolean = fileExplorerStateHolder.isAtRoot()
@@ -930,7 +920,7 @@ class SettingsViewModel @Inject constructor(
     fun inspectBackupFile(uri: Uri) {
         if (_uiState.value.isInspectingBackup) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isInspectingBackup = true, backupValidationErrors = emptyList(), restorePlan = null) }
+            _uiState.update { it.copy(isInspectingBackup = true, restorePlan = null) }
             val result = backupManager.inspectBackup(uri)
             result.fold(
                 onSuccess = { plan ->
@@ -1001,7 +991,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun clearRestorePlan() {
-        _uiState.update { it.copy(restorePlan = null, backupValidationErrors = emptyList()) }
+        _uiState.update { it.copy(restorePlan = null) }
     }
 
     fun removeBackupHistoryEntry(entry: BackupHistoryEntry) {

@@ -29,12 +29,3 @@ fun ArtistEntity.toArtist(): Artist {
     )
 }
 
-fun Artist.toEntity(): ArtistEntity {
-    return ArtistEntity(
-        id = this.id,
-        name = this.name,
-        trackCount = this.songCount,
-        imageUrl = this.imageUrl,
-        customImageUri = this.customImageUri
-    )
-}

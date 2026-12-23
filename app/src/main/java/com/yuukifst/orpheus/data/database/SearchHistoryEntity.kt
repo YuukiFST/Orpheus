@@ -27,10 +27,3 @@ fun SearchHistoryEntity.toSearchHistoryItem(): SearchHistoryItem {
     )
 }
 
-fun SearchHistoryItem.toEntity(): SearchHistoryEntity {
-    return SearchHistoryEntity(
-        id = this.id ?: 0,
-        query = this.query,
-        timestamp = this.timestamp
-    )
-}

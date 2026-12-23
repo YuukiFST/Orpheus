@@ -43,7 +43,6 @@ class EqualizerManager @Inject constructor() {
     private val _isEnabled = MutableStateFlow(false)
     val isEnabled: StateFlow<Boolean> = _isEnabled.asStateFlow()
     
-    private val _currentPresetName = MutableStateFlow("flat")
     
     private val _bassBoostEnabled = MutableStateFlow(false)
     val bassBoostEnabled: StateFlow<Boolean> = _bassBoostEnabled.asStateFlow()
@@ -61,7 +60,6 @@ class EqualizerManager @Inject constructor() {
     val loudnessEnhancerEnabled: StateFlow<Boolean> = _loudnessEnhancerEnabled.asStateFlow()
 
     private val _loudnessEnhancerStrength = MutableStateFlow(0)
-    val loudnessEnhancerStrength: StateFlow<Int> = _loudnessEnhancerStrength.asStateFlow()
     
     private var minEqLevel: Short = -1500
     private var maxEqLevel: Short = 1500
@@ -254,11 +252,9 @@ class EqualizerManager @Inject constructor() {
         
         applyBandLevel(bandIndex, clampedLevel)
         
-        _currentPresetName.value = "custom"
     }
     
     fun applyPreset(preset: EqualizerPreset) {
-        _currentPresetName.value = preset.name
         _bandLevels.value = preset.bandLevels
         applyBandLevels(preset.bandLevels)
         Timber.tag(TAG).d("Applied preset: ${preset.displayName}")
@@ -377,7 +373,6 @@ class EqualizerManager @Inject constructor() {
             EqualizerPreset.fromName(presetName)
         }
         
-        _currentPresetName.value = preset.name
         _bandLevels.value = preset.bandLevels
         
         if (equalizer != null) {

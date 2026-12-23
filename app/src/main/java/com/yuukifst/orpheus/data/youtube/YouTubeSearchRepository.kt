@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -31,8 +30,6 @@ class YouTubeSearchRepository @Inject constructor(
     private val searchCache = LruCache<String, List<YouTubeTrack>>(32)
     private val inFlightSearches = mutableMapOf<String, Deferred<List<YouTubeTrack>>>()
     private val inFlightMutex = Mutex()
-
-    suspend fun search(query: String): List<YouTubeTrack> = searchProgressive(query).last()
 
     fun searchProgressive(query: String): Flow<List<YouTubeTrack>> = channelFlow {
         withContext(Dispatchers.IO) {

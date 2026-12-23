@@ -26,7 +26,6 @@ internal fun PlayerSheetPredictiveBackHandler(
     sheetExpandedTargetY: Float,
     sheetMotionController: SheetMotionController,
     animationDurationMs: Int,
-    onSwipeEdgeChanged: (Int?) -> Unit,
     registrationKey: Any?
 ) {
     val scope = rememberCoroutineScope()
@@ -35,7 +34,6 @@ internal fun PlayerSheetPredictiveBackHandler(
             PredictiveBackHandler(enabled = enabled) { progressFlow ->
                 try {
                     progressFlow.collect { backEvent ->
-                        onSwipeEdgeChanged(backEvent.swipeEdge)
                         playerViewModel.updatePredictiveBackCollapseFraction(backEvent.progress)
                     }
                     scope.launch {
@@ -49,7 +47,6 @@ internal fun PlayerSheetPredictiveBackHandler(
                         playerViewModel.updatePredictiveBackCollapseFraction(1f)
                         playerViewModel.collapsePlayerSheet()
                         playerViewModel.updatePredictiveBackCollapseFraction(0f)
-                        onSwipeEdgeChanged(null)
                     }
                 } catch (_: CancellationException) {
                     scope.launch {
@@ -65,8 +62,6 @@ internal fun PlayerSheetPredictiveBackHandler(
                         } else {
                             playerViewModel.collapsePlayerSheet()
                         }
-
-                        onSwipeEdgeChanged(null)
                     }
                 }
             }

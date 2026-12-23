@@ -420,7 +420,6 @@ private fun PresetTabsRow(
              presets.indexOfFirst { it.name == selectedPreset.name }.coerceAtLeast(0)
         }
     }.coerceAtLeast(0)
-    val coroutineScope = rememberCoroutineScope()
     
     
     PrimaryScrollableTabRow(
@@ -711,7 +710,6 @@ private fun GraphBandSliders(
             .fillMaxWidth()
             .height(290.dp)
     ) {
-        val density = LocalDensity.current
         
         Row(
             modifier = Modifier

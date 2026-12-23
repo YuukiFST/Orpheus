@@ -2,23 +2,17 @@ package com.yuukifst.orpheus.presentation.viewmodel
 
 import android.net.Uri
 import android.content.ComponentCallbacks2
-import androidx.compose.ui.graphics.Color
 import com.yuukifst.orpheus.data.preferences.AlbumArtColorAccuracy
 import com.yuukifst.orpheus.data.preferences.AlbumArtPaletteStyle
 import com.yuukifst.orpheus.data.preferences.ThemePreferencesRepository
-import com.yuukifst.orpheus.ui.theme.DarkColorScheme
 import com.yuukifst.orpheus.ui.theme.clearExtractedColorCache
 import com.yuukifst.orpheus.utils.traceAsyncSection
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -40,7 +34,6 @@ class ThemeStateHolder @Inject constructor(
     private val _currentAlbumArtUri = MutableStateFlow<String?>(null)
     val currentAlbumArtUri: StateFlow<String?> = _currentAlbumArtUri.asStateFlow()
 
-    private val _lavaLampColors = MutableStateFlow<ImmutableList<Color>>(persistentListOf())
 
     private val playerThemePreference = themePreferencesRepository.playerThemePreferenceFlow
 
@@ -83,11 +76,6 @@ class ThemeStateHolder @Inject constructor(
                 }
         }
 
-        scope.launch {
-            activePlayerColorSchemePair.collect { schemePair ->
-                 updateLavaLampColors(schemePair)
-            }
-        }
     }
 
     suspend fun extractAndGenerateColorScheme(
@@ -120,13 +108,6 @@ class ThemeStateHolder @Inject constructor(
                 _currentAlbumArtColorSchemePair.value = null
                 _currentAlbumArtUri.value = null
             }
-        }
-    }
-
-    private fun updateLavaLampColors(schemePair: ColorSchemePair?) {
-        val schemeForLava = schemePair?.dark ?: DarkColorScheme
-        _lavaLampColors.update {
-            listOf(schemeForLava.primary, schemeForLava.secondary, schemeForLava.tertiary).distinct().toImmutableList()
         }
     }
 

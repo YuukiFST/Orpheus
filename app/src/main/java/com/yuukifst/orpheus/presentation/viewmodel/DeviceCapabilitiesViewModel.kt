@@ -79,7 +79,6 @@ data class FormatSupportInfo(
 data class LocalMusicStorageSummary(
     val localSongCount: Int,
     val cloudSongCount: Int,
-    val knownLocalFileCount: Int,
     val unavailableLocalFileCount: Int,
     val localMusicBytes: Long,
     val deviceAvailableBytes: Long,
@@ -108,24 +107,19 @@ data class PlaybackCompatibilitySummary(
     val unsupportedLibrarySongCount: Int,
     val unknownFormatSongCount: Int,
     val unsupportedFormats: List<String>,
-    val localHiResSongCount: Int,
     val resampledLocalSongCount: Int,
-    val maxLocalSampleRate: Int?,
-    val maxLocalBitrate: Int?
+    val maxLocalSampleRate: Int?
 )
 
 data class MemorySummary(
     val availableRamBytes: Long,
     val totalRamBytes: Long,
-    val memoryClassMb: Int,
-    val isLowRamDevice: Boolean,
-    val isSystemLowMemory: Boolean
+    val isLowRamDevice: Boolean
 )
 
 data class ExoPlayerInfo(
     val version: String,
-    val renderers: String,
-    val decoderCounters: String
+    val renderers: String
 )
 
 data class DeviceCapabilitiesState(
@@ -284,7 +278,6 @@ class DeviceCapabilitiesViewModel @Inject constructor(
         return LocalMusicStorageSummary(
             localSongCount = localRows.size,
             cloudSongCount = cloudCount,
-            knownLocalFileCount = knownFiles,
             unavailableLocalFileCount = unavailableFiles,
             localMusicBytes = totalBytes,
             deviceAvailableBytes = storageStats.first,
@@ -317,9 +310,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
 
         val localSampleRates = localRows.mapNotNull { it.sampleRate }.filter { it > 0 }
         val maxSampleRate = localSampleRates.maxOrNull()
-        val maxBitrate = localRows.mapNotNull { it.bitrate }.filter { it > 0 }.maxOrNull()
         val outputRate = audioCapabilities.outputSampleRate.coerceAtLeast(1)
-        val hiResSongCount = localSampleRates.count { it > 48_000 }
         val resampledSongCount = localSampleRates.count { it > outputRate }
 
         return PlaybackCompatibilitySummary(
@@ -327,10 +318,8 @@ class DeviceCapabilitiesViewModel @Inject constructor(
             unsupportedLibrarySongCount = unsupportedCount,
             unknownFormatSongCount = unknownCount,
             unsupportedFormats = unsupportedFormats.toList(),
-            localHiResSongCount = hiResSongCount,
             resampledLocalSongCount = resampledSongCount,
-            maxLocalSampleRate = maxSampleRate,
-            maxLocalBitrate = maxBitrate
+            maxLocalSampleRate = maxSampleRate
         )
     }
 
@@ -369,9 +358,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
         return MemorySummary(
             availableRamBytes = memoryInfo.availMem,
             totalRamBytes = memoryInfo.totalMem,
-            memoryClassMb = activityManager.memoryClass,
-            isLowRamDevice = activityManager.isLowRamDevice,
-            isSystemLowMemory = memoryInfo.lowMemory
+            isLowRamDevice = activityManager.isLowRamDevice
         )
     }
 
@@ -469,8 +456,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
 
         return ExoPlayerInfo(
             version = version,
-            renderers = renderers,
-            decoderCounters = "N/A"
+            renderers = renderers
         )
     }
 }

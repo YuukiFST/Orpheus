@@ -20,7 +20,6 @@ fun rememberSmoothProgress(
     currentPositionProvider: () -> Long,
     totalDuration: Long,
     sampleWhilePlayingMs: Long = 200L,
-    sampleWhilePausedMs: Long = 800L,
     isVisible: Boolean = true
 ): Pair<androidx.compose.runtime.State<Float>, androidx.compose.runtime.State<Long>> {
     var sampledPosition by remember { mutableLongStateOf(0L) }

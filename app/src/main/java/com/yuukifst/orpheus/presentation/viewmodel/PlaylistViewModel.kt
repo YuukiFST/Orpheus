@@ -1120,15 +1120,6 @@ class PlaylistViewModel @Inject constructor(
                     }
                 }
 
-                val newPlaylist = Playlist(
-                    id = UUID.randomUUID().toString(),
-                    name = newPlaylistName,
-                    songIds = allSongs.toList(),
-                    createdAt = System.currentTimeMillis(),
-                    lastModified = System.currentTimeMillis(),
-                    isQueueGenerated = false
-                )
-
                 playlistPreferencesRepository.createPlaylist(
                     name = newPlaylistName,
                     songIds = allSongs.toList(),

@@ -22,8 +22,6 @@ class PlaylistSelectionStateHolder @Inject constructor() {
     private val _isSelectionMode = MutableStateFlow(false)
     val isSelectionMode: StateFlow<Boolean> = _isSelectionMode.asStateFlow()
     
-    private val _selectedCount = MutableStateFlow(0)
-    val selectedCount: StateFlow<Int> = _selectedCount.asStateFlow()
 
     fun toggleSelection(playlist: Playlist) {
         val currentList = _selectedPlaylists.value.toMutableList()
@@ -58,19 +56,9 @@ class PlaylistSelectionStateHolder @Inject constructor() {
         updateState(emptyList(), emptySet())
     }
 
-    fun isSelected(playlistId: String): Boolean {
-        return _selectedPlaylistIds.value.contains(playlistId)
-    }
-
-    fun getSelectionIndex(playlistId: String): Int? {
-        val index = _selectedPlaylists.value.indexOfFirst { it.id == playlistId }
-        return if (index >= 0) index + 1 else null
-    }
-
     private fun updateState(playlists: List<Playlist>, ids: Set<String>) {
         _selectedPlaylists.value = playlists.toImmutableList()
         _selectedPlaylistIds.value = ids
-        _selectedCount.value = playlists.size
         _isSelectionMode.value = playlists.isNotEmpty()
     }
 }

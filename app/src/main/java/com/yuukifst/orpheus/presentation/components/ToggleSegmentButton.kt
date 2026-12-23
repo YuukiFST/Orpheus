@@ -2,7 +2,6 @@ package com.yuukifst.orpheus.presentation.components
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.background
@@ -180,7 +179,6 @@ fun ToggleSegmentButton(
     }
 }
 
-
 @Composable
 private fun ToggleSegmentButtonContainer(
     modifier: Modifier,
@@ -197,11 +195,6 @@ private fun ToggleSegmentButtonContainer(
         targetValue = if (enabled) targetBgColor else targetBgColor.copy(alpha = 0.5f),
         animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
         label = "segmentBg"
-    )
-    val cornerRadius by animateDpAsState(
-        targetValue = if (active) activeCornerRadius else 0.dp,
-        animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
-        label = "segmentCorner"
     )
 
     val stateOn = stringResource(R.string.a11y_toggle_on)

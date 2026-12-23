@@ -29,7 +29,6 @@ import javax.inject.Singleton
 class SleepTimerStateHolder @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    private val _sleepTimerEndTimeMillis = MutableStateFlow<Long?>(null)
 
     private val _isEndOfTrackTimerActive = MutableStateFlow(value = false)
     val isEndOfTrackTimerActive: StateFlow<Boolean> = _isEndOfTrackTimerActive.asStateFlow()
@@ -93,7 +92,6 @@ class SleepTimerStateHolder @Inject constructor(
         sleepTimerJob?.cancel()
         val durationMillis = TimeUnit.MINUTES.toMillis(durationMinutes.toLong())
         val endTime = System.currentTimeMillis() + durationMillis
-        _sleepTimerEndTimeMillis.value = endTime
         _activeTimerDurationMinutes.value = durationMinutes
         _activeTimerValueDisplay.value = context.getString(
             R.string.sleep_timer_n_minutes_format,
@@ -175,7 +173,6 @@ class SleepTimerStateHolder @Inject constructor(
             EotStateHolder.setEotTargetSong(currentSongId)
 
             sleepTimerJob?.cancel()
-            _sleepTimerEndTimeMillis.value = null
 
             eotSongMonitorJob?.cancel()
             eotSongMonitorJob = scope.launch {
@@ -226,7 +223,6 @@ class SleepTimerStateHolder @Inject constructor(
 
         sleepTimerJob?.cancel()
         sleepTimerJob = null
-        _sleepTimerEndTimeMillis.value = null
 
         eotSongMonitorJob?.cancel()
         eotSongMonitorJob = null

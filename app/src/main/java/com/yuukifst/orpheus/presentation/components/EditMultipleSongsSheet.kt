@@ -50,8 +50,7 @@ import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
 private data class MixedValueField<T>(
     val value: T?,
-    val isMixed: Boolean,
-    val isModified: Boolean = false
+    val isMixed: Boolean
 )
 
 private fun <T> List<T?>.toMixedValueField(): MixedValueField<T> {
@@ -136,7 +135,6 @@ private fun EditMultipleSongsContent(
     val albumField = remember(songs) { songs.map { it.album }.toMixedValueField() }
     val albumArtistField = remember(songs) { songs.map { it.albumArtist }.toMixedValueField() }
     val genreField = remember(songs) { songs.map { it.genre }.toMixedValueField() }
-    val lyricsField = remember(songs) { songs.map { it.lyrics }.toMixedValueField() }
 
     var title by remember { mutableStateOf<String?>(null) }
     var artist by remember { mutableStateOf<String?>(null) }

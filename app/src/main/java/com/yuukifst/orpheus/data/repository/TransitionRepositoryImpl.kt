@@ -57,12 +57,6 @@ class TransitionRepositoryImpl @Inject constructor(
             }
     }
 
-    override fun getAllRulesForPlaylist(playlistId: String): Flow<List<TransitionRule>> {
-        return transitionDao.getAllRulesForPlaylist(playlistId).map { entities ->
-            entities.map { it.toModel() }
-        }
-    }
-
     override fun getPlaylistDefaultRule(playlistId: String): Flow<TransitionRule?> {
         return transitionDao.getPlaylistDefaultRule(playlistId).map { entity ->
             entity?.toModel()
@@ -71,10 +65,6 @@ class TransitionRepositoryImpl @Inject constructor(
 
     override suspend fun saveRule(rule: TransitionRule) {
         transitionDao.setRule(rule.toEntity())
-    }
-
-    override suspend fun deleteRule(ruleId: Long) {
-        transitionDao.deleteRule(ruleId)
     }
 
     override suspend fun deletePlaylistDefaultRule(playlistId: String) {

@@ -176,18 +176,7 @@ class MetadataEditStateHolder @Inject constructor(
     }
 
     suspend fun deleteSong(song: Song): Boolean = withContext(Dispatchers.IO) {
-        val fileInfo = FileDeletionUtils.getFileInfo(song.path)
-        if (fileInfo.exists && fileInfo.canWrite) {
-            val success = FileDeletionUtils.deleteFile(context, song.path)
-            if (success) {
-                
-                true
-            } else {
-                false
-            }
-        } else {
-            false
-        }
+        FileDeletionUtils.isWritableFile(song.path) && FileDeletionUtils.deleteFile(context, song.path)
     }
 
     private fun resolveSongIdForMetadataEdit(song: Song): Long? {

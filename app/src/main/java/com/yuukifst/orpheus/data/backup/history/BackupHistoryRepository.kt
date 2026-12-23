@@ -56,12 +56,6 @@ class BackupHistoryRepository @Inject constructor(
         }
     }
 
-    suspend fun clear() {
-        dataStore.edit { preferences ->
-            preferences.remove(BACKUP_HISTORY_KEY)
-        }
-    }
-
     private fun readHistory(preferences: Preferences): List<BackupHistoryEntry> {
         val json = preferences[BACKUP_HISTORY_KEY] ?: return emptyList()
         return try {

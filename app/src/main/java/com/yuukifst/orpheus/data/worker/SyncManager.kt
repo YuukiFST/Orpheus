@@ -200,7 +200,6 @@ class SyncManager @Inject constructor(
             enqueueSyncWork(
                 request = SyncWorker.incrementalSyncWork(),
                 policy = ExistingWorkPolicy.KEEP,
-                notifyObserver = false
             )
         }
     }
@@ -288,7 +287,6 @@ class SyncManager @Inject constructor(
         enqueueSyncWork(
             request = SyncWorker.incrementalSyncWork(runMaintenance = false),
             policy = ExistingWorkPolicy.KEEP,
-            notifyObserver = false
         )
     }
 
@@ -330,7 +328,6 @@ class SyncManager @Inject constructor(
             enqueueSyncWork(
                 request = SyncWorker.incrementalSyncWork(runMaintenance = false),
                 policy = ExistingWorkPolicy.KEEP,
-                notifyObserver = false
             )
         }
     }
@@ -338,7 +335,6 @@ class SyncManager @Inject constructor(
     private fun enqueueSyncWork(
         request: OneTimeWorkRequest,
         policy: ExistingWorkPolicy,
-        notifyObserver: Boolean = true
     ) {
         currentSyncWorkId = request.id
         workManager.enqueueUniqueWork(
@@ -346,9 +342,6 @@ class SyncManager @Inject constructor(
             policy,
             request
         )
-        if (notifyObserver) {
-            mediaStoreObserver.forceRescan()
-        }
     }
 
     companion object {

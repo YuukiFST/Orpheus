@@ -253,15 +253,11 @@ object AppModule {
     @Singleton
     fun provideSongRepository(
         @ApplicationContext context: Context,
-        mediaStoreObserver: com.yuukifst.orpheus.data.observer.MediaStoreObserver,
         favoritesDao: FavoritesDao,
         userPreferencesRepository: UserPreferencesRepository,
         musicDao: MusicDao
     ): SongRepository {
         return MediaStoreSongRepository(
-            context = context,
-            mediaStoreObserver = mediaStoreObserver,
-            favoritesDao = favoritesDao,
             userPreferencesRepository = userPreferencesRepository,
             musicDao = musicDao
         )
@@ -292,8 +288,6 @@ object AppModule {
         return MusicRepositoryImpl(
             context = context,
             userPreferencesRepository = userPreferencesRepository,
-            playlistPreferencesRepository = playlistPreferencesRepository,
-            searchHistoryDao = searchHistoryDao,
             musicDao = musicDao,
             lyricsRepository = lyricsRepository,
             songRepository = songRepository,

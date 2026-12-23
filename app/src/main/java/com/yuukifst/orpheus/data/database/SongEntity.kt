@@ -15,14 +15,6 @@ import org.json.JSONObject
 
 object SourceType {
     const val LOCAL = 0
-    const val NAVIDROME = 5
-    const val JELLYFIN = 6
-
-    fun fromContentUri(uri: String): Int = when {
-        uri.startsWith("navidrome://") -> NAVIDROME
-        uri.startsWith("jellyfin://") -> JELLYFIN
-        else -> LOCAL
-    }
 }
 
 @Entity(
@@ -155,34 +147,6 @@ fun serializeArtistRefs(artists: List<ArtistRef>): String {
         })
     }
     return arr.toString()
-}
-
-fun Song.toEntity(filePathFromMediaStore: String, parentDirFromMediaStore: String): SongEntity {
-    return SongEntity(
-        id = this.id.toLong(),
-        title = this.title,
-        artistName = this.artist,
-        artistId = this.artistId,
-        albumArtist = this.albumArtist,
-        albumName = this.album,
-        albumId = this.albumId,
-        contentUriString = this.contentUriString,
-        albumArtUriString = this.albumArtUriString,
-        duration = this.duration,
-        genre = this.genre,
-        isFavorite = this.isFavorite,
-        lyrics = this.lyrics,
-        trackNumber = this.trackNumber,
-        discNumber = this.discNumber,
-        filePath = filePathFromMediaStore,
-        parentDirectoryPath = parentDirFromMediaStore,
-        dateAdded = this.dateAdded,
-        year = this.year,
-        mimeType = this.mimeType,
-        bitrate = this.bitrate,
-        sampleRate = this.sampleRate,
-        sourceType = SourceType.fromContentUri(this.contentUriString)
-    )
 }
 
 data class SongSummary(

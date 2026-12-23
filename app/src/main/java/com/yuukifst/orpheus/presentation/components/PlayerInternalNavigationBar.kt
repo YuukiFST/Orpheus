@@ -2,7 +2,6 @@ package com.yuukifst.orpheus.presentation.components
 
 import com.yuukifst.orpheus.presentation.navigation.navigateToTopLevelSafely
 
-import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,9 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,10 +26,7 @@ import androidx.navigation.NavHostController
 import com.yuukifst.orpheus.BottomNavItem
 import com.yuukifst.orpheus.data.preferences.NavBarStyle
 import com.yuukifst.orpheus.presentation.components.scoped.CustomNavigationBarItem
-import com.yuukifst.orpheus.presentation.navigation.Screen
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 internal val NavBarContentHeight = 90.dp
 internal val NavBarCompactContentHeight = 64.dp
@@ -92,15 +86,13 @@ private fun PlayerInternalNavigationItemsRow(
     modifier: Modifier = Modifier,
     navBarStyle: String,
     compactMode: Boolean,
-    bottomBarPadding: Dp,
-    onSearchIconDoubleTap: () -> Unit
+    bottomBarPadding: Dp
 ) {
     val navBarInsetPadding = sanitizeNavigationBarBottomInset(
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     )
     val innerRowPadding = (navBarInsetPadding - bottomBarPadding).coerceAtLeast(0.dp)
     val latestCurrentRoute by rememberUpdatedState(currentRoute)
-    val latestOnSearchIconDoubleTap by rememberUpdatedState(onSearchIconDoubleTap)
 
     val rowModifier = if (navBarStyle == NavBarStyle.FULL_WIDTH) {
         modifier
@@ -116,8 +108,6 @@ private fun PlayerInternalNavigationItemsRow(
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val scope = rememberCoroutineScope()
-        var lastSearchTapTimestamp by remember { mutableStateOf(0L) }
         navItems.forEach { item ->
             val isSelected = currentRoute != null && currentRoute == item.screen.route
             val selectedColor = MaterialTheme.colorScheme.primary
@@ -152,40 +142,10 @@ private fun PlayerInternalNavigationItemsRow(
                     { Text(item.label) }
                 }
             }
-            val onClickLambda: () -> Unit = remember(item.screen.route, navController, scope) {
-                click@{
-                    val itemRoute = item.screen.route
-                    val isSearchTab = itemRoute == Screen.Search.route
-                    val isAlreadySelected = latestCurrentRoute == itemRoute
-
-                    if (isSearchTab) {
-                        val now = SystemClock.elapsedRealtime()
-                        val isDoubleTap = now - lastSearchTapTimestamp <= 350L
-                        lastSearchTapTimestamp = now
-
-                        if (!isAlreadySelected) {
-                            if (!navController.navigateToTopLevelSafely(itemRoute)) {
-                                lastSearchTapTimestamp = 0L
-                                return@click
-                            }
-                        }
-
-                        if (isDoubleTap) {
-                            lastSearchTapTimestamp = 0L
-                            if (isAlreadySelected) {
-                                latestOnSearchIconDoubleTap()
-                            } else {
-                                scope.launch {
-                                    delay(160L)
-                                    latestOnSearchIconDoubleTap()
-                                }
-                            }
-                        }
-                    } else if (!isAlreadySelected) {
-                        lastSearchTapTimestamp = 0L
-                        navController.navigateToTopLevelSafely(itemRoute)
-                    } else {
-                        lastSearchTapTimestamp = 0L
+            val onClickLambda: () -> Unit = remember(item.screen.route, navController) {
+                {
+                    if (latestCurrentRoute != item.screen.route) {
+                        navController.navigateToTopLevelSafely(item.screen.route)
                     }
                 }
             }
@@ -217,8 +177,7 @@ fun PlayerInternalNavigationBar(
     modifier: Modifier = Modifier,
     navBarStyle: String,
     compactMode: Boolean,
-    bottomBarPadding: Dp = 0.dp,
-    onSearchIconDoubleTap: () -> Unit = {}
+    bottomBarPadding: Dp = 0.dp
 ) {
     PlayerInternalNavigationItemsRow(
         navController = navController,
@@ -227,7 +186,6 @@ fun PlayerInternalNavigationBar(
         navBarStyle = navBarStyle,
         compactMode = compactMode,
         bottomBarPadding = bottomBarPadding,
-        onSearchIconDoubleTap = onSearchIconDoubleTap,
         modifier = modifier
     )
 }

@@ -85,8 +85,6 @@ sealed class BackupValidationResult {
         val warnings: List<ValidationError>
             get() = errors.filter { it.severity == Severity.WARNING }
     }
-
-    fun isValid(): Boolean = this is Valid || (this is Invalid && fatalErrors.isEmpty())
 }
 
 data class ValidationError(

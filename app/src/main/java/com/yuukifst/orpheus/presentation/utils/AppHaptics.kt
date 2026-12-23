@@ -9,8 +9,7 @@ import androidx.core.view.ViewCompat
 
 @Immutable
 data class AppHapticsConfig(
-    val enabled: Boolean = true,
-    val intensityScale: Float = 1f
+    val enabled: Boolean = true
 )
 
 val LocalAppHapticsConfig = staticCompositionLocalOf { AppHapticsConfig() }

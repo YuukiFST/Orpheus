@@ -33,7 +33,7 @@ internal class MiniPlayerDismissGestureHandler(
     private val hapticFeedback: HapticFeedback,
     private val offsetAnimatable: Animatable<Float, AnimationVector1D>,
     private val screenWidthPx: Float,
-    private val onDismissPlaylistAndShowUndo: () -> Unit,
+    private val onDismissPlaylist: () -> Unit,
     private val onDismissStarted: () -> Unit = {}
 ) {
     private var dragPhase: MiniDismissDragPhase = MiniDismissDragPhase.IDLE
@@ -127,7 +127,7 @@ internal class MiniPlayerDismissGestureHandler(
                     ),
                     initialVelocity = velocity
                 )
-                onDismissPlaylistAndShowUndo()
+                onDismissPlaylist()
             }
         } else {
             offsetJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -151,10 +151,10 @@ internal fun rememberMiniPlayerDismissGestureHandler(
     hapticFeedback: HapticFeedback,
     offsetAnimatable: Animatable<Float, AnimationVector1D>,
     screenWidthPx: Float,
-    onDismissPlaylistAndShowUndo: () -> Unit,
+    onDismissPlaylist: () -> Unit,
     onDismissStarted: () -> Unit
 ): MiniPlayerDismissGestureHandler {
-    val onDismissPlaylistAndShowUndoState = rememberUpdatedState(onDismissPlaylistAndShowUndo)
+    val onDismissPlaylistState = rememberUpdatedState(onDismissPlaylist)
     val onDismissStartedState = rememberUpdatedState(onDismissStarted)
     return remember(scope, density, hapticFeedback, offsetAnimatable, screenWidthPx) {
         MiniPlayerDismissGestureHandler(
@@ -163,7 +163,7 @@ internal fun rememberMiniPlayerDismissGestureHandler(
             hapticFeedback = hapticFeedback,
             offsetAnimatable = offsetAnimatable,
             screenWidthPx = screenWidthPx,
-            onDismissPlaylistAndShowUndo = { onDismissPlaylistAndShowUndoState.value() },
+            onDismissPlaylist = { onDismissPlaylistState.value() },
             onDismissStarted = { onDismissStartedState.value() }
         )
     }

@@ -12,13 +12,9 @@ interface TransitionRepository {
         toTrackId: String
     ): Flow<TransitionResolution>
 
-    fun getAllRulesForPlaylist(playlistId: String): Flow<List<TransitionRule>>
-
     fun getPlaylistDefaultRule(playlistId: String): Flow<TransitionRule?>
 
     suspend fun saveRule(rule: TransitionRule)
-
-    suspend fun deleteRule(ruleId: Long)
 
     suspend fun deletePlaylistDefaultRule(playlistId: String)
 

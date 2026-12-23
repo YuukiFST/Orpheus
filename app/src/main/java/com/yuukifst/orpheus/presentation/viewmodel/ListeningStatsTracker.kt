@@ -9,8 +9,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -26,17 +24,11 @@ class ListeningStatsTracker @Inject constructor(
     private var pendingVoluntarySongId: String? = null
     private var scope: CoroutineScope? = null
     private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val _playbackHistory = MutableStateFlow<List<PlaybackStatsRepository.PlaybackHistoryEntry>>(emptyList())
 
     fun initialize(coroutineScope: CoroutineScope) {
         val activeScope = scope
         if (activeScope == null || activeScope.coroutineContext[Job]?.isActive != true) {
             scope = coroutineScope
-        }
-        coroutineScope.launch(Dispatchers.IO) {
-            _playbackHistory.value = playbackStatsRepository.loadPlaybackHistory(
-                limit = MAX_INTERNAL_PLAYBACK_HISTORY_ITEMS
-            )
         }
     }
 
@@ -87,8 +79,7 @@ class ListeningStatsTracker @Inject constructor(
             accumulatedListeningMs = 0L,
             lastRealtimeMs = nowRealtime,
             lastUpdateEpochMs = nowEpoch,
-            isPlaying = isPlaying,
-            isVoluntary = pendingVoluntarySongId == safeSongId
+            isPlaying = isPlaying
         )
         if (pendingVoluntarySongId == safeSongId) {
             pendingVoluntarySongId = null
@@ -97,17 +88,6 @@ class ListeningStatsTracker @Inject constructor(
 
     @Synchronized
     fun onPlayStateChanged(isPlaying: Boolean, positionMs: Long) {
-        val session = currentSession ?: return
-        val nowRealtime = SystemClock.elapsedRealtime()
-        accumulateRealtimeListening(session, nowRealtime)
-        session.isPlaying = isPlaying
-        session.lastRealtimeMs = nowRealtime
-        session.lastKnownPositionMs = positionMs.coerceAtLeast(0L)
-        session.lastUpdateEpochMs = System.currentTimeMillis()
-    }
-
-    @Synchronized
-    fun onProgress(positionMs: Long, isPlaying: Boolean) {
         val session = currentSession ?: return
         val nowRealtime = SystemClock.elapsedRealtime()
         accumulateRealtimeListening(session, nowRealtime)
@@ -206,13 +186,6 @@ class ListeningStatsTracker @Inject constructor(
                 .coerceAtLeast(session.startedAtEpochMs.coerceAtLeast(0L))
                 .coerceAtMost(nowEpoch)
             val songId = session.songId
-            val historyEntry = PlaybackStatsRepository.PlaybackHistoryEntry(
-                songId = songId,
-                timestamp = timestamp
-            )
-            _playbackHistory.update { current ->
-                (listOf(historyEntry) + current).take(MAX_INTERNAL_PLAYBACK_HISTORY_ITEMS)
-            }
             persistPlayback(
                 songId = songId,
                 listened = listened,
@@ -282,7 +255,6 @@ class ListeningStatsTracker @Inject constructor(
 
     companion object {
         private val MIN_SESSION_LISTEN_MS = TimeUnit.SECONDS.toMillis(5)
-        private const val MAX_INTERNAL_PLAYBACK_HISTORY_ITEMS = 500
     }
 }
 
@@ -294,6 +266,5 @@ data class ActiveSession(
     var accumulatedListeningMs: Long,
     var lastRealtimeMs: Long,
     var lastUpdateEpochMs: Long,
-    var isPlaying: Boolean,
-    val isVoluntary: Boolean
+    var isPlaying: Boolean
 )

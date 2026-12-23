@@ -1754,8 +1754,7 @@ internal fun resolveSeekPositionMs(
 internal data class HighlightZoneMetrics(
     val topPadding: Dp,
     val bottomPadding: Dp,
-    val zoneHeight: Dp,
-    val centerFromTop: Dp
+    val zoneHeight: Dp
 )
 
 internal fun calculateHighlightMetrics(
@@ -1776,8 +1775,7 @@ internal fun calculateHighlightMetrics(
     return HighlightZoneMetrics(
         topPadding = topPadding.dp,
         bottomPadding = bottomPadding.dp,
-        zoneHeight = zoneHeight.dp,
-        centerFromTop = center.dp
+        zoneHeight = zoneHeight.dp
     )
 }
 

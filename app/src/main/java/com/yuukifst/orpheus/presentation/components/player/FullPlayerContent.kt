@@ -219,7 +219,6 @@ fun FullPlayerContent(
     }
 
     val song = currentSong ?: retainedSong ?: return
-    var showSongInfoBottomSheet by remember { mutableStateOf(false) }
     var showLyricsSheet by remember { mutableStateOf(false) }
     var showArtistPicker by rememberSaveable { mutableStateOf(false) }
     
@@ -235,8 +234,6 @@ fun FullPlayerContent(
     val immersiveLyricsTimeout = fullPlayerSlice.immersiveLyricsTimeout
     val isImmersiveTemporarilyDisabled = fullPlayerSlice.isImmersiveTemporarilyDisabled
     val isExternalOutputActive = false
-    val isBluetoothEnabled = fullPlayerSlice.isBluetoothEnabled
-    val bluetoothName = fullPlayerSlice.bluetoothName
     val navigationBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val queueGestureBottomExclusion = maxOf(20.dp, navigationBarBottomInset + OrpheusSpacing.xs)
     val queueGestureBottomExclusionPx = with(LocalDensity.current) {
@@ -289,7 +286,6 @@ fun FullPlayerContent(
     val playerAccentColor = LocalMaterialTheme.current.primary
     val playerOnAccentColor = LocalMaterialTheme.current.onPrimary
     val transportPlayPauseColors = expressivePlayPauseButtonColors(LocalMaterialTheme.current)
-    val transportSkipColors = expressiveSkipButtonColors(LocalMaterialTheme.current)
     val transportSkipButtonColors = TransportButtonColors(
         container = playerAccentColor,
         content = playerOnAccentColor
@@ -341,15 +337,13 @@ fun FullPlayerContent(
     }
 
     LaunchedEffect(lyricsSearchUiState) {
-        when (val state = lyricsSearchUiState) {
+        when (lyricsSearchUiState) {
             is LyricsSearchUiState.Success -> {
                 if (showFetchLyricsDialog) {
                     showFetchLyricsDialog = false
                     showLyricsSheet = true
                     playerViewModel.resetLyricsSearchState()
                 }
-            }
-            is LyricsSearchUiState.Error -> {
             }
             else -> Unit
         }
@@ -365,7 +359,6 @@ fun FullPlayerContent(
     }
 
     val onSongMetadataQueueClick = {
-        showSongInfoBottomSheet = true
         onShowQueueClicked()
     }
 
@@ -721,7 +714,6 @@ fun FullPlayerContent(
                                     .clip(TerminalCornerShape)
                                     .background(playerOnAccentColor.copy(alpha = 0.7f))
                                     .clickable(role = Role.Button) {
-                                        showSongInfoBottomSheet = true
                                         onShowQueueClicked()
                                     },
                                 contentAlignment = Alignment.Center
@@ -1509,7 +1501,6 @@ private fun PlayerProgressBarSection(
         currentPositionProvider = currentPositionProvider,
         totalDuration = displayDurationValue,
         sampleWhilePlayingMs = if (shouldRunRealtimeUpdates && isExpanded) 180L else 500L,
-        sampleWhilePausedMs = 800L,
         isVisible = shouldSampleProgress
     )
 
@@ -1536,7 +1527,6 @@ private fun PlayerProgressBarSection(
         }
     }
 
-    val interactionSource = remember { MutableInteractionSource() }
     val shouldAnimateWavyProgress by remember(shouldRunRealtimeUpdates, isPlayingProvider) {
         derivedStateOf { shouldRunRealtimeUpdates && isPlayingProvider() }
     }
@@ -1928,7 +1918,6 @@ private fun PlayerSongInfo(
     val resolvedArtistId by remember(artists, artistId) {
         derivedStateOf { artists.firstOrNull { it.id != 0L && it.id != -1L }?.id ?: artistId }
     }
-    val showTerminalChrome = LocalTerminalChrome.current
     val baseTitleStyle = MaterialTheme.typography.titleLarge.copy(
         fontWeight = FontWeight.Bold,
         color = textColor
@@ -2274,13 +2263,6 @@ private fun expressivePlayPauseButtonColors(colorScheme: ColorScheme): Transport
     return TransportButtonColors(
         container = colorScheme.tertiaryFixedDim,
         content = colorScheme.onTertiaryFixed
-    )
-}
-
-private fun expressiveSkipButtonColors(colorScheme: ColorScheme): TransportButtonColors {
-    return TransportButtonColors(
-        container = colorScheme.secondaryFixedDim,
-        content = colorScheme.onSecondaryFixed
     )
 }
 

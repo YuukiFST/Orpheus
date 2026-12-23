@@ -1,7 +1,5 @@
 package com.yuukifst.orpheus.presentation.viewmodel
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -15,7 +13,6 @@ import com.yuukifst.orpheus.data.youtube.YouTubeStreamExtractor
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
 import com.yuukifst.orpheus.data.youtube.youtubeVideoIdFromPlaybackUri
 import com.yuukifst.orpheus.utils.MediaItemBuilder
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -118,11 +115,6 @@ internal fun applyMediaItemMoves(
 }
 
 internal sealed class MixedQueueAttachPlan {
-    data class AddAroundCurrent(
-        val beforeMediaIds: List<String>,
-        val afterMediaIds: List<String>,
-    ) : MixedQueueAttachPlan()
-
     data class ReplaceAll(
         val mediaIds: List<String>,
         val startIndex: Int,
@@ -144,10 +136,7 @@ internal fun planMixedQueueAttach(
 
     val startId = resolvedMediaIds[safeIndex]
     if (currentMediaId == startId) {
-        return MixedQueueAttachPlan.AddAroundCurrent(
-            beforeMediaIds = resolvedMediaIds.subList(0, safeIndex),
-            afterMediaIds = resolvedMediaIds.subList(safeIndex + 1, resolvedMediaIds.size),
-        )
+        return MixedQueueAttachPlan.Skip
     }
     return MixedQueueAttachPlan.ReplaceAll(
         mediaIds = resolvedMediaIds,
@@ -246,7 +235,6 @@ class YouTubePlaybackController @Inject constructor(
     private var playbackListener: Player.Listener? = null
     private var currentMixedTracks: List<PlaylistMixedTrack> = emptyList()
     private var playingPlaylistId: String? = null
-    private var sessionStopOnEnd = false
     private var queueFillJob: kotlinx.coroutines.Job? = null
     private val playGeneration = AtomicLong(0L)
 
@@ -304,7 +292,6 @@ class YouTubePlaybackController @Inject constructor(
         val optimistic = optimisticUiForTrack(track)
         val generation = beginPlaybackGeneration()
         currentMixedTracks = listOf(PlaylistMixedTrack.YouTube(track = track, sortOrder = 0))
-        sessionStopOnEnd = true
         withContext(Dispatchers.Main.immediate) {
             dualPlayerEngine.hushImmediateAudio()
             publishOptimisticPlaybackState(optimistic)
@@ -370,7 +357,6 @@ class YouTubePlaybackController @Inject constructor(
                     playbackStateHolder.applyRepeatModeWithoutPersist(Player.REPEAT_MODE_OFF)
                 }
                 if (plan.enableStopOnEnd) {
-                    sessionStopOnEnd = true
                     attachPlaybackListener(player, stopOnEnd = true)
                 }
                 if (plan.markUserQueueTailActive) {
@@ -415,7 +401,6 @@ class YouTubePlaybackController @Inject constructor(
         }
         runCatching {
             scheduleRecordPlayed(youtubeTracksToRecord(tracks))
-            sessionStopOnEnd = stopOnEnd
             startPlayback(
                 tracks = tracks,
                 startIndex = startIndex,
@@ -584,9 +569,7 @@ class YouTubePlaybackController @Inject constructor(
                     player.prepare()
                     if (player.playWhenReady) player.play()
                 }
-                is MixedQueueAttachPlan.AddAroundCurrent,
-                MixedQueueAttachPlan.Skip,
-                -> {
+                MixedQueueAttachPlan.Skip -> {
                     val position = player.currentPosition
                     val currentId = player.currentMediaItem?.mediaId
                     val safeIndex = allItems.indexOfFirst { it.mediaId == currentId }
@@ -633,7 +616,6 @@ class YouTubePlaybackController @Inject constructor(
                     player.pause()
                     player.clearMediaItems()
                     currentMixedTracks = emptyList()
-                    sessionStopOnEnd = false
                 }
             }
 
@@ -686,7 +668,6 @@ class YouTubePlaybackController @Inject constructor(
         if (current?.id != track.mediaId) return@withContext
         Timber.w("Rolling back optimistic YouTube playback for videoId=%s", track.videoId)
         currentMixedTracks = emptyList()
-        sessionStopOnEnd = false
         playbackStateHolder.clearUserQueueTail()
         playbackStateHolder.updateStablePlayerState {
             it.copy(
@@ -781,23 +762,6 @@ class YouTubePlaybackController @Inject constructor(
             is PlaylistMixedTrack.Local -> entry.song
             is PlaylistMixedTrack.YouTube -> entry.track.toPlaybackSong()
             null -> null
-        }
-    }
-}
-
-@HiltViewModel
-class YouTubePlaybackViewModel @Inject constructor(
-    private val playbackController: YouTubePlaybackController,
-) : ViewModel() {
-    fun playOnce(track: YouTubeTrack) {
-        viewModelScope.launch {
-            playbackController.playOnce(track)
-        }
-    }
-
-    fun addToQueue(track: YouTubeTrack) {
-        viewModelScope.launch {
-            playbackController.addToQueue(track)
         }
     }
 }

@@ -1353,11 +1353,6 @@ class LyricsRepositoryImpl @Inject constructor(
         return@withContext updatedCount.get()
     }
 
-    override fun clearCache() {
-        LogUtils.d(this, "Clearing lyrics in-memory cache")
-        lyricsCache.evictAll()
-    }
-
     private fun generateCacheKey(songId: String): String = songId
 
     private fun createTempFileFromUri(uri: Uri): File? {

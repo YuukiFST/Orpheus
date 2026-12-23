@@ -392,12 +392,6 @@ class PlaybackStateHolder @Inject constructor(
         _stablePlayerState.update { it.copy(repeatMode = newMode) }
     }
 
-    fun setRepeatMode(mode: Int) {
-        mediaController?.repeatMode = mode
-        scope?.launch { userPreferencesRepository.setRepeatMode(mode) }
-        _stablePlayerState.update { it.copy(repeatMode = mode) }
-    }
-
     @Volatile
     var suppressRepeatModePersistence: Boolean = false
         private set

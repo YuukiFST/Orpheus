@@ -24,9 +24,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -94,7 +92,6 @@ import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository
 import com.yuukifst.orpheus.data.worker.SyncManager
 import com.yuukifst.orpheus.data.worker.SyncProgress
 import com.yuukifst.orpheus.presentation.components.CrashReportDialog
-import com.yuukifst.orpheus.presentation.components.DismissUndoBar
 import com.yuukifst.orpheus.presentation.components.MiniPlayerBottomSpacer
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.components.MiniPlayerVisibilityPolicy
@@ -138,11 +135,6 @@ data class BottomNavItem(
     @DrawableRes val iconResId: Int,
     @DrawableRes val selectedIconResId: Int? = null,
     val screen: Screen
-)
-
-private data class DismissUndoBarSlice(
-    val isVisible: Boolean = false,
-    val durationMillis: Long = 4000L
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -658,16 +650,10 @@ class MainActivity : ComponentActivity() {
                                 .map { it.currentSong?.id }
                                 .distinctUntilChanged()
                         }.collectAsStateWithLifecycle(initialValue = null)
-                        val showDismissUndoBar by remember {
-                            playerViewModel.playerUiState
-                                .map { it.showDismissUndoBar }
-                                .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = false)
                         val dismissJustCommitted by playerViewModel.dismissJustCommitted.collectAsStateWithLifecycle()
                         val showPlayerContentArea =
                             MiniPlayerVisibilityPolicy.shouldShowPlayerContent(
                                 currentSongId = currentSongId,
-                                showDismissUndoBar = showDismissUndoBar,
                                 dismissJustCommitted = dismissJustCommitted,
                             )
                         val navBarElevation = 3.dp
@@ -703,10 +689,6 @@ class MainActivity : ComponentActivity() {
                                 .height(navBarOccupiedHeight)
                                 .clipToBounds()
                         ) {
-                            val onSearchIconDoubleTap = remember(playerViewModel) {
-                                { playerViewModel.onSearchNavIconDoubleTapped() }
-                            }
-
                             Surface(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
@@ -755,7 +737,6 @@ class MainActivity : ComponentActivity() {
                                     navBarStyle = navBarStyle,
                                     compactMode = navBarCompactMode,
                                     bottomBarPadding = bottomBarPadding,
-                                    onSearchIconDoubleTap = onSearchIconDoubleTap,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -842,43 +823,6 @@ class MainActivity : ComponentActivity() {
                             navController = navController,
                             isNavBarHidden = isNavBarEffectivelyHidden
                         )
-
-                        val dismissUndoBarSlice by remember {
-                            playerViewModel.playerUiState
-                                .map { state ->
-                                    DismissUndoBarSlice(
-                                        isVisible = state.showDismissUndoBar,
-                                        durationMillis = state.undoBarVisibleDuration
-                                    )
-                                }
-                                .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = DismissUndoBarSlice())
-                        val onUndoDismissPlaylist = remember(playerViewModel) {
-                            { playerViewModel.undoDismissPlaylist() }
-                        }
-                        val onCloseDismissUndoBar = remember(playerViewModel) {
-                            { playerViewModel.hideDismissUndoBar() }
-                        }
-
-                        AnimatedVisibility(
-                            visible = dismissUndoBarSlice.isVisible,
-                            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                            exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = innerPadding.calculateBottomPadding() + MiniPlayerBottomSpacer)
-                                .padding(horizontal = horizontalPadding)
-                        ) {
-                            DismissUndoBar(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(MiniPlayerHeight)
-                                    .padding(horizontal = 14.dp),
-                                onUndo = onUndoDismissPlaylist,
-                                onClose = onCloseDismissUndoBar,
-                                durationMillis = dismissUndoBarSlice.durationMillis
-                            )
-                        }
                     }
                 }
         }

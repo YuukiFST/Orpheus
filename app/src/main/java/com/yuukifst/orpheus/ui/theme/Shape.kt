@@ -13,18 +13,10 @@ data class OrpheusShapeSet(
     val iconButton: RoundedCornerShape,
     val searchBar: RoundedCornerShape,
     val smooth8: RoundedCornerShape,
-    val smooth10: RoundedCornerShape,
     val smooth12: RoundedCornerShape,
-    val smooth14: RoundedCornerShape,
-    val smooth16: RoundedCornerShape,
-    val smooth20: RoundedCornerShape,
-    val smooth24: RoundedCornerShape,
-    val smooth28: RoundedCornerShape,
-    val smooth32: RoundedCornerShape,
     val smoothPill: RoundedCornerShape,
     val expressiveAvatar: Shape,
     val expressiveClover: Shape,
-    val expressiveHero: Shape,
 )
 
 object OrpheusShapeSets {
@@ -34,18 +26,10 @@ object OrpheusShapeSets {
         iconButton = RoundedCornerShape(0.dp),
         searchBar = RoundedCornerShape(0.dp),
         smooth8 = RoundedCornerShape(0.dp),
-        smooth10 = RoundedCornerShape(0.dp),
         smooth12 = RoundedCornerShape(0.dp),
-        smooth14 = RoundedCornerShape(0.dp),
-        smooth16 = RoundedCornerShape(0.dp),
-        smooth20 = RoundedCornerShape(0.dp),
-        smooth24 = RoundedCornerShape(0.dp),
-        smooth28 = RoundedCornerShape(0.dp),
-        smooth32 = RoundedCornerShape(0.dp),
         smoothPill = RoundedCornerShape(0.dp),
         expressiveAvatar = RectangleShape,
         expressiveClover = RectangleShape,
-        expressiveHero = RectangleShape,
     )
 
     val Sakura = OrpheusShapeSet(
@@ -54,18 +38,10 @@ object OrpheusShapeSets {
         iconButton = RoundedCornerShape(16.dp),
         searchBar = RoundedCornerShape(28.dp),
         smooth8 = RoundedCornerShape(8.dp),
-        smooth10 = RoundedCornerShape(10.dp),
         smooth12 = RoundedCornerShape(12.dp),
-        smooth14 = RoundedCornerShape(14.dp),
-        smooth16 = RoundedCornerShape(20.dp),
-        smooth20 = RoundedCornerShape(24.dp),
-        smooth24 = RoundedCornerShape(24.dp),
-        smooth28 = RoundedCornerShape(32.dp),
-        smooth32 = RoundedCornerShape(32.dp),
         smoothPill = RoundedCornerShape(50),
         expressiveAvatar = RoundedCornerShape(20.dp),
         expressiveClover = RoundedCornerShape(24.dp),
-        expressiveHero = RoundedCornerShape(28.dp),
     )
 
     val Rounded = OrpheusShapeSet(
@@ -74,18 +50,10 @@ object OrpheusShapeSets {
         iconButton = RoundedCornerShape(16.dp),
         searchBar = RoundedCornerShape(28.dp),
         smooth8 = RoundedCornerShape(8.dp),
-        smooth10 = RoundedCornerShape(10.dp),
         smooth12 = RoundedCornerShape(12.dp),
-        smooth14 = RoundedCornerShape(14.dp),
-        smooth16 = RoundedCornerShape(16.dp),
-        smooth20 = RoundedCornerShape(20.dp),
-        smooth24 = RoundedCornerShape(24.dp),
-        smooth28 = RoundedCornerShape(28.dp),
-        smooth32 = RoundedCornerShape(32.dp),
         smoothPill = RoundedCornerShape(50),
         expressiveAvatar = RoundedCornerShape(16.dp),
         expressiveClover = RoundedCornerShape(20.dp),
-        expressiveHero = RoundedCornerShape(24.dp),
     )
 }
 

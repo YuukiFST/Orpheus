@@ -3,9 +3,8 @@ package com.yuukifst.orpheus.presentation.components
 object MiniPlayerVisibilityPolicy {
     fun shouldShowPlayerContent(
         currentSongId: String?,
-        showDismissUndoBar: Boolean,
         dismissJustCommitted: Boolean = false,
-    ): Boolean = currentSongId != null && !showDismissUndoBar && !dismissJustCommitted
+    ): Boolean = currentSongId != null && !dismissJustCommitted
 
     fun shouldSnapOffsetOnScreen(
         showPlayerContentArea: Boolean,
@@ -16,10 +15,9 @@ object MiniPlayerVisibilityPolicy {
     fun shouldIgnoreStaleEmptyPlayerClear(
         preparingSongId: String?,
         currentSongId: String?,
-        showDismissUndoBar: Boolean,
         dismissJustCommitted: Boolean,
     ): Boolean {
-        if (showDismissUndoBar || dismissJustCommitted) return false
+        if (dismissJustCommitted) return false
         return preparingSongId != null &&
             currentSongId != null &&
             preparingSongId == currentSongId

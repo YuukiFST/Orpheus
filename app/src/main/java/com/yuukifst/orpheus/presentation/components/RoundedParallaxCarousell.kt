@@ -260,7 +260,7 @@ private fun RoundedCarousel(
         modifier = modifier.semantics { role = Role.Carousel }
     ) { page ->
         val carouselItemInfo = remember { CarouselItemDrawInfoImpl() }
-        val scope = remember { CarouselItemScopeImpl(itemInfo = carouselItemInfo) }
+        val scope = remember { CarouselItemScopeImpl() }
 
         val cachedShape = remember(itemCornerRadius) {
             TerminalCornerShape
@@ -333,20 +333,14 @@ private class CarouselPageSize(
 
 @ExperimentalMaterial3Api
 sealed interface CarouselItemScope {
-    val carouselItemDrawInfo: CarouselItemDrawInfo
 }
 
 @ExperimentalMaterial3Api
-private class CarouselItemScopeImpl(private val itemInfo: CarouselItemDrawInfo) : CarouselItemScope {
-    override val carouselItemDrawInfo: CarouselItemDrawInfo get() = itemInfo
-
+private class CarouselItemScopeImpl() : CarouselItemScope {
 }
 
 @ExperimentalMaterial3Api
 sealed interface CarouselItemDrawInfo {
-    val size: Float
-    val minSize: Float
-    val maxSize: Float
     val maskRect: Rect
 }
 
@@ -356,9 +350,6 @@ private class CarouselItemDrawInfoImpl : CarouselItemDrawInfo {
     var minSizeState by mutableFloatStateOf(0f)
     var maxSizeState by mutableFloatStateOf(0f)
     var maskRectState by mutableStateOf(Rect.Zero)
-    override val size: Float get() = sizeState
-    override val minSize: Float get() = minSizeState
-    override val maxSize: Float get() = maxSizeState
     override val maskRect: Rect get() = maskRectState
 }
 

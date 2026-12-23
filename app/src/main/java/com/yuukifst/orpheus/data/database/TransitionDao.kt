@@ -20,12 +20,6 @@ interface TransitionDao {
     @Query("SELECT * FROM transition_rules WHERE playlistId = :playlistId AND fromTrackId = :fromTrackId AND toTrackId = :toTrackId")
     fun getSpecificRule(playlistId: String, fromTrackId: String, toTrackId: String): Flow<TransitionRuleEntity?>
 
-    @Query("SELECT * FROM transition_rules WHERE playlistId = :playlistId")
-    fun getAllRulesForPlaylist(playlistId: String): Flow<List<TransitionRuleEntity>>
-
-    @Query("DELETE FROM transition_rules WHERE id = :ruleId")
-    suspend fun deleteRule(ruleId: Long)
-
     @Query("DELETE FROM transition_rules WHERE playlistId = :playlistId AND fromTrackId IS NULL AND toTrackId IS NULL")
     suspend fun deletePlaylistDefaultRule(playlistId: String)
 

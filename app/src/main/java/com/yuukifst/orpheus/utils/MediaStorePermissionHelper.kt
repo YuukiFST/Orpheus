@@ -15,8 +15,7 @@ object MediaStorePermissionHelper {
 
     data class DeleteRequest(
         val intentSender: IntentSender,
-        val acceptedUris: List<Uri>,
-        val rejectedUris: List<Uri>
+        val acceptedUris: List<Uri>
     )
 
     fun getMediaStoreUri(context: Context, songId: Long): Uri? {
@@ -238,8 +237,7 @@ object MediaStorePermissionHelper {
         createPlatformDeleteRequest(context, distinctUris)?.let { intentSender ->
             return DeleteRequest(
                 intentSender = intentSender,
-                acceptedUris = distinctUris,
-                rejectedUris = emptyList()
+                acceptedUris = distinctUris
             )
         }
 
@@ -249,11 +247,9 @@ object MediaStorePermissionHelper {
         if (acceptedUris.isEmpty()) return null
 
         val intentSender = createPlatformDeleteRequest(context, acceptedUris) ?: return null
-        val acceptedUriStrings = acceptedUris.mapTo(mutableSetOf()) { it.toString() }
         return DeleteRequest(
             intentSender = intentSender,
-            acceptedUris = acceptedUris,
-            rejectedUris = distinctUris.filterNot { it.toString() in acceptedUriStrings }
+            acceptedUris = acceptedUris
         )
     }
 

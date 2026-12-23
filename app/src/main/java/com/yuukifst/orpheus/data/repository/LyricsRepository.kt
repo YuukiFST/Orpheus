@@ -25,7 +25,6 @@ interface LyricsRepository {
     
     suspend fun resetAllLyrics()
     
-    fun clearCache()
 
     suspend fun scanAndAssignLocalLrcFiles(
         songs: List<Song>,
