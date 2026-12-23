@@ -11,4 +11,3 @@ data class PreferenceBackupEntry(
     val doubleValue: Double? = null,
     val stringSetValue: Set<String>? = null
 )
-

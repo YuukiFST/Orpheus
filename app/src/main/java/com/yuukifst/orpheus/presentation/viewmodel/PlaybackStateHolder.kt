@@ -174,7 +174,7 @@ class PlaybackStateHolder @Inject constructor(
             dualPlayerEngine.masterPlayer
         }
     }
-    
+
     fun updateStablePlayerState(update: (StablePlayerState) -> StablePlayerState) {
         _stablePlayerState.update { current ->
             val updated = update(current)
@@ -325,7 +325,6 @@ class PlaybackStateHolder @Inject constructor(
 
         return activePositionOccurrenceToken
     }
-    
 
     fun playPause() {
         val controller = activeLocalPlayer()
@@ -410,7 +409,6 @@ class PlaybackStateHolder @Inject constructor(
         userQueueTailActive = false
     }
 
-    
     private var progressJob: kotlinx.coroutines.Job? = null
 
     private fun resolveEffectiveDuration(

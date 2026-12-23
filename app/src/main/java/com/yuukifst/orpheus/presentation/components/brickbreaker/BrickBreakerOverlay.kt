@@ -178,7 +178,7 @@ fun BrickBreakerOverlay(
             val rad = Math.toRadians(angle.toDouble())
             val vx = (Math.cos(rad) * speed).toFloat()
             val vy = (Math.sin(rad) * speed).toFloat()
-            
+
             particles.add(
                 Particle(
                     position = Offset(
@@ -299,7 +299,7 @@ fun BrickBreakerOverlay(
                 val widthFactor = (0.25f - (level * 0.02f)).coerceAtLeast(0.10f)
                 paddleWidthPx = areaSize.width * widthFactor
                 paddleX = paddleX.coerceIn(0f, areaSize.width - paddleWidthPx)
-                
+
                 if (!ballLaunched && !isGameOver && !hasWon) {
                     attachBallToPaddle()
                 }
@@ -626,7 +626,7 @@ fun BrickBreakerOverlay(
                             drawBrick(brick)
                         }
                     }
-                    
+
                     particles.forEach { p ->
                         val r = p.radius * p.life
                         drawRect(
@@ -750,7 +750,7 @@ fun BrickBreakerOverlay(
                     }
                 }
             }
-            
+
              if (isMiniPlayerVisible) {
                 Spacer(Modifier.height(MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp))
             } else {

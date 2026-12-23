@@ -337,7 +337,7 @@ private fun ResultItemCard(
     onClick: () -> Unit
 ) {
     val hasSyncedLyrics = !result.record.syncedLyrics.isNullOrEmpty()
-    
+
     Surface(
         onClick = onClick,
         shape = TerminalCornerShape,
@@ -591,4 +591,3 @@ private fun ErrorContent(
         Text(stringResource(R.string.ui_polish_4_close), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
-

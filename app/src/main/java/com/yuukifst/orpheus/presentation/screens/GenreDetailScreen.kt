@@ -88,7 +88,7 @@ fun GenreDetailScreen(
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-    
+
     var isTransitionFinished by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(300)
@@ -153,11 +153,11 @@ fun GenreDetailScreen(
                     } else {
                         if (currentHeight > (minTopBarHeightPx + maxTopBarHeightPx) / 2) maxTopBarHeightPx else minTopBarHeightPx
                     }
-                    
+
                     coroutineScope.launch {
                         topBarHeight.animateTo(
                             targetValue = targetHeight,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow) 
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
                         )
                     }
                 }
@@ -183,10 +183,10 @@ fun GenreDetailScreen(
             )
         }
     }
-    
+
     val startColor = themeColor.container
     val contentColor = themeColor.onContainer
-    
+
     val initialDisplayName = remember(decodedGenreId) {
         decodedGenreId
             .replace("_", " ")
@@ -206,7 +206,6 @@ fun GenreDetailScreen(
             )
         }
     }
-    
 
     var showSortSheet by remember { mutableStateOf(false) }
     var showSongOptionsSheet by remember { mutableStateOf<Song?>(null) }
@@ -216,7 +215,7 @@ fun GenreDetailScreen(
     val isUnknownGenre = remember(decodedGenreId) {
         decodedGenreId.equals("unknown", ignoreCase = true) || decodedGenreId.equals("unknown genre", ignoreCase = true)
     }
-    
+
     val customGenres by playerViewModel.customGenres.collectAsStateWithLifecycle()
     val customGenreIcons by playerViewModel.customGenreIcons.collectAsStateWithLifecycle()
     val genrePaletteStyle by playerViewModel.albumArtPaletteStyle.collectAsStateWithLifecycle(
@@ -248,7 +247,6 @@ fun GenreDetailScreen(
         ) {
             val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
 
-            
             LazyColumn(
                 state = lazyListState,
                 contentPadding = PaddingValues(
@@ -347,7 +345,7 @@ fun GenreDetailScreen(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 collapsedContentColor = MaterialTheme.colorScheme.onSurface
             )
-        
+
             Box(
                  modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -367,7 +365,7 @@ fun GenreDetailScreen(
                     )
                 }
             }
-        
+
             if (showSortSheet) {
                 GenreSortBottomSheet(
                     onDismiss = { showSortSheet = false },
@@ -425,7 +423,7 @@ fun GenreDetailScreen(
                     }
                 )
             }
-        
+
             showSongOptionsSheet?.let { song ->
                 val isFavorite = favoriteSongIds.contains(song.id)
 
@@ -457,7 +455,7 @@ fun GenreDetailScreen(
                     )
                 }
             }
-        
+
             val showSpinner = rememberDelayedLoading(uiState.isLoadingSongs && uiState.songs.isEmpty())
             if (showSpinner) {
                 ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
@@ -530,7 +528,7 @@ fun GenreCollapsibleTopBar(
     )
 
     val gradientAlpha = 0.8f * (1f - solidAlpha)
-    
+
     val verticalGradient = remember(startColor, gradientAlpha) {
         Brush.verticalGradient(
             colors = listOf(
@@ -549,7 +547,7 @@ fun GenreCollapsibleTopBar(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(containerColor.copy(alpha = solidAlpha)) 
+                .background(containerColor.copy(alpha = solidAlpha))
         )
         Box(
             modifier = Modifier
@@ -590,7 +588,6 @@ fun GenreArtistHeader(
     artistName: String,
     artistImageUrl: String?
 ) {
-
     val context = LocalContext.current
     val imageRequest = remember(artistImageUrl) {
         if (!artistImageUrl.isNullOrEmpty()) {
@@ -668,7 +665,7 @@ fun GenreAlbumHeader(
              TerminalCornerShape
         }
     }
-    
+
     Box(
          modifier = Modifier
             .fillMaxWidth()
@@ -743,25 +740,24 @@ fun GenreSongItemWrapper(
     val isLastAlbumInSection = item.isLastAlbumInSection
     val useArtistStyle = item.useArtistStyle
 
-    
     val containerShape = remember(isLastInAlbum, isLastAlbumInSection) {
         if (isLastInAlbum && isLastAlbumInSection) {
-            TerminalCornerShape 
+            TerminalCornerShape
         } else {
            RectangleShape
         }
     }
-   
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f), containerShape)
-            .padding(horizontal = 8.dp) 
+            .padding(horizontal = 8.dp)
             .padding(bottom = if (isLastInAlbum && !isLastAlbumInSection && useArtistStyle) 8.dp else 0.dp)
     ) {
         Column {
             if (!isFirstInAlbum) Spacer(Modifier.height(2.dp))
-            
+
             val isCurrent = stablePlayerState.currentSong?.id == song.id
             val isPlaying = stablePlayerState.isPlaying
 
@@ -775,7 +771,7 @@ fun GenreSongItemWrapper(
                  onClick = { onSongClick(song) },
                  onMoreOptionsClick = onMoreOptionsClick
              )
-             
+
              if (isLastInAlbum) Spacer(Modifier.height(8.dp))
         }
     }

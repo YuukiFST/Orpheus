@@ -44,7 +44,6 @@ fun PlaylistCreationTypeDialog(
 ) {
     if (!visible) return
 
-
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = true)

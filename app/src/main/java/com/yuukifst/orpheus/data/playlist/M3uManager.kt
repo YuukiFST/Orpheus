@@ -20,7 +20,7 @@ class M3uManager @Inject constructor(
         var playlistName = "Imported Playlist"
 
         val allSongs = musicRepository.getAllSongsOnce()
-        
+
         val songsByPath = allSongs.associateBy { it.path }
         val songsByFileName = allSongs.groupBy { it.path.substringAfterLast("/") }
         val songsByContentUriFileName = allSongs.groupBy { it.contentUriString.substringAfterLast("/") }
@@ -33,8 +33,7 @@ class M3uManager @Inject constructor(
                     if (trimmedLine.isEmpty() || trimmedLine.startsWith("#")) {
                         continue
                     }
-                    
-                    
+
                     val songByPath = songsByPath[trimmedLine]
                     if (songByPath != null) {
                         songIds.add(songByPath.id)

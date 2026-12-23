@@ -289,7 +289,7 @@ fun PlaylistDetailScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            playerViewModel.showSortingSheet() 
+                            playerViewModel.showSortingSheet()
                         }
                     ) {
                         Icon(
@@ -746,14 +746,14 @@ fun PlaylistDetailScreen(
             }
         }
     }
-    
+
     if (showEditPlaylistDialog && currentPlaylist != null) {
         val initialShapeType = try {
             currentPlaylist.coverShapeType?.let { PlaylistShapeType.valueOf(it) } ?: PlaylistShapeType.Circle
         } catch (e: Exception) {
             PlaylistShapeType.Circle
         }
-        
+
         EditPlaylistDialog(
             visible = showEditPlaylistDialog,
             currentName = currentPlaylist.name,
@@ -908,7 +908,7 @@ fun PlaylistDetailScreen(
                     listState.animateScrollToItem(0)
                 }
             },
-            showViewToggle = false 
+            showViewToggle = false
         )
     }
 }
@@ -950,4 +950,3 @@ private fun PlaylistActionItem(
         )
     }
 }
-

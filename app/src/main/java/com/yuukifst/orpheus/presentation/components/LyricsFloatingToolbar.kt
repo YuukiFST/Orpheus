@@ -123,7 +123,7 @@ fun LyricsFloatingToolbar(
                 text = stringResource(R.string.presentation_batch_g_lyrics_mode_static)
             )
         }
-        
+
         Spacer(modifier = Modifier.width(8.dp))
 
         IconButton(

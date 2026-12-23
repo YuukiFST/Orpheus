@@ -107,7 +107,7 @@ fun ArtistDetailScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-    
+
     var isTransitionFinished by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(300)
@@ -509,7 +509,6 @@ private fun ArtistAlbumSectionSongItem(
     onMoreOptionsClick: () -> Unit
 ) {
     val isLastSong = songIndex == songCount - 1
-
 
     val containerShape = if (isLastSong) {
         TerminalCornerShape

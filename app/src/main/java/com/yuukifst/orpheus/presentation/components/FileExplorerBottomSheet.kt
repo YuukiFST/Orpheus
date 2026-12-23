@@ -416,13 +416,13 @@ fun FileExplorerContent(
                             )
                         )
                 )
-                
+
                 ExpressiveScrollBar(
                     listState = listState,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(
-                            top = 6.dp, 
+                            top = 6.dp,
                             bottom = 88.dp
                         )
                 )
@@ -500,7 +500,6 @@ private fun FileExplorerItem(
     onNavigate: () -> Unit,
     onToggleAllowed: () -> Unit
 ) {
-
     val containerColor = if (isBlocked) {
         MaterialTheme.colorScheme.errorContainer
     } else {

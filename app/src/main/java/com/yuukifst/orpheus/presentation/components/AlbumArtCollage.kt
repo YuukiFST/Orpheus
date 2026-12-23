@@ -8,4 +8,3 @@ import androidx.compose.ui.unit.Dp
 
 @Stable
 data class Config(val size: Dp, val width: Dp, val height: Dp, val align: Alignment, val rot: Float, val shape: Shape, val offsetX: Dp, val offsetY: Dp)
-

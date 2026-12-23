@@ -16,7 +16,6 @@ class SearchHistoryModuleHandler @Inject constructor(
     private val searchHistoryDao: SearchHistoryDao,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
     override val section = BackupSection.SEARCH_HISTORY
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {

@@ -36,7 +36,7 @@ fun ScreenWrapper(
     content: @Composable () -> Unit
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    
+
     var isResumed by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
@@ -50,7 +50,7 @@ fun ScreenWrapper(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    
+
     val currentState = lifecycleOwner.lifecycle.currentStateAsState().value
     if (currentState.isAtLeast(Lifecycle.State.RESUMED)) {
         isResumed = true

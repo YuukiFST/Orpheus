@@ -143,14 +143,14 @@ fun EqualizerScreen(
     var showReorderSheet by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<EqualizerPreset?>(null) }
-    
+
     if (showSaveDialog) {
         SavePresetDialog(
             onDismiss = { showSaveDialog = false },
             onSave = { name -> equalizerViewModel.saveCurrentAsCustomPreset(name) }
         )
     }
-    
+
     renameTarget?.let { preset ->
         RenamePresetDialog(
             currentName = preset.displayName,
@@ -160,7 +160,7 @@ fun EqualizerScreen(
             }
         )
     }
-    
+
     if (showCustomPresetsSheet) {
         CustomPresetsSheet(
             presets = uiState.customPresets,
@@ -172,7 +172,7 @@ fun EqualizerScreen(
             onDismiss = { showCustomPresetsSheet = false }
         )
     }
-    
+
     ReorderPresetsSheet(
         visible = showReorderSheet,
         allAvailablePresets = uiState.allAvailablePresets,
@@ -181,32 +181,27 @@ fun EqualizerScreen(
         onReset = { equalizerViewModel.resetPinnedPresetsToDefault() },
         onDismiss = { showReorderSheet = false }
     )
-    
+
     val transitionState = remember { MutableTransitionState(false) }
     LaunchedEffect(true) { transitionState.targetState = true }
-    
+
     val transition = rememberTransition(transitionState, label = "EqualizerAppearTransition")
-    
+
     val contentAlpha by transition.animateFloat(
         label = "ContentAlpha",
         transitionSpec = { OrpheusMotion.screenEnterAlphaTween() }
     ) { if (it) 1f else 0f }
-    
+
     val contentOffset by transition.animateDp(
         label = "ContentOffset",
         transitionSpec = { OrpheusMotion.screenEnterOffsetTween() }
     ) { if (it) 0.dp else 12.dp }
-    
+
     val lazyListState = rememberLazyListState()
-    
-    
-    
+
     val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 180.dp)
     val collapseFraction by header::collapseFraction
-    
-    
-    
-    
+
     Box(
         modifier = Modifier
             .nestedScroll(header.nestedScrollConnection)
@@ -217,7 +212,7 @@ fun EqualizerScreen(
             }
     ) {
         val currentTopBarHeightDp = header.height
-        
+
         LazyColumn(
             state = lazyListState,
             contentPadding = PaddingValues(
@@ -232,17 +227,17 @@ fun EqualizerScreen(
                     val defaultPresets = uiState.accessiblePresets.filter { !it.isCustom }
                     (defaultPresets + EqualizerPreset.custom(List(10) { 0 })).toImmutableList()
                 }
-                
+
                 PresetTabsRow(
                     presets = visiblePresets,
                     selectedPreset = uiState.currentPreset,
                     onPresetSelected = {
-                        equalizerViewModel.selectPreset(it) 
+                        equalizerViewModel.selectPreset(it)
                     },
                     onEditClick = { showReorderSheet = true }
                 )
             }
-            
+
             item(key = "band_sliders") {
                 BandSlidersSection(
                     bandLevels = uiState.bandLevels,
@@ -260,7 +255,7 @@ fun EqualizerScreen(
                     onPresetsListClick = { showCustomPresetsSheet = true }
                 )
             }
-            
+
             item(key = "effect_controls") {
                 EffectControlsSection(
                     bassBoostEnabled = uiState.bassBoostEnabled,
@@ -286,7 +281,7 @@ fun EqualizerScreen(
                     onDismissLoudness = { equalizerViewModel.setLoudnessDismissed(true) }
                 )
             }
-            
+
             item(key = "volume_control") {
                 val volume by equalizerViewModel.systemVolume.collectAsStateWithLifecycle()
                 VolumeControlCard(
@@ -295,7 +290,7 @@ fun EqualizerScreen(
                 )
             }
         }
-        
+
         CollapsibleCommonTopBar(
             title = stringResource(R.string.settings_category_equalizer_title),
             collapseFraction = collapseFraction,
@@ -345,7 +340,7 @@ fun EqualizerScreen(
                         }
                     )
                 }
-                
+
                 Spacer(modifier = Modifier.width(12.dp))
             }
         )
@@ -366,8 +361,7 @@ private fun PresetTabsRow(
              presets.indexOfFirst { it.name == selectedPreset.name }.coerceAtLeast(0)
         }
     }.coerceAtLeast(0)
-    
-    
+
     PrimaryScrollableTabRow(
         selectedTabIndex = selectedIndex,
         edgePadding = 12.dp,
@@ -379,7 +373,7 @@ private fun PresetTabsRow(
     ) {
         presets.forEachIndexed { index, preset ->
             val isPinnedCustom = preset.isCustom
-            
+
             TabAnimation(
                 index = index,
                 unselectedColor = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -398,18 +392,18 @@ private fun PresetTabsRow(
                             imageVector = Icons.Filled.Star,
                             contentDescription = stringResource(R.string.presentation_batch_d_eq_custom_preset_cd),
                             modifier = Modifier.size(10.dp),
-                            tint = if (selectedIndex == index) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary 
+                            tint = if (selectedIndex == index) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
                         )
                     }
                 }
             }
         }
-        
+
         TabAnimation(
             index = -1,
             unselectedColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             selectedIndex = selectedIndex,
-            onClick = onEditClick 
+            onClick = onEditClick
         ) {
              Icon(
                 Icons.Rounded.Edit,
@@ -434,7 +428,7 @@ private fun BandSlidersSection(
     onPresetsListClick: () -> Unit
 ) {
     val frequencies = remember { EqualizerPreset.BAND_FREQUENCIES.toImmutableList() }
-    
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -457,12 +451,12 @@ private fun BandSlidersSection(
             ) {
                  val isCustomOrSaved = editingPresetName != null || currentPreset.name == "custom" || currentPreset.isCustom
                  val displayLabel = editingPresetName ?: currentPreset.displayName
-                 
+
                  Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     shape = TerminalCornerShape,
                     onClick = onPresetsListClick,
-                    enabled = isCustomOrSaved 
+                    enabled = isCustomOrSaved
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -474,7 +468,7 @@ private fun BandSlidersSection(
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             fontWeight = FontWeight.Bold
                         )
-                        
+
                         if (isCustomOrSaved) {
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(
@@ -485,7 +479,7 @@ private fun BandSlidersSection(
                         }
                     }
                 }
-                
+
                 if (currentPreset.name == "custom" && editingPresetName == null) {
                      Surface(
                         color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -511,7 +505,7 @@ private fun BandSlidersSection(
                           }
                      }
                 }
-                
+
                 if (editingPresetName != null) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
@@ -562,7 +556,7 @@ private fun BandSlidersSection(
                     }
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(10.dp))
 
             when (viewMode) {
@@ -647,7 +641,6 @@ private fun GraphBandSliders(
             .fillMaxWidth()
             .height(290.dp)
     ) {
-        
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -669,7 +662,6 @@ private fun GraphBandSliders(
                         color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.height(20.dp)
                     )
-                    
 
                     CustomVerticalSlider(
                         value = level.toFloat(),
@@ -680,10 +672,10 @@ private fun GraphBandSliders(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        activeTrackColor = Color.Transparent, 
+                        activeTrackColor = Color.Transparent,
                         inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
                         thumbColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        trackThickness = 4.dp, 
+                        trackThickness = 4.dp,
                         thumbSize = 16.dp,
                         thumbShape = TerminalCornerShape
                     )
@@ -701,14 +693,14 @@ private fun GraphBandSliders(
                 }
             }
         }
-        
+
         if (isEnabled) {
             val primaryColor = MaterialTheme.colorScheme.primary
-            
+
             androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
                 val widthPerBand = size.width / bandLevels.size
                 val path = Path()
-                
+
                 val sliderTopPadding = 20.dp.toPx()
                 val sliderBottomPadding = 24.dp.toPx()
                 val thumbSize = 16.dp.toPx()
@@ -716,7 +708,7 @@ private fun GraphBandSliders(
                 val availableHeight = size.height - sliderTopPadding - sliderBottomPadding
                 val trackHeight = availableHeight - thumbSize - (verticalPadding * 2)
                 val topOffset = sliderTopPadding + verticalPadding + (thumbSize / 2)
-                
+
                 val points = bandLevels.mapIndexed { index, level ->
                     val x = (widthPerBand * index) + (widthPerBand / 2)
                     val normalized = ((level - (-15f)) / (15f - -15f)).coerceIn(0f, 1f)
@@ -724,36 +716,36 @@ private fun GraphBandSliders(
                     val y = topOffset + (yNormalized * trackHeight)
                     Offset(x, y)
                 }
-                
+
                 if (points.isNotEmpty()) {
                     path.moveTo(points[0].x, points[0].y)
-                    
+
                     for (i in 0 until points.size - 1) {
                         val p0 = points[maxOf(0, i - 1)]
                         val p1 = points[i]
                         val p2 = points[i + 1]
                         val p3 = points[minOf(points.size - 1, i + 2)]
-                        
+
                         val cp1X = p1.x + (p2.x - p0.x) * 0.2f
                         val cp1Y = p1.y + (p2.y - p0.y) * 0.2f
                         val cp2X = p2.x - (p3.x - p1.x) * 0.2f
                         val cp2Y = p2.y - (p3.y - p1.y) * 0.2f
-                        
+
                         path.cubicTo(cp1X, cp1Y, cp2X, cp2Y, p2.x, p2.y)
                     }
-                    
+
                     drawPath(
                         path = path,
                         color = primaryColor,
                         style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Square)
                     )
-                    
+
                     val fillPath = Path()
                     fillPath.addPath(path)
                     fillPath.lineTo(points.last().x, size.height - sliderBottomPadding)
                     fillPath.lineTo(points.first().x, size.height - sliderBottomPadding)
                     fillPath.close()
-                    
+
                     drawPath(
                         path = fillPath,
                         brush = Brush.verticalGradient(
@@ -803,9 +795,9 @@ private fun VerticalBandSlider(
                 fontSize = 11.sp
             )
         }
-        
+
         Spacer(modifier = Modifier.height(8.dp))
-        
+
         CustomVerticalSlider(
             value = level.toFloat(),
             onValueChange = { onLevelChanged(it.roundToInt()) },
@@ -815,15 +807,15 @@ private fun VerticalBandSlider(
             modifier = Modifier
                 .weight(1f)
                 .width(40.dp),
-            activeTrackColor = if (isEnabled) MaterialTheme.colorScheme.primary 
+            activeTrackColor = if (isEnabled) MaterialTheme.colorScheme.primary
                               else MaterialTheme.colorScheme.onSurfaceVariant,
             inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             thumbColor = if (isEnabled) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSurfaceVariant
         )
-        
+
         Spacer(modifier = Modifier.height(8.dp))
-        
+
         Text(
             text = frequency,
             style = MaterialTheme.typography.labelSmall,
@@ -853,12 +845,12 @@ private fun CustomVerticalSlider(
     val view = LocalView.current
     val thumbSizePx = with(density) { thumbSize.toPx() }
     val thumbRadiusPx = thumbSizePx / 2
-    
+
     val verticalPaddingDp = 4.dp
     val verticalPaddingPx = with(density) { verticalPaddingDp.toPx() }
-    
+
     val normalizedValue = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
-    
+
     var lastHapticValue by remember { mutableIntStateOf(value.roundToInt()) }
     var isInteracting by remember { mutableStateOf(false) }
     var dragNormalizedValue by remember { mutableFloatStateOf(normalizedValue) }
@@ -868,9 +860,9 @@ private fun CustomVerticalSlider(
             dragNormalizedValue = normalizedValue
         }
     }
-    
+
     val finalShape = thumbShape ?: TerminalCornerShape
-    
+
     val thumbPath = remember(thumbSizePx, finalShape) {
         val outline = finalShape.createOutline(
             androidx.compose.ui.geometry.Size(thumbSizePx, thumbSizePx),
@@ -894,13 +886,13 @@ private fun CustomVerticalSlider(
         contentAlignment = Alignment.Center
     ) {
         val heightPx = with(density) { maxHeight.toPx() }
-        
+
         val trackHeight = heightPx - thumbSizePx - (verticalPaddingPx * 2)
         val safeTrackHeight = trackHeight.coerceAtLeast(1f)
         val displayNormalizedValue = if (isInteracting) dragNormalizedValue else normalizedValue
-        
+
         val thumbCenterY = heightPx - verticalPaddingPx - thumbRadiusPx - (displayNormalizedValue * safeTrackHeight)
-        
+
         androidx.compose.foundation.Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -968,7 +960,7 @@ private fun CustomVerticalSlider(
                 }
         ) {
             val centerX = size.width / 2
-            
+
             val trackWidth = if (trackThickness != androidx.compose.ui.unit.Dp.Unspecified) {
                 with(density) { trackThickness.toPx() }
             } else {
@@ -979,7 +971,7 @@ private fun CustomVerticalSlider(
             } else {
                 0f
             }
-            
+
             drawRect(
                 color = actualInactiveTrackColor,
                 topLeft = androidx.compose.ui.geometry.Offset(trackLeft, 0f),
@@ -998,7 +990,7 @@ private fun CustomVerticalSlider(
             }
 
             translate(
-                left = centerX - thumbRadiusPx, 
+                left = centerX - thumbRadiusPx,
                 top = thumbCenterY - thumbRadiusPx
             ) {
                 rotate(
@@ -1062,7 +1054,7 @@ private fun EffectControlsSection(
                 onDismiss = onDismissBassBoost
             )
         }
-        
+
         if (isVirtualizerSupported) {
             EffectCard(
                 title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
@@ -1122,7 +1114,7 @@ private fun EffectCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .width(150.dp)
-                    .height(110.dp) 
+                    .height(110.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -1139,7 +1131,7 @@ private fun EffectCard(
                         activeTrackColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                         thumbColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    
+
                     val percentage = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start) * 100).toInt()
                     Text(
                         text = stringResource(R.string.ui_format_percent_d, percentage),
@@ -1148,13 +1140,13 @@ private fun EffectCard(
                     )
                 }
             }
-            
+
             OrpheusSwitch(
                 checked = isEnabled,
                 onCheckedChange = onEnabledChange,
-                modifier = Modifier.scale(0.8f) 
+                modifier = Modifier.scale(0.8f)
             )
-            
+
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
@@ -1189,7 +1181,7 @@ private fun UnsupportedEffectCard(
                     tint = MaterialTheme.colorScheme.error
                 )
             }
-            
+
             Column(
                 modifier = Modifier
                     .padding(16.dp)
@@ -1222,12 +1214,12 @@ private fun UnsupportedEffectCard(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun VolumeControlCard(
-    volume: Float, 
+    volume: Float,
     onVolumeChange: (Float) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     var lastHapticValue by remember { mutableStateOf(volume) }
-    
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1247,7 +1239,7 @@ private fun VolumeControlCard(
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -1257,7 +1249,7 @@ private fun VolumeControlCard(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                
+
                 Column(modifier = Modifier.weight(1f)) {
                     Slider(
                         value = volume,
@@ -1279,7 +1271,7 @@ private fun VolumeControlCard(
                         }
                     )
                 }
-                
+
                 Text(
                     modifier = Modifier.width(46.dp),
                     text = stringResource(
@@ -1325,12 +1317,12 @@ private fun HybridBandSliders(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.align(Alignment.TopStart).padding(bottom = 8.dp)
              )
-             
+
              Box(modifier = Modifier.fillMaxSize().padding(top = 24.dp)) {
                  HybridFrequencyResponseGraph(bandLevels, isEnabled)
-                 
+
                 Row(
-                    modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).offset(y = 4.dp), 
+                    modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).offset(y = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     val labels = if (bandLevels.size > 5) {
@@ -1338,7 +1330,7 @@ private fun HybridBandSliders(
                     } else {
                          listOf("60", "230", "910", "4k", "14k")
                     }
-                    labels.forEach { 
+                    labels.forEach {
                         Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                     }
                 }
@@ -1349,7 +1341,7 @@ private fun HybridBandSliders(
 
         val itemsPerPage = 3
         val pageCount = (bandLevels.size + itemsPerPage - 1) / itemsPerPage
-        
+
         val tabs = if (pageCount == 4) {
             listOf(bandBass, bandLowMids, bandHighMids, bandTreble)
         } else if (pageCount == 2) {
@@ -1360,7 +1352,7 @@ private fun HybridBandSliders(
 
         val pagerState = rememberPagerState(pageCount = { pageCount })
         val coroutineScope = rememberCoroutineScope()
-        
+
         val selectedTabIndex = pagerState.currentPage
 
         Column(modifier = Modifier.padding(horizontal = 0.dp)) {
@@ -1377,19 +1369,19 @@ private fun HybridBandSliders(
                 tabs.forEachIndexed { index, title ->
                     Tab(
                         selected = selectedTabIndex == index,
-                        onClick = { 
+                        onClick = {
                             coroutineScope.launch {
                                 pagerState.animateScrollToPage(index)
                             }
                         },
-                        text = { 
+                        text = {
                             Text(
-                                title, 
+                                title,
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium
-                            ) 
+                            )
                         },
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1399,7 +1391,7 @@ private fun HybridBandSliders(
              Spacer(modifier = Modifier.height(24.dp))
 
              HorizontalPager(
-                 state = pagerState, 
+                 state = pagerState,
                  modifier = Modifier.fillMaxWidth(),
                  userScrollEnabled = true,
                  verticalAlignment = Alignment.Top
@@ -1407,7 +1399,7 @@ private fun HybridBandSliders(
                  val start = page * itemsPerPage
                  val end = minOf(start + itemsPerPage, bandLevels.size)
                  val indices = start until end
-                 
+
                  Column(
                      verticalArrangement = Arrangement.spacedBy(16.dp),
                      modifier = Modifier
@@ -1463,13 +1455,13 @@ private fun HybridHorizontalSlider(
         Box(modifier = Modifier.weight(1f)) {
             androidx.compose.material3.Slider(
                 value = level.toFloat(),
-                onValueChange = { 
+                onValueChange = {
                     val intVal = it.roundToInt()
                     if (intVal != lastHapticValue) {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         lastHapticValue = intVal
                     }
-                    onLevelChanged(intVal) 
+                    onLevelChanged(intVal)
                 },
                 valueRange = -15f..15f,
                 steps = 0,
@@ -1503,20 +1495,20 @@ private fun HybridFrequencyResponseGraph(
      val primaryColor = MaterialTheme.colorScheme.primary
      val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
      val dotColor = MaterialTheme.colorScheme.onSurface
-     
+
      androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
         val widthPerBand = size.width / bandLevels.size
         val path = Path()
-        
-        val trackHeight = size.height * 0.7f 
+
+        val trackHeight = size.height * 0.7f
         val topOffset = size.height * 0.15f
-        
+
         val gridLevels = listOf(-10, -5, 0, 5, 10)
         gridLevels.forEach { lvl ->
             val normalized = ((lvl - (-15f)) / (15f - -15f)).coerceIn(0f, 1f)
             val yNormalized = 1f - normalized
             val y = topOffset + (yNormalized * trackHeight)
-            
+
             drawLine(
                 color = gridColor,
                 start = Offset(0f, y),
@@ -1526,7 +1518,7 @@ private fun HybridFrequencyResponseGraph(
                 pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
             )
         }
-        
+
         val points = bandLevels.mapIndexed { index, level ->
             val x = (widthPerBand * index) + (widthPerBand / 2)
             val normalized = ((level - (-15f)) / (15f - -15f)).coerceIn(0f, 1f)
@@ -1534,30 +1526,30 @@ private fun HybridFrequencyResponseGraph(
             val y = topOffset + (yNormalized * trackHeight)
             Offset(x, y)
         }
-        
+
         if (points.isNotEmpty()) {
             path.moveTo(points[0].x, points[0].y)
-            
+
             for (i in 0 until points.size - 1) {
                 val p0 = points[maxOf(0, i - 1)]
                 val p1 = points[i]
                 val p2 = points[i + 1]
                 val p3 = points[minOf(points.size - 1, i + 2)]
-                
+
                 val cp1X = p1.x + (p2.x - p0.x) * 0.2f
                 val cp1Y = p1.y + (p2.y - p0.y) * 0.2f
                 val cp2X = p2.x - (p3.x - p1.x) * 0.2f
                 val cp2Y = p2.y - (p3.y - p1.y) * 0.2f
-                
+
                 path.cubicTo(cp1X, cp1Y, cp2X, cp2Y, p2.x, p2.y)
             }
-            
+
             drawPath(
                 path = path,
                 color = if (isEnabled) primaryColor else primaryColor.copy(alpha=0.5f),
                 style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Square)
             )
-            
+
             points.forEach { point ->
                 val dot = 3.dp.toPx()
                 drawRect(

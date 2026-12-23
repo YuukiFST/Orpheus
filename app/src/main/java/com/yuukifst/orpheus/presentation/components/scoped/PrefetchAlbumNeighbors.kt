@@ -32,9 +32,9 @@ fun PrefetchAlbumNeighbors(
     }
 
     LaunchedEffect(pagerState, queue, anchorIndex, requestTargetSize) {
-        snapshotFlow { 
-            if (pagerState.isScrollInProgress) pagerState.currentPage 
-            else anchorIndex ?: pagerState.currentPage 
+        snapshotFlow {
+            if (pagerState.isScrollInProgress) pagerState.currentPage
+            else anchorIndex ?: pagerState.currentPage
         }
             .distinctUntilChanged()
             .collect { page ->

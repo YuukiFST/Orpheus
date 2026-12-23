@@ -16,7 +16,6 @@ class LyricsModuleHandler @Inject constructor(
     private val lyricsDao: LyricsDao,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
     override val section = BackupSection.LYRICS
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {

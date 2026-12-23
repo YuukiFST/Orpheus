@@ -26,4 +26,3 @@ fun SearchHistoryEntity.toSearchHistoryItem(): SearchHistoryItem {
         timestamp = this.timestamp
     )
 }
-

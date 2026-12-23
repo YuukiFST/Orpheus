@@ -33,7 +33,6 @@ class AppShortcutManager @Inject constructor(
             userPreferencesRepository.setLastPlaylist(playlistId, playlistName)
         }
 
-
         val intent = Intent(context, MainActivity::class.java).apply {
             action = MainActivityIntentContract.ACTION_OPEN_PLAYLIST
             putExtra(MainActivityIntentContract.EXTRA_PLAYLIST_ID, playlistId)

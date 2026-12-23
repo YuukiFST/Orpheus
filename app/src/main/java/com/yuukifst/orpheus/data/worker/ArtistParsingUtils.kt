@@ -28,4 +28,3 @@ internal fun collectArtistNames(
     }
     return combined
 }
-

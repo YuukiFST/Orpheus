@@ -50,7 +50,7 @@ class MediaMapper @Inject constructor(
             albumArtUriString = metadata.artworkUri?.toString(),
             duration = duration,
             dateAdded = dateAdded,
-            mimeType = null, 
+            mimeType = null,
             bitrate = null,
             sampleRate = null
         )

@@ -93,9 +93,9 @@ class LyricsRepositoryImpl @Inject constructor(
 ) : LyricsRepository {
     companion object {
         private const val TAG = "LyricsRepository"
-        
+
         private const val MAX_LYRICS_CACHE_SIZE = 150
-        
+
         private const val LRCLIB_MIN_DELAY = 100L
         private const val MAX_CALLS_PER_MINUTE = 30
         private const val NETWORK_RETRY_ATTEMPTS = 3
@@ -274,7 +274,7 @@ class LyricsRepositoryImpl @Inject constructor(
         forceRefresh: Boolean
     ): Lyrics? = withContext(Dispatchers.IO) {
         val cacheKey = generateCacheKey(song.id)
-        
+
         Timber.tag(TAG).d("===== FETCH LYRICS START: ${song.displayArtist} - ${song.title} (forceRefresh=$forceRefresh, source=$sourcePreference) =====")
 
         if (!forceRefresh) {
@@ -323,13 +323,13 @@ class LyricsRepositoryImpl @Inject constructor(
                 val lyrics = fetcher()
                 if (lyrics != null && lyrics.isValid()) {
                     Timber.tag(TAG).d("Found lyrics from $sourceName for: ${song.displayArtist} - ${song.title}")
-                    
+
                     lyricsCache.put(cacheKey, lyrics)
-                    
+
                     if (sourceName == "API") {
                         saveLocalLyricsJson(song, lyrics)
                     }
-                    
+
                     return@withContext lyrics
                 }
             } catch (e: Exception) {
@@ -389,7 +389,7 @@ class LyricsRepositoryImpl @Inject constructor(
                         }
                     )
                 }
-                
+
                 val smartTitle = cleanTitleSmart(cleanTitle)
                 if (smartTitle != cleanTitle && smartTitle.isNotBlank()) {
                     Timber.tag(TAG).d("Adding smart search strategy for: '$smartTitle' (orig: '$cleanTitle')")
@@ -437,7 +437,7 @@ class LyricsRepositoryImpl @Inject constructor(
                     val parsedLyrics = LyricsUtils.parseLyrics(rawLyrics).copy(areFromRemote = true)
                     if (parsedLyrics.isValid()) {
                         Timber.tag(TAG).d("LRCLIB lyrics found - Synced: ${!bestMatch.syncedLyrics.isNullOrBlank()}, Plain: ${!bestMatch.plainLyrics.isNullOrBlank()}")
-                        
+
                         try {
                             lyricsDao.insert(
                                 com.yuukifst.orpheus.data.database.LyricsEntity(
@@ -450,7 +450,7 @@ class LyricsRepositoryImpl @Inject constructor(
                         } catch (e: NumberFormatException) {
                             Timber.tag(TAG).w("Skipping database save for non-numeric song ID: ${song.id}. Lyrics will be cached in JSON.")
                         }
-                        
+
                         return@withContext parsedLyrics
                     }
                 }
@@ -1083,7 +1083,7 @@ class LyricsRepositoryImpl @Inject constructor(
                 add(RemoteSearchStrategy("track+artist") {
                     lrcLibApiService.searchLyrics(trackName = cleanTitle, artistName = cleanArtist)
                 })
-                
+
                 val smartTitle = cleanTitleSmart(cleanTitle)
                 if (smartTitle != cleanTitle && smartTitle.isNotBlank()) {
                     LogUtils.d(this@LyricsRepositoryImpl, "Adding smart search strategy for: '$smartTitle' (orig: '$cleanTitle')")
@@ -1229,7 +1229,7 @@ class LyricsRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Timber.tag(TAG).w(e, "Error removing lyrics from DB for ID: $songId")
         }
-        
+
         try {
             val file = File(context.filesDir, "lyrics/${songId}.json")
             if (file.exists()) file.delete()
@@ -1242,7 +1242,7 @@ class LyricsRepositoryImpl @Inject constructor(
         LogUtils.d(this, "Resetting all lyrics")
         lyricsCache.evictAll()
         lyricsDao.deleteAll()
-        
+
         try {
             val lyricsDir = File(context.filesDir, "lyrics")
             if (lyricsDir.exists()) {
@@ -1274,11 +1274,11 @@ class LyricsRepositoryImpl @Inject constructor(
         }
         val skippedCount = total - songsToScan.size
         processedCount.addAndGet(skippedCount)
-        
+
         LogUtils.d(this@LyricsRepositoryImpl, "Skipping $skippedCount songs that already have lyrics. Scanning ${songsToScan.size} songs.")
-        
+
         onProgress(processedCount.get(), total)
-        
+
         if (songsToScan.isEmpty()) {
             return@withContext 0
         }
@@ -1292,10 +1292,10 @@ class LyricsRepositoryImpl @Inject constructor(
                         try {
                             val songFile = File(song.path)
                             val directory = songFile.parentFile
-                            
+
                             if (directory != null && directory.exists()) {
                                 var foundFile: File? = null
-                                
+
                                 for (extension in LyricsImportSecurity.supportedFileExtensions()) {
                                     val exactMatch = File(directory, "${songFile.nameWithoutExtension}.$extension")
                                     if (exactMatch.exists() && exactMatch.canRead()) {
@@ -1303,7 +1303,7 @@ class LyricsRepositoryImpl @Inject constructor(
                                         break
                                     }
                                 }
-                                
+
                                 if (foundFile == null) {
                                     val cleanArtist = song.displayArtist.replace(Regex("[^a-zA-Z0-9]"), "_")
                                     val cleanTitle = song.title.replace(Regex("[^a-zA-Z0-9]"), "_")
@@ -1315,7 +1315,7 @@ class LyricsRepositoryImpl @Inject constructor(
                                         }
                                     }
                                 }
-                                
+
                                 if (foundFile != null) {
                                     val validated = readValidatedLocalLyrics(foundFile)
                                     if (validated != null) {
@@ -1339,7 +1339,7 @@ class LyricsRepositoryImpl @Inject constructor(
                         } catch (e: Exception) {
                             Timber.tag(TAG).w("Error scanning lyrics for ${song.title}: ${e.message}")
                         }
-                        
+
                         val current = processedCount.incrementAndGet()
                         if (current % 20 == 0 || current == total) {
                             onProgress(current, total)
@@ -1348,7 +1348,7 @@ class LyricsRepositoryImpl @Inject constructor(
                 }
             }.awaitAll()
         }
-        
+
         LogUtils.d(this@LyricsRepositoryImpl, "Bulk scan complete. Updated ${updatedCount.get()} songs.")
         return@withContext updatedCount.get()
     }
@@ -1379,10 +1379,10 @@ class LyricsRepositoryImpl @Inject constructor(
 
     private fun cleanTitleSmart(title: String): String {
         var cleaned = title.replace(Regex("^[\\d\\s.\\-]+"), "")
-        
+
         val splitRegex = Regex("[-()]")
         cleaned = cleaned.split(splitRegex).firstOrNull() ?: cleaned
-        
+
         return cleaned.trim()
     }
 }

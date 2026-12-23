@@ -254,7 +254,6 @@ private fun RoundedCarousel(
     ) { page ->
         val carouselItemInfo = remember { CarouselItemDrawInfo() }
 
-
         val clipShape = remember(TerminalCornerShape) {
             object : Shape {
                 override fun createOutline(

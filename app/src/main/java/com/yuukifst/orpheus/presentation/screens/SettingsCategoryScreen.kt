@@ -165,7 +165,7 @@ fun SettingsCategoryScreen(
 ) {
     val category = SettingsCategory.fromId(categoryId) ?: return
     val context = LocalContext.current
-    
+
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val playbackSpeed by settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
     val currentPath by settingsViewModel.currentPath.collectAsStateWithLifecycle()
@@ -267,12 +267,10 @@ fun SettingsCategoryScreen(
 
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
-    
+
     val categoryTitle = stringResource(category.titleRes)
     val isLongTitle = categoryTitle.length > 13
-    
 
-    
     val titleMaxLines = if (isLongTitle) 2 else 1
 
     val header = rememberCollapsingHeaderState(lazyListState, maxHeight = if (isLongTitle) 200.dp else 180.dp)
@@ -283,7 +281,7 @@ fun SettingsCategoryScreen(
             Modifier.nestedScroll(header.nestedScrollConnection).fillMaxSize()
     ) {
         val currentTopBarHeightDp = header.height
-        
+
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
@@ -1168,7 +1166,7 @@ fun SettingsCategoryScreen(
             }
         )
     }
-    
+
     if (showBlockedChannelsDialog) {
         BlockedChannelsDialog(
             channels = uiState.blockedYouTubeChannels,
@@ -1188,27 +1186,26 @@ fun SettingsCategoryScreen(
         )
     }
 
-    
     if (showRebuildDatabaseWarning) {
         AlertDialog(
             icon = { Icon(Icons.Outlined.Warning, null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.dialog_rebuild_database_title)) },
             text = { Text(stringResource(R.string.dialog_rebuild_database_message)) },
             onDismissRequest = { showRebuildDatabaseWarning = false },
-            confirmButton = { 
+            confirmButton = {
                 OrpheusTextButton(
-                    onClick = { 
+                    onClick = {
                         showRebuildDatabaseWarning = false
                         refreshRequested = true
                         syncRequestObservedRunning = false
                         syncIndicatorLabel = context.getString(R.string.sync_indicator_rebuilding)
                         Toast.makeText(context, context.getString(R.string.toast_rebuilding_database), Toast.LENGTH_SHORT).show()
-                        settingsViewModel.rebuildDatabase() 
+                        settingsViewModel.rebuildDatabase()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { 
-                    Text(stringResource(R.string.rebuild)) 
-                } 
+                ) {
+                    Text(stringResource(R.string.rebuild))
+                }
             },
             dismissButton = { OrpheusTextButton(onClick = { showRebuildDatabaseWarning = false }) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         )

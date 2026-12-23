@@ -257,9 +257,9 @@ fun ThemeSelectorItem(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    
+
                     Spacer(modifier = Modifier.height(10.dp))
-                    
+
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         shape = TerminalCornerShape,
@@ -300,7 +300,7 @@ fun ThemeSelectorItem(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                     fontWeight = FontWeight.Bold
                 )
-                
+
                 LazyColumn(
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
@@ -311,7 +311,7 @@ fun ThemeSelectorItem(
                         val isSelected = key == selectedKey
                         val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
                         val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                        
+
                         Surface(
                             onClick = {
                                 onSelectionChanged(key)
@@ -334,7 +334,7 @@ fun ThemeSelectorItem(
                                     color = contentColor,
                                     modifier = Modifier.weight(1f)
                                 )
-                                
+
                                 if (isSelected) {
                                     Icon(
                                         imageVector = Icons.Rounded.Check,
@@ -447,7 +447,7 @@ fun RefreshLibraryItem(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            
+
             OrpheusFilledTonalButton(
                     onClick = onFullSync,
                     enabled = !isSyncing,
@@ -467,9 +467,9 @@ fun RefreshLibraryItem(
                     Text(stringResource(R.string.presentation_batch_f_full_rescan))
                 }
             }
-             
+
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             OrpheusOutlinedButton(
                     onClick = onRebuild,
                     enabled = !isSyncing,

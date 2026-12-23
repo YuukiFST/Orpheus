@@ -363,7 +363,7 @@ class MusicService : MediaLibraryService() {
 
         super.onCreate()
         listeningStatsTracker.initialize(appScope)
-        
+
         engine.initialize()
         userSelectedVolume = engine.masterPlayer.volume.coerceIn(0f, 1f)
         syncLocalListeningStatsFromPlayer(engine.masterPlayer)
@@ -1770,7 +1770,7 @@ class MusicService : MediaLibraryService() {
                 lightPlayPauseIcon = it.light.onPrimary.toArgb(),
                 lightPrevNextBackground = it.light.onPrimary.toArgb(),
                 lightPrevNextIcon = it.light.primary.toArgb(),
-                
+
                 darkSurfaceContainer = it.dark.surfaceContainer.toArgb(),
                 darkSurfaceContainerLowest = it.dark.surfaceContainerLowest.toArgb(),
                 darkSurfaceContainerLow = it.dark.surfaceContainerLow.toArgb(),
@@ -2094,7 +2094,7 @@ class MusicService : MediaLibraryService() {
                 updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
                 GridWidget2x2().update(applicationContext, id)
             }
-            
+
             if (glanceIds.isNotEmpty() || barGlanceIds.isNotEmpty() || controlGlanceIds.isNotEmpty() || gridGlanceIds.isNotEmpty()) {
                 Timber.tag(TAG)
                     .d("Widgets updated: ${playerInfo.songTitle} (Original: ${glanceIds.size}, Bar: ${barGlanceIds.size}, Control: ${controlGlanceIds.size})")
@@ -2318,7 +2318,7 @@ class MusicService : MediaLibraryService() {
         val changed = isManualShuffleEnabled != enabled
         isManualShuffleEnabled = enabled
         session.player.shuffleModeEnabled = enabled
-        
+
         if (persistentShuffleEnabled) {
             serviceScope.launch {
                 userPreferencesRepository.setShuffleOn(enabled)

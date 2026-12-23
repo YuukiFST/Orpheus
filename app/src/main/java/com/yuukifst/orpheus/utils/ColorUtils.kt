@@ -8,4 +8,3 @@ fun getContrastColor(color: Color): Color {
     val luminance = AndroidColorUtils.calculateLuminance(color.toArgb())
     return if (luminance > 0.5) Color.Black else Color.White
 }
-

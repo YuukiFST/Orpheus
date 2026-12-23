@@ -5,7 +5,6 @@ import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
-
 import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -460,4 +459,3 @@ private fun SharedAlbumTopBarProbe(
         }
     }
 }
-

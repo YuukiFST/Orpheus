@@ -21,7 +21,7 @@ class QueueUndoStateHolder @Inject constructor() {
         updateUiState: (((PlayerUiState) -> PlayerUiState) -> Unit),
     ) {
         val controller = mediaController ?: return
-        
+
         var indexToRemove = -1
         for (i in 0 until controller.mediaItemCount) {
             if (controller.getMediaItemAt(i).mediaId == songId) {
@@ -29,7 +29,7 @@ class QueueUndoStateHolder @Inject constructor() {
                 break
             }
         }
-        
+
         if (indexToRemove == -1) return
 
         val currentQueue = getUiState().currentPlaybackQueue

@@ -126,7 +126,6 @@ fun SyncProgressBar(
                     )
                 }
             }
-
         }
     }
 }
@@ -145,4 +144,3 @@ private fun getPhaseText(syncProgress: SyncProgress): String {
         else -> stringResource(R.string.sync_pending)
     }
 }
-

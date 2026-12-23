@@ -85,10 +85,10 @@ class ArtistSettingsViewModel @Inject constructor(
     fun addDelimiter(delimiter: String): Boolean {
         val trimmed = delimiter.trim()
         if (trimmed.isEmpty()) return false
-        
+
         val current = _uiState.value.artistDelimiters
         if (current.contains(trimmed)) return false
-        
+
         viewModelScope.launch {
             userPreferencesRepository.setArtistDelimiters(current + trimmed)
         }
@@ -98,7 +98,7 @@ class ArtistSettingsViewModel @Inject constructor(
     fun removeDelimiter(delimiter: String) {
         val current = _uiState.value.artistDelimiters
         if (current.size <= 1) return
-        
+
         viewModelScope.launch {
             userPreferencesRepository.setArtistDelimiters(current - delimiter)
         }

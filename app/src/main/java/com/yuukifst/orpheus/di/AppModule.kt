@@ -334,13 +334,13 @@ object AppModule {
             redactHeader("X-Emby-Authorization")
             redactHeader("X-MediaBrowser-Token")
         }
-        
+
         val connectionPool = okhttp3.ConnectionPool(
             maxIdleConnections = 5,
             keepAliveDuration = 30,
             timeUnit = java.util.concurrent.TimeUnit.SECONDS
         )
-        
+
         return OkHttpClient.Builder()
             .connectionPool(connectionPool)
             .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
@@ -369,13 +369,13 @@ object AppModule {
                 HttpLoggingInterceptor.Level.NONE
             }
         }
-        
+
         val connectionPool = okhttp3.ConnectionPool(
             maxIdleConnections = 5,
             keepAliveDuration = 30,
             timeUnit = java.util.concurrent.TimeUnit.SECONDS
         )
-        
+
         val dns = okhttp3.Dns { hostname ->
             try {
                 okhttp3.Dns.SYSTEM.lookup(hostname)

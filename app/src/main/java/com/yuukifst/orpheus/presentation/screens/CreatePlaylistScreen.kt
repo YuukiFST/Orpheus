@@ -370,7 +370,7 @@ private fun CreatePlaylistContent(
     val form = rememberPlaylistFormState()
     var currentStep by remember { mutableStateOf(0) }
     val selectedSongIds = remember { mutableStateMapOf<String, Boolean>() }
-    
+
     val imagePickerLauncher = rememberCoverImagePicker(form)
 
     fun submit(songIds: List<String>, smartRule: String?) = form.withCover { imageUri, color, icon, scale, panX, panY, shape, d1, d2, d3, d4 ->
@@ -451,15 +451,15 @@ private fun CreatePlaylistContent(
                             }
                         )
                     },
-                    icon = { 
+                    icon = {
                         Icon(
                             if (currentStep == 0 && form.creationMode == PlaylistCreationMode.MANUAL) {
                                 Icons.AutoMirrored.Rounded.ArrowForward
                             } else {
                                 Icons.Rounded.Check
-                            }, 
+                            },
                             contentDescription = null
-                        ) 
+                        )
                     },
                     onClick = {
                         if (currentStep == 0) {
@@ -678,7 +678,7 @@ private fun PlaylistFormContent(
                              scale = form.cropScale,
                              pan = form.cropOffset,
                              enabled = true,
-                             onCrop = { scale, pan -> 
+                             onCrop = { scale, pan ->
                                  form.cropScale = scale
                                  form.cropOffset = pan
                              }
@@ -708,7 +708,6 @@ private fun PlaylistFormContent(
     Column(modifier = modifier
         .fillMaxSize()
         .imePadding()) {
-        
         AnimatedContent(
              targetState = form.selectedTab,
              transitionSpec = {
@@ -834,7 +833,7 @@ private fun PlaylistFormContent(
                              },
                              label = "shape_transition"
                          ) { currentShapeType ->
-                             
+
                              val shapeMod = if(currentShapeType == PlaylistShapeType.RotatedPill) Modifier.graphicsLayer(rotationZ = 45f) else Modifier
                              val iconMod = if(currentShapeType == PlaylistShapeType.RotatedPill) Modifier.graphicsLayer(rotationZ = -45f) else Modifier
                              val scaleMod = if(currentShapeType == PlaylistShapeType.Star) Modifier.graphicsLayer(scaleX = form.starScale, scaleY = form.starScale) else Modifier
@@ -871,7 +870,6 @@ private fun PlaylistFormContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            
             OutlinedTextField(
                 value = form.playlistName,
                 onValueChange = { form.playlistName = it },
@@ -894,7 +892,7 @@ private fun PlaylistFormContent(
                     unfocusedBorderColor = Color.Transparent
                 )
             )
-            
+
             Spacer(modifier = Modifier.height(8.dp))
 
             if (showCreationModeSelector) {
@@ -968,7 +966,7 @@ private fun PlaylistFormContent(
                     .fillMaxWidth()
                     .padding(horizontal = 22.dp)
             )
-        
+
             AnimatedVisibility(visible = form.selectedTab == 2) {
                  Column(
                      modifier = Modifier.padding(top = 14.dp),
@@ -980,8 +978,8 @@ private fun PlaylistFormContent(
                          style = MaterialTheme.typography.titleSmall,
                          color = MaterialTheme.colorScheme.onSurfaceVariant
                      )
-                     
-                     val colors = listOf( 
+
+                     val colors = listOf(
                          MaterialTheme.colorScheme.primary.toArgb(),
                          MaterialTheme.colorScheme.primaryContainer.toArgb(),
                          MaterialTheme.colorScheme.secondary.toArgb(),
@@ -995,7 +993,7 @@ private fun PlaylistFormContent(
                      ).distinct()
                      val selectedSwatchBorder = MaterialTheme.colorScheme.onSurface
                      val swatchInnerShape = LocalOrpheusShapes.current.smooth8
-                     
+
                      FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1005,7 +1003,7 @@ private fun PlaylistFormContent(
                      ) {
                          colors.forEach { color ->
                              val isSelected = form.selectedColor == color
-                             
+
                              Box(
                                  modifier = Modifier
                                      .size(52.dp)
@@ -1027,7 +1025,7 @@ private fun PlaylistFormContent(
                              }
                          }
                      }
-                     
+
                      Spacer(Modifier.height(8.dp))
 
                      Text(
@@ -1040,7 +1038,7 @@ private fun PlaylistFormContent(
                      val icons = listOf(
                         "MusicNote", "Headphones", "Album", "Mic", "Speaker", "Favorite", "Piano", "Queue"
                      )
-                     
+
                      FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1112,7 +1110,7 @@ private fun PlaylistFormContent(
                              }
                          }
                      }
-                     
+
                      AnimatedVisibility(visible = form.selectedShapeType == PlaylistShapeType.SmoothRect) {
                          Column(
                              modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp),
@@ -1123,7 +1121,7 @@ private fun PlaylistFormContent(
                              ShapeParameterCard(stringResource(R.string.presentation_batch_f_smoothness), form.smoothRectSmoothness, 0f..100f, { form.smoothRectSmoothness = it }, { "${it.toInt()}%" })
                          }
                      }
-                     
+
                      AnimatedVisibility(visible = form.selectedShapeType == PlaylistShapeType.Star) {
                          Column(
                              modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp),
@@ -1148,7 +1146,7 @@ fun getIconByName(name: String?): ImageVector? {
         "MusicNote" -> Icons.Rounded.MusicNote
         "Headphones" -> Icons.Rounded.Headphones
         "Album" -> Icons.Rounded.Album
-        "Mic" -> Icons.Rounded.MicExternalOn 
+        "Mic" -> Icons.Rounded.MicExternalOn
         "Speaker" -> Icons.Rounded.Speaker
         "Favorite" -> Icons.Rounded.Favorite
         "Piano" -> Icons.Rounded.Piano
@@ -1193,8 +1191,8 @@ fun ExpressiveButtonGroup(
                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                      AnimatedVisibility(visible = isSelected) {
                          Icon(
-                             Icons.Rounded.Check, 
-                             contentDescription = null, 
+                             Icons.Rounded.Check,
+                             contentDescription = null,
                              modifier = Modifier.padding(end = 8.dp).size(18.dp),
                              tint = contentColor
                          )
@@ -1249,7 +1247,7 @@ fun ShapeParameterCard(
                      fontWeight = FontWeight.Bold
                 )
             }
-            
+
             ThickSlider(
                 value = value,
                 onValueChange = onValueChange,
@@ -1299,4 +1297,3 @@ fun ThickSlider(
 fun getThemeContentColor(colorArgb: Int, scheme: androidx.compose.material3.ColorScheme): Color {
     return resolvePlaylistCoverContentColor(colorArgb, scheme)
 }
-

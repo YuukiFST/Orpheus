@@ -110,7 +110,7 @@ object MultiLangRomanizer {
 
     fun isJapanese(text: String, entireLyricsHasKana: Boolean = false): Boolean {
         if (text.any { it in '\u3040'..'\u309F' || it in '\u30A0'..'\u30FF' }) return true
-        
+
         return entireLyricsHasKana && text.any { it in '\u4E00'..'\u9FFF' }
     }
     fun isKorean(text: String) = text.any { it in '\uAC00'..'\uD7A3' }

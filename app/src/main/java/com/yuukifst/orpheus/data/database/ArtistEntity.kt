@@ -28,4 +28,3 @@ fun ArtistEntity.toArtist(): Artist {
         customImageUri = this.customImageUri
     )
 }
-

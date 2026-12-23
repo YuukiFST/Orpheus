@@ -288,14 +288,14 @@ class FileExplorerStateHolder(
 
             _allowedDirectories.value = currentAllowed
             _blockedDirectories.value = currentBlocked
-            
+
             userPreferencesRepository.updateDirectorySelections(currentAllowed, currentBlocked)
             return
         }
 
         currentBlocked.removeAll { it.startsWith("$path/") }
         currentAllowed.removeAll { it == path || it.startsWith("$path/") }
-        
+
         currentBlocked.add(path)
 
         _allowedDirectories.value = currentAllowed

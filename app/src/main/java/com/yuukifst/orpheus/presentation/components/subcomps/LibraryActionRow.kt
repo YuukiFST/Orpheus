@@ -160,7 +160,7 @@ fun LibraryActionRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val buttonContainerColor = MaterialTheme.colorScheme.tertiaryContainer
                     val buttonContentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    
+
                     OrpheusFilledTonalButton(
                         onClick = onMainActionClick,
                         shape = TerminalCornerShape,
@@ -277,11 +277,6 @@ fun LibraryActionRow(
         }
 
         if (showSortButton) {
-            
-
-            
-
-            
             val gapBetweenLocateAndNext by animateDpAsState(
                 targetValue = if (showLocateButton) 4.dp else 0.dp,
                 label = "GapLocate"
@@ -308,7 +303,7 @@ fun LibraryActionRow(
                         )
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.width(gapBetweenLocateAndNext))
 
                 AnimatedVisibility(

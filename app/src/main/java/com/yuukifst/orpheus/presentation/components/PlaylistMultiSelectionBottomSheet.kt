@@ -322,7 +322,7 @@ private fun StackedPlaylistCovers(
                                 playlist.coverColorArgb,
                                 MaterialTheme.colorScheme
                             )
-                            
+
                             if (playlist.coverIconName != null) {
                                 Icon(
                                     imageVector = getPlaylistIconByName(playlist.coverIconName) ?: androidx.compose.material.icons.Icons.Filled.MusicNote,

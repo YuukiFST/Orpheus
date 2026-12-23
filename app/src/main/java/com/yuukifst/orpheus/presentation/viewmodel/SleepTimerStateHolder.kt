@@ -29,7 +29,6 @@ import javax.inject.Singleton
 class SleepTimerStateHolder @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-
     private val _isEndOfTrackTimerActive = MutableStateFlow(value = false)
     val isEndOfTrackTimerActive: StateFlow<Boolean> = _isEndOfTrackTimerActive.asStateFlow()
 

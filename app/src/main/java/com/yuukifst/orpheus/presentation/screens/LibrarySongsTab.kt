@@ -100,7 +100,6 @@ fun LibrarySongsTab(
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)
 
-    
     val currentSongListIndex = remember(songs.itemSnapshotList, currentSongId) {
         if (currentSongId == null) -1
         else {
@@ -163,14 +162,13 @@ fun LibrarySongsTab(
         listState.scrollToItem(0)
         pendingSongSortScrollReset = false
     }
-    
 
     LaunchedEffect(currentSongListIndex, songs.itemCount, isLoading, listState, currentSongId) {
         if (songs.itemCount == 0 || isLoading) {
             visibilityCallback(false)
             return@LaunchedEffect
         }
-        
+
         if (currentSongListIndex == -1) {
              visibilityCallback(currentSongId != null)
              return@LaunchedEffect
@@ -294,14 +292,14 @@ fun LibrarySongsTab(
                                 contentType = { "song" }
                             ) { index ->
                                 val song = songs[index]
-                                
+
                                 if (song != null) {
                                     val isSelected = selectedSongIds.contains(song.id)
-                                    
+
                                     val rememberedOnMoreOptionsClick: (Song) -> Unit = remember(onMoreOptionsClick) {
                                         { songFromListItem -> onMoreOptionsClick(songFromListItem) }
                                     }
-                                    
+
                                     val rememberedOnClick: () -> Unit = remember(song, isSelectionMode) {
                                         if (isSelectionMode) {
                                             { onSongSelectionToggle(song) }
@@ -309,7 +307,7 @@ fun LibrarySongsTab(
                                             { playerViewModel.showAndPlaySongFromLibrary(song) }
                                         }
                                     }
-                                    
+
                                     val rememberedOnLongPress: () -> Unit = remember(song) {
                                         { onSongLongPress(song) }
                                     }
@@ -338,10 +336,10 @@ fun LibrarySongsTab(
                                 }
                             }
                         }
-                        
+
                         val bottomPadding = if (hasCurrentSong)
-                            bottomBarHeight + MiniPlayerHeight + 16.dp 
-                        else 
+                            bottomBarHeight + MiniPlayerHeight + 16.dp
+                        else
                             bottomBarHeight + 16.dp
 
                         ExpressiveScrollBar(

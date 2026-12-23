@@ -33,4 +33,3 @@ fun formatTotalDuration(songs: List<Song>): String {
 fun formatSongCount(count: Int): String {
     return if (count == 1) "$count song" else "$count songs"
 }
-

@@ -45,7 +45,7 @@ fun GenreSortBottomSheet(
 ) {
     val sheetState = rememberModalSheetState(
     )
-    
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -93,14 +93,14 @@ fun GenreSortBottomSheet(
                     )
                 }
             }
-            
+
             if (headerContent != null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 headerContent()
             }
-            
+
             Spacer(modifier = Modifier.height(32.dp))
-            
+
             Text(
                 text = stringResource(R.string.presentation_batch_g_genre_sort_by),
                 style = MaterialTheme.typography.titleSmall,
@@ -160,9 +160,9 @@ fun SortOptionCard(
                 tint = contentColor,
                 modifier = Modifier.size(24.dp)
             )
-            
+
             Spacer(modifier = Modifier.width(16.dp))
-            
+
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleMedium,
@@ -170,7 +170,7 @@ fun SortOptionCard(
                 color = contentColor,
                 modifier = Modifier.weight(1f)
             )
-            
+
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Rounded.Check,

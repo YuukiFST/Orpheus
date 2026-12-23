@@ -24,7 +24,7 @@ object GenreThemeUtils {
         container = Color(0xFF3A3B42),
         onContainer = Color(0xFFF2F1F6)
     )
-    
+
     private val darkColors = listOf(
         GenreThemeColor(Color(0xFF004A77), Color(0xFFC2E7FF)),
         GenreThemeColor(Color(0xFF7D5260), Color(0xFFFFD8E4)),
@@ -112,7 +112,7 @@ object GenreThemeUtils {
 
     private fun androidx.compose.ui.graphics.Color.contrastContentColor(): androidx.compose.ui.graphics.Color {
         val luminance = (0.299 * red + 0.587 * green + 0.114 * blue)
-        
+
         return if (luminance <= 0.5) {
              androidx.compose.ui.graphics.lerp(this, androidx.compose.ui.graphics.Color.White, 0.9f)
         } else {

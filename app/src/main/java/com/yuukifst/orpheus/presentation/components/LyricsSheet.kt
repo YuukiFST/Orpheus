@@ -358,7 +358,7 @@ fun LyricsSheet(
                 }
             }
         }
-        
+
         if (keepScreenOn) {
             view.keepScreenOn = true
         }
@@ -446,7 +446,7 @@ fun LyricsSheet(
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "fontScale"
     )
-    
+
     val scaledTextStyle = lyricsTextStyle.copy(
         fontSize = lyricsTextStyle.fontSize * fontScale,
         lineHeight = lyricsTextStyle.lineHeight * fontScale
@@ -495,7 +495,7 @@ fun LyricsSheet(
     if (showSaveLyricsDialog && lyrics != null && currentSong != null) {
         val hasSynced = !lyrics?.synced.isNullOrEmpty()
         val hasPlain = !lyrics?.plain.isNullOrEmpty()
-        
+
         AlertDialog(
             onDismissRequest = { showSaveLyricsDialog = false },
             title = { Text(stringResource(R.string.save_lyrics_dialog_title)) },
@@ -545,8 +545,6 @@ fun LyricsSheet(
         )
     }
 
-    
-
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
@@ -571,8 +569,8 @@ fun LyricsSheet(
                     },
                     onDragEnd = {
                         isSwipeActive = false
-                        val committed = abs(dragOffset) > swipeThresholdPx && !hasTriggeredAction 
-                        
+                        val committed = abs(dragOffset) > swipeThresholdPx && !hasTriggeredAction
+
                         if (committed) {
                             if (dragOffset > 0) onPrev() else onNext()
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -593,11 +591,11 @@ fun LyricsSheet(
                     onDrag = { change, dragAmount ->
                         change.consume()
                         resetImmersiveTimer()
-                        
+
                         if (!hasTriggeredAction) {
                             dragOffset += dragAmount.x
                             val progress = (abs(dragOffset) / swipeThresholdPx).coerceIn(0f, 1f)
-                            
+
                             coroutineScope.launch {
                                 swipeProgress.snapTo(progress)
                             }
@@ -714,7 +712,7 @@ fun LyricsSheet(
                                 positionOverrideMs = previewSeekPositionMs,
                                 accentColor = lyricHighlightColor,
                                 textStyle = scaledTextStyle,
-                                onLineClick = { syncedLine -> 
+                                onLineClick = { syncedLine ->
                                     onSeekTo(
                                         resolveSeekPositionMs(
                                             lineTimeMs = syncedLine.time.toLong(),
@@ -780,7 +778,7 @@ fun LyricsSheet(
                         }
                     }
                 }
-                
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -883,7 +881,7 @@ fun LyricsSheet(
                         isPlaying = isPlaying
                     )
                 }
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
 
                 LyricsFloatingToolbar(
@@ -1010,12 +1008,12 @@ fun LyricsSheet(
                 )
             }
         }
-       
+
        if (isSwipeActive || swipeProgress.value > 0f) {
            val isNext = dragOffset < 0
            val overlayAlignment = if (isNext) Alignment.CenterEnd else Alignment.CenterStart
            val icon = if (isNext) Icons.Rounded.SkipNext else Icons.Rounded.SkipPrevious
-           
+
            Box(
                modifier = Modifier
                    .align(overlayAlignment)
@@ -1179,7 +1177,7 @@ fun SyncedLyricsList(
                 val currentLineTime = lines.getOrNull(currentLineIndex)?.time ?: 0
                 val nextLineTime = lines.getOrNull(currentLineIndex + 1)?.time ?: (currentLineTime + 1000)
                 val timeDiff = (nextLineTime - currentLineTime).coerceIn(250, 2000)
-                
+
                 tween<Float>(
                     durationMillis = timeDiff,
                     easing = FastOutSlowInEasing
@@ -1210,19 +1208,19 @@ fun SyncedLyricsList(
                 ) { index, line ->
                     val nextTime = lines.getOrNull(index + 1)?.time ?: Int.MAX_VALUE
                     val distanceFromCurrent = if (currentLineIndex != -1) abs(currentLineIndex - index) else 100
-                    
+
                     val parallaxModifier = if (useAnimatedLyrics) {
                         Modifier.graphicsLayer {
                             val currentLayoutInfo = listState.layoutInfo
                             val lineItemInfo = currentLayoutInfo.visibleItemsInfo.find { it.index == index }
                             val itemCenter = lineItemInfo?.let { it.offset + (it.size / 2f) }
                             val viewportCenter = currentLayoutInfo.viewportEndOffset / 2f
-                            
+
                             val distanceFromCenter = itemCenter?.let { it - viewportCenter } ?: 0f
-                            
-                            val maxTranslation = 40f 
+
+                            val maxTranslation = 40f
                             val distanceRatio = (distanceFromCenter / viewportCenter).coerceIn(-1f, 1f)
-                            translationY = distanceRatio * distanceRatio * distanceRatio * maxTranslation 
+                            translationY = distanceRatio * distanceRatio * distanceRatio * maxTranslation
                         }
                     } else Modifier
 
@@ -1601,8 +1599,8 @@ fun PlainLyricsLine(
         if (sanitizedLines.size > 1) {
             val firstExtra = sanitizedLines[1]
             val rest = if (sanitizedLines.size > 2) sanitizedLines.drop(2).joinToString("\n") { sanitizeLyricLineText(it) } else ""
-            
-            val isLatin = firstExtra.any { it.code in 32..126 } 
+
+            val isLatin = firstExtra.any { it.code in 32..126 }
             val isFirstRomanization = isRomanizedScript && isLatin
 
             if (isFirstRomanization) rest else sanitizedLines.drop(1).joinToString("\n") { sanitizeLyricLineText(it) }
@@ -1612,9 +1610,9 @@ fun PlainLyricsLine(
     val romanizationText = remember(sanitizedLines, primaryText, isRomanizedScript) {
          if (sanitizedLines.size > 1) {
             val firstExtra = sanitizedLines[1]
-            val isLatin = firstExtra.any { it.code in 32..126 } 
+            val isLatin = firstExtra.any { it.code in 32..126 }
             val isFirstRomanization = isRomanizedScript && isLatin
-            
+
             if (isFirstRomanization) sanitizeLyricLineText(firstExtra) else ""
         } else ""
     }
@@ -1836,11 +1834,8 @@ private fun LyricsTrackInfo(
 ) {
     if (song == null) return
 
-
-    
-    
     val currentRotation = remember { Animatable(0f) }
-    
+
     LaunchedEffect(isPlaying) {
         if (isPlaying) {
             while (true) {

@@ -196,7 +196,7 @@ fun FullPlayerContent(
     repeatModeProvider: () -> Int,
     isShuffleEnabledProvider: () -> Boolean,
     totalDurationProvider: () -> Long,
-    lyricsProvider: () -> Lyrics? = { null }, 
+    lyricsProvider: () -> Lyrics? = { null },
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onNext: () -> Unit,
@@ -220,7 +220,7 @@ fun FullPlayerContent(
     val song = currentSong ?: retainedSong ?: return
     var showLyricsSheet by remember { mutableStateOf(false) }
     var showArtistPicker by rememberSaveable { mutableStateOf(false) }
-    
+
     val lyricsSearchUiState by playerViewModel.lyricsSearchUiState.collectAsStateWithLifecycle()
 
     val fullPlayerSlice by playerViewModel.fullPlayerSlice.collectAsStateWithLifecycle()
@@ -1303,7 +1303,7 @@ private fun SongMetadataDisplaySection(
                 isPlayingProvider = isPlayingProvider
             )
         }
-        
+
         val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
         val isBuffering = stablePlayerState.isBuffering
 
@@ -1488,7 +1488,7 @@ private fun PlayerProgressBarSection(
         }
     }
     val durationForCalc = displayDurationValue.coerceAtLeast(1L)
-    
+
     val (smoothProgressState, _) = rememberSmoothProgress(
         isPlayingProvider = isPlayingProvider,
         currentPositionProvider = currentPositionProvider,

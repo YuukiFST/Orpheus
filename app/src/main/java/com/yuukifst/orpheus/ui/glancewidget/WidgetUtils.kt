@@ -43,7 +43,7 @@ data class WidgetColors(
 @Composable
 fun PlayerInfo.getWidgetColors(): WidgetColors {
     val theme = this.themeColors
-    
+
     return if (theme != null) {
         WidgetColors(
             surface = ColorProvider(

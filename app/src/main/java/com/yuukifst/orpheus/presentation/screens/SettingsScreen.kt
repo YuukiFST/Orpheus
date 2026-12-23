@@ -90,7 +90,7 @@ fun SettingsScreen(
                 val mono = MaterialTheme.colorScheme.surfaceContainerLow to MaterialTheme.colorScheme.onSurface
                 ExpressiveSettingsGroup {
                     val mainCategories = SettingsCategory.entries.filter {
-                        it != SettingsCategory.ABOUT && 
+                        it != SettingsCategory.ABOUT &&
                         it != SettingsCategory.DEVICE_CAPABILITIES
                     }
 
@@ -245,7 +245,7 @@ fun ExpressiveCategoryItem(
         onClick = onClick,
         shape = itemShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().height(88.dp) 
+        modifier = Modifier.fillMaxWidth().height(88.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -274,9 +274,9 @@ fun ExpressiveCategoryItem(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.width(16.dp))
-            
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(category.titleRes),

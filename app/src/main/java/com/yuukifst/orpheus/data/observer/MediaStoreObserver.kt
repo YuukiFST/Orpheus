@@ -21,7 +21,6 @@ import javax.inject.Singleton
 class MediaStoreObserver @Inject constructor(
     @ApplicationContext private val context: Context
 ) : ContentObserver(Handler(Looper.getMainLooper())), DefaultLifecycleObserver {
-
     private val _externalMediaStoreChanges = MutableSharedFlow<Unit>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST

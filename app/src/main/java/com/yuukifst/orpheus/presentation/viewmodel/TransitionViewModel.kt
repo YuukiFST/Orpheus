@@ -30,7 +30,6 @@ class TransitionViewModel @Inject constructor(
     private val transitionRepository: TransitionRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
-
     private val playlistId: String? = savedStateHandle["playlistId"]
 
     private val _uiState = MutableStateFlow(TransitionUiState())

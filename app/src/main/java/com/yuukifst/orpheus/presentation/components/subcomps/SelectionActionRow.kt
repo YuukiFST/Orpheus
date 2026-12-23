@@ -48,9 +48,6 @@ fun SelectionActionRow(
     onDeselect: () -> Unit,
     onOptionsClick: () -> Unit
 ) {
-    
-    
-    
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -84,7 +81,7 @@ fun SelectionActionRow(
                     fontWeight = FontWeight.Medium,
                 )
             }
-            
+
             OrpheusFilledTonalButton(
                 onClick = onDeselect,
                 shape = TerminalCornerShape,
@@ -108,8 +105,7 @@ fun SelectionActionRow(
                 )
             }
         }
-        
-        
+
         OrpheusFilledTonalButton(
             onClick = onOptionsClick,
             shape = TerminalCornerShape,
@@ -134,7 +130,6 @@ fun SelectionCountPill(
     selectedCount: Int,
     modifier: Modifier = Modifier
 ) {
-    
     AnimatedVisibility(
         visible = selectedCount > 0,
         enter = slideInVertically(

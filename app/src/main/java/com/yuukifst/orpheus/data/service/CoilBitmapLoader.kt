@@ -42,10 +42,10 @@ class CoilBitmapLoader(private val context: Context, private val scope: Coroutin
                     .allowHardware(false)
                     .memoryCachePolicy(CachePolicy.DISABLED)
                     .build()
-                
+
                 val result = context.imageLoader.execute(request)
                 val drawable = result.drawable
-                
+
                 if (drawable != null) {
                     val bitmap = drawable.toBitmap()
                     future.set(bitmap)

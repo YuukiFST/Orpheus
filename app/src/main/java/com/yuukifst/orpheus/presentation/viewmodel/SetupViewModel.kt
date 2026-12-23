@@ -77,7 +77,7 @@ class SetupViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
     private val _events = Channel<SetupEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
-    
+
     val isSyncing = syncManager.isSyncing
 
     private val fileExplorerStateHolder = FileExplorerStateHolder(userPreferencesRepository, viewModelScope, context)
@@ -144,7 +144,7 @@ class SetupViewModel @Inject constructor(
             }
         }
     }
-    
+
     private data class SetupPrefsUpdate(
         val blocked: Set<String>,
         val mode: String,
@@ -272,7 +272,6 @@ class SetupViewModel @Inject constructor(
             completeSetup()
         }
     }
-    
 
     fun inspectBackupFile(uri: Uri) {
         if (_uiState.value.isInspectingBackup || _uiState.value.isRestoringBackup) return

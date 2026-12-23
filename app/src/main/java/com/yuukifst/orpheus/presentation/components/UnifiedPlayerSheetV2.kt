@@ -565,7 +565,7 @@ fun UnifiedPlayerSheetV2(
                                     .toInt().coerceAtLeast(0)
                                 val innerWidth = (constraints.maxWidth - startPaddingPx - endPaddingPx)
                                     .coerceAtLeast(0)
-                                
+
                                 val placeable = measurable.measure(
                                     constraints.copy(
                                         minWidth = innerWidth,

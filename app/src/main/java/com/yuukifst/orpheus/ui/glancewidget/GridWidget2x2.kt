@@ -60,7 +60,7 @@ class GridWidget2x2 : GlanceAppWidget() {
 
         val size = LocalSize.current
         val minSide = min(size.width, size.height)
-        
+
         val dynamicIconSize = (minSide.value * 0.14f).dp
         val dynamicPlayIconSize = (minSide.value * 0.16f).dp
         val albumArtSize = (minSide.value * 0.40f).dp

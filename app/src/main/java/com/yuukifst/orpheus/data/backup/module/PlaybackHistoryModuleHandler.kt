@@ -16,7 +16,6 @@ class PlaybackHistoryModuleHandler @Inject constructor(
     private val playbackStatsRepository: PlaybackStatsRepository,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
     override val section = BackupSection.PLAYBACK_HISTORY
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {

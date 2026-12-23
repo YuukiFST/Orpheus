@@ -33,4 +33,3 @@ data class SongArtistCrossRef(
     @ColumnInfo(name = "artist_id") val artistId: Long,
     @ColumnInfo(name = "is_primary", defaultValue = "0") val isPrimary: Boolean = false
 )
-

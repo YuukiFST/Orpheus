@@ -131,7 +131,7 @@ class ColorSchemeProcessor @Inject constructor(
         return try {
             val cachePolicy = if (skipCache) CachePolicy.DISABLED else CachePolicy.ENABLED
             val diskCachePolicy = if (LocalArtworkUri.isLocalArtworkUri(uri)) CachePolicy.DISABLED else cachePolicy
-            
+
             val request = ImageRequest.Builder(context)
                 .data(uri)
                 .allowHardware(false)
@@ -140,9 +140,9 @@ class ColorSchemeProcessor @Inject constructor(
                 .memoryCachePolicy(cachePolicy)
                 .diskCachePolicy(diskCachePolicy)
                 .build()
-            
+
             val drawable = context.imageLoader.execute(request).drawable ?: return null
-            
+
             createBitmap(
                 drawable.intrinsicWidth.coerceAtLeast(1),
                 drawable.intrinsicHeight.coerceAtLeast(1)

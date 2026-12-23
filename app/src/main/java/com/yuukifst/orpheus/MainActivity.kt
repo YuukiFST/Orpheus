@@ -219,7 +219,7 @@ class MainActivity : ComponentActivity() {
 
             var showCrashReportDialog by remember { mutableStateOf(false) }
             var crashLogData by remember { mutableStateOf<CrashLogData?>(null) }
-            
+
             val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 listOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
             } else {
@@ -316,7 +316,7 @@ class MainActivity : ComponentActivity() {
                 playerViewModel.triggerShuffleAllFromTile()
                 intent.action = null
             }
-            
+
             intent.action == MainActivityIntentContract.ACTION_OPEN_PLAYLIST -> {
                 intent.getStringExtra(MainActivityIntentContract.EXTRA_PLAYLIST_ID)?.let { playlistId ->
                     _pendingPlaylistNavigation.value = playlistId
@@ -434,10 +434,10 @@ class MainActivity : ComponentActivity() {
         }
 
         val isMediaControllerReady by playerViewModel.isMediaControllerReady.collectAsStateWithLifecycle()
-        
+
         val pendingPlaylistNav by _pendingPlaylistNavigation.collectAsStateWithLifecycle()
         var processedPlaylistId by remember { mutableStateOf<String?>(null) }
-        
+
         LaunchedEffect(pendingPlaylistNav, isMediaControllerReady) {
             val playlistId = pendingPlaylistNav
             if (playlistId != null && playlistId != processedPlaylistId && isMediaControllerReady) {
@@ -834,7 +834,7 @@ class MainActivity : ComponentActivity() {
             ),
             label = "SyncProgressAnimation"
         )
-        
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -857,7 +857,7 @@ class MainActivity : ComponentActivity() {
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                
+
                 if (syncProgress.hasProgress) {
                     Spacer(modifier = Modifier.height(16.dp))
                     androidx.compose.material3.LinearWavyProgressIndicator(

@@ -1318,7 +1318,7 @@ fun LibraryLayoutPage(
         ) {
             LibraryHeaderPreview(isCompact = isCompact)
         }
-        
+
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
@@ -1359,7 +1359,7 @@ fun LibraryLayoutPage(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             Text(
                 text = stringResource(R.string.setup_library_layout_footer),
                 style = MaterialTheme.typography.labelMedium,
@@ -1381,7 +1381,7 @@ fun LibraryHeaderPreview(isCompact: Boolean) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
         Color.Transparent
     )
-    
+
     Card(
         shape = TerminalCornerShape,
         colors = CardDefaults.cardColors(
@@ -1934,7 +1934,7 @@ fun NavBarLayoutPage(
         ) {
             NavBarPreview(isDefault = isDefault)
         }
-        
+
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
@@ -1979,7 +1979,7 @@ fun NavBarLayoutPage(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             Text(
                 text = stringResource(R.string.setup_navbar_footer),
                 style = MaterialTheme.typography.labelMedium,
@@ -1995,7 +1995,6 @@ fun NavBarLayoutPage(
 
 @Composable
 fun NavBarPreview(isDefault: Boolean) {
-    
     Card(
         shape = TerminalCornerShape,
         colors = CardDefaults.cardColors(
@@ -2027,7 +2026,7 @@ fun NavBarPreview(isDefault: Boolean) {
                      )
                  }
             }
-            
+
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {

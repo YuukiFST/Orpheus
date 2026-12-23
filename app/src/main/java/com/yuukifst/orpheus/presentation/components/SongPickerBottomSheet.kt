@@ -211,7 +211,7 @@ fun SongPickerSelectionPane(
     var searchQuery by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
     val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
-    
+
     val pagedSongs = playerViewModel.playlistPickerSongs.collectAsLazyPagingItems()
     val pagedFavoriteSongs = playerViewModel.playlistPickerFavoriteSongs.collectAsLazyPagingItems()
 

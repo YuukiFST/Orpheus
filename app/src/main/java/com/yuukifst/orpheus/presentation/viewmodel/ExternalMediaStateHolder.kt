@@ -196,13 +196,13 @@ class ExternalMediaStateHolder @Inject constructor(
 
                     val albumIndex = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM)
                     if (albumIndex != -1) storeAlbum = cursor.getString(albumIndex)
-                    
+
                     val trackIndex = cursor.getColumnIndex(MediaStore.Audio.Media.TRACK)
                     if (trackIndex != -1) storeTrack = cursor.getInt(trackIndex)
-                    
+
                     val yearIndex = cursor.getColumnIndex(MediaStore.Audio.Media.YEAR)
                     if (yearIndex != -1) storeYear = cursor.getInt(yearIndex)
-                    
+
                     val dateAddedIndex = cursor.getColumnIndex(MediaStore.Audio.Media.DATE_ADDED)
                     if (dateAddedIndex != -1) storeDateAddedSeconds = cursor.getLong(dateAddedIndex)
 
@@ -245,9 +245,9 @@ class ExternalMediaStateHolder @Inject constructor(
 
         val mediaStoreSongId = storeMediaId ?: uri.mediaStoreAudioId()
         val songId = mediaStoreSongId?.toString() ?: "external:${uri}"
-        
+
         val song = Song(
-            id = songId, 
+            id = songId,
             title = finalTitle,
             artist = finalArtist,
             artistId = -1,
@@ -266,7 +266,7 @@ class ExternalMediaStateHolder @Inject constructor(
             bitrate = metadata.bitrate,
             sampleRate = metadata.sampleRate
         )
-        
+
         ExternalSongLoadResult(
             song = song,
             relativePath = if (captureFolderInfo) relativePath else null,

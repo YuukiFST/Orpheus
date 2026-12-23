@@ -53,14 +53,14 @@ fun CollapsibleCommonTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-    
+
     val backgroundColor = containerColor ?: MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = solidAlpha)
     val statusBarFallbackColor = backgroundColor.compositeOver(MaterialTheme.colorScheme.surface)
 
     if (syncStatusBarWithContainer) {
         OrpheusStatusBarStyle(color = statusBarFallbackColor)
     }
-    
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -81,7 +81,7 @@ fun CollapsibleCommonTopBar(
                 onClick = onBackClick,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    contentColor = MaterialTheme.colorScheme.onSurface 
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 )
             ) {
                 Icon(

@@ -20,10 +20,9 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 object ZipShareHelper {
-    
     private const val ZIP_CACHE_DIR = "shared_zips"
     private const val BUFFER_SIZE = 8192
-    
+
     suspend fun createAndShareZip(
         context: Context,
         songs: List<Song>
@@ -32,20 +31,20 @@ object ZipShareHelper {
             if (songs.isEmpty()) {
                 return@withContext Result.failure(IllegalArgumentException("No songs to share"))
             }
-            
+
             val zipDir = File(context.cacheDir, ZIP_CACHE_DIR)
             if (!zipDir.exists()) {
                 zipDir.mkdirs()
             }
-            
+
             cleanupOldZips(zipDir)
-            
+
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
             val zipFile = File(zipDir, "Orpheus_Songs_$timestamp.zip")
-            
+
             ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zipOut ->
                 val usedNames = mutableSetOf<String>()
-                
+
                 songs.forEachIndexed { index, song ->
                     try {
                         val songUri = song.contentUriString.toUri()
@@ -60,15 +59,15 @@ object ZipShareHelper {
                                     counter++
                                 }
                                 usedNames.add(fileName.lowercase())
-                                
+
                                 zipOut.putNextEntry(ZipEntry(fileName))
-                                
+
                                 val buffer = ByteArray(BUFFER_SIZE)
                                 var bytesRead: Int
                                 while (bufferedIn.read(buffer).also { bytesRead = it } != -1) {
                                     zipOut.write(buffer, 0, bytesRead)
                                 }
-                                
+
                                 zipOut.closeEntry()
                             }
                         }
@@ -77,39 +76,35 @@ object ZipShareHelper {
                     }
                 }
             }
-            
+
             val zipUri = FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.provider",
                 zipFile
             )
-            
+
             withContext(Dispatchers.Main) {
                 shareZipFile(context, zipUri, songs.size)
             }
-            
+
             Result.success(Unit)
         } catch (e: Exception) {
             Timber.e(e, "Failed to create ZIP archive")
             Result.failure(e)
         }
     }
-    
-    
-    
-    
-    
+
     private fun cleanupOldZips(zipDir: File) {
         try {
             val oneHourAgo = System.currentTimeMillis() - (60 * 60 * 1000)
-            zipDir.listFiles()?.filter { it.lastModified() < oneHourAgo }?.forEach { 
-                it.delete() 
+            zipDir.listFiles()?.filter { it.lastModified() < oneHourAgo }?.forEach {
+                it.delete()
             }
         } catch (e: Exception) {
             Timber.w(e, "Failed to cleanup old ZIP files")
         }
     }
-    
+
     private fun shareZipFile(context: Context, zipUri: Uri, songCount: Int) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "application/zip"
@@ -117,18 +112,18 @@ object ZipShareHelper {
             putExtra(Intent.EXTRA_SUBJECT, "Orpheus: $songCount Songs")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        
+
         val chooserIntent = Intent.createChooser(shareIntent, "Share $songCount songs")
         chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooserIntent)
     }
-    
+
     private fun sanitizeFileName(name: String): String {
         return name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
             .replace(Regex("\\s+"), "_")
             .take(100)
     }
-    
+
     private fun getFileExtension(path: String): String {
         val extension = path.substringAfterLast('.', "mp3")
         return if (extension.length in 1..4) extension else "mp3"

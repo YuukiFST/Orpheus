@@ -149,7 +149,7 @@ private fun CustomPresetItem(
                 )
             }
         }
-        
+
         Row {
              IconButton(onClick = onPinClick) {
                 Icon(

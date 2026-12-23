@@ -227,13 +227,13 @@ fun ExpressiveScrollBar(
     val expandedIndicatorWidth = (24.dp + 4.dp).coerceAtLeast(8.dp)
 
     val isInteracting = isPressed || isDragging
-    
+
     val animatedWidth by animateDpAsState(
         targetValue = if (isInteracting) expandedIndicatorWidth else 8.dp,
         animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
         label = "WidthAnimation"
     )
-    
+
     val iconAlpha by animateFloatAsState(
         targetValue = if (isInteracting) 1f else 0f,
         animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
@@ -253,7 +253,7 @@ fun ExpressiveScrollBar(
 
         val canScrollForward by remember { derivedStateOf { listState?.canScrollForward ?: gridState?.canScrollForward ?: false } }
         val canScrollBackward by remember { derivedStateOf { listState?.canScrollBackward ?: gridState?.canScrollBackward ?: false } }
-        
+
         if (!canScrollForward && !canScrollBackward) return@BoxWithConstraints
 
         fun getScrollStats(): ScrollMetrics {
@@ -614,7 +614,7 @@ fun ExpressiveScrollBar(
                     size = Size(indicatorWidthPx, handleHeightPx)
                 )
             }
-            
+
             if (iconAlpha > 0f) {
                Box(
                    modifier = Modifier
@@ -625,20 +625,20 @@ fun ExpressiveScrollBar(
                            val displayProgress = if (isDragging && dragProgress >= 0f) dragProgress else visualProgress
                            val handleY = displayProgress * scrollableHeight
                            val handleHeightPx = with(density) { 48.dp.toPx() }
-                           
+
                            val iconSizePx = with(density) { 24.dp.toPx() }
                            val paddingEndPx = with(density) { 4.dp.toPx() }
                            val animatedWidthPx = with(density) { animatedWidth.toPx() }
                            val maxWidthPx = with(density) { constraintsMaxWidth.toPx() }
-                           
+
                            val x = maxWidthPx - paddingEndPx - (animatedWidthPx / 2) - (iconSizePx / 2)
                            val y = handleY + (handleHeightPx / 2) - (iconSizePx / 2)
-                           
+
                            androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt())
                        }
                        .size(24.dp)
-                       .graphicsLayer { 
-                           alpha = iconAlpha 
+                       .graphicsLayer {
+                           alpha = iconAlpha
                            scaleX = iconAlpha
                            scaleY = iconAlpha
                        }

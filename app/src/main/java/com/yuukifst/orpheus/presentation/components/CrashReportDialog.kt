@@ -86,16 +86,16 @@ fun CrashReportDialog(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        
+
                         Spacer(modifier = Modifier.height(8.dp))
-                        
+
                         Text(
                             text = stringResource(R.string.crash_report_error_label),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.error
                         )
-                        
+
                         Text(
                             text = crashLog.exceptionMessage,
                             style = MaterialTheme.typography.bodySmall,

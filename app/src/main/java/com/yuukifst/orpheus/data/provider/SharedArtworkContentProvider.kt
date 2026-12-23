@@ -12,7 +12,6 @@ import java.io.File
 import java.io.FileNotFoundException
 
 class SharedArtworkContentProvider : ContentProvider() {
-
     override fun onCreate(): Boolean = true
 
     override fun query(

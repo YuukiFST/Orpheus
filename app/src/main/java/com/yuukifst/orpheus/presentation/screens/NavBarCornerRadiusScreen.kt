@@ -74,7 +74,7 @@ fun NavBarCornerRadiusScreen(
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val useSmoothCorners by settingsViewModel.useSmoothCorners.collectAsStateWithLifecycle()
     val isFullWidth = uiState.navBarStyle == NavBarStyle.FULL_WIDTH
-    
+
     NavBarCornerRadiusContent(
         initialRadius = uiState.navBarCornerRadius.toFloat(),
         onRadiusChange = { settingsViewModel.setNavBarCornerRadius(it) },
@@ -108,7 +108,7 @@ fun NavBarCornerRadiusContent(
     LaunchedEffect(initialRadius) {
         sliderValue = initialRadius.safeRadius()
     }
-    
+
     LaunchedEffect(sliderValue) {
         hasBeenAdjusted = sliderValue != DEFAULT_NAV_BAR_CORNER_RADIUS
     }
@@ -121,7 +121,7 @@ fun NavBarCornerRadiusContent(
                     OrpheusFilledIconButton(
                         modifier =
                             Modifier
-                                .padding(start = 12.dp, top = 4.dp), 
+                                .padding(start = 12.dp, top = 4.dp),
                         onClick = onBack,
                         colors =
                             IconButtonDefaults.filledIconButtonColors(
@@ -165,7 +165,6 @@ fun NavBarCornerRadiusContent(
                 .padding(top = paddingValues.calculateTopPadding())
                 .padding(bottom = if (isFullWidth) 0.dp else paddingValues.calculateBottomPadding())
         ) {
-            
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -173,7 +172,7 @@ fun NavBarCornerRadiusContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(24.dp))
-                
+
                 Text(
                     text = stringResource(R.string.presentation_batch_b_navbar_adjust_title),
                     style = MaterialTheme.typography.displaySmall.copy(
@@ -182,7 +181,7 @@ fun NavBarCornerRadiusContent(
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
@@ -204,7 +203,6 @@ fun NavBarCornerRadiusContent(
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -294,7 +292,7 @@ fun NavBarCornerRadiusContent(
                                     }
                                 )
                             }
-                            
+
                             Text(
                                 modifier = Modifier.width(46.dp),
                                 text = stringResource(

@@ -561,17 +561,17 @@ class SongMetadataEditor(
         if (extension != "flac") {
             return FlacAnalysisResult.NotFlac
         }
-        
+
         return try {
             val file = File(filePath)
             file.inputStream().use { inputStream ->
                 val header = ByteArray(42)
                 val bytesRead = inputStream.read(header)
-                
+
                 if (bytesRead < 42) {
                     return FlacAnalysisResult.NotFlac
                 }
-                
+
                 if (header[0].toInt().toChar() != 'f' ||
                     header[1].toInt().toChar() != 'L' ||
                     header[2].toInt().toChar() != 'a' ||
@@ -579,19 +579,19 @@ class SongMetadataEditor(
                 ) {
                     return FlacAnalysisResult.NotFlac
                 }
-                
+
                 val sampleRate = ((header[18].toInt() and 0xFF) shl 12) or
                     ((header[19].toInt() and 0xFF) shl 4) or
                     ((header[20].toInt() and 0xF0) shr 4)
-                
+
                 val bitsPerSample = (((header[20].toInt() and 0x01) shl 4) or
                     ((header[21].toInt() and 0xF0) shr 4)) + 1
 
                 Timber.tag(TAG)
                     .d("FLAC analysis: sampleRate=$sampleRate, bitsPerSample=$bitsPerSample")
-                
+
                 val isProblematic = sampleRate > 96000 || bitsPerSample > 24
-                
+
                 if (isProblematic) {
                     Timber.tag(TAG)
                         .w("FLAC file may be problematic: $filePath (${sampleRate}Hz, ${bitsPerSample}bit)")
@@ -823,13 +823,13 @@ class SongMetadataEditor(
         coverArtUpdate: CoverArtUpdate? = null
     ): Boolean {
         val targetFile = File(filePath)
-        
+
         return try {
             java.util.logging.Logger.getLogger("org.jaudiotagger").level = java.util.logging.Level.OFF
-            
+
             val audioFile = AudioFileIO.read(targetFile)
             val tag = audioFile.tag ?: audioFile.createDefaultTag()
-            
+
             tag.setField(FieldKey.TITLE, newTitle)
             tag.setField(FieldKey.ARTIST, newArtist)
             tag.setField(FieldKey.ALBUM, newAlbum)
@@ -841,19 +841,19 @@ class SongMetadataEditor(
             } else {
                 tag.deleteField(FieldKey.COMPOSER)
             }
-            
+
             if (newGenre.isNotBlank()) {
                 tag.setField(FieldKey.GENRE, newGenre)
             } else {
                 tag.deleteField(FieldKey.GENRE)
             }
-            
+
             if (newLyrics.isNotBlank()) {
                 tag.setField(FieldKey.LYRICS, newLyrics)
             } else {
                 tag.deleteField(FieldKey.LYRICS)
             }
-            
+
             tag.setField(FieldKey.TRACK, newTrackNumber.toString())
             if (newDiscNumber != null && newDiscNumber > 0) {
                 tag.setField(FieldKey.DISC_NO, newDiscNumber.toString())
@@ -874,12 +874,12 @@ class SongMetadataEditor(
                         artwork.binaryData = update.bytes
                         artwork.mimeType = update.mimeType
                         artwork.pictureType = 3
-                        
+
                         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                         BitmapFactory.decodeByteArray(update.bytes, 0, update.bytes.size, options)
                         artwork.width = options.outWidth
                         artwork.height = options.outHeight
-                        
+
                         tag.setField(artwork)
                         Timber.tag(TAG)
                             .d("JAUDIOTAGGER: Embedded new cover art (${update.mimeType}, ${options.outWidth}x${options.outHeight})")
@@ -920,7 +920,7 @@ class SongMetadataEditor(
         val originalExtension = audioFile.extension.ifBlank { "opus" }
         var tempFile: File? = null
         var opusFile: OpusFile? = null
-        
+
         return try {
             if (!audioFile.exists()) {
                 Timber.tag(TAG).e("VORBISJAVA: Audio file does not exist: $filePath")
@@ -928,13 +928,13 @@ class SongMetadataEditor(
             }
 
             Timber.tag(TAG).e("VORBISJAVA: Reading Opus file: $filePath")
-            
+
             val sourceOpusFile = OpusFile(audioFile)
             opusFile = sourceOpusFile
             val tags = sourceOpusFile.tags ?: OpusTags()
 
             Timber.tag(TAG).e("VORBISJAVA: Existing tags: ${tags.allComments}")
-            
+
             tags.replaceSingleComment("TITLE", newTitle)
             tags.replaceSingleComment("ARTIST", newArtist)
             tags.replaceSingleComment("ALBUMARTIST", newAlbumArtist?.takeIf { it.isNotBlank() })
@@ -951,12 +951,12 @@ class SongMetadataEditor(
             }
 
             Timber.tag(TAG).e("VORBISJAVA: Updated tags: ${tags.allComments}")
-            
+
             tempFile = File(
                 context.cacheDir,
                 "metadata_edit_opus_${System.nanoTime()}.$originalExtension"
             )
-            
+
             Timber.tag(TAG).e("VORBISJAVA: Writing to temp file: ${tempFile.path}")
             FileOutputStream(tempFile).use { fos ->
                 OpusFile(fos, sourceOpusFile.info, tags).use { newOpusFile ->
@@ -969,14 +969,14 @@ class SongMetadataEditor(
             }
             sourceOpusFile.close()
             opusFile = null
-            
+
             if (!tempFile.exists() || tempFile.length() == 0L) {
                 Timber.tag(TAG).e("VORBISJAVA: Temp file creation failed or is empty")
                 return false
             }
             Timber.tag(TAG)
                 .e("VORBISJAVA: Temp file size: ${tempFile.length()} bytes, original: ${audioFile.length()} bytes")
-            
+
             replaceFileContentSafely(tempFile, audioFile)
 
             Timber.tag(TAG).e("VORBISJAVA: SUCCESS - Updated file metadata: ${audioFile.path}")

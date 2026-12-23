@@ -172,7 +172,6 @@ private fun EditMultipleSongsContent(
         disabledIndicatorColor = Color.Transparent,
     )
 
-
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
     val isKeyboardVisible by remember { derivedStateOf { imeInsets.getBottom(density) > 0 } }

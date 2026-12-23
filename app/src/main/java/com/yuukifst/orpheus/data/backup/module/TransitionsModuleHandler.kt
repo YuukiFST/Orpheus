@@ -16,7 +16,6 @@ class TransitionsModuleHandler @Inject constructor(
     private val transitionDao: TransitionDao,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
     override val section = BackupSection.TRANSITIONS
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {

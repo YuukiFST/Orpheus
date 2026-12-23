@@ -197,7 +197,7 @@ private fun DelimiterEditorScreen(
 
     val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 180.dp)
     val collapseFraction by header::collapseFraction
-    
+
     var showResetDialog by remember { mutableStateOf(false) }
 
     val submit = {

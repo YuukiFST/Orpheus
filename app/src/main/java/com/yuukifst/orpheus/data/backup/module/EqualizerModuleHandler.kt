@@ -16,7 +16,6 @@ class EqualizerModuleHandler @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
     override val section = BackupSection.EQUALIZER
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {

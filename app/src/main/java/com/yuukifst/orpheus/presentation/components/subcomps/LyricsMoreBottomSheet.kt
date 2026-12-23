@@ -147,7 +147,6 @@ fun LyricsMoreBottomSheet(
                     )
                 }
 
-
                 ListItem(
                     content = { Text(stringResource(R.string.reset_imported_lyrics)) },
                     leadingContent = {
@@ -474,7 +473,7 @@ fun LyricsMoreBottomSheet(
                     )
                 )
             }
-            
+
             Spacer(modifier = Modifier.height(8.dp))
 
             Box(

@@ -261,4 +261,3 @@ private object GenreMapBuilder {
 private val GENRE_ICON_BY_ALIAS: Map<String, Int> by lazy(LazyThreadSafetyMode.PUBLICATION) {
     GenreMapBuilder.build()
 }
-

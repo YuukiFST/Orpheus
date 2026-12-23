@@ -84,7 +84,7 @@ fun QuickFillContent(
     val selectedSongIds = remember { mutableStateMapOf<String, Boolean>() }
     var selectedGenre by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
-    
+
     BackHandler {
         if (step > 0) step-- else onDismiss()
     }
@@ -160,12 +160,12 @@ fun QuickFillContent(
                                     unfocusedBorderColor = Color.Transparent
                                )
                         )
-                        
+
                         val filteredSongs = remember(songs, searchQuery) {
-                            if (searchQuery.isBlank()) songs 
+                            if (searchQuery.isBlank()) songs
                             else songs.filter { it.title.contains(searchQuery, true) || it.artist.contains(searchQuery, true) }.toImmutableList()
                         }
-                        
+
                         SongPickerList(
                             filteredSongs = filteredSongs,
                             isLoading = false,
@@ -186,9 +186,9 @@ fun QuickFillContent(
                 }
             }
         }
-        
+
         val isNextEnabled = if (step == 0) selectedSongIds.containsValue(true) else selectedGenre != null
-        
+
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -222,9 +222,9 @@ fun QuickFillContent(
                         ) {
                             Text(stringResource(R.string.presentation_batch_b_select_all), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        
+
                         Spacer(modifier = Modifier.width(2.dp))
-                        
+
                         OrpheusFilledTonalButton(
                             onClick = { selectedSongIds.clear() },
                             shape = TerminalCornerShape,
@@ -320,9 +320,9 @@ fun GenreValidatorContent(
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 140.dp),
         contentPadding = PaddingValues(
-            start = 16.dp, 
-            end = 16.dp, 
-            top = 16.dp, 
+            start = 16.dp,
+            end = 16.dp,
+            top = 16.dp,
             bottom = contentPadding.calculateBottomPadding() + 16.dp
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -346,12 +346,12 @@ fun GenreValidatorContent(
                  }
             }
         }
-        
+
         items(allGenres, key = { it }) { genre ->
             val isSelected = selectedGenre == genre
             val containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
             val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-            
+
             Card(
                 onClick = { onGenreSelected(genre) },
                 colors = CardDefaults.cardColors(
@@ -380,8 +380,8 @@ fun GenreValidatorContent(
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = genre, 
-                        style = MaterialTheme.typography.bodyMedium, 
+                        text = genre,
+                        style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -390,11 +390,11 @@ fun GenreValidatorContent(
             }
         }
     }
-    
+
     if (showCustomDialog) {
         var newGenreName by remember { mutableStateOf("") }
         var selectedIcon by remember { mutableIntStateOf(GenreIconProvider.SELECTABLE_ICONS.first()) }
-        
+
         AlertDialog(
             onDismissRequest = { showCustomDialog = false },
             title = { Text(addCustomGenreTitle) },
@@ -413,7 +413,7 @@ fun GenreValidatorContent(
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
-                    
+
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 48.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),

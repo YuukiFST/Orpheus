@@ -131,7 +131,7 @@ constructor(
                     val allowedDirs = userPreferencesRepository.allowedDirectoriesFlow.first()
                     val blockedDirs = userPreferencesRepository.blockedDirectoriesFlow.first()
                     val directoryResolver = DirectoryRuleResolver(allowedDirs, blockedDirs)
-                    
+
                     val lastSyncTimestamp = userPreferencesRepository.getLastSyncTimestamp()
 
                     minSongDurationMs = userPreferencesRepository.getMinSongDuration()
@@ -223,7 +223,7 @@ constructor(
 
                         val existingArtistMetadata =
                                 allExistingArtists.associate { it.id to (it.imageUrl to it.customImageUri) }
-                        
+
                         val existingArtistIdMap = allExistingArtists.associate { it.name to it.id }.toMutableMap()
                         val maxArtistId = (musicDao.getMaxArtistId() ?: 0L).coerceAtLeast(0L)
 
@@ -407,10 +407,9 @@ constructor(
             existingArtistIdMap: MutableMap<String, Long>,
             initialMaxArtistId: Long
     ): MultiArtistProcessResult {
-        
         val nextArtistId = AtomicLong(initialMaxArtistId + 1)
         val artistNameToId = existingArtistIdMap
-        
+
         val allCrossRefs = mutableListOf<SongArtistCrossRef>()
         val artistTrackCounts = mutableMapOf<Long, Int>()
         val albumMap = mutableMapOf<AlbumGroupingKey, Long>()
@@ -509,7 +508,7 @@ constructor(
                 customImageUri = metadata?.second
             )
         }
-        
+
         val albumEntities = correctedSongs.groupBy { it.albumId }.map { (catAlbumId, songsInAlbum) ->
              val firstSong = songsInAlbum.first()
              val representativeAlbumArt = songsInAlbum.firstNotNullOfOrNull { it.albumArtUriString }
@@ -563,15 +562,15 @@ constructor(
             Timber.tag(TAG).d("Using cached genre map (${genreMapCache.size} entries, age: ${cacheAge/1000}s)")
             return@coroutineScope genreMapCache
         }
-        
+
         val genreMap = ConcurrentHashMap<Long, String>()
         val genreProjection = arrayOf(MediaStore.Audio.Genres._ID, MediaStore.Audio.Genres.NAME)
-        
+
         val querySemaphore = Semaphore(4)
 
         try {
             val genres = mutableListOf<Pair<Long, String>>()
-            
+
             contentResolver.query(
                             MediaStore.Audio.Genres.EXTERNAL_CONTENT_URI,
                             genreProjection,
@@ -596,7 +595,7 @@ constructor(
                             }
                         }
                     }
-            
+
             genres.map { (genreId, genreName) ->
                 async(Dispatchers.IO) {
                     querySemaphore.withPermit {
@@ -630,17 +629,16 @@ constructor(
                     }
                 }
             }.awaitAll()
-            
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error fetching genre map")
         }
-        
+
         if (genreMap.isNotEmpty()) {
             genreMapCache = genreMap.toMap()
             genreMapCacheTimestamp = System.currentTimeMillis()
             Timber.tag(TAG).d("Genre map cache updated with ${genreMap.size} entries")
         }
-        
+
         genreMap
     }
 
@@ -826,11 +824,11 @@ constructor(
               rawDataList.toList()
         } else {
             val results = mutableListOf<RawSongData>()
-            
+
             rawDataList.chunked(500).forEach { batch ->
                 val ids = batch.map { it.id }
                 val existingMap = musicDao.getSongsByIdsListSimple(ids).associateBy { it.id }
-                
+
                 batch.forEach { raw ->
                     val existing = existingMap[raw.id]
                     if (!isSongUnchanged(raw, existing)) {
@@ -1071,7 +1069,6 @@ constructor(
         private const val GENRE_CACHE_TTL_MS = 60 * 60 * 1000L
         @Volatile private var genreMapCache: Map<Long, String> = emptyMap()
         @Volatile private var genreMapCacheTimestamp: Long = 0L
-        
 
         fun incrementalSyncWork(
             runMaintenance: Boolean = true
@@ -1132,5 +1129,4 @@ constructor(
                 .build()
         }
     }
-    
 }

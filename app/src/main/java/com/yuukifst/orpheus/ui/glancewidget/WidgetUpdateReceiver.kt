@@ -12,7 +12,6 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 class WidgetUpdateReceiver : BroadcastReceiver() {
-
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != "com.yuukifst.orpheus.ACTION_WIDGET_UPDATE_PLAYBACK_STATE") return
 

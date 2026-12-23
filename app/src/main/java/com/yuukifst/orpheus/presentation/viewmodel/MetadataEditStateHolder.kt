@@ -63,7 +63,6 @@ class MetadataEditStateHolder @Inject constructor(
         newReplayGainAlbumGainDb: String? = null,
         coverArtUpdate: CoverArtUpdate?
     ): MetadataEditResult = withContext(Dispatchers.IO) {
-        
         Timber.tag("MetadataEditStateHolder").d("Starting saveMetadata for: ${song.title}")
 
         val finalCoverArtUpdate = if (coverArtUpdate == null) {
@@ -123,7 +122,7 @@ class MetadataEditStateHolder @Inject constructor(
             } else {
                 result.updatedAlbumArtUri ?: song.albumArtUriString
             }
-            
+
             if (normalizedLyrics != null) {
                 musicRepository.updateLyrics(resolvedSongId, normalizedLyrics)
             } else {
@@ -156,7 +155,7 @@ class MetadataEditStateHolder @Inject constructor(
             if (uriToInvalidate != null) {
                 imageCacheManager.invalidateCoverArtCaches(uriToInvalidate)
             }
-            
+
             themeStateHolder.forceRegenerateColorScheme(refreshedAlbumArtUri)
 
             MetadataEditResult(

@@ -372,7 +372,6 @@ class DeviceCapabilitiesViewModel @Inject constructor(
     }
 
     private fun getOffloadSupportedFormats(): List<String> {
-
         val attributes = android.media.AudioAttributes.Builder()
             .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)

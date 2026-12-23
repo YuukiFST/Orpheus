@@ -49,4 +49,3 @@ fun AlbumEntity.toAlbum(): Album {
         year = this.year
     )
 }
-

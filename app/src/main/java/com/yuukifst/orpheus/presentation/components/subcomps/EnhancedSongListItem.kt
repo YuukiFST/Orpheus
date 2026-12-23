@@ -232,7 +232,7 @@ fun EnhancedSongListItem(
                     )
                     Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
                 }
-                
+
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -325,7 +325,7 @@ fun EnhancedSongListItem(
                             allowHardware = true,
                             modifier = Modifier.fillMaxSize()
                         )
-                        
+
                         if (showSelectionDecoration) {
                             Box(
                                 modifier = Modifier
@@ -388,7 +388,7 @@ fun EnhancedSongListItem(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                
+
                 val showPlayingIndicator = isCurrentSong && !isSelectionMode
                 val showTrailingAction = !isSelectionMode
 

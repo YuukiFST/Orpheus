@@ -99,13 +99,13 @@ fun AlbumCarouselSection(
     LaunchedEffect(effectiveTargetIndex, requestedTargetIndex, queue) {
         snapshotFlow { carouselState.pagerState.isScrollInProgress }
             .first { !it }
-        
+
         val currentPage = carouselState.pagerState.currentPage
         if (currentPage != effectiveTargetIndex) {
-            val isShiftOnly = currentSong?.id != null && 
-                              currentSong.id == lastSettledSongId && 
+            val isShiftOnly = currentSong?.id != null &&
+                              currentSong.id == lastSettledSongId &&
                               requestedTargetIndex == null
-            
+
             if (isShiftOnly) {
                 carouselState.pagerState.scrollToPage(effectiveTargetIndex)
             } else {

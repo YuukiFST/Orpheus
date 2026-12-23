@@ -11,7 +11,6 @@ class DirectoryRuleResolver(
 
     fun isBlocked(path: String): Boolean {
         if (!hasRules) return false
-        
 
         var deepestBlockLen = -1
         var deepestAllowLen = -1

@@ -13,20 +13,19 @@ import kotlinx.collections.immutable.toImmutableList
 @Singleton
 class PlaylistSelectionStateHolder @Inject constructor() {
     private val _selectedPlaylists = MutableStateFlow<ImmutableList<Playlist>>(persistentListOf())
-    
+
     val selectedPlaylists: StateFlow<ImmutableList<Playlist>> = _selectedPlaylists.asStateFlow()
-    
+
     private val _selectedPlaylistIds = MutableStateFlow<Set<String>>(emptySet())
     val selectedPlaylistIds: StateFlow<Set<String>> = _selectedPlaylistIds.asStateFlow()
-    
+
     private val _isSelectionMode = MutableStateFlow(false)
     val isSelectionMode: StateFlow<Boolean> = _isSelectionMode.asStateFlow()
-    
 
     fun toggleSelection(playlist: Playlist) {
         val currentList = _selectedPlaylists.value.toMutableList()
         val currentIds = _selectedPlaylistIds.value.toMutableSet()
-        
+
         if (currentIds.contains(playlist.id)) {
             currentList.removeAll { it.id == playlist.id }
             currentIds.remove(playlist.id)
@@ -34,20 +33,20 @@ class PlaylistSelectionStateHolder @Inject constructor() {
             currentList.add(playlist)
             currentIds.add(playlist.id)
         }
-        
+
         updateState(currentList, currentIds)
     }
 
     fun selectAll(playlists: List<Playlist>) {
         val currentIds = _selectedPlaylistIds.value
         val currentList = _selectedPlaylists.value.toMutableList()
-        
+
         playlists.forEach { playlist ->
             if (!currentIds.contains(playlist.id)) {
                 currentList.add(playlist)
             }
         }
-        
+
         val newIds = currentList.map { it.id }.toSet()
         updateState(currentList, newIds)
     }

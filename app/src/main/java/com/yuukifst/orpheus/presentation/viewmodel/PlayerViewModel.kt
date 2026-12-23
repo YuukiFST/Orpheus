@@ -561,7 +561,6 @@ class PlayerViewModel @Inject constructor(
             initialValue = true
         )
 
-
     val isEndOfTrackTimerActive: StateFlow<Boolean> = sleepTimerStateHolder.isEndOfTrackTimerActive
     val activeTimerValueDisplay: StateFlow<String?> = sleepTimerStateHolder.activeTimerValueDisplay
     val activeTimerDurationMinutes: StateFlow<Int?> = sleepTimerStateHolder.activeTimerDurationMinutes
@@ -601,10 +600,10 @@ class PlayerViewModel @Inject constructor(
     val artistNavigationRequests = _artistNavigationRequests.asSharedFlow()
     private val _youTubeChannelSearchRequests = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val youTubeChannelSearchRequests = _youTubeChannelSearchRequests.asSharedFlow()
-    
+
     private val _scrollToIndexEvent = MutableSharedFlow<Int>(extraBufferCapacity = 1)
     val scrollToIndexEvent = _scrollToIndexEvent.asSharedFlow()
-    
+
     private var albumNavigationJob: Job? = null
     private var artistNavigationJob: Job? = null
     private var fullQueuePlaybackJob: Job? = null
@@ -619,7 +618,7 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val sortOption = playerUiState.value.currentSongSortOption
-                
+
                 val baseFilter = playerUiState.value.currentStorageFilter
                 val hideLocal = playerUiState.value.hideLocalMedia
                 val storageFilter = if (hideLocal) {
@@ -927,7 +926,6 @@ class PlayerViewModel @Inject constructor(
             }
         }
     }
-
 
     @Inject
     lateinit var mediaMapper: com.yuukifst.orpheus.data.media.MediaMapper
@@ -1382,7 +1380,7 @@ class PlayerViewModel @Inject constructor(
 
     fun shuffleAllSongs() {
         Timber.tag("ShuffleDebug").d("shuffleAllSongs called.")
-        
+
         viewModelScope.launch {
             val randomSongs = musicRepository.getRandomSongs(limit = 500)
             if (randomSongs.isNotEmpty()) {
@@ -1774,7 +1772,6 @@ class PlayerViewModel @Inject constructor(
                         syncShuffleStateWithSession(enabled)
                     }
             }
-
         }
     }
 
@@ -2134,7 +2131,7 @@ class PlayerViewModel @Inject constructor(
         artistNavigationJob = viewModelScope.launch {
             var resolvedId = artistId
             val currentSong = playbackStateHolder.stablePlayerState.value.currentSong
-            
+
             if (resolvedId == -1L && currentSong != null) {
                 val idFromName = musicRepository.getArtistIdByName(currentSong.artist)
                 if (idFromName != null) {
@@ -2275,7 +2272,7 @@ class PlayerViewModel @Inject constructor(
             if (signature == lastQueueSignature) return@launch
 
             val allSongsById = libraryStateHolder.allSongsById.value
-            
+
             val queue = withContext(Dispatchers.Default) {
                 mediaItems.mapNotNull { mediaItem ->
                     resolveSongFromMediaItem(mediaItem, allSongsById)
@@ -2694,7 +2691,7 @@ class PlayerViewModel @Inject constructor(
 
                     mediaItem?.let { transitionedItem ->
                         val song = resolveSongFromMediaItem(transitionedItem)
-                        
+
                         val resolvedDuration = if (song != null) {
                             playbackStateHolder.resolveDurationForPlaybackState(
                                 reportedDurationMs = playerCtrl.duration,
@@ -2833,7 +2830,7 @@ class PlayerViewModel @Inject constructor(
                 if (dualPlayerEngine.isTransitionRunning()) return
 
                 transitionSchedulerJob?.cancel()
-                
+
                 if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED ||
                     reason == Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE) {
                     updateCurrentPlaybackQueueFromPlayer(mediaController)
@@ -2897,8 +2894,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun playSongsShuffled(
-        songsToPlay: List<Song>, 
-        queueName: String = "None", 
+        songsToPlay: List<Song>,
+        queueName: String = "None",
         playlistId: String? = null
     ) {
         cancelPendingFullQueuePlayback()
@@ -4567,7 +4564,7 @@ class PlayerViewModel @Inject constructor(
 
                 lrcFile.writeText(lrcContent, Charsets.UTF_8)
                 _toastEvents.emit(context.getString(R.string.lyrics_saved_successfully))
-                
+
                 if (playbackStateHolder.stablePlayerState.value.currentSong?.id == song.id) {
                     loadLyricsForCurrentSong()
                 }

@@ -111,11 +111,11 @@ fun ReorderPresetsSheet(
             }
         )
     }
-    
+
     data class PresetItem(val preset: EqualizerPreset, val isPinned: Boolean)
 
     val initialList = remember(allAvailablePresets, pinnedPresetsNames) {
-        val pinned = pinnedPresetsNames.mapNotNull { name -> 
+        val pinned = pinnedPresetsNames.mapNotNull { name ->
             allAvailablePresets.find { it.name == name }?.let { PresetItem(it, true) }
         }
         val unpinned = allAvailablePresets.filter { !pinnedPresetsNames.contains(it.name) }
@@ -124,7 +124,7 @@ fun ReorderPresetsSheet(
     }
 
     var localItems by remember { mutableStateOf(initialList) }
-    
+
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(
@@ -135,7 +135,7 @@ fun ReorderPresetsSheet(
         },
         lazyListState = listState
     )
-    
+
     fun togglePin(item: PresetItem) {
         val newItem = item.copy(isPinned = !item.isPinned)
         val index = localItems.indexOf(item)

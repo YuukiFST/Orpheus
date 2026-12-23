@@ -258,7 +258,6 @@ private fun EditSongContent(
         disabledIndicatorColor = Color.Transparent,
     )
 
-
     val scrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
         exitDirection = FloatingToolbarExitDirection.Bottom
     )

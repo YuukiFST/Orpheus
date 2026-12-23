@@ -41,17 +41,17 @@ fun WavyArcSlider(
     val density = LocalDensity.current
     val hapticFeedback = LocalHapticFeedback.current
     val view = LocalView.current
-    
+
     val trackThicknessPx = with(density) { 4.dp.toPx() }
     val thumbSizePx = with(density) { thumbSize.toPx() }
     val waveAmplitudePx = with(density) { 3.dp.toPx() }
     val waveLengthPx = with(density) { 20.dp.toPx() }
     val thumbRadius = thumbSizePx / 2
-    
+
     val normalizedValue = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
-    
+
     val phaseShift = 0f
-    
+
     var isInteracting by remember { mutableStateOf(false) }
     val thumbScale by animateFloatAsState(
         targetValue = if (isInteracting) 1.2f else 1f,
@@ -67,7 +67,7 @@ fun WavyArcSlider(
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
         val minDim = min(width, height)
-        
+
         val arcDiameter = minDim - thumbSizePx * 2 - waveAmplitudePx * 2
         val arcRadius = arcDiameter / 2
         val arcCenter = Offset(width / 2, height / 2)
@@ -89,7 +89,7 @@ fun WavyArcSlider(
             val progress = if (270f == 0f) 0f else (relativeAngle / 270f).coerceIn(0f, 1f)
             return valueRange.start + progress * (valueRange.endInclusive - valueRange.start)
         }
-        
+
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -135,7 +135,7 @@ fun WavyArcSlider(
                 }
         ) {
             val activeSweep = 270f * normalizedValue
-            
+
             if (activeSweep < 270f) {
                 drawArc(
                     color = inactiveTrackColor,
@@ -147,31 +147,30 @@ fun WavyArcSlider(
                     size = Size(arcDiameter, arcDiameter)
                 )
             }
-            
-            
+
             if (activeSweep > 0) {
                 val wavePath = Path()
-                
+
                 val steps = (activeSweep * 2).toInt().coerceAtLeast(10)
                 val angleStep = activeSweep / steps
-                
+
                 var firstPointSet = false
-                
+
                 for (i in 0..steps) {
                     val currentAngleDeg = 135f + (i * angleStep)
                     val currentAngleRad = Math.toRadians(currentAngleDeg.toDouble())
-                    
+
                     val angleFromStartRad = Math.toRadians((i * angleStep).toDouble())
                     val distanceAlongArc = arcRadius * angleFromStartRad
-                    
+
                     val k = (2 * PI) / waveLengthPx
                     val h = if (enabled) waveAmplitudePx * sin(k * distanceAlongArc + phaseShift) else 0.0
-                    
+
                     val r = arcRadius + h
-                    
+
                     val x = arcCenter.x + r * cos(currentAngleRad)
                     val y = arcCenter.y + r * sin(currentAngleRad)
-                    
+
                     if (!firstPointSet) {
                         wavePath.moveTo(x.toFloat(), y.toFloat())
                         firstPointSet = true
@@ -179,19 +178,19 @@ fun WavyArcSlider(
                         wavePath.lineTo(x.toFloat(), y.toFloat())
                     }
                 }
-                
+
                 drawPath(
                     path = wavePath,
                     color = activeTrackColor,
                     style = Stroke(width = trackThicknessPx, cap = StrokeCap.Square)
                 )
             }
-            
+
             val thumbAngleDeg = 135f + activeSweep
             val thumbAngleRad = Math.toRadians(thumbAngleDeg.toDouble())
             val thumbX = arcCenter.x + arcRadius * cos(thumbAngleRad)
             val thumbY = arcCenter.y + arcRadius * sin(thumbAngleRad)
-            
+
             val thumbSize = thumbRadius * thumbScale * 2f
             drawRect(
                 color = thumbColor,

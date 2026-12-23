@@ -27,7 +27,6 @@ import javax.inject.Inject
 @androidx.annotation.OptIn(UnstableApi::class)
 @AndroidEntryPoint
 class ExternalPlayerActivity : ComponentActivity() {
-
     private val playerViewModel: PlayerViewModel by viewModels()
     @Inject
     lateinit var themePreferencesRepository: ThemePreferencesRepository

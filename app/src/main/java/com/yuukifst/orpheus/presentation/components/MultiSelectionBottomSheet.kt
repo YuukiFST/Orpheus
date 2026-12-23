@@ -85,13 +85,12 @@ fun MultiSelectionBottomSheet(
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalSheetState()
-    
+
     val allAreLiked by remember(selectedSongs, favoriteSongIds) {
         derivedStateOf {
             selectedSongs.isNotEmpty() && selectedSongs.all { favoriteSongIds.contains(it.id) }
         }
     }
-    
 
     val favoriteButtonContainerColor by animateColorAsState(
         targetValue = if (allAreLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
@@ -102,7 +101,6 @@ fun MultiSelectionBottomSheet(
         animationSpec = OrpheusMotion.openColorTween(), label = "FavoriteContentColorAnimation"
     )
 
-    
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -131,16 +129,16 @@ fun MultiSelectionBottomSheet(
                     val stackedWidth = if (stackedCount > 0) {
                         (stackedImageSize - stackedOverlap) * (stackedCount - 1) + stackedImageSize
                     } else 0.dp
-                    
+
                     StackedAlbumArts(
                         songs = remember(selectedSongs) { selectedSongs.take(4).toImmutableList() },
                         modifier = Modifier
                             .height(74.dp)
                             .width(stackedWidth)
                     )
-                    
+
                     Spacer(modifier = Modifier.width(16.dp))
-                    
+
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -183,9 +181,9 @@ fun MultiSelectionBottomSheet(
                         )
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.height(20.dp))
-                
+
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 32.dp),
@@ -236,8 +234,8 @@ fun MultiSelectionBottomSheet(
                             ) {
                                 Icon(
                                     modifier = Modifier.size(FloatingActionButtonDefaults.LargeIconSize),
-                                    imageVector = if (allAreLiked) 
-                                        Icons.Rounded.HeartBroken 
+                                    imageVector = if (allAreLiked)
+                                        Icons.Rounded.HeartBroken
                                     else
                                         Icons.Rounded.FavoriteBorder,
                                     contentDescription = stringResource(
@@ -245,7 +243,7 @@ fun MultiSelectionBottomSheet(
                                     )
                                 )
                             }
-                            
+
                             FilledTonalIconButton(
                                 modifier = Modifier
                                     .weight(0.25f)
@@ -268,7 +266,7 @@ fun MultiSelectionBottomSheet(
                             }
                         }
                     }
-                    
+
                     item {
                         Row(
                             modifier = Modifier
@@ -299,7 +297,7 @@ fun MultiSelectionBottomSheet(
                                 Spacer(Modifier.width(14.dp))
                                 Text(stringResource(R.string.action_add_to_queue))
                             }
-                            
+
                             OrpheusFilledTonalButton(
                                 modifier = Modifier
                                     .weight(0.4f)
@@ -324,7 +322,7 @@ fun MultiSelectionBottomSheet(
                             }
                         }
                     }
-                    
+
                     item {
                         Row(
                             modifier = Modifier
@@ -354,7 +352,7 @@ fun MultiSelectionBottomSheet(
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.shortcut_playlist_short))
                             }
-                            
+
                             OrpheusFilledTonalButton(
                                 modifier = Modifier
                                     .weight(0.5f)
@@ -397,14 +395,14 @@ private fun StackedAlbumArts(
     val overlap = 33.dp
     val borderWidth = 3.dp
     val borderColor = MaterialTheme.colorScheme.surfaceContainerLow
-    
+
     Box(
         modifier = modifier,
         contentAlignment = Alignment.CenterStart
     ) {
         songs.forEachIndexed { index, song ->
             val offsetX = index * (imageSize.value - overlap.value)
-            
+
             Box(
                 modifier = Modifier
                     .offset { IntOffset(offsetX.dp.roundToPx(), 0) }

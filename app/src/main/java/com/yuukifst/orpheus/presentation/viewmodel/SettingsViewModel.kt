@@ -125,7 +125,7 @@ private sealed interface SettingsUiUpdate {
         val launchTab: String,
         val showPlayerFileInfo: Boolean
     ) : SettingsUiUpdate
-    
+
     data class Group2(
         val keepPlayingInBackground: Boolean,
         val resumeOnHeadsetReconnect: Boolean,
@@ -221,7 +221,6 @@ class SettingsViewModel @Inject constructor(
             )
         }
 
-        
         viewModelScope.launch {
             combine<Any?, SettingsUiUpdate.Group1>(
                 userPreferencesRepository.appRebrandDialogShownFlow,
@@ -273,7 +272,7 @@ class SettingsViewModel @Inject constructor(
                 }
             }
         }
-        
+
         viewModelScope.launch {
             combine<Any?, SettingsUiUpdate.Group2>(
                 userPreferencesRepository.keepPlayingInBackgroundFlow,
@@ -334,7 +333,7 @@ class SettingsViewModel @Inject constructor(
                 }
             }
         }
-        
+
         viewModelScope.launch {
             userPreferencesRepository.fullPlayerLoadingTweaksFlow.collect { tweaks ->
                 _uiState.update { it.copy(fullPlayerLoadingTweaks = tweaks) }

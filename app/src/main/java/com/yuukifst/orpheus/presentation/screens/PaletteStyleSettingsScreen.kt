@@ -555,7 +555,7 @@ private fun PaletteSwatchSquare(
             color = scheme.surfaceContainerHighest,
             shape = TerminalCornerShape,
             border = if (borderWidth > 0.dp) BorderStroke(borderWidth, scheme.primary) else null,
-            modifier = Modifier.fillMaxSize() 
+            modifier = Modifier.fillMaxSize()
         ) {
             Box(
                 modifier = Modifier

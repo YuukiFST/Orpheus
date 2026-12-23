@@ -119,7 +119,6 @@ fun PlaylistContainer(
     isReorderModeEnabled: Boolean = false,
     onReorderPersist: (List<String>) -> Unit = {},
 ) {
-
     Column(modifier = Modifier.fillMaxSize()) {
         val waitingForPlaylists = playlistUiState.isLoading && filteredPlaylists.isEmpty()
         val showPlaylistSpinner = rememberDelayedLoading(waitingForPlaylists)
@@ -415,10 +414,10 @@ fun PlaylistItems(
                 )
             }
         }
-        
-        val bottomPadding = if (stablePlayerState.currentSong != null && stablePlayerState.currentSong != Song.emptySong()) 
-            bottomBarHeight + MiniPlayerHeight + 16.dp 
-        else 
+
+        val bottomPadding = if (stablePlayerState.currentSong != null && stablePlayerState.currentSong != Song.emptySong())
+            bottomBarHeight + MiniPlayerHeight + 16.dp
+        else
             bottomBarHeight + 16.dp
 
         ExpressiveScrollBar(

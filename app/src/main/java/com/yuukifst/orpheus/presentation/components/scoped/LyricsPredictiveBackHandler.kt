@@ -26,7 +26,7 @@ fun LyricsPredictiveBackHandler(
                     progressAnim.snapTo(backEvent.progress)
                     onProgressChanged(backEvent.progress)
                 }
-                
+
                 scope.launch {
                     progressAnim.animateTo(
                         targetValue = 1f,

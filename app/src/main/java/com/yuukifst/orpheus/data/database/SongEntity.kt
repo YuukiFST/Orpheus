@@ -156,4 +156,3 @@ data class SongSummary(
     @ColumnInfo(name = "album_name") val albumName: String,
     val duration: Long
 )
-

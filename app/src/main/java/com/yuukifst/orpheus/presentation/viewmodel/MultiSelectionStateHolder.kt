@@ -14,20 +14,19 @@ import kotlinx.collections.immutable.toImmutableList
 @Singleton
 class MultiSelectionStateHolder @Inject constructor() {
     private val _selectedSongs = MutableStateFlow<ImmutableList<Song>>(persistentListOf())
-    
+
     val selectedSongs: StateFlow<ImmutableList<Song>> = _selectedSongs.asStateFlow()
-    
+
     private val _selectedSongIds = MutableStateFlow<Set<String>>(emptySet())
     val selectedSongIds: StateFlow<Set<String>> = _selectedSongIds.asStateFlow()
-    
+
     private val _isSelectionMode = MutableStateFlow(false)
     val isSelectionMode: StateFlow<Boolean> = _isSelectionMode.asStateFlow()
-    
 
     fun toggleSelection(song: Song) {
         val currentList = _selectedSongs.value.toMutableList()
         val currentIds = _selectedSongIds.value.toMutableSet()
-        
+
         if (currentIds.contains(song.id)) {
             currentList.removeAll { it.id == song.id }
             currentIds.remove(song.id)
@@ -35,20 +34,20 @@ class MultiSelectionStateHolder @Inject constructor() {
             currentList.add(song)
             currentIds.add(song.id)
         }
-        
+
         updateState(currentList, currentIds)
     }
 
     fun selectAll(songs: List<Song>) {
         val currentIds = _selectedSongIds.value
         val currentList = _selectedSongs.value.toMutableList()
-        
+
         songs.forEach { song ->
             if (!currentIds.contains(song.id)) {
                 currentList.add(song)
             }
         }
-        
+
         val newIds = currentList.map { it.id }.toSet()
         updateState(currentList, newIds)
     }

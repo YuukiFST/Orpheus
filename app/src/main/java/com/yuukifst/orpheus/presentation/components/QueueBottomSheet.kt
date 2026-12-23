@@ -463,7 +463,7 @@ fun QueueBottomSheet(
         if (!isReordering && !reorderHandleInUse && currentSongDisplayIndex >= 0 && currentSongDisplayIndex < displaySongCount) {
             val firstVisible = listState.firstVisibleItemIndex
             val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            
+
             if (currentSongDisplayIndex !in firstVisible..lastVisible) {
                 if (isFirstScrollByCurrentSongId || Math.abs(currentSongDisplayIndex - firstVisible) > 20) {
                     listState.scrollToItem(currentSongDisplayIndex)

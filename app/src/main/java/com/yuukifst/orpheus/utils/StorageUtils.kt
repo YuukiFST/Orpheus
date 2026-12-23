@@ -79,7 +79,7 @@ object StorageUtils {
         }
 
         val description = volume.getDescription(null)?.lowercase() ?: ""
-        
+
         return when {
             description.contains("usb") -> StorageType.USB
             description.contains("otg") -> StorageType.USB

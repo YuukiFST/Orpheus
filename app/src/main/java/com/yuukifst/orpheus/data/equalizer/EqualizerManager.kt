@@ -14,7 +14,6 @@ import javax.inject.Singleton
 @Suppress("DEPRECATION")
 @Singleton
 class EqualizerManager @Inject constructor() {
-    
     companion object {
         private const val TAG = "EqualizerManager"
         private const val NUM_BANDS = 10
@@ -22,7 +21,7 @@ class EqualizerManager @Inject constructor() {
         private const val MAX_LEVEL = 15
         private const val MAX_LOUDNESS_GAIN_MB = 1000
     }
-    
+
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
@@ -36,14 +35,13 @@ class EqualizerManager @Inject constructor() {
             _bassBoostEnabled.value ||
             _virtualizerEnabled.value ||
             _loudnessEnhancerEnabled.value
-    
+
     private val _bandLevels = MutableStateFlow(List(NUM_BANDS) { 0 })
     val bandLevels: StateFlow<List<Int>> = _bandLevels.asStateFlow()
-    
+
     private val _isEnabled = MutableStateFlow(false)
     val isEnabled: StateFlow<Boolean> = _isEnabled.asStateFlow()
-    
-    
+
     private val _bassBoostEnabled = MutableStateFlow(false)
     val bassBoostEnabled: StateFlow<Boolean> = _bassBoostEnabled.asStateFlow()
 
@@ -60,7 +58,7 @@ class EqualizerManager @Inject constructor() {
     val loudnessEnhancerEnabled: StateFlow<Boolean> = _loudnessEnhancerEnabled.asStateFlow()
 
     private val _loudnessEnhancerStrength = MutableStateFlow(0)
-    
+
     private var minEqLevel: Short = -1500
     private var maxEqLevel: Short = 1500
 
@@ -70,11 +68,11 @@ class EqualizerManager @Inject constructor() {
     private var isVirtualizerSupportedGlobal = false
     private var effectsDisabledForProcess = false
     private var effectsDisableReason: String? = null
-    
+
     init {
         checkDeviceSupport()
     }
-    
+
     private fun checkDeviceSupport() {
         try {
             val effects = android.media.audiofx.AudioEffect.queryEffects()
@@ -119,15 +117,15 @@ class EqualizerManager @Inject constructor() {
             Timber.tag(TAG).w("Invalid audio session ID: 0")
             return
         }
-        
+
         if (currentAudioSessionId == audioSessionId && equalizer != null) {
             Timber.tag(TAG).d("Already attached to session $audioSessionId")
             return
         }
-        
+
         Timber.tag(TAG).d("Attaching to audio session: $audioSessionId")
         release()
-        
+
         try {
             equalizer = try {
                 Equalizer(0, audioSessionId).apply {
@@ -151,10 +149,10 @@ class EqualizerManager @Inject constructor() {
                 release()
                 return
             }
-            
+
             val maxRetries = 3
             var retryCount = 0
-            
+
             while (bassBoost == null && retryCount < maxRetries) {
                 try {
                     bassBoost = BassBoost(0, audioSessionId).apply {
@@ -173,7 +171,7 @@ class EqualizerManager @Inject constructor() {
             if (bassBoost == null) {
                 markBassBoostUnavailable("No effect engine was created for audio session $audioSessionId after $maxRetries attempts")
             }
-            
+
             retryCount = 0
             while (virtualizer == null && retryCount < maxRetries) {
                  try {
@@ -203,16 +201,15 @@ class EqualizerManager @Inject constructor() {
                 Timber.tag(TAG).w(e, "LoudnessEnhancer not supported on this device")
                 null
             }
-            
+
             currentAudioSessionId = audioSessionId
-            
+
             val deviceBandCount = equalizer?.numberOfBands?.toInt() ?: 0
             Timber.tag(TAG).d("Device supports $deviceBandCount bands, UI has ${_bandLevels.value.size} bands")
             applyBandLevels(_bandLevels.value)
             applyCurrentEffectStateToAttachedEffects()
-            
+
             Timber.tag(TAG).d("Effects attached successfully. EQ bands: ${equalizer?.numberOfBands}, Range: $minEqLevel to $maxEqLevel")
-            
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Failed to initialize audio effects")
             release()
@@ -230,7 +227,7 @@ class EqualizerManager @Inject constructor() {
 
         attachToAudioSession(audioSessionId)
     }
-    
+
     fun setEnabled(enabled: Boolean) {
         _isEnabled.value = enabled
         try {
@@ -241,19 +238,18 @@ class EqualizerManager @Inject constructor() {
         }
         releaseIfUnused()
     }
-    
+
     fun setBandLevel(bandIndex: Int, level: Int) {
         if (bandIndex !in 0 until NUM_BANDS) return
-        
+
         val clampedLevel = level.coerceIn(MIN_LEVEL, MAX_LEVEL)
         val newLevels = _bandLevels.value.toMutableList()
         newLevels[bandIndex] = clampedLevel
         _bandLevels.value = newLevels
-        
+
         applyBandLevel(bandIndex, clampedLevel)
-        
     }
-    
+
     fun applyPreset(preset: EqualizerPreset) {
         _bandLevels.value = preset.bandLevels
         applyBandLevels(preset.bandLevels)
@@ -274,13 +270,13 @@ class EqualizerManager @Inject constructor() {
         }
         releaseIfUnused()
     }
-    
+
     fun setBassBoostStrength(strength: Int) {
         if (!isBassBoostSupportedGlobal) return
 
         val clampedStrength = strength.coerceIn(0, 1000)
         _bassBoostStrength.value = clampedStrength
-        
+
         try {
             bassBoost?.apply {
                 if (strengthSupported) {
@@ -307,13 +303,13 @@ class EqualizerManager @Inject constructor() {
         }
         releaseIfUnused()
     }
-    
+
     fun setVirtualizerStrength(strength: Int) {
         if (!isVirtualizerSupportedGlobal) return
 
         val clampedStrength = strength.coerceIn(0, 1000)
         _virtualizerStrength.value = clampedStrength
-        
+
         try {
             virtualizer?.apply {
                 if (strengthSupported) {
@@ -347,7 +343,7 @@ class EqualizerManager @Inject constructor() {
             Timber.tag(TAG).e(e, "Failed to set loudness enhancer")
         }
     }
-    
+
     fun restoreState(
         enabled: Boolean,
         presetName: String,
@@ -366,15 +362,15 @@ class EqualizerManager @Inject constructor() {
         _virtualizerStrength.value = virtualizerStrength
         _loudnessEnhancerEnabled.value = loudnessEnabled
         _loudnessEnhancerStrength.value = loudnessStrength.coerceIn(0, MAX_LOUDNESS_GAIN_MB)
-        
+
         val preset = if (presetName == "custom") {
             EqualizerPreset.custom(customBands)
         } else {
             EqualizerPreset.fromName(presetName)
         }
-        
+
         _bandLevels.value = preset.bandLevels
-        
+
         if (equalizer != null) {
             if (!hasAnyEnabledEffects) {
                 releaseIfUnused()
@@ -425,26 +421,26 @@ class EqualizerManager @Inject constructor() {
             Timber.tag(TAG).e(e, "Failed applying loudness state")
         }
     }
-    
+
     private fun applyBandLevels(levels: List<Int>) {
         val eq = equalizer ?: return
         val deviceBandCount = eq.numberOfBands.toInt()
-        
+
         if (deviceBandCount <= 0) return
-        
+
         val uiBandCount = levels.size
-        
+
         if (deviceBandCount >= uiBandCount) {
             levels.forEachIndexed { index, level ->
                 applyBandLevelDirect(index, level)
             }
         } else {
             val ratio = uiBandCount.toFloat() / deviceBandCount.toFloat()
-            
+
             for (deviceBand in 0 until deviceBandCount) {
                 val startUiBand = (deviceBand * ratio).toInt()
                 val endUiBand = ((deviceBand + 1) * ratio).toInt().coerceAtMost(uiBandCount)
-                
+
                 var sum = 0
                 var count = 0
                 for (uiBand in startUiBand until endUiBand) {
@@ -453,20 +449,20 @@ class EqualizerManager @Inject constructor() {
                         count++
                     }
                 }
-                
+
                 val averageLevel = if (count > 0) sum / count else 0
                 applyBandLevelDirect(deviceBand, averageLevel)
             }
         }
     }
-    
+
     private fun applyBandLevelDirect(bandIndex: Int, normalizedLevel: Int) {
         val eq = equalizer ?: return
         if (bandIndex >= eq.numberOfBands) return
-        
+
         val range = maxEqLevel - minEqLevel
         val millibelLevel = (minEqLevel + (normalizedLevel + 15) * range / 30).toShort()
-        
+
         try {
             eq.setBandLevel(bandIndex.toShort(), millibelLevel)
             Timber.tag(TAG).v("Set band $bandIndex to $millibelLevel mB (normalized: $normalizedLevel)")
@@ -474,7 +470,7 @@ class EqualizerManager @Inject constructor() {
             Timber.tag(TAG).e(e, "Failed to set band $bandIndex level")
         }
     }
-    
+
     private fun applyBandLevel(bandIndex: Int, normalizedLevel: Int) {
         val currentLevels = _bandLevels.value.toMutableList()
         if (bandIndex < currentLevels.size) {
@@ -482,14 +478,13 @@ class EqualizerManager @Inject constructor() {
             applyBandLevels(currentLevels)
         }
     }
-    
-    
+
     fun isBassBoostSupported(): Boolean = isBassBoostSupportedGlobal
-    
+
     fun isVirtualizerSupported(): Boolean = isVirtualizerSupportedGlobal
 
     fun isLoudnessEnhancerSupported(): Boolean = true
-    
+
     fun release() {
         try {
             equalizer?.release()

@@ -385,4 +385,3 @@ class SnapperFlingBehavior internal constructor(
         return 0f
     }
 }
-

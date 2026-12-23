@@ -71,4 +71,3 @@ fun TerminalPromptLabel(
         color = MaterialTheme.colorScheme.primary,
     )
 }
-

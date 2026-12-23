@@ -62,12 +62,12 @@ class ArtistImageRepository @Inject constructor(
     }
 
     private val memoryCache = LruCache<String, String>(CACHE_SIZE)
-    
+
     private val fetchMutex = Mutex()
     private val pendingFetches = mutableSetOf<String>()
-    
+
     private val prefetchSemaphore = Semaphore(PREFETCH_CONCURRENCY)
-    
+
     private val failedFetches = mutableSetOf<String>()
 
     suspend fun getArtistImageUrl(artistName: String, artistId: Long): String? {
@@ -79,7 +79,7 @@ class ArtistImageRepository @Inject constructor(
         memoryCache.get(normalizedName)?.let { cachedUrl ->
             return cachedUrl
         }
-        
+
         if (failedFetches.contains(normalizedName)) {
             return null
         }
@@ -128,8 +128,7 @@ class ArtistImageRepository @Inject constructor(
             }.awaitAll()
         }
     }
-    
-    
+
     private suspend fun fetchAndCacheArtistImage(
         artistName: String,
         artistId: Long,
@@ -159,7 +158,7 @@ class ArtistImageRepository @Inject constructor(
 
                     if (!imageUrl.isNullOrEmpty()) {
                         memoryCache.put(normalizedName, imageUrl)
-                        
+
                         musicDao.updateArtistImageUrl(artistId, imageUrl)
 
                         Timber.tag(TAG).d("Fetched and cached image for $artistName: $imageUrl")
@@ -206,7 +205,7 @@ class ArtistImageRepository @Inject constructor(
             block = block
         )
     }
-    
+
     fun clearCache() {
         memoryCache.evictAll()
         failedFetches.clear()
@@ -269,7 +268,7 @@ class ArtistImageRepository @Inject constructor(
         val bounds = BitmapFactory.Options().apply {
             inJustDecodeBounds = true
         }
-        
+
         resolver.openInputStream(sourceUri)?.use { inputStream ->
             BitmapFactory.decodeStream(inputStream, null, bounds)
         }

@@ -34,7 +34,6 @@ class ThemeStateHolder @Inject constructor(
     private val _currentAlbumArtUri = MutableStateFlow<String?>(null)
     val currentAlbumArtUri: StateFlow<String?> = _currentAlbumArtUri.asStateFlow()
 
-
     private val playerThemePreference = themePreferencesRepository.playerThemePreferenceFlow
 
     private val _activePlayerColorSchemePair = MutableStateFlow<ColorSchemePair?>(null)
@@ -75,7 +74,6 @@ class ThemeStateHolder @Inject constructor(
                     individualAlbumColorSchemes[uri]?.value = refreshedScheme
                 }
         }
-
     }
 
     suspend fun extractAndGenerateColorScheme(
@@ -200,7 +198,7 @@ class ThemeStateHolder @Inject constructor(
         if (targetFlow.value != null) return
         requestAlbumColorSchemeGeneration(uriString, targetFlow)
     }
-    
+
     suspend fun getOrGenerateColorScheme(uriString: String): ColorSchemePair? {
          return colorSchemeProcessor.getOrGenerateColorScheme(
              albumArtUri = uriString,
@@ -221,7 +219,7 @@ class ThemeStateHolder @Inject constructor(
 
          Timber.tag("ThemeStateHolder").d("forceRegenerateColorScheme called for: $uriString")
          Timber.tag("ThemeStateHolder").d("Current tracked global URI: ${_currentAlbumArtUri.value}")
-         
+
          colorSchemeProcessor.invalidateScheme(uriString)
 
          val newScheme = if (regenerateAllStyles) {
@@ -251,7 +249,7 @@ class ThemeStateHolder @Inject constructor(
          if (activeFlow != null) {
              activeFlow.value = newScheme
          }
-         
+
          if (_currentAlbumArtUri.value == uriString) {
              Timber.tag("ThemeStateHolder").d("Updating global color scheme flow directly.")
              _currentAlbumArtColorSchemePair.value = newScheme

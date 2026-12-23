@@ -613,8 +613,8 @@ fun ExperimentalSettingsScreen(
                     }
                 }
             }
-            
-            item(key = "divider_visuals") { 
+
+            item(key = "divider_visuals") {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -637,7 +637,7 @@ fun ExperimentalSettingsScreen(
 
             item(key = "visual_tweaks_section") {
                 val albumArtQuality = uiState.albumArtQuality
-                
+
                  SettingsSection(
                     title = stringResource(R.string.presentation_batch_f_exp_album_art_resolution)
                 ) {
@@ -650,11 +650,10 @@ fun ExperimentalSettingsScreen(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                           
                            AlbumArtQuality.entries.forEach { quality ->
                                val isSelected = quality == albumArtQuality
                                val qualityLine = albumArtQualityLine(quality)
-                               
+
                                Surface(
                                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                                    shape = TerminalCornerShape,
@@ -683,7 +682,7 @@ fun ExperimentalSettingsScreen(
                                                )
                                            }
                                        }
-                                       
+
                                        if (isSelected) {
                                             Icon(
                                                 imageVector = Icons.Rounded.LinearScale,

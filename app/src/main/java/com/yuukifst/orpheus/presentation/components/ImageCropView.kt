@@ -33,7 +33,7 @@ fun ImageCropView(
     onCrop: (Float, Offset) -> Unit
 ) {
     val density = LocalDensity.current
-    
+
     val currentScaleState by rememberUpdatedState(scale)
     val currentPanState by rememberUpdatedState(pan)
     val currentOnCropState by rememberUpdatedState(onCrop)
@@ -47,12 +47,12 @@ fun ImageCropView(
     ) {
         val viewportWidth = constraints.maxWidth.toFloat()
         val viewportHeight = constraints.maxHeight.toFloat()
-        
+
         val bitmapW = imageBitmap.width.toFloat()
         val bitmapH = imageBitmap.height.toFloat()
         val bitmapRatio = if(bitmapH > 0) bitmapW / bitmapH else 1f
         val viewportRatio = if (viewportHeight > 0) viewportWidth / viewportHeight else 1f
-        
+
         val (baseW, baseH) = if (bitmapRatio > viewportRatio) {
             val h = viewportHeight
             val w = h * bitmapRatio
@@ -62,11 +62,10 @@ fun ImageCropView(
             val h = w / bitmapRatio
             w to h
         }
-        
-        
+
         val currentPanX = pan.x * viewportWidth
         val currentPanY = pan.y * viewportHeight
-        
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -75,21 +74,21 @@ fun ImageCropView(
                         Modifier.pointerInput(baseW, baseH, viewportWidth, viewportHeight) {
                             detectTransformGestures { _, panDelta, zoom, _ ->
                                 val newScale = (currentScaleState * zoom).coerceAtLeast(1f).coerceAtMost(5f)
-                                
+
                                 val newW = baseW * newScale
                                 val newH = baseH * newScale
                                 val newMaxPanX = max(0f, (newW - viewportWidth) / 2f)
                                 val newMaxPanY = max(0f, (newH - viewportHeight) / 2f)
-                                
+
                                 val panPxX = currentPanState.x * viewportWidth
                                 val panPxY = currentPanState.y * viewportHeight
 
                                 val newPanPxX = (panPxX + panDelta.x).coerceIn(-newMaxPanX, newMaxPanX)
                                 val newPanPxY = (panPxY + panDelta.y).coerceIn(-newMaxPanY, newMaxPanY)
-                                
+
                                 val normX = if(viewportWidth > 0) newPanPxX / viewportWidth else 0f
                                 val normY = if(viewportHeight > 0) newPanPxY / viewportHeight else 0f
-                                
+
                                 currentOnCropState(newScale, Offset(normX, normY))
                             }
                         }

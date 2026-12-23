@@ -129,7 +129,7 @@ class GenreDetailViewModel @Inject constructor(
                     val genres = musicRepository.getGenres().first()
                     genres.find { it.id.equals(genreId, ignoreCase = true) }
                 }
-                
+
                 if (initialGenre != null) {
                     _uiState.update { it.copy(genre = initialGenre) }
                 }
@@ -139,7 +139,7 @@ class GenreDetailViewModel @Inject constructor(
                     val genre = initialGenre ?: genres.find { it.id.equals(genreId, ignoreCase = true) }
                         ?: Genre(
                             id = genreId,
-                            name = genreId.replace("_", " ").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }, 
+                            name = genreId.replace("_", " ").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() },
                             lightColorHex = "#9E9E9E", onLightColorHex = "#000000",
                             darkColorHex = "#616161", onDarkColorHex = "#FFFFFF"
                         )
@@ -151,7 +151,7 @@ class GenreDetailViewModel @Inject constructor(
                     val sections = buildDisplaySections(songs, SortOption.ARTIST)
                     val flattened = flattenSections(sections, artistMap)
                     val sorted = songs.sortedBy { it.artist }
-                    
+
                     ProcessingResult(genre, songs, sorted, sections, flattened)
                 }
 
@@ -209,7 +209,7 @@ class GenreDetailViewModel @Inject constructor(
             when (section) {
                 is SectionData.ArtistSection -> {
                     items.add(GenreDetailListItem.ArtistHeader(
-                        key = "header_${section.id}", 
+                        key = "header_${section.id}",
                         artistName = section.artistName,
                         artistImageUrl = artistMap[section.artistName.trim().lowercase()]
                     ))
@@ -217,10 +217,10 @@ class GenreDetailViewModel @Inject constructor(
                         if (albumIndex > 0) {
                             items.add(GenreDetailListItem.Divider("divider_${section.id}_$albumIndex"))
                         }
-                        
+
                         items.add(GenreDetailListItem.AlbumHeader("${section.id}_album_header_${album.name}", album, true))
                         items.add(GenreDetailListItem.Spacer("${section.id}_album_spacer_${album.name}", 10, true))
-                        
+
                         album.songs.forEachIndexed { songIndex, song ->
                             items.add(GenreDetailListItem.SongItem(
                                 key = "${section.id}_${album.name}_${song.id}",
@@ -237,7 +237,7 @@ class GenreDetailViewModel @Inject constructor(
                     val album = section.album
                     items.add(GenreDetailListItem.AlbumHeader("${section.id}_album_header_${album.name}", album, false))
                     items.add(GenreDetailListItem.Spacer("${section.id}_album_spacer_${album.name}", 10, true))
-                    
+
                     album.songs.forEachIndexed { songIndex, song ->
                         items.add(GenreDetailListItem.SongItem(
                             key = "${section.id}_${song.id}",
@@ -305,4 +305,3 @@ class GenreDetailViewModel @Inject constructor(
         }
     }
 }
-

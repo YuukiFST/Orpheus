@@ -305,9 +305,9 @@ fun LibraryScreen(
     var pendingFoldersLocatePath by remember { mutableStateOf<String?>(null) }
 
     val onSongLongPress: (Song) -> Unit = remember(multiSelectionState, haptic) {
-        { song -> 
+        { song ->
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            multiSelectionState.toggleSelection(song) 
+            multiSelectionState.toggleSelection(song)
         }
     }
 
@@ -329,9 +329,9 @@ fun LibraryScreen(
     }
 
     val onAlbumLongPress: (Album) -> Unit = remember(toggleAlbumSelection, haptic) {
-        { album -> 
+        { album ->
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            toggleAlbumSelection(album) 
+            toggleAlbumSelection(album)
         }
     }
 
