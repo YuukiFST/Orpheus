@@ -177,8 +177,6 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_backup_unknown">Unknown</string>
     <string name="presentation_batch_g_backup_modules_selected">%1$d of %2$d modules selected</string>
     <string name="presentation_batch_g_backup_transfer_progress">Transfer in progress…</string>
-    <string name="presentation_batch_g_backup_cd_select_all">Select all</string>
-    <string name="presentation_batch_g_backup_cd_clear_selection">Clear selection</string>
     <string name="presentation_batch_g_backup_entries_will_replace">%1$d entries · Will replace current data</string>
     <string name="presentation_batch_g_backup_entries_will_merge">%1$d entries · Adds new playlists; conflicts need a choice</string>
     <string name="presentation_batch_g_player_cd_cloud_stream">Cloud stream</string>
