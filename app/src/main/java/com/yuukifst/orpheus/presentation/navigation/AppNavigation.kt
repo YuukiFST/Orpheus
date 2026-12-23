@@ -1,6 +1,6 @@
 package com.yuukifst.orpheus.presentation.navigation
 
-import DelimiterConfigScreen
+import com.yuukifst.orpheus.presentation.screens.DelimiterConfigScreen
 import kotlin.math.sign
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.navigation.NamedNavArgument

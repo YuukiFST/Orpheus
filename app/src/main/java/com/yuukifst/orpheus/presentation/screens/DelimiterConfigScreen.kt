@@ -1,3 +1,8 @@
+package com.yuukifst.orpheus.presentation.screens
+
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.ui.text.TextStyle
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import android.widget.Toast
@@ -61,13 +66,128 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+private class DelimiterEditorText(
+    @StringRes val screenTitle: Int,
+    @StringRes val sectionTitle: Int,
+    @StringRes val sectionSubtitle: Int,
+    @StringRes val addTitle: Int,
+    @StringRes val hint: Int,
+    @StringRes val addDescription: Int,
+    @StringRes val helpTitle: Int,
+    @StringRes val added: Int,
+    @StringRes val invalid: Int,
+    @StringRes val resetTitle: Int,
+    @StringRes val resetMessage: Int,
+    @StringRes val resetDone: Int,
+)
+
+private val ArtistDelimiterText = DelimiterEditorText(
+    screenTitle = R.string.path_delimiters_toolbar_title,
+    sectionTitle = R.string.delimiter_section_title,
+    sectionSubtitle = R.string.delimiter_section_subtitle,
+    addTitle = R.string.delimiter_add_title,
+    hint = R.string.delimiter_hint,
+    addDescription = R.string.cd_add_path_delimiter,
+    helpTitle = R.string.delimiter_defaults_title,
+    added = R.string.delimiter_toast_added,
+    invalid = R.string.delimiter_toast_invalid,
+    resetTitle = R.string.delimiter_reset_title,
+    resetMessage = R.string.delimiter_reset_message,
+    resetDone = R.string.delimiter_toast_reset,
+)
+
+private val WordDelimiterText = DelimiterEditorText(
+    screenTitle = R.string.word_delimiters_screen_title,
+    sectionTitle = R.string.word_delimiter_section_title,
+    sectionSubtitle = R.string.word_delimiter_section_subtitle,
+    addTitle = R.string.word_delimiter_add_title,
+    hint = R.string.word_delimiter_hint,
+    addDescription = R.string.cd_add_word_delimiter,
+    helpTitle = R.string.word_delimiter_help_title,
+    added = R.string.word_delimiter_toast_added,
+    invalid = R.string.word_delimiter_toast_invalid,
+    resetTitle = R.string.word_delimiter_reset_title,
+    resetMessage = R.string.word_delimiter_reset_message,
+    resetDone = R.string.word_delimiter_toast_reset,
+)
+
 @Composable
 fun DelimiterConfigScreen(
     navController: NavController,
     viewModel: ArtistSettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val delimiters = uiState.artistDelimiters
+    DelimiterEditorScreen(
+        navController = navController,
+        text = ArtistDelimiterText,
+        helpText = UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS.joinToString("  •  ") { "\"$it\"" },
+        helpStyle = MaterialTheme.typography.bodyMedium,
+        onAdd = viewModel::addDelimiter,
+        onReset = viewModel::resetDelimitersToDefault,
+    ) {
+        DelimiterChips(
+            delimiters = delimiters,
+            canRemove = delimiters.size > 1,
+            label = { if (it == " ") stringResource(R.string.delimiter_label_space) else "\"$it\"" },
+            onRemove = { delimiter ->
+                if (delimiters.size > 1) {
+                    viewModel.removeDelimiter(delimiter)
+                } else {
+                    context.shortToast(R.string.delimiter_toast_at_least_one)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+fun WordDelimiterConfigScreen(
+    navController: NavController,
+    viewModel: ArtistSettingsViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    DelimiterEditorScreen(
+        navController = navController,
+        text = WordDelimiterText,
+        helpText = stringResource(R.string.word_delimiter_help_body),
+        helpStyle = MaterialTheme.typography.bodySmall,
+        onAdd = viewModel::addWordDelimiter,
+        onReset = viewModel::resetWordDelimitersToDefault,
+    ) {
+        if (uiState.wordDelimiters.isEmpty()) {
+            Text(
+                text = stringResource(R.string.word_delimiter_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            )
+        } else {
+            DelimiterChips(
+                delimiters = uiState.wordDelimiters,
+                canRemove = true,
+                label = { it },
+                onRemove = viewModel::removeWordDelimiter,
+            )
+        }
+    }
+}
+
+private fun Context.shortToast(@StringRes message: Int) {
+    Toast.makeText(this, getString(message), Toast.LENGTH_SHORT).show()
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DelimiterEditorScreen(
+    navController: NavController,
+    text: DelimiterEditorText,
+    helpText: String,
+    helpStyle: TextStyle,
+    onAdd: (String) -> Boolean,
+    onReset: () -> Unit,
+    chips: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -79,6 +199,18 @@ fun DelimiterConfigScreen(
     val collapseFraction by header::collapseFraction
     
     var showResetDialog by remember { mutableStateOf(false) }
+
+    val submit = {
+        if (newDelimiter.isNotBlank()) {
+            if (onAdd(newDelimiter)) {
+                newDelimiter = ""
+                keyboardController?.hide()
+                context.shortToast(text.added)
+            } else {
+                context.shortToast(text.invalid)
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -104,7 +236,7 @@ fun DelimiterConfigScreen(
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.delimiter_section_title),
+                            text = stringResource(text.sectionTitle),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -113,35 +245,14 @@ fun DelimiterConfigScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = stringResource(R.string.delimiter_section_subtitle),
+                            text = stringResource(text.sectionSubtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp)
-                        ) {
-                            uiState.artistDelimiters.forEach { delimiter ->
-                                DelimiterChip(
-                                    delimiter = delimiter,
-                                    canRemove = uiState.artistDelimiters.size > 1,
-                                    onRemove = {
-                                        if (uiState.artistDelimiters.size > 1) {
-                                            viewModel.removeDelimiter(delimiter)
-                                        } else {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.delimiter_toast_at_least_one),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    }
-                                )
-                            }
-                        }
+                        chips()
                     }
                 }
             }
@@ -156,7 +267,7 @@ fun DelimiterConfigScreen(
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.delimiter_add_title),
+                            text = stringResource(text.addTitle),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -173,33 +284,14 @@ fun DelimiterConfigScreen(
                                 onValueChange = { newDelimiter = it },
                                 placeholder = {
                                     Text(
-                                        text = stringResource(R.string.delimiter_hint),
+                                        text = stringResource(text.hint),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                     )
                                 },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                 keyboardActions = KeyboardActions(
-                                    onDone = {
-                                        if (newDelimiter.isNotBlank()) {
-                                            val success = viewModel.addDelimiter(newDelimiter)
-                                            if (success) {
-                                                newDelimiter = ""
-                                                keyboardController?.hide()
-                                                Toast.makeText(
-                                                    context,
-                                                    context.getString(R.string.delimiter_toast_added),
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                            } else {
-                                                Toast.makeText(
-                                                    context,
-                                                    context.getString(R.string.delimiter_toast_invalid),
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
-                                        }
-                                    }
+                                    onDone = { submit() }
                                 ),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -212,26 +304,7 @@ fun DelimiterConfigScreen(
                             Spacer(modifier = Modifier.width(12.dp))
 
                             OrpheusFilledIconButton(
-                                onClick = {
-                                    if (newDelimiter.isNotBlank()) {
-                                        val success = viewModel.addDelimiter(newDelimiter)
-                                        if (success) {
-                                            newDelimiter = ""
-                                            keyboardController?.hide()
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.delimiter_toast_added),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        } else {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.delimiter_toast_invalid),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    }
-                                },
+                                onClick = submit,
                                 colors = IconButtonDefaults.filledIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -240,7 +313,7 @@ fun DelimiterConfigScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
-                                    contentDescription = stringResource(R.string.cd_add_path_delimiter)
+                                    contentDescription = stringResource(text.addDescription)
                                 )
                             }
                         }
@@ -258,7 +331,7 @@ fun DelimiterConfigScreen(
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.delimiter_defaults_title),
+                            text = stringResource(text.helpTitle),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -267,8 +340,8 @@ fun DelimiterConfigScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS.joinToString("  •  ") { "\"$it\"" },
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = helpText,
+                            style = helpStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -277,7 +350,7 @@ fun DelimiterConfigScreen(
         }
 
         CollapsibleCommonTopBar(
-            title = stringResource(R.string.path_delimiters_toolbar_title),
+            title = stringResource(text.screenTitle),
             collapseFraction = collapseFraction,
             headerHeight = currentTopBarHeightDp,
             onBackClick = { navController.popBackStack() },
@@ -314,14 +387,14 @@ fun DelimiterConfigScreen(
                 onDismissRequest = { showResetDialog = false },
                 title = {
                     Text(
-                        text = stringResource(R.string.delimiter_reset_title),
+                        text = stringResource(text.resetTitle),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                 },
                 text = {
                     Text(
-                        text = stringResource(R.string.delimiter_reset_message),
+                        text = stringResource(text.resetMessage),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -336,8 +409,8 @@ fun DelimiterConfigScreen(
                 confirmButton = {
                     OrpheusButton(
                         onClick = {
-                            viewModel.resetDelimitersToDefault()
-                            Toast.makeText(context, context.getString(R.string.delimiter_toast_reset), Toast.LENGTH_SHORT).show()
+                            onReset()
+                            context.shortToast(text.resetDone)
                             showResetDialog = false
                         },
                         colors = ButtonDefaults.buttonColors(
@@ -362,37 +435,45 @@ fun DelimiterConfigScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun DelimiterChip(
-    delimiter: String,
+private fun DelimiterChips(
+    delimiters: List<String>,
     canRemove: Boolean,
-    onRemove: () -> Unit
+    label: @Composable (String) -> String,
+    onRemove: (String) -> Unit,
 ) {
-    InputChip(
-        selected = true,
-        onClick = onRemove,
-        label = {
-            Text(
-                text = if (delimiter == " ") stringResource(R.string.delimiter_label_space) else "\"$delimiter\"",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
+    ) {
+        delimiters.forEach { delimiter ->
+            InputChip(
+                selected = true,
+                onClick = { onRemove(delimiter) },
+                label = {
+                    Text(
+                        text = label(delimiter),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                },
+                trailingIcon = if (canRemove) {
+                    {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.cd_remove),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                } else null,
+                colors = InputChipDefaults.inputChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
+                border = null
             )
-        },
-        trailingIcon = if (canRemove) {
-            {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = stringResource(R.string.cd_remove),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        } else null,
-        colors = InputChipDefaults.inputChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-        ),
-        border = null
-    )
+        }
+    }
 }
