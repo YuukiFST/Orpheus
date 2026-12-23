@@ -192,8 +192,8 @@ class PlaybackStateHolder @Inject constructor(
         }
     }
 
-    fun setCurrentPosition(positionMs: Long) {
-        _currentPosition.value = positionMs.coerceAtLeast(0L)
+    fun resetCurrentPosition() {
+        _currentPosition.value = 0L.coerceAtLeast(0L)
     }
 
     fun syncCurrentPositionFromPlayer(mediaId: String?, reportedPositionMs: Long) {
@@ -219,16 +219,12 @@ class PlaybackStateHolder @Inject constructor(
         _currentPosition.value = safePosition
     }
 
-    fun clearCurrentPositionHints(mediaId: String? = null) {
-        if (mediaId == null || pausedPositionOverrideMediaId == mediaId) {
-            pausedPositionOverrideMediaId = null
-            pausedPositionOverrideToken = null
-            pausedPositionOverrideMs = null
-            pausedPositionOverrideSetAtMs = 0L
-        }
-        if (mediaId == null || coldStartSnapshotMediaId == mediaId) {
-            clearColdStartSnapshot()
-        }
+    fun clearCurrentPositionHints() {
+        pausedPositionOverrideMediaId = null
+        pausedPositionOverrideToken = null
+        pausedPositionOverrideMs = null
+        pausedPositionOverrideSetAtMs = 0L
+        clearColdStartSnapshot()
     }
 
     private fun resolveUiPosition(mediaId: String?, reportedPositionMs: Long): Long {

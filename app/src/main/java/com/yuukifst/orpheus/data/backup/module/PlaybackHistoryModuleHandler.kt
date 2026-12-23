@@ -50,8 +50,7 @@ class PlaybackHistoryModuleHandler @Inject constructor(
                     startTimestamp = entry.startTimestamp,
                     endTimestamp = entry.endTimestamp
                 )
-            },
-            clearExisting = true
+            }
         )
     }
 

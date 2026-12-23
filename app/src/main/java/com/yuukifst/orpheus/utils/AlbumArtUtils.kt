@@ -33,23 +33,17 @@ object AlbumArtUtils {
     fun ensureAlbumArtCachedFile(
         appContext: Context,
         songId: Long,
-        filePath: String? = null,
-        forceRefresh: Boolean = false
+        filePath: String? = null
     ): File? {
         val cachedFile = getCachedAlbumArtFile(appContext, songId)
         val noArtFile = noArtMarkerFile(appContext, songId)
 
-        if (!forceRefresh) {
-            if (cachedFile.exists() && cachedFile.length() > 0) {
-                cachedFile.setLastModified(System.currentTimeMillis())
-                return cachedFile
-            }
-            if (noArtFile.exists()) {
-                return null
-            }
-        } else {
-            cachedFile.delete()
-            noArtFile.delete()
+        if (cachedFile.exists() && cachedFile.length() > 0) {
+            cachedFile.setLastModified(System.currentTimeMillis())
+            return cachedFile
+        }
+        if (noArtFile.exists()) {
+            return null
         }
 
         val resolvedPath = filePath ?: resolveSongMediaStoreInfo(appContext, songId)?.path ?: return null

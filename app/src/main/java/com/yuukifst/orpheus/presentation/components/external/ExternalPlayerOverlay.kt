@@ -267,8 +267,7 @@ fun ExternalPlayerOverlay(
                             inactiveTrackColor = progressColor.copy(alpha = 0.2f),
                             thumbColor = progressColor,
                             wavelength = 30.dp,
-                            isPlaying = stablePlayerState.isPlaying,
-                            semanticsLabel = "Playback position"
+                            isPlaying = stablePlayerState.isPlaying
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))

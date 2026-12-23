@@ -47,7 +47,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -412,7 +411,6 @@ private fun PresetTabsRow(
     onPresetSelected: (EqualizerPreset) -> Unit,
     onEditClick: () -> Unit
 ) {
-    val showTabIndicator = false
     val selectedIndex = remember(presets, selectedPreset) {
         if (selectedPreset.isCustom || selectedPreset.name == "custom") {
              presets.indexOfLast { it.name == "Custom" || it.name == "custom" }
@@ -428,15 +426,6 @@ private fun PresetTabsRow(
         containerColor = Color.Transparent,
         divider = {},
         indicator = {
-            if (showTabIndicator) {
-                 TabRowDefaults.PrimaryIndicator(
-                    modifier = Modifier.tabIndicatorOffset(selectedTabIndex = selectedIndex),
-                    height = 3.dp,
-                    width = 20.dp,
-                    shape = TerminalCornerShape,
-                    color = MaterialTheme.colorScheme.primary
-                 )
-            }
         },
         modifier = Modifier.fillMaxWidth().height(56.dp)
     ) {
@@ -1201,8 +1190,7 @@ private fun EffectCard(
                         enabled = isEnabled,
                         valueRange = valueRange,
                         activeTrackColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                        thumbColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        waveAmplitude = 3.dp
+                        thumbColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     
                     val percentage = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start) * 100).toInt()
@@ -1427,7 +1415,6 @@ private fun HybridBandSliders(
         val coroutineScope = rememberCoroutineScope()
         
         val selectedTabIndex = pagerState.currentPage
-        val showBandPageTabIndicator = false
 
         Column(modifier = Modifier.padding(horizontal = 0.dp)) {
             PrimaryScrollableTabRow(
@@ -1438,15 +1425,6 @@ private fun HybridBandSliders(
                 edgePadding = 12.dp,
                 divider = {},
                 indicator = {
-                    if (showBandPageTabIndicator) {
-                         TabRowDefaults.PrimaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(selectedTabIndex = selectedTabIndex),
-                            height = 3.dp,
-                            width = 20.dp,
-                            shape = TerminalCornerShape,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
             ) {
                 tabs.forEachIndexed { index, title ->

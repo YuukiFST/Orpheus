@@ -56,7 +56,7 @@ fun SelectionActionRow(
     val optionsShape = TerminalCornerShape
     
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.Absolute.SpaceBetween,

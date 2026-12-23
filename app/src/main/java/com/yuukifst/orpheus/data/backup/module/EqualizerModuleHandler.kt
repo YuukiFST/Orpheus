@@ -37,7 +37,7 @@ class EqualizerModuleHandler @Inject constructor(
         val entries: List<PreferenceBackupEntry> = gson.fromJson(payload, type)
         userPreferencesRepository.clearPreferencesByKeys(EQUALIZER_KEYS)
         if (entries.isNotEmpty()) {
-            userPreferencesRepository.importPreferencesFromBackup(entries, clearExisting = false)
+            userPreferencesRepository.importPreferencesFromBackup(entries)
         }
     }
 

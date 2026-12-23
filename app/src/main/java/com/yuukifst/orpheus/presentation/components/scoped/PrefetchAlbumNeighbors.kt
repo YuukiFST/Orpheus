@@ -21,7 +21,6 @@ fun PrefetchAlbumNeighbors(
     isActive: Boolean,
     pagerState: PagerState,
     queue: ImmutableList<Song>,
-    radius: Int = 1,
     targetSize: Size = Size(600, 600),
     anchorIndex: Int? = null
 ) {
@@ -39,7 +38,7 @@ fun PrefetchAlbumNeighbors(
         }
             .distinctUntilChanged()
             .collect { page ->
-                val indices = (page - radius..page + radius)
+                val indices = (page - 1..page + 1)
                     .filter { it in queue.indices && it != page }
                 indices.forEach { idx ->
                     queue[idx].albumArtUriString?.let { uri ->
@@ -71,14 +70,13 @@ fun PrefetchQueuePaletteNeighbors(
     currentSong: Song?,
     queue: ImmutableList<Song>,
     playerViewModel: PlayerViewModel,
-    radius: Int = 1,
 ) {
     if (!isActive || currentSong == null || queue.isEmpty()) return
     val themeStateHolder = playerViewModel.themeStateHolder
-    LaunchedEffect(currentSong.id, queue, radius) {
+    LaunchedEffect(currentSong.id, queue, 1) {
         val index = queue.indexOfFirst { it.id == currentSong.id }
         if (index == -1) return@LaunchedEffect
-        val bounds = (maxOf(0, index - radius))..(minOf(queue.lastIndex, index + radius))
+        val bounds = maxOf(0, index - 1)..minOf(queue.lastIndex, index + 1)
         for (neighborIndex in bounds) {
             if (neighborIndex == index) continue
             queue[neighborIndex].albumArtUriString

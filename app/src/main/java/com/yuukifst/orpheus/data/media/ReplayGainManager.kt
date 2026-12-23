@@ -88,8 +88,7 @@ class ReplayGainManager @Inject constructor() {
 
     fun getVolumeMultiplier(
         values: ReplayGainValues?,
-        useAlbumGain: Boolean = false,
-        preAmpDb: Float = DEFAULT_PRE_AMP_DB
+        useAlbumGain: Boolean = false
     ): Float {
         if (values == null) return 1f
 
@@ -100,7 +99,7 @@ class ReplayGainManager @Inject constructor() {
         }
 
         return if (gainDb != null) {
-            gainDbToVolume(gainDb, preAmpDb)
+            gainDbToVolume(gainDb, DEFAULT_PRE_AMP_DB)
         } else {
             1f
         }

@@ -34,7 +34,6 @@ import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val ENABLE_FOLDERS_STORAGE_FILTER = false
 private data class GenreSeed(
     val id: String,
     val name: String
@@ -84,13 +83,8 @@ class LibraryStateHolder @Inject constructor(
         }
 
     private fun effectiveFoldersStorageFilter(
-        selectedFilter: com.yuukifst.orpheus.data.model.StorageFilter
     ): com.yuukifst.orpheus.data.model.StorageFilter {
-        return if (ENABLE_FOLDERS_STORAGE_FILTER) {
-            selectedFilter
-        } else {
-            com.yuukifst.orpheus.data.model.StorageFilter.OFFLINE
-        }
+        return com.yuukifst.orpheus.data.model.StorageFilter.OFFLINE
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -306,7 +300,7 @@ class LibraryStateHolder @Inject constructor(
         foldersJob = scope?.launch {
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
             effectiveStorageFilter.flatMapLatest { filter ->
-                musicRepository.getMusicFolders(effectiveFoldersStorageFilter(filter))
+                musicRepository.getMusicFolders(effectiveFoldersStorageFilter())
             }.conflate().collect { folders ->
                 val sortedFolders = withContext(Dispatchers.Default) {
                     sortFoldersList(folders, _currentFolderSortOption.value).toImmutableList()

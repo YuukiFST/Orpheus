@@ -26,8 +26,7 @@ object ZipShareHelper {
     
     suspend fun createAndShareZip(
         context: Context,
-        songs: List<Song>,
-        onProgress: ((Float) -> Unit)? = null
+        songs: List<Song>
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             if (songs.isEmpty()) {
@@ -45,7 +44,6 @@ object ZipShareHelper {
             val zipFile = File(zipDir, "Orpheus_Songs_$timestamp.zip")
             
             ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zipOut ->
-                val totalSongs = songs.size
                 val usedNames = mutableSetOf<String>()
                 
                 songs.forEachIndexed { index, song ->
@@ -78,7 +76,7 @@ object ZipShareHelper {
                         Timber.w(e, "Failed to add song to ZIP: ${song.title}")
                     }
                     
-                    onProgress?.invoke((index + 1).toFloat() / totalSongs)
+                    null
                 }
             }
             

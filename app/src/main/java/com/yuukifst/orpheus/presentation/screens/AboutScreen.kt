@@ -315,7 +315,6 @@ fun AboutScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                         .padding(top = if (index == 0) 0.dp else 3.dp),
-                    showContributionCount = false,
                     onCardClick = contributor.githubUrl?.let { url -> { openUrl(context, url) } },
                 )
             }
@@ -576,7 +575,6 @@ private fun ContributorCard(
     contributor: Contributor,
     shape: Shape,
     modifier: Modifier = Modifier,
-    showContributionCount: Boolean,
     onCardClick: (() -> Unit)? = null,
 ) {
     val clickableModifier = if (onCardClick != null) {
@@ -653,14 +651,6 @@ private fun ContributorCard(
                     contributor.badge?.let { badge ->
                         ContributorLabel(text = badge)
                     }
-                    if (showContributionCount && contributor.contributions != null) {
-                        ContributorLabel(
-                            text = stringResource(
-                                R.string.about_contributions_format,
-                                contributor.contributions,
-                            ),
-                        )
-                    }
                 }
             }
 
@@ -710,7 +700,7 @@ private fun ContributorAvatar(
     var cachedBitmap by remember(avatarUrl) { mutableStateOf<ImageBitmap?>(null) }
 
     Surface(
-        modifier = modifier.size(48.dp),
+        modifier = Modifier.size(48.dp),
         shape = TerminalCornerShape,
         color = containerColor,
         tonalElevation = 2.dp,
@@ -788,7 +778,7 @@ private fun SocialIconButton(
     val context = LocalContext.current
     OrpheusFilledTonalIconButton(
         onClick = { openUrl(context, url) },
-        modifier = modifier.size(40.dp),
+        modifier = Modifier.size(40.dp),
     ) {
         Icon(
             painter = painterResource(painterRes),

@@ -97,7 +97,7 @@ fun SongPickerBottomSheet(
     onConfirm: (Set<String>) -> Unit,
     playerViewModel: PlayerViewModel = hiltViewModel()
 ) {
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState()
     val selectedSongIds = remember {
         mutableStateMapOf<String, Boolean>().apply {
             initiallySelectedSongIds.forEach { put(it, true) }
@@ -431,7 +431,7 @@ private fun SongPickerSearchField(
         ),
         onValueChange = onSearchQueryChange,
         label = { Text(stringResource(R.string.song_picker_search_label)) },
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = TerminalCornerShape,

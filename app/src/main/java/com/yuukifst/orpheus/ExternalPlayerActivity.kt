@@ -124,23 +124,21 @@ class ExternalPlayerActivity : ComponentActivity() {
     }
 
     private fun persistUriPermissionIfNeeded(intent: Intent, uri: Uri) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            val hasPersistablePermission = intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0
-            if (hasPersistablePermission) {
-                val takeFlags =
-                    (if (intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0) {
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val hasPersistablePermission = intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0
+        if (hasPersistablePermission) {
+            val takeFlags =
+                (if (intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0) {
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                } else {
+                    0
+                }) or
+                    (if (intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0) {
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     } else {
                         0
-                    }) or
-                        (if (intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0) {
-                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                        } else {
-                            0
-                        })
-                if (takeFlags != 0) {
-                    runCatching { contentResolver.takePersistableUriPermission(uri, takeFlags) }
-                }
+                    })
+            if (takeFlags != 0) {
+                runCatching { contentResolver.takePersistableUriPermission(uri, takeFlags) }
             }
         }
     }

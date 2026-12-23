@@ -18,7 +18,6 @@ object DuplicateFinder {
 
     fun findDuplicates(
         songs: List<Song>,
-        durationToleranceMs: Long = DEFAULT_DURATION_TOLERANCE_MS,
     ): List<DuplicateGroup> {
         val result = mutableListOf<DuplicateGroup>()
 
@@ -31,7 +30,7 @@ object DuplicateFinder {
                 var cluster = mutableListOf(sorted.first())
                 for (i in 1 until sorted.size) {
                     val song = sorted[i]
-                    if (song.duration - cluster.first().duration <= durationToleranceMs) {
+                    if (song.duration - cluster.first().duration <= DEFAULT_DURATION_TOLERANCE_MS) {
                         cluster.add(song)
                     } else {
                         result.addClusterIfDuplicate(cluster)

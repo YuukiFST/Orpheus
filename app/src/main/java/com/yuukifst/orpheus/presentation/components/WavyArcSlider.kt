@@ -36,10 +36,7 @@ fun WavyArcSlider(
     activeTrackColor: Color = MaterialTheme.colorScheme.primary,
     inactiveTrackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     thumbColor: Color = MaterialTheme.colorScheme.primary,
-    trackThickness: Dp = 4.dp,
     thumbSize: Dp = 16.dp, 
-    waveAmplitude: Dp = 2.dp,
-    waveLength: Dp = 20.dp,
     startAngle: Float = 135f,
     sweepAngle: Float = 270f
 ) {
@@ -47,10 +44,10 @@ fun WavyArcSlider(
     val hapticFeedback = LocalHapticFeedback.current
     val view = LocalView.current
     
-    val trackThicknessPx = with(density) { trackThickness.toPx() }
+    val trackThicknessPx = with(density) { 4.dp.toPx() }
     val thumbSizePx = with(density) { thumbSize.toPx() }
-    val waveAmplitudePx = with(density) { waveAmplitude.toPx() }
-    val waveLengthPx = with(density) { waveLength.toPx() }
+    val waveAmplitudePx = with(density) { 3.dp.toPx() }
+    val waveLengthPx = with(density) { 20.dp.toPx() }
     val thumbRadius = thumbSizePx / 2
     
     val normalizedValue = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
@@ -83,22 +80,22 @@ fun WavyArcSlider(
             var angle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
             if (angle < 0f) angle += 360f
 
-            var relativeAngle = angle - startAngle
+            var relativeAngle = angle - 135f
             if (relativeAngle < 0f) relativeAngle += 360f
 
-            if (relativeAngle > sweepAngle) {
-                val halfDeadZone = (360f - sweepAngle).coerceAtLeast(0f) / 2f
-                relativeAngle = if (relativeAngle < sweepAngle + halfDeadZone) sweepAngle else 0f
+            if (relativeAngle > 270f) {
+                val halfDeadZone = (360f - 270f).coerceAtLeast(0f) / 2f
+                relativeAngle = if (relativeAngle < 270f + halfDeadZone) 270f else 0f
             }
 
-            val progress = if (sweepAngle == 0f) 0f else (relativeAngle / sweepAngle).coerceIn(0f, 1f)
+            val progress = if (270f == 0f) 0f else (relativeAngle / 270f).coerceIn(0f, 1f)
             return valueRange.start + progress * (valueRange.endInclusive - valueRange.start)
         }
         
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(enabled, view, valueRange.start, valueRange.endInclusive, startAngle, sweepAngle, arcCenter) {
+                .pointerInput(enabled, view, valueRange.start, valueRange.endInclusive, 135f, 270f, arcCenter) {
                     if (!enabled) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -139,13 +136,13 @@ fun WavyArcSlider(
                     }
                 }
         ) {
-            val activeSweep = sweepAngle * normalizedValue
+            val activeSweep = 270f * normalizedValue
             
-            if (activeSweep < sweepAngle) {
+            if (activeSweep < 270f) {
                 drawArc(
                     color = inactiveTrackColor,
-                    startAngle = startAngle + activeSweep,
-                    sweepAngle = sweepAngle - activeSweep,
+                    startAngle = 135f + activeSweep,
+                    sweepAngle = 270f - activeSweep,
                     useCenter = false,
                     style = Stroke(width = trackThicknessPx, cap = StrokeCap.Square),
                     topLeft = Offset(arcCenter.x - arcRadius, arcCenter.y - arcRadius),
@@ -163,7 +160,7 @@ fun WavyArcSlider(
                 var firstPointSet = false
                 
                 for (i in 0..steps) {
-                    val currentAngleDeg = startAngle + (i * angleStep)
+                    val currentAngleDeg = 135f + (i * angleStep)
                     val currentAngleRad = Math.toRadians(currentAngleDeg.toDouble())
                     
                     val angleFromStartRad = Math.toRadians((i * angleStep).toDouble())
@@ -192,7 +189,7 @@ fun WavyArcSlider(
                 )
             }
             
-            val thumbAngleDeg = startAngle + activeSweep
+            val thumbAngleDeg = 135f + activeSweep
             val thumbAngleRad = Math.toRadians(thumbAngleDeg.toDouble())
             val thumbX = arcCenter.x + arcRadius * cos(thumbAngleRad)
             val thumbY = arcCenter.y + arcRadius * sin(thumbAngleRad)

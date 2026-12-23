@@ -73,7 +73,7 @@ fun TimerOptionsBottomSheet(
     var showCustomTimePicker by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     var timerSliderPosition by remember { mutableStateOf(0f) }
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState()
 
     val isSwitchEnabled = isEndOfTrackTimerActive
 

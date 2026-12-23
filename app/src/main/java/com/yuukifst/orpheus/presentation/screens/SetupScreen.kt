@@ -642,13 +642,9 @@ fun WelcomePage() {
                 .height(32.dp)
                 .padding(horizontal = 8.dp)
                 .padding(bottom = 4.dp),
-                animate = true,
                 color = MaterialTheme.colorScheme.surface,
                 alpha = 0.95f,
-                strokeWidth = 16.dp,
-                amplitude = 4.dp,
-                waves = 7.6f,
-                phase = 0f
+                strokeWidth = 16.dp
             )
             Box(
                 modifier = Modifier
@@ -667,13 +663,9 @@ fun WelcomePage() {
                 .height(32.dp)
                 .padding(horizontal = 8.dp)
                 .padding(bottom = 4.dp),
-                animate = true,
                 color = MaterialTheme.colorScheme.primary,
                 alpha = 0.95f,
-                strokeWidth = 4.dp,
-                amplitude = 4.dp,
-                waves = 7.6f,
-                phase = 0f
+                strokeWidth = 4.dp
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
@@ -1424,7 +1416,6 @@ fun LibraryHeaderPreview(isCompact: Boolean) {
                         ) {
                             LibraryNavigationPillSetupShow(
                                 title = stringResource(R.string.setup_preview_songs_label),
-                                isExpanded = false,
                                 iconRes = R.drawable.rounded_music_note_24,
                                 pageIndex = 0,
                                 onClick = {},
@@ -1589,7 +1580,6 @@ fun FinishPage() {
 @Composable
 fun PermissionPageLayout(
     title: String,
-    granted: Boolean = false,
     description: String,
     buttonText: String,
     icons: ImmutableList<Int>,
@@ -1643,7 +1633,7 @@ fun PermissionPageLayout(
                 enabled = buttonEnabled,
                 contentPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp)
             ) {
-                AnimatedContent(targetState = granted, label = "ButtonAnim") { isGranted ->
+                AnimatedContent(targetState = false, label = "ButtonAnim") { isGranted ->
                     if (isGranted) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Check, null)
@@ -1667,7 +1657,6 @@ fun PermissionPageLayout(
 @Composable
 fun LibraryNavigationPillSetupShow(
     title: String,
-    isExpanded: Boolean,
     iconRes: Int,
     pageIndex: Int,
     onClick: () -> Unit,
@@ -1676,7 +1665,7 @@ fun LibraryNavigationPillSetupShow(
     data class PillState(val pageIndex: Int, val iconRes: Int, val title: String)
 
     val arrowRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 180f else 0f,
+        targetValue = 0f,
         label = "ArrowRotation"
     )
 
@@ -1795,7 +1784,7 @@ fun SetupBottomBar(
     }
 
     Surface(
-        modifier = modifier
+        modifier = Modifier
             .navigationBarsPadding()
             .shadow(elevation = 8.dp, shape = shape, clip = true)
             .setupOutline(),

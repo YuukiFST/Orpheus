@@ -187,12 +187,12 @@ fun rememberSnapperFlingBehavior(
     decayAnimationSpec: DecayAnimationSpec<Float> = rememberSplineBasedDecay(),
     springAnimationSpec: AnimationSpec<Float> = SnapperFlingBehaviorDefaults.SpringAnimationSpec,
     snapIndex: (SnapperLayoutInfo, startIndex: Int, targetIndex: Int) -> Int = SnapperFlingBehaviorDefaults.SnapIndex,
-): SnapperFlingBehavior = remember(layoutInfo, decayAnimationSpec, springAnimationSpec, snapIndex) {
+): SnapperFlingBehavior = remember(layoutInfo, decayAnimationSpec, SnapperFlingBehaviorDefaults.SpringAnimationSpec, SnapperFlingBehaviorDefaults.SnapIndex) {
     SnapperFlingBehavior(
         layoutInfo = layoutInfo,
         decayAnimationSpec = decayAnimationSpec,
-        springAnimationSpec = springAnimationSpec,
-        snapIndex = snapIndex,
+        springAnimationSpec = SnapperFlingBehaviorDefaults.SpringAnimationSpec,
+        snapIndex = SnapperFlingBehaviorDefaults.SnapIndex,
     )
 }
 
@@ -249,7 +249,6 @@ class SnapperFlingBehavior internal constructor(
         initialItem: SnapperLayoutItemInfo,
         targetIndex: Int,
         initialVelocity: Float,
-        flingThenSpring: Boolean = true,
     ): Float {
         if (initialItem.index == targetIndex && layoutInfo.distanceToIndexSnap(initialItem.index) == 0) {
             return consumeVelocityIfNotAtScrollEdge(initialVelocity)
@@ -258,7 +257,7 @@ class SnapperFlingBehavior internal constructor(
         var velocityLeft = initialVelocity
         var lastValue = 0f
 
-        val canSpringThenFling = flingThenSpring && abs(targetIndex - initialItem.index) >= 2
+        val canSpringThenFling = abs(targetIndex - initialItem.index) >= 2
 
         try {
             animationTarget = targetIndex

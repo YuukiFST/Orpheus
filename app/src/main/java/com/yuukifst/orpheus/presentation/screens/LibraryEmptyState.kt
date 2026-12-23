@@ -127,7 +127,7 @@ internal fun LibraryExpressiveEmptyState(
     val canShowAll = storageFilter != StorageFilter.ALL && onShowAll != null
 
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .padding(
                 start = OrpheusSpacing.lg,

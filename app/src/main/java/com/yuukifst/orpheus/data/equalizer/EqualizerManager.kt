@@ -488,7 +488,7 @@ class EqualizerManager @Inject constructor() {
     
     fun isVirtualizerSupported(): Boolean = isVirtualizerSupportedGlobal
 
-    fun isLoudnessEnhancerSupported(): Boolean = loudnessEnhancer != null || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.KITKAT
+    fun isLoudnessEnhancerSupported(): Boolean = true
     
     fun release() {
         try {

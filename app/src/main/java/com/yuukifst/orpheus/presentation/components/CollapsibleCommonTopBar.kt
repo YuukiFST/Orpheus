@@ -69,7 +69,7 @@ fun CollapsibleCommonTopBar(
     }
     
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .height(headerHeight)
             .background(backgroundColor)
@@ -120,16 +120,16 @@ fun CollapsibleCommonTopBar(
                 titleScaleRange = titleScaleRange,
                 titleFontSizeRange = titleFontSizeRange,
                 maxLines = maxLines,
-                collapsedSubtitleMaxLines = collapsedSubtitleMaxLines,
+                collapsedSubtitleMaxLines = 1,
                 expandedSubtitleMaxLines = expandedSubtitleMaxLines,
                 contentColor = contentColor,
                 subtitleColor = subtitleColor,
                 fadeSubtitleOnCollapse = fadeSubtitleOnCollapse,
-                enableCollapsedTitleWidthCompression = enableCollapsedTitleWidthCompression,
-                enableExpandedTitleWidthCompression = enableExpandedTitleWidthCompression,
-                titleWidthCompressionThreshold = titleWidthCompressionThreshold,
-                titleMinWidthAxis = titleMinWidthAxis,
-                supportingContent = supportingContent
+                enableCollapsedTitleWidthCompression = true,
+                enableExpandedTitleWidthCompression = true,
+                titleWidthCompressionThreshold = null,
+                titleMinWidthAxis = 78f,
+                supportingContent = null
             )
         }
     }

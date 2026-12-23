@@ -4,7 +4,6 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentCallbacks2
-import android.os.Build
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -97,15 +96,13 @@ class OrpheusApplication : Application(), ImageLoaderFactory, Configuration.Prov
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
 
         startupScope.launch {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(
-                    NOTIFICATION_CHANNEL_ID,
-                    "Orpheus Music Playback",
-                    NotificationManager.IMPORTANCE_LOW,
-                )
-                val notificationManager = getSystemService(NotificationManager::class.java)
-                notificationManager?.createNotificationChannel(channel)
-            }
+            val channel = NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                "Orpheus Music Playback",
+                NotificationManager.IMPORTANCE_LOW,
+            )
+            val notificationManager = getSystemService(NotificationManager::class.java)
+            notificationManager?.createNotificationChannel(channel)
             runCatching { userPreferencesRepository.get().refreshStartupMirrorFromDataStore() }
             youTubeInitializer.get().ensureInitialized()
             youTubeDownloadQueue.get().resume()

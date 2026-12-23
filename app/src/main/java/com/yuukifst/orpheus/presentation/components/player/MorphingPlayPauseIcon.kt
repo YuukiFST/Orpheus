@@ -76,7 +76,7 @@ fun MorphingPlayPauseIcon(
     }
 
     Canvas(
-        modifier = modifier
+        modifier = Modifier
             .size(size)
             .semantics { contentDescription = contentDesc }
     ) {

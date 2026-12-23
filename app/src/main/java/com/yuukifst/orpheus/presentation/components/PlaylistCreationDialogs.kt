@@ -114,7 +114,7 @@ private fun CreationModeCard(
 ) {
     Card(
         onClick = onClick,
-        enabled = enabled,
+        enabled = true,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         shape = TerminalCornerShape
     ) {

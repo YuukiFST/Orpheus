@@ -554,14 +554,12 @@ constructor(
         )
     }
 
-    private suspend fun fetchGenreMap(forceRefresh: Boolean = false): Map<Long, String> = coroutineScope {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return@coroutineScope emptyMap()
-        }
+    private suspend fun fetchGenreMap(): Map<Long, String> = coroutineScope {
+        return@coroutineScope emptyMap()
 
         val now = System.currentTimeMillis()
         val cacheAge = now - genreMapCacheTimestamp
-        if (!forceRefresh && genreMapCache.isNotEmpty() && cacheAge < GENRE_CACHE_TTL_MS) {
+        if (genreMapCache.isNotEmpty() && cacheAge < GENRE_CACHE_TTL_MS) {
             Timber.tag(TAG).d("Using cached genre map (${genreMapCache.size} entries, age: ${cacheAge/1000}s)")
             return@coroutineScope genreMapCache
         }
@@ -719,9 +717,7 @@ constructor(
                 MediaStore.Audio.Media.DATE_MODIFIED
         )
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            projectionList.add(MediaStore.Audio.Media.GENRE)
-        }
+        projectionList.add(MediaStore.Audio.Media.GENRE)
 
         val projection = projectionList.toTypedArray()
 
@@ -768,9 +764,7 @@ constructor(
                     val dateAddedCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
                     val dateModifiedCol =
                             cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
-                    val genreCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
-                    } else -1
+                    val genreCol = cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
 
                     while (cursor.moveToNext()) {
                         try {

@@ -120,7 +120,7 @@ fun OrpheusSwitchThumbIcon(
 ) {
     AnimatedContent(
         targetState = checked,
-        modifier = modifier,
+        modifier = Modifier,
         transitionSpec = { fadeIn(tween(100)) togetherWith fadeOut(tween(100)) },
         label = "orpheus_switch_thumb_icon",
     ) { isChecked ->

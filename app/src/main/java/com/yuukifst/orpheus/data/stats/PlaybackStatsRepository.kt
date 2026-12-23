@@ -68,23 +68,16 @@ class PlaybackStatsRepository @Inject constructor(
     }
 
     suspend fun importEventsFromBackup(
-        events: List<PlaybackEvent>,
-        clearExisting: Boolean = true
+        events: List<PlaybackEvent>
     ) = withContext(Dispatchers.IO) {
-        updateEventsAtomically { existingEvents ->
-            val base = if (clearExisting) {
-                emptyList()
-            } else {
-                existingEvents
-            }
-            val merged = (base + events)
+        updateEventsAtomically {
+            events
                 .map { event -> sanitizeEvent(event) }
                 .distinctBy { event ->
                     "${event.songId}:${event.startMillis()}:${event.endMillis()}:${event.durationMs}"
                 }
                 .sortedBy { event -> event.timestamp }
                 .toMutableList()
-            merged
         }
     }
 

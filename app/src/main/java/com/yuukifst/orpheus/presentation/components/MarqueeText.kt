@@ -28,7 +28,6 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
 
@@ -73,7 +72,6 @@ fun AutoScrollingText(
     style: TextStyle,
     textAlign: TextAlign? = null,
     gradientEdgeColor: Color,
-    gradientWidth: Dp = 24.dp,
     canScroll: Boolean = true
 ) {
     SubcomposeLayout(modifier = modifier.clipToBounds()) { constraints ->
@@ -106,7 +104,7 @@ fun AutoScrollingText(
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
-                            val gradientWidthPx = gradientWidth.toPx()
+                            val gradientWidthPx = 24.dp.toPx()
 
                             drawRect(
                                 brush = Brush.horizontalGradient(
@@ -133,7 +131,7 @@ fun AutoScrollingText(
                         maxLines = 1,
                         modifier = Modifier.basicMarquee(
                             iterations = Int.MAX_VALUE,
-                            spacing = MarqueeSpacing(gradientWidth + 6.dp),
+                            spacing = MarqueeSpacing(24.dp + 6.dp),
                             velocity = 25.dp,
                             initialDelayMillis = initialDelayMillis
                         )
@@ -146,7 +144,7 @@ fun AutoScrollingText(
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
-                            val gradientWidthPx = gradientWidth.toPx()
+                            val gradientWidthPx = 24.dp.toPx()
                             drawRect(
                                 brush = Brush.horizontalGradient(
                                     colorStops = *easedFadeStops(from = gradientEdgeColor, to = Color.Transparent),

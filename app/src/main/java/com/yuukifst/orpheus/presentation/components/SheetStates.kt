@@ -9,14 +9,9 @@ import androidx.compose.runtime.Composable
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberModalSheetState(
-    skipPartiallyExpanded: Boolean = false,
     confirmValueChange: (SheetValue) -> Boolean = { true },
 ): SheetState = rememberBottomSheetState(
     initialValue = SheetValue.Hidden,
-    enabledValues = if (skipPartiallyExpanded) {
-        setOf(SheetValue.Hidden, SheetValue.Expanded)
-    } else {
-        setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)
-    },
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     confirmValueChange = confirmValueChange,
 )

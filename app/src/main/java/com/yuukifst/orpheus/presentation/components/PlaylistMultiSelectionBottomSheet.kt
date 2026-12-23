@@ -76,7 +76,7 @@ fun PlaylistMultiSelectionBottomSheet(
     onMergeAll: () -> Unit,
     onShareAll: () -> Unit
 ) {
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState()
     var deleteArmed by remember { mutableStateOf(false) }
     LaunchedEffect(deleteArmed) {
         if (deleteArmed) {

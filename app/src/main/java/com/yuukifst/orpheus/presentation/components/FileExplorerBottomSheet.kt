@@ -230,7 +230,7 @@ fun FileExplorerContent(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = title,
+                        text = "Excluded folders",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 22.sp,
                         ),
@@ -345,8 +345,7 @@ fun FileExplorerContent(
                 isAtRoot = isAtRoot,
                 onNavigateUp = onNavigateUp,
                 onNavigateHome = onNavigateHome,
-                onNavigateTo = onNavigateTo,
-                navigationEnabled = true
+                onNavigateTo = onNavigateTo
             )
 
             Box(
@@ -396,8 +395,7 @@ fun FileExplorerContent(
                                         displayName = directoryEntry.displayName,
                                         isBlocked = directoryEntry.isBlocked,
                                         onNavigate = { onNavigateTo(directoryEntry.file) },
-                                        onToggleAllowed = { onToggleAllowed(directoryEntry.file) },
-                                        navigationEnabled = true
+                                        onToggleAllowed = { onToggleAllowed(directoryEntry.file) }
                                     )
                                 }
                                 item { Spacer(modifier = Modifier.height(76.dp)) }
@@ -501,8 +499,7 @@ private fun FileExplorerItem(
     displayName: String?,
     isBlocked: Boolean,
     onNavigate: () -> Unit,
-    onToggleAllowed: () -> Unit,
-    navigationEnabled: Boolean
+    onToggleAllowed: () -> Unit
 ) {
     val shape = TerminalCornerShape
 
@@ -529,7 +526,7 @@ private fun FileExplorerItem(
             .fillMaxWidth()
             .clip(shape)
             .background(containerColor)
-            .clickable(enabled = navigationEnabled) { onNavigate() }
+            .clickable(enabled = true) { onNavigate() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -589,15 +586,11 @@ private fun FileExplorerItem(
             }
         }
 
-        if (navigationEnabled) {
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = contentColor
-            )
-        } else {
-            Spacer(modifier = Modifier.width(8.dp))
-        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = contentColor
+        )
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -629,8 +622,7 @@ private fun FileExplorerHeader(
     isAtRoot: Boolean,
     onNavigateUp: () -> Unit,
     onNavigateHome: () -> Unit,
-    onNavigateTo: (File) -> Unit,
-    navigationEnabled: Boolean
+    onNavigateTo: (File) -> Unit
 ) {
     val listState = rememberLazyListState()
 
@@ -666,7 +658,7 @@ private fun FileExplorerHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (!isAtRoot && navigationEnabled) {
+            if (!isAtRoot) {
                 IconButton(
                     onClick = onNavigateUp,
                     colors = IconButtonDefaults.iconButtonColors(
@@ -735,7 +727,7 @@ private fun FileExplorerHeader(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .clip(TerminalCornerShape)
-                                    .clickable(enabled = !isLast && navigationEnabled) {
+                                    .clickable(enabled = !isLast) {
                                         if (isRoot) onNavigateHome() else onNavigateTo(file)
                                     }
                                     .background(

@@ -55,7 +55,6 @@ fun ExpressiveTopBarContent(
     collapsedTitleEndPadding: Dp = 24.dp,
     expandedTitleEndPadding: Dp = 24.dp,
     containerHeightRange: Pair<Dp, Dp> = 88.dp to 56.dp,
-    collapsedTitleVerticalBias: Float = -1f,
     titleStyle: TextStyle = MaterialTheme.typography.headlineMedium,
     titleScaleRange: Pair<Float, Float> = 1.2f to 0.8f,
     titleFontSizeRange: Pair<TextUnit, TextUnit>? = null,
@@ -75,7 +74,7 @@ fun ExpressiveTopBarContent(
     val titleScale = lerp(titleScaleRange.first, titleScaleRange.second, clampedFraction)
     val titlePaddingStart = lerp(expandedTitleStartPadding, collapsedTitleStartPadding, clampedFraction)
     val titlePaddingEnd = lerp(expandedTitleEndPadding, collapsedTitleEndPadding, clampedFraction)
-    val titleVerticalBias = lerp(1f, collapsedTitleVerticalBias, clampedFraction)
+    val titleVerticalBias = lerp(1f, (-1f), clampedFraction)
     val animatedTitleAlignment = BiasAlignment(horizontalBias = -1f, verticalBias = titleVerticalBias)
     val titleContainerHeight = lerp(containerHeightRange.first, containerHeightRange.second, clampedFraction)
     val subtitleAlpha = if (fadeSubtitleOnCollapse) 1f - clampedFraction else 1f

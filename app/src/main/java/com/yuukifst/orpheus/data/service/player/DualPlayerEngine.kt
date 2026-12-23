@@ -1025,7 +1025,7 @@ class DualPlayerEngine @Inject constructor(
 
         if (auxiliaryPlayer.playbackState == Player.STATE_IDLE) auxiliaryPlayer.prepare()
         if (auxiliaryPlayer.playbackState == Player.STATE_BUFFERING) {
-            if (!awaitPlayerReady(auxiliaryPlayer, 3000L)) {
+            if (!awaitPlayerReady(auxiliaryPlayer)) {
                 playerA.volume = 1f
                 setPauseAtEndOfMediaItems(false)
                 return
@@ -1172,9 +1172,9 @@ class DualPlayerEngine @Inject constructor(
         preparedPlayerUsesWindowedQueue = false
     }
 
-    private suspend fun awaitPlayerReady(player: ExoPlayer, timeoutMs: Long): Boolean {
+    private suspend fun awaitPlayerReady(player: ExoPlayer): Boolean {
         if (player.playbackState == Player.STATE_READY) return true
-        return kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
+        return kotlinx.coroutines.withTimeoutOrNull(3000L) {
             suspendCancellableCoroutine { cont ->
                 val listener = object : Player.Listener {
                     override fun onPlaybackStateChanged(playbackState: Int) {

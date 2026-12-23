@@ -34,7 +34,6 @@ fun rememberRoundedParallaxCarouselState(
 fun AlbumCarouselSection(
     currentSong: Song?,
     queue: ImmutableList<Song>,
-    expansionFraction: Float,
     currentMediaItemIndex: Int = -1,
     requestedScrollIndex: Int? = null,
     onSongSelected: (Song, Int) -> Unit,
@@ -81,20 +80,18 @@ fun AlbumCarouselSection(
     }
 
     PrefetchAlbumNeighbors(
-        isActive = expansionFraction > 0.08f,
+        isActive = 1f > 0.08f,
         pagerState = carouselState.pagerState,
         queue = queue,
-        radius = 1,
         targetSize = targetSize,
         anchorIndex = effectiveTargetIndex
     )
     playerViewModel?.let { viewModel ->
         PrefetchQueuePaletteNeighbors(
-            isActive = expansionFraction > 0.08f,
+            isActive = 1f > 0.08f,
             currentSong = currentSong,
             queue = queue,
             playerViewModel = viewModel,
-            radius = 1,
         )
     }
     var ignoreNextSettledSelectionForPage by remember { mutableStateOf<Int?>(null) }
@@ -153,7 +150,7 @@ fun AlbumCarouselSection(
         RoundedHorizontalMultiBrowseCarousel(
             state = carouselState,
             modifier = Modifier.fillMaxSize(),
-            itemSpacing = itemSpacing,
+            itemSpacing = 8.dp,
             itemCornerRadius = corner,
             suppressNoPeekSettleCorrection = requestedTargetIndex != null || programmaticScrollInProgress,
             carouselStyle = if (carouselState.pagerState.pageCount == 1) CarouselStyle.NO_PEEK else carouselStyle,

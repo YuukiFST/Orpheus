@@ -70,7 +70,6 @@ fun PlaylistBottomSheet(
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
 
     val sheetState = rememberModalSheetState(
-        skipPartiallyExpanded = true,
         confirmValueChange = { true }
     )
 

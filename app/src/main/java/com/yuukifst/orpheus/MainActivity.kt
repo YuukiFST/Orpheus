@@ -164,9 +164,7 @@ class MainActivity : ComponentActivity() {
                 android.graphics.Color.TRANSPARENT
             )
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
+        window.isNavigationBarContrastEnforced = false
         super.onCreate(savedInstanceState)
 
         runCatching {
@@ -367,18 +365,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun persistUriPermissionIfNeeded(intent: Intent, uri: android.net.Uri) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            val hasPersistablePermission = intent.flags and android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0
-            if (hasPersistablePermission) {
-                val takeFlags = intent.flags and (android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                if (takeFlags != 0) {
-                    try {
-                        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    } catch (securityException: SecurityException) {
-                        Timber.tag("MainActivity").w(securityException, "Unable to persist URI permission for $uri")
-                    } catch (illegalArgumentException: IllegalArgumentException) {
-                        Timber.tag("MainActivity").w(illegalArgumentException, "Persistable URI permission not granted for $uri")
-                    }
+        val hasPersistablePermission = intent.flags and android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0
+        if (hasPersistablePermission) {
+            val takeFlags = intent.flags and (android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            if (takeFlags != 0) {
+                try {
+                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (securityException: SecurityException) {
+                    Timber.tag("MainActivity").w(securityException, "Unable to persist URI permission for $uri")
+                } catch (illegalArgumentException: IllegalArgumentException) {
+                    Timber.tag("MainActivity").w(illegalArgumentException, "Persistable URI permission not granted for $uri")
                 }
             }
         }

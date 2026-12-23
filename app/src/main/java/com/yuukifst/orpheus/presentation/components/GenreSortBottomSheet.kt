@@ -44,7 +44,6 @@ fun GenreSortBottomSheet(
     headerContent: @Composable (() -> Unit)? = null
 ) {
     val sheetState = rememberModalSheetState(
-        skipPartiallyExpanded = true
     )
     
     ModalBottomSheet(

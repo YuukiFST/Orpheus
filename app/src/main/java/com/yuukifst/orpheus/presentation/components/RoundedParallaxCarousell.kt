@@ -255,7 +255,7 @@ private fun RoundedCarousel(
         beyondViewportPageCount = maxNonFocalVisibleItemCount,
         snapPosition = snapPosition,
         flingBehavior = flingBehavior,
-        userScrollEnabled = userScrollEnabled,
+        userScrollEnabled = true,
         key = itemKey,
         modifier = modifier.semantics { role = Role.Carousel }
     ) { page ->

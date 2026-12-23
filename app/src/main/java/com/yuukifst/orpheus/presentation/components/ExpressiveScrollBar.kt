@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -210,15 +209,7 @@ fun ExpressiveScrollBar(
     modifier: Modifier = Modifier,
     listState: LazyListState? = null,
     gridState: LazyGridState? = null,
-    minHeight: Dp = 48.dp,
-    thickness: Dp = 8.dp,
-    indicatorExpandedWidth: Dp = 24.dp,
-    indicatorExpandedWidthBoost: Dp = 4.dp,
-    paddingEnd: Dp = 4.dp,
-    trackGap: Dp = 8.dp,
-    dragLabelProvider: ((Int) -> String?)? = null,
-    dragLabelSize: Dp = 40.dp,
-    dragLabelGap: Dp = 10.dp
+    dragLabelProvider: ((Int) -> String?)? = null
 ) {
     val listMetricsTracker = remember(listState) { AxisObservationTracker() }
     val gridMetricsTracker = remember(gridState) { AxisObservationTracker() }
@@ -233,12 +224,12 @@ fun ExpressiveScrollBar(
     val primaryColor = MaterialTheme.colorScheme.primary
     val surfaceVariantColor = MaterialTheme.colorScheme.secondaryContainer
     val innerIcon = Icons.Rounded.UnfoldMore
-    val expandedIndicatorWidth = (indicatorExpandedWidth + indicatorExpandedWidthBoost).coerceAtLeast(thickness)
+    val expandedIndicatorWidth = (24.dp + 4.dp).coerceAtLeast(8.dp)
 
     val isInteracting = isPressed || isDragging
     
     val animatedWidth by animateDpAsState(
-        targetValue = if (isInteracting) expandedIndicatorWidth else thickness,
+        targetValue = if (isInteracting) expandedIndicatorWidth else 8.dp,
         animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
         label = "WidthAnimation"
     )
@@ -252,7 +243,7 @@ fun ExpressiveScrollBar(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxHeight()
-            .width(expandedIndicatorWidth + paddingEnd)
+            .width(expandedIndicatorWidth + 4.dp)
     ) {
         val density = LocalDensity.current
         val constraintsMaxWidth = maxWidth
@@ -401,7 +392,7 @@ fun ExpressiveScrollBar(
             }
 
             val availableHeight = with(density) { constraintsMaxHeight.toPx() }
-            val handleHeightPx = with(density) { minHeight.toPx() }
+            val handleHeightPx = with(density) { 48.dp.toPx() }
             val scrollableHeight = (availableHeight - handleHeightPx).coerceAtLeast(1f)
 
             return ScrollMetrics(
@@ -438,7 +429,7 @@ fun ExpressiveScrollBar(
                 }
         }
 
-        LaunchedEffect(listState, gridState, constraintsMaxHeight, minHeight, isDragging) {
+        LaunchedEffect(listState, gridState, constraintsMaxHeight, 48.dp, isDragging) {
             if (isDragging) return@LaunchedEffect
 
             snapshotFlow { getScrollStats() }
@@ -543,7 +534,7 @@ fun ExpressiveScrollBar(
 
                             val stats = getScrollStats()
                             val scrollableHeight = stats.scrollableHeight
-                            val handleHeightPx = with(density) { minHeight.toPx() }
+                            val handleHeightPx = with(density) { 48.dp.toPx() }
 
                             val visualProgress = displayedProgress.value
                             val handleY = visualProgress * scrollableHeight
@@ -579,8 +570,8 @@ fun ExpressiveScrollBar(
                     )
                 }
         ) {
-            val rightAnchorX = with(density) { (constraintsMaxWidth - paddingEnd).toPx() }
-            val trackX = rightAnchorX - with(density) { thickness.toPx() / 2 }
+            val rightAnchorX = with(density) { (constraintsMaxWidth - 4.dp).toPx() }
+            val trackX = rightAnchorX - with(density) { 8.dp.toPx() / 2 }
 
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val stats = getScrollStats()
@@ -589,11 +580,11 @@ fun ExpressiveScrollBar(
                 val visualProgress = displayedProgress.value
                 val displayProgress = if (isDragging && dragProgress >= 0f) dragProgress else visualProgress
                 val handleY = displayProgress * scrollableHeight
-                val handleHeightPx = minHeight.toPx()
+                val handleHeightPx = 48.dp.toPx()
 
-                val trackStrokeWidth = thickness.toPx()
+                val trackStrokeWidth = 8.dp.toPx()
                 val indicatorWidthPx = animatedWidth.toPx()
-                val gapPx = trackGap.toPx()
+                val gapPx = 8.dp.toPx()
 
                 val currentIndicatorX = rightAnchorX - indicatorWidthPx
 
@@ -633,10 +624,10 @@ fun ExpressiveScrollBar(
                            val visualProgress = displayedProgress.value
                            val displayProgress = if (isDragging && dragProgress >= 0f) dragProgress else visualProgress
                            val handleY = displayProgress * scrollableHeight
-                           val handleHeightPx = with(density) { minHeight.toPx() }
+                           val handleHeightPx = with(density) { 48.dp.toPx() }
                            
                            val iconSizePx = with(density) { 24.dp.toPx() }
-                           val paddingEndPx = with(density) { paddingEnd.toPx() }
+                           val paddingEndPx = with(density) { 4.dp.toPx() }
                            val animatedWidthPx = with(density) { animatedWidth.toPx() }
                            val maxWidthPx = with(density) { constraintsMaxWidth.toPx() }
                            
@@ -671,11 +662,11 @@ fun ExpressiveScrollBar(
                             val visualProgress = displayedProgress.value
                             val displayProgress = if (isDragging && dragProgress >= 0f) dragProgress else visualProgress
                             val handleY = displayProgress * scrollableHeight
-                            val handleHeightPx = with(density) { minHeight.toPx() }
-                            val dragLabelSizePx = with(density) { dragLabelSize.toPx() }
-                            val dragLabelGapPx = with(density) { dragLabelGap.toPx() }
+                            val handleHeightPx = with(density) { 48.dp.toPx() }
+                            val dragLabelSizePx = with(density) { 40.dp.toPx() }
+                            val dragLabelGapPx = with(density) { 10.dp.toPx() }
                             val dragLabelSlidePx = with(density) { dragLabelSlide.toPx() }
-                            val paddingEndPx = with(density) { paddingEnd.toPx() }
+                            val paddingEndPx = with(density) { 4.dp.toPx() }
                             val animatedWidthPx = with(density) { animatedWidth.toPx() }
                             val maxWidthPx = with(density) { constraintsMaxWidth.toPx() }
 
@@ -685,7 +676,7 @@ fun ExpressiveScrollBar(
 
                             androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt())
                         }
-                        .size(dragLabelSize)
+                        .size(40.dp)
                         .graphicsLayer {
                             alpha = dragLabelAlpha
                             scaleX = dragLabelScale

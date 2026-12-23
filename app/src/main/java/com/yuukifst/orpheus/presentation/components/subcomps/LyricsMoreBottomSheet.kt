@@ -287,202 +287,197 @@ fun LyricsMoreBottomSheet(
             val isRomanizationVisible = hasRomanizedLyrics
             val isTranslationVisible = hasTranslatedLyrics
             val isImmersiveVisible = showSyncedLyrics && immersiveLyricsEnabled
-            val isKeepScreenOnVisible = true
 
-            if (isSyncVisible || isRomanizationVisible || isTranslationVisible || isKeepScreenOnVisible) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    modifier = Modifier
+                        .padding(start = 6.dp, bottom = 6.dp),
+                    text = stringResource(R.string.lyrics_more_controls),
+                    color = accentColor,
+                    style = MaterialTheme.typography.bodyLargeEmphasized
+                )
+
+                if (isSyncVisible) {
+                    ListItem(
+                        content = {
+                            Text(
+                                if (isSyncControlsVisible) {
+                                    stringResource(R.string.lyrics_more_hide_sync_controls)
+                                } else {
+                                    stringResource(R.string.lyrics_more_adjust_sync)
+                                }
+                            )
+                        },
+                        leadingContent = {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = null
+                            )
+                        },
                         modifier = Modifier
-                            .padding(start = 6.dp, bottom = 6.dp),
-                        text = stringResource(R.string.lyrics_more_controls),
-                        color = accentColor,
-                        style = MaterialTheme.typography.bodyLargeEmphasized
+                            .fillMaxWidth()
+                            .clip(
+                                TerminalCornerShape
+                            )
+                            .background(itemBackgroundColor)
+                            .clickable {
+                                onDismissRequest()
+                                onToggleSyncControls()
+                            },
+                        colors = ListItemDefaults.colors(
+                            containerColor = Color.Transparent,
+                            headlineColor = contentColor,
+                            leadingIconColor = contentColor
+                        )
                     )
-
-                    if (isSyncVisible) {
-                        ListItem(
-                            content = {
-                                Text(
-                                    if (isSyncControlsVisible) {
-                                        stringResource(R.string.lyrics_more_hide_sync_controls)
-                                    } else {
-                                        stringResource(R.string.lyrics_more_adjust_sync)
-                                    }
-                                )
-                            },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Tune,
-                                    contentDescription = null
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    TerminalCornerShape
-                                )
-                                .background(itemBackgroundColor)
-                                .clickable {
-                                    onDismissRequest()
-                                    onToggleSyncControls()
-                                },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent,
-                                headlineColor = contentColor,
-                                leadingIconColor = contentColor
-                            )
-                        )
-                    }
-
-                    if (isRomanizationVisible) {
-                        ListItem(
-                            content = { Text(stringResource(R.string.lyrics_more_show_romanization)) },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Abc,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingContent = {
-                                OrpheusSwitch(
-                                    checked = showRomanization,
-                                    onCheckedChange = onShowRomanizationChange,
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = onAccentColor,
-                                        checkedTrackColor = accentColor,
-                                        uncheckedThumbColor = contentColor,
-                                        uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    TerminalCornerShape
-                                )
-                                .background(itemBackgroundColor)
-                                .clickable { onShowRomanizationChange(!showRomanization) },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent,
-                                headlineColor = contentColor,
-                                leadingIconColor = contentColor
-                            )
-                        )
-                    }
-
-                    if (isTranslationVisible) {
-                        ListItem(
-                            content = { Text(stringResource(R.string.lyrics_more_show_translations)) },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Translate,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingContent = {
-                                OrpheusSwitch(
-                                    checked = showTranslation,
-                                    onCheckedChange = onShowTranslationChange,
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = onAccentColor,
-                                        checkedTrackColor = accentColor,
-                                        uncheckedThumbColor = contentColor,
-                                        uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    TerminalCornerShape
-                                )
-                                .background(itemBackgroundColor)
-                                .clickable { onShowTranslationChange(!showTranslation) },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent,
-                                headlineColor = contentColor,
-                                leadingIconColor = contentColor
-                            )
-                        )
-                    }
-
-                    if (isImmersiveVisible) {
-                        ListItem(
-                            content = { Text(stringResource(R.string.lyrics_more_disable_immersive_once)) },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Rounded.VisibilityOff,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingContent = {
-                                OrpheusSwitch(
-                                    modifier = Modifier,
-                                    checked = isImmersiveTemporarilyDisabled,
-                                    onCheckedChange = {
-                                        onSetImmersiveTemporarilyDisabled(it)
-                                    },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = onAccentColor,
-                                        checkedTrackColor = accentColor,
-                                        uncheckedThumbColor = contentColor,
-                                        uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    TerminalCornerShape
-                                )
-                                .background(itemBackgroundColor),
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent,
-                                headlineColor = contentColor,
-                                leadingIconColor = contentColor
-                            )
-                        )
-                    }
-
-                    if (isKeepScreenOnVisible) {
-                        ListItem(
-                            content = { Text(stringResource(R.string.lyrics_more_keep_screen_on)) },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Rounded.BrightnessHigh,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingContent = {
-                                OrpheusSwitch(
-                                    checked = keepScreenOn,
-                                    onCheckedChange = onKeepScreenOnChange,
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = onAccentColor,
-                                        checkedTrackColor = accentColor,
-                                        uncheckedThumbColor = contentColor,
-                                        uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    TerminalCornerShape
-                                )
-                                .background(itemBackgroundColor)
-                                .clickable { onKeepScreenOnChange(!keepScreenOn) },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent,
-                                headlineColor = contentColor,
-                                leadingIconColor = contentColor
-                            )
-                        )
-                    }
                 }
+
+                if (isRomanizationVisible) {
+                    ListItem(
+                        content = { Text(stringResource(R.string.lyrics_more_show_romanization)) },
+                        leadingContent = {
+                            Icon(
+                                imageVector = Icons.Rounded.Abc,
+                                contentDescription = null
+                            )
+                        },
+                        trailingContent = {
+                            OrpheusSwitch(
+                                checked = showRomanization,
+                                onCheckedChange = onShowRomanizationChange,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = onAccentColor,
+                                    checkedTrackColor = accentColor,
+                                    uncheckedThumbColor = contentColor,
+                                    uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
+                                )
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(
+                                TerminalCornerShape
+                            )
+                            .background(itemBackgroundColor)
+                            .clickable { onShowRomanizationChange(!showRomanization) },
+                        colors = ListItemDefaults.colors(
+                            containerColor = Color.Transparent,
+                            headlineColor = contentColor,
+                            leadingIconColor = contentColor
+                        )
+                    )
+                }
+
+                if (isTranslationVisible) {
+                    ListItem(
+                        content = { Text(stringResource(R.string.lyrics_more_show_translations)) },
+                        leadingContent = {
+                            Icon(
+                                imageVector = Icons.Rounded.Translate,
+                                contentDescription = null
+                            )
+                        },
+                        trailingContent = {
+                            OrpheusSwitch(
+                                checked = showTranslation,
+                                onCheckedChange = onShowTranslationChange,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = onAccentColor,
+                                    checkedTrackColor = accentColor,
+                                    uncheckedThumbColor = contentColor,
+                                    uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
+                                )
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(
+                                TerminalCornerShape
+                            )
+                            .background(itemBackgroundColor)
+                            .clickable { onShowTranslationChange(!showTranslation) },
+                        colors = ListItemDefaults.colors(
+                            containerColor = Color.Transparent,
+                            headlineColor = contentColor,
+                            leadingIconColor = contentColor
+                        )
+                    )
+                }
+
+                if (isImmersiveVisible) {
+                    ListItem(
+                        content = { Text(stringResource(R.string.lyrics_more_disable_immersive_once)) },
+                        leadingContent = {
+                            Icon(
+                                imageVector = Icons.Rounded.VisibilityOff,
+                                contentDescription = null
+                            )
+                        },
+                        trailingContent = {
+                            OrpheusSwitch(
+                                modifier = Modifier,
+                                checked = isImmersiveTemporarilyDisabled,
+                                onCheckedChange = {
+                                    onSetImmersiveTemporarilyDisabled(it)
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = onAccentColor,
+                                    checkedTrackColor = accentColor,
+                                    uncheckedThumbColor = contentColor,
+                                    uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
+                                )
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(
+                                TerminalCornerShape
+                            )
+                            .background(itemBackgroundColor),
+                        colors = ListItemDefaults.colors(
+                            containerColor = Color.Transparent,
+                            headlineColor = contentColor,
+                            leadingIconColor = contentColor
+                        )
+                    )
+                }
+
+                ListItem(
+                    content = { Text(stringResource(R.string.lyrics_more_keep_screen_on)) },
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.BrightnessHigh,
+                            contentDescription = null
+                        )
+                    },
+                    trailingContent = {
+                        OrpheusSwitch(
+                            checked = keepScreenOn,
+                            onCheckedChange = onKeepScreenOnChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = onAccentColor,
+                                checkedTrackColor = accentColor,
+                                uncheckedThumbColor = contentColor,
+                                uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
+                            )
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(
+                            TerminalCornerShape
+                        )
+                        .background(itemBackgroundColor)
+                        .clickable { onKeepScreenOnChange(!keepScreenOn) },
+                    colors = ListItemDefaults.colors(
+                        containerColor = Color.Transparent,
+                        headlineColor = contentColor,
+                        leadingIconColor = contentColor
+                    )
+                )
             }
             
             Spacer(modifier = Modifier.height(8.dp))

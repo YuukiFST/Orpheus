@@ -50,11 +50,7 @@ fun AnimatedPlaybackControls(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = 90.dp,
-    baseWeight: Float = 1f,
-    expansionWeight: Float = 1.1f,
-    compressionWeight: Float = 0.65f,
     pressAnimationSpec: AnimationSpec<Float>,
-    releaseDelay: Long = 220L,
     colorOtherButtons: Color = LocalMaterialTheme.current.secondaryContainer,
     colorPlayPause: Color = LocalMaterialTheme.current.primary,
     tintPlayPauseIcon: Color = LocalMaterialTheme.current.onPrimary,
@@ -63,8 +59,6 @@ fun AnimatedPlaybackControls(
     colorNextButton: Color = colorOtherButtons,
     tintPreviousIcon: Color = tintOtherIcons,
     tintNextIcon: Color = tintOtherIcons,
-    playPauseIconSize: Dp = 36.dp,
-    iconSize: Dp = 32.dp,
 ) {
     val isPlaying = isPlayingProvider()
     var lastClicked by remember { mutableStateOf<PlaybackButtonType?>(null) }
@@ -78,7 +72,7 @@ fun AnimatedPlaybackControls(
 
     LaunchedEffect(lastClicked) {
         if (lastClicked != null) {
-            delay(releaseDelay)
+            delay(220L)
             lastClicked = null
         }
     }
@@ -91,7 +85,7 @@ fun AnimatedPlaybackControls(
 
         val shouldDelay = latestLastClicked != PlaybackButtonType.PLAY_PAUSE
         if (shouldDelay) {
-            delay(releaseDelay)
+            delay(220L)
         }
         if (!latestIsPlayingProvider()) {
             pendingPlayPauseState = false
@@ -118,9 +112,9 @@ fun AnimatedPlaybackControls(
             verticalAlignment = Alignment.CenterVertically
         ) {
             fun weightFor(button: PlaybackButtonType): Float = when (lastClicked) {
-                button -> expansionWeight
-                null -> baseWeight
-                else -> compressionWeight
+                button -> 1.1f
+                null -> 1f
+                else -> 0.65f
             }
 
             val prevWeight by animateFloatAsState(
@@ -144,7 +138,7 @@ fun AnimatedPlaybackControls(
                     imageVector = Icons.Rounded.SkipPrevious,
                     contentDescription = stringResource(R.string.previous_track),
                     tint = tintPreviousIcon,
-                    modifier = Modifier.size(iconSize)
+                    modifier = Modifier.size(32.dp)
                 )
             }
 
@@ -170,7 +164,7 @@ fun AnimatedPlaybackControls(
                 MorphingPlayPauseIcon(
                     isPlaying = playPauseVisualState,
                     tint = tintPlayPauseIcon,
-                    size = playPauseIconSize
+                    size = 36.dp
                 )
             }
 
@@ -195,7 +189,7 @@ fun AnimatedPlaybackControls(
                     imageVector = Icons.Rounded.SkipNext,
                     contentDescription = stringResource(R.string.next_track),
                     tint = tintNextIcon,
-                    modifier = Modifier.size(iconSize)
+                    modifier = Modifier.size(32.dp)
                 )
             }
         }

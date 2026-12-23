@@ -3,7 +3,6 @@ package com.yuukifst.orpheus.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.yuukifst.orpheus.presentation.viewmodel.ColorSchemePair
 import androidx.core.graphics.ColorUtils
 
 val LocalOrpheusDarkTheme = staticCompositionLocalOf { false }
@@ -49,18 +47,14 @@ fun OrpheusStatusBarStyle(
     SideEffect {
         val window = view.context.findActivity()?.window ?: return@SideEffect
         window.statusBarColor = android.graphics.Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isStatusBarContrastEnforced = false
-        }
+        window.isStatusBarContrastEnforced = false
 
         WindowCompat.getInsetsController(window, view).run {
             isAppearanceLightStatusBars = useDarkIcons
 
             if (updateNavigationBar) {
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    window.isNavigationBarContrastEnforced = false
-                }
+                window.isNavigationBarContrastEnforced = false
                 isAppearanceLightNavigationBars = useDarkNavigationIcons
             }
         }
@@ -196,14 +190,10 @@ fun OrpheusTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     useSmoothCorners: Boolean = true,
     scheme: AppThemeScheme = AppThemeScheme.LIGHT,
-    colorSchemePairOverride: ColorSchemePair? = null,
     content: @Composable () -> Unit
 ) {
     val isSoftChrome = scheme == AppThemeScheme.SAKURA
     val finalColorScheme = when {
-        colorSchemePairOverride != null -> {
-            if (darkTheme) colorSchemePairOverride.dark else colorSchemePairOverride.light
-        }
         scheme == AppThemeScheme.SAKURA -> SakuraColorScheme
         darkTheme -> DarkColorScheme
         else -> LightColorScheme

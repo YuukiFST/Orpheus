@@ -161,11 +161,10 @@ internal fun lyricsSheetColors(colorScheme: ColorScheme): LyricsSheetColors {
 private fun preferredContrastColor(
     background: Color,
     preferred: Color,
-    fallback: Color,
-    minContrastRatio: Double = 4.5
+    fallback: Color
 ): Color {
-    if (contrastRatio(preferred, background) >= minContrastRatio) return preferred
-    if (contrastRatio(fallback, background) >= minContrastRatio) return fallback
+    if (contrastRatio(preferred, background) >= 4.5) return preferred
+    if (contrastRatio(fallback, background) >= 4.5) return fallback
 
     val blackContrast = contrastRatio(Color.Black, background)
     val whiteContrast = contrastRatio(Color.White, background)
@@ -232,7 +231,6 @@ fun LyricsSheet(
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    swipeThreshold: Dp = 100.dp,
     highlightZoneFraction: Float = 0.08f,
     highlightOffsetDp: Dp = 32.dp,
     autoscrollAnimationSpec: AnimationSpec<Float>? = null
@@ -377,7 +375,7 @@ fun LyricsSheet(
         }
     }
 
-    val resolvedAutoscrollSpec = autoscrollAnimationSpec ?: if (useAnimatedLyrics) {
+    val resolvedAutoscrollSpec: AnimationSpec<Float> = if (useAnimatedLyrics) {
         spring(
             stiffness = Spring.StiffnessMediumLow,
             dampingRatio = Spring.DampingRatioLowBouncy
@@ -413,14 +411,13 @@ fun LyricsSheet(
     var lastInteractionTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showMoreSheet by remember { mutableStateOf(false) }
     val moreSheetState = rememberModalSheetState(
-        skipPartiallyExpanded = true
     )
 
     val hapticFeedback = LocalHapticFeedback.current
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var isSwipeActive by remember { mutableStateOf(false) }
     var hasTriggeredAction by remember { mutableStateOf(false) }
-    val swipeThresholdPx = with(LocalDensity.current) { swipeThreshold.toPx() }
+    val swipeThresholdPx = with(LocalDensity.current) { 100.dp.toPx() }
     val swipeProgress = remember { Animatable(0f) }
 
     DisposableEffect(Unit) {
@@ -556,7 +553,7 @@ fun LyricsSheet(
     
 
     Scaffold(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
                 val p = backProgressProvider.value
@@ -731,8 +728,8 @@ fun LyricsSheet(
                                     )
                                     resetImmersiveTimer()
                                 },
-                                highlightZoneFraction = highlightZoneFraction,
-                                highlightOffsetDp = highlightOffsetDp,
+                                highlightZoneFraction = 0.08f,
+                                highlightOffsetDp = 32.dp,
                                 autoscrollAnimationSpec = resolvedAutoscrollSpec,
                                 useAnimatedLyrics = useAnimatedLyrics,
                                 animatedLyricsBlurEnabled = animatedLyricsBlurEnabled,
@@ -1571,7 +1568,7 @@ fun LyricWordSpan(
     )
 
     Box(
-        modifier = modifier,
+        modifier = Modifier,
         contentAlignment = Alignment.Center
     ) {
         Text(

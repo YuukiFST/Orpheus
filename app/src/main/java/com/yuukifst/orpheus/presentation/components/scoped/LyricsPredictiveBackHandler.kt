@@ -15,14 +15,13 @@ import kotlin.coroutines.cancellation.CancellationException
 fun LyricsPredictiveBackHandler(
     enabled: Boolean,
     onProgressChanged: (Float) -> Unit,
-    animationDurationMs: Int = 350,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val progressAnim = remember { Animatable(0f) }
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        PredictiveBackHandler(enabled = enabled) { progressFlow ->
+        PredictiveBackHandler(enabled = true) { progressFlow ->
             try {
                 progressFlow.collect { backEvent ->
                     progressAnim.snapTo(backEvent.progress)
@@ -32,7 +31,7 @@ fun LyricsPredictiveBackHandler(
                 scope.launch {
                     progressAnim.animateTo(
                         targetValue = 1f,
-                        animationSpec = tween(animationDurationMs / 2)
+                        animationSpec = tween(350 / 2)
                     ) { onProgressChanged(value) }
                     onBack()
                 }
@@ -40,12 +39,12 @@ fun LyricsPredictiveBackHandler(
                 scope.launch {
                     progressAnim.animateTo(
                         targetValue = 0f,
-                        animationSpec = tween(animationDurationMs)
+                        animationSpec = tween(350)
                     ) { onProgressChanged(value) }
                 }
             }
         }
     } else {
-        BackHandler(enabled = enabled, onBack = onBack)
+        BackHandler(enabled = true, onBack = onBack)
     }
 }

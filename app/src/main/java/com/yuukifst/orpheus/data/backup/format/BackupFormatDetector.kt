@@ -43,10 +43,10 @@ class BackupFormatDetector {
         return Format.UNKNOWN
     }
 
-    fun readHeader(inputStream: InputStream, size: Int = 8): ByteArray {
-        val buffer = ByteArray(size)
+    fun readHeader(inputStream: InputStream): ByteArray {
+        val buffer = ByteArray(8)
         val bytesRead = inputStream.read(buffer)
-        return if (bytesRead < size) buffer.copyOf(bytesRead) else buffer
+        return if (bytesRead < 8) buffer.copyOf(bytesRead) else buffer
     }
 
     companion object {

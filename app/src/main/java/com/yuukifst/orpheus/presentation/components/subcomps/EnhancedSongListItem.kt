@@ -88,11 +88,9 @@ fun EnhancedSongListItem(
     showAlbumArt: Boolean = true,
     albumArtSize: Dp = 50.dp,
     customShape: androidx.compose.ui.graphics.Shape? = null,
-    containerColorOverride: Color? = null,
     isSelected: Boolean = false,
     selectionIndex: Int? = null,
     isSelectionMode: Boolean = false,
-    showMoreOptionsButton: Boolean = true,
     enterIndex: Int? = null,
     onLongPress: () -> Unit = {},
     onMoreOptionsClick: (Song) -> Unit,
@@ -161,8 +159,7 @@ fun EnhancedSongListItem(
     val trailingButtonShape: Shape = if (usePixelChrome) CircleShape else OrpheusIconButtonShape
 
     val colors = MaterialTheme.colorScheme
-    val baseContainerColor = containerColorOverride
-        ?: if (usePixelChrome) colors.surfaceContainerLow else colors.surface
+    val baseContainerColor = if (usePixelChrome) colors.surfaceContainerLow else colors.surface
     val playbackContainerColor = if (usePixelChrome) {
         lerpColor(baseContainerColor, colors.primaryContainer, highlightProgress)
     } else {
@@ -221,7 +218,7 @@ fun EnhancedSongListItem(
                 .fillMaxWidth()
                 .clip(surfaceShape),
             shape = surfaceShape,
-            color = containerColorOverride ?: colors.surfaceContainerLow,
+            color = colors.surfaceContainerLow,
         ) {
             Row(
                 modifier = Modifier
@@ -395,7 +392,7 @@ fun EnhancedSongListItem(
                 }
                 
                 val showPlayingIndicator = isCurrentSong && !isSelectionMode
-                val showTrailingAction = showMoreOptionsButton && !isSelectionMode
+                val showTrailingAction = !isSelectionMode
 
                 if (showPlayingIndicator) {
                      PlayingEqIcon(

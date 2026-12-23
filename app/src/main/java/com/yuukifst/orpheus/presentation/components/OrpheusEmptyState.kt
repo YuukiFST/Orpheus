@@ -37,12 +37,12 @@ fun OrpheusEmptyState(
     size: OrpheusEmptyStateSize = OrpheusEmptyStateSize.Page,
 ) {
     if (size == OrpheusEmptyStateSize.Inline) {
-        InlineEmptyState(title, modifier, actionLabel, onAction)
+        InlineEmptyState(title, Modifier, actionLabel, onAction)
         return
     }
     val isPage = size == OrpheusEmptyStateSize.Page
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .terminalBorder(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
             .padding(

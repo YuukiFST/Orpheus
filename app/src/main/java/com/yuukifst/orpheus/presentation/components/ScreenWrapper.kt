@@ -100,7 +100,7 @@ fun ScreenWrapper(
     )
 
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
                 compositingStrategy = if (shouldRunDepthEffects) {

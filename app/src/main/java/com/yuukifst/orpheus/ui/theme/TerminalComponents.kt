@@ -18,19 +18,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 fun Modifier.terminalStaggerEnter(
     index: Int,
-    maxStaggerItems: Int = 7,
-    distance: Dp = OrpheusMotion.DistanceBase,
 ): Modifier = composed {
-    if (index > maxStaggerItems || rememberReduceMotion()) return@composed this
+    if (index > 7 || rememberReduceMotion()) return@composed this
     var shown by rememberSaveable(index) { mutableStateOf(false) }
     LaunchedEffect(index) {
-        delay((index.coerceAtMost(maxStaggerItems) * OrpheusMotion.DurationStagger).toLong())
+        delay((index.coerceAtMost(7) * OrpheusMotion.DurationStagger).toLong())
         shown = true
     }
     val alpha by animateFloatAsState(
@@ -39,7 +36,7 @@ fun Modifier.terminalStaggerEnter(
         label = "terminalStaggerAlpha"
     )
     val offsetY by animateDpAsState(
-        targetValue = if (shown) 0.dp else distance,
+        targetValue = if (shown) 0.dp else OrpheusMotion.DistanceBase,
         animationSpec = tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut),
         label = "terminalStaggerOffset"
     )
@@ -66,11 +63,10 @@ fun TerminalPanel(
 fun TerminalPromptLabel(
     text: String,
     modifier: Modifier = Modifier,
-    showPrefix: Boolean = true,
 ) {
     Text(
-        text = if (showPrefix) "> $text" else text,
-        modifier = modifier,
+        text = "> $text",
+        modifier = Modifier,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Medium,
         color = MaterialTheme.colorScheme.primary,

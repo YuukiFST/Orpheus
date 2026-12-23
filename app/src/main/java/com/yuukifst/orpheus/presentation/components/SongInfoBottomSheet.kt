@@ -211,7 +211,6 @@ fun SongInfoBottomSheet(
     }
 
     val sheetState = rememberModalSheetState(
-        skipPartiallyExpanded = true,
         confirmValueChange = { true }
     )
 
@@ -572,7 +571,6 @@ fun SongInfoBottomSheet(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .heightIn(min = 66.dp),
-                                                showText = true,
                                                 onClick = { showTonePickerDialog = true },
                                             )
                                         }
@@ -751,7 +749,7 @@ fun SongInfoBottomSheet(
         },
     )
 
-    val artistPickerSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val artistPickerSheetState = rememberModalSheetState()
     if (showArtistPicker && resolvedArtists.isNotEmpty()) {
         com.yuukifst.orpheus.presentation.components.player.PlayerArtistPickerBottomSheet(
             song = song,
@@ -984,8 +982,6 @@ private fun showYouTubeTonePreparingToast(context: Context) {
 @Composable
 private fun RingtoneActionButton(
     modifier: Modifier,
-    showText: Boolean,
-    compactText: Boolean = false,
     onClick: () -> Unit,
 ) {
     val colors = ButtonDefaults.filledTonalButtonColors(
@@ -993,44 +989,26 @@ private fun RingtoneActionButton(
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     )
 
-    if (showText) {
-        OrpheusFilledTonalButton(
-            modifier = modifier,
-            colors = colors,
-            contentPadding = PaddingValues(horizontal = if (compactText) 12.dp else 18.dp),
-            shape = TerminalCornerShape,
-            onClick = onClick,
-        ) {
-            Icon(
-                modifier = Modifier.size(if (compactText) 20.dp else 24.dp),
-                painter = painterResource(R.drawable.rounded_notifications_active_24),
-                contentDescription = stringResource(R.string.cd_choose_song_tone),
-            )
-            Spacer(Modifier.width(if (compactText) 6.dp else 8.dp))
-            Text(
-                text = stringResource(
-                    if (compactText) R.string.song_info_set_as_short else R.string.song_info_choose_tone
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    } else {
-        FilledTonalIconButton(
-            modifier = modifier,
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    OrpheusFilledTonalButton(
+        modifier = modifier,
+        colors = colors,
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        shape = TerminalCornerShape,
+        onClick = onClick,
+    ) {
+        Icon(
+            modifier = Modifier.size(24.dp),
+            painter = painterResource(R.drawable.rounded_notifications_active_24),
+            contentDescription = stringResource(R.string.cd_choose_song_tone),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(
+                R.string.song_info_choose_tone
             ),
-            shape = TerminalCornerShape,
-            onClick = onClick,
-        ) {
-            Icon(
-                modifier = Modifier.size(FloatingActionButtonDefaults.LargeIconSize),
-                painter = painterResource(R.drawable.rounded_notifications_active_24),
-                contentDescription = stringResource(R.string.cd_choose_song_tone),
-            )
-        }
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

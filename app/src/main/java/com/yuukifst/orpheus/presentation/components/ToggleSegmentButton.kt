@@ -59,7 +59,6 @@ fun ToggleSegmentButton(
         enabled = enabled,
         activeColor = activeColor,
         inactiveColor = inactiveColor,
-        activeCornerRadius = activeCornerRadius,
         onClick = onClick
     ) {
         Icon(
@@ -91,7 +90,6 @@ fun ToggleSegmentButton(
         enabled = enabled,
         activeColor = activeColor,
         inactiveColor = inactiveColor,
-        activeCornerRadius = activeCornerRadius,
         onClick = onClick
     ) {
         Icon(
@@ -122,7 +120,6 @@ fun ToggleSegmentButton(
         enabled = enabled,
         activeColor = activeColor,
         inactiveColor = inactiveColor,
-        activeCornerRadius = activeCornerRadius,
         onClick = onClick
     ) {
         androidx.compose.material3.Text(
@@ -154,7 +151,6 @@ fun ToggleSegmentButton(
         enabled = enabled,
         activeColor = activeColor,
         inactiveColor = inactiveColor,
-        activeCornerRadius = activeCornerRadius,
         onClick = onClick
     ) {
         Row(
@@ -186,7 +182,6 @@ private fun ToggleSegmentButtonContainer(
     enabled: Boolean,
     activeColor: Color,
     inactiveColor: Color,
-    activeCornerRadius: Dp,
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {

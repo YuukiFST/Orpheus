@@ -85,7 +85,7 @@ fun MultiSelectionBottomSheet(
     onBatchEdit: () -> Unit
 ) {
     val context = LocalContext.current
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState()
     
     val allAreLiked by remember(selectedSongs, favoriteSongIds) {
         derivedStateOf {

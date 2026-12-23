@@ -49,7 +49,7 @@ fun CustomPresetsSheet(
     onDelete: (EqualizerPreset) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

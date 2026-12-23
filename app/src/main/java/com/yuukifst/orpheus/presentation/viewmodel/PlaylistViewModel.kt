@@ -40,8 +40,6 @@ import java.io.OutputStreamWriter
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
-import android.os.Build
-import android.provider.MediaStore
 import com.yuukifst.orpheus.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -388,7 +386,7 @@ class PlaylistViewModel @Inject constructor(
     ): String? {
         return withContext(Dispatchers.IO) {
             try {
-                val originalBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val originalBitmap = run {
                     val source = when {
                         uri.scheme == "content" -> ImageDecoder.createSource(context.contentResolver, uri)
                         uri.scheme == "file" || uri.path?.startsWith("/") == true -> {
@@ -398,13 +396,6 @@ class PlaylistViewModel @Inject constructor(
                     }
                     ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
                         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                    }
-                } else {
-                    @Suppress("DEPRECATION")
-                    if (uri.scheme == "content") {
-                        MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
-                    } else {
-                        android.graphics.BitmapFactory.decodeFile(uri.path)
                     }
                 }
 

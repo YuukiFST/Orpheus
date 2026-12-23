@@ -17,23 +17,19 @@ object GenreTypography {
         val normalizedName = genreName.trim().replace(Regex("\\s+"), " ")
         val profile = GenreTitleProfile.from(normalizedName)
         val hash = genreId.hashCode().toLong().absoluteValue
-        return buildStyleCandidates(hash = hash, profile = profile, isGridView = true).first()
+        return buildStyleCandidates(hash = hash, profile = profile).first()
     }
 
     @OptIn(ExperimentalTextApi::class)
     private fun buildStyleCandidates(
         hash: Long,
-        profile: GenreTitleProfile,
-        isGridView: Boolean
+        profile: GenreTitleProfile
     ): List<TextStyle> {
         val baseFontSize = when {
-            isGridView && profile.isVeryDense -> 24f
-            isGridView && profile.isDense -> 26f
-            isGridView && profile.isCompact -> 30f
-            isGridView -> 28f
             profile.isVeryDense -> 24f
-            profile.isDense -> 27f
-            else -> 30f
+            profile.isDense -> 26f
+            profile.isCompact -> 30f
+            else -> 28f
         }
 
         val expressiveWidth = when {

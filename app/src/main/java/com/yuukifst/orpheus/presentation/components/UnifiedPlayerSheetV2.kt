@@ -199,7 +199,6 @@ fun UnifiedPlayerSheetV2(
     }
     val miniPlayerContentHeightPx = remember { with(density) { MiniPlayerHeight.toPx() } }
 
-    val isOutputConnecting = false
     val dismissJustCommitted by playerViewModel.dismissJustCommitted.collectAsStateWithLifecycle()
     val showPlayerContentArea by remember(
         playerSheetShell.currentSong,
@@ -623,7 +622,7 @@ fun UnifiedPlayerSheetV2(
                         UnifiedPlayerMiniAndFullLayers(
                             currentSong = playerSheetShell.currentSong,
                             miniPlayerScheme = miniPlayerScheme,
-                            isOutputConnecting = isOutputConnecting,
+                            isOutputConnecting = false,
                             isPreparingPlayback = isPreparingPlayback,
                             playerContentExpansionFraction = playerContentExpansionFraction,
                             albumColorScheme = albumColorScheme,
@@ -657,7 +656,7 @@ fun UnifiedPlayerSheetV2(
                     fullPlayerLoadingTweaks = fullPlayerLoadingTweaks,
                     playerViewModel = playerViewModel,
                     currentPositionProvider = positionToDisplayProvider,
-                    isOutputConnecting = isOutputConnecting,
+                    isOutputConnecting = false,
                     isFavorite = isFavorite,
                     onShowQueueClicked = sheetActionHandlers.openQueueSheet,
                     onQueueDragStart = sheetActionHandlers.beginQueueDrag,

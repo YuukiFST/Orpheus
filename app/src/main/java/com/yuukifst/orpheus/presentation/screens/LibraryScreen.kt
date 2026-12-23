@@ -67,7 +67,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -214,8 +213,6 @@ import com.yuukifst.orpheus.presentation.components.rememberModalSheetState
 
 val ListExtraBottomGap = 30.dp
 private const val MAX_ALBUM_MULTI_SELECTION = 6
-private const val ENABLE_FOLDERS_SOURCE_TOGGLE = true
-private const val ENABLE_FOLDERS_STORAGE_FILTER = false
 private const val FOLDER_NAVIGATION_ROOT_KEY = "__folder_root__"
 private const val FOLDER_NAVIGATION_FORWARD = 1
 private const val FOLDER_NAVIGATION_BACKWARD = -1
@@ -593,19 +590,11 @@ fun LibraryScreen(
                     )
                 )
                 if (!isCompactNavigation) {
-                    val showTabIndicator = false
                     PrimaryScrollableTabRow(
                         selectedTabIndex = currentTabIndex,
                         containerColor = Color.Transparent,
                         edgePadding = OrpheusSpacing.sm,
                         indicator = {
-                            if (showTabIndicator) {
-                                TabRowDefaults.PrimaryIndicator(
-                                    modifier = Modifier.tabIndicatorOffset(selectedTabIndex = currentTabIndex),
-                                    height = 3.dp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
                         },
                         divider = {}
                     ) {
@@ -884,8 +873,7 @@ fun LibraryScreen(
                                     showStorageFilterButton = currentTabId == LibraryTabId.SONGS ||
                                             currentTabId == LibraryTabId.ALBUMS ||
                                             currentTabId == LibraryTabId.ARTISTS ||
-                                            currentTabId == LibraryTabId.LIKED ||
-                                            (ENABLE_FOLDERS_STORAGE_FILTER && currentTabId == LibraryTabId.FOLDERS),
+                                            currentTabId == LibraryTabId.LIKED,
                                     currentStorageFilter = libraryPrefs.currentStorageFilter,
                                     onStorageFilterClick = { playerViewModel.toggleStorageFilter() },
                                     showReorderButton = currentTabId == LibraryTabId.LIKED ||
@@ -975,7 +963,7 @@ fun LibraryScreen(
                                         }
                                     }
                                 } else null,
-                                sourceToggleContent = if (isFoldersTab && ENABLE_FOLDERS_SOURCE_TOGGLE) {
+                                sourceToggleContent = if (isFoldersTab) {
                                     {
                                         Row(
                                             modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -1810,7 +1798,6 @@ fun LibraryNavigationPill(
     title: String,
     isExpanded: Boolean,
     iconRes: Int,
-    showIcon: Boolean = true,
     pageIndex: Int,
     onClick: () -> Unit,
     onArrowClick: () -> Unit
@@ -1832,7 +1819,7 @@ fun LibraryNavigationPill(
     val arrowHorizontalPadding = LibraryNavigationPillArrowPaddingExpanded
 
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .padding(start = 4.dp)
             .onSizeChanged { availableWidthPx = it.width },
@@ -1856,7 +1843,7 @@ fun LibraryNavigationPill(
         val maxTitleWidth = (availableWidth - targetArrowWidth - pillGap - 40.dp).coerceAtLeast(0.dp)
         val idealTitleWidth = idealTextWidth +
                 titleHorizontalPadding * 2 +
-                (if (showIcon) (titleIconSize + titleIconSpacing) else 0.dp) +
+                ((titleIconSize + titleIconSpacing)) +
                 4.dp
         val naturalTitleWidth = minOf(idealTitleWidth, maxTitleWidth)
         val minCompressedTitleWidth = (
@@ -1900,18 +1887,16 @@ fun LibraryNavigationPill(
                                 .padding(vertical = titleVerticalPadding),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (showIcon) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = targetState.iconRes),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(titleIconSize),
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Spacer(modifier = Modifier.width(titleIconSpacing))
-                                }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = targetState.iconRes),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(titleIconSize),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Spacer(modifier = Modifier.width(titleIconSpacing))
                             }
                             Text(
                                 modifier = Modifier
@@ -1983,7 +1968,7 @@ private fun LibraryTabSwitcherSheet(
     onEditClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

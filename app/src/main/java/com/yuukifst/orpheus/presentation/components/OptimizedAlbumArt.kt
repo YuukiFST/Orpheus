@@ -45,8 +45,7 @@ fun OptimizedAlbumArt(
     uri: Any?,
     title: String,
     modifier: Modifier = Modifier,
-    targetSize: Size = SafeOriginalAlbumArtSize,
-    placeholderModel: Any? = null
+    targetSize: Size = SafeOriginalAlbumArtSize
 ) {
     val context = LocalContext.current
     val requestTargetSize = remember(targetSize) {
@@ -126,15 +125,6 @@ fun OptimizedAlbumArt(
             val cachedPainter = state.painter ?: lastSuccessPainter
             if (cachedPainter != null) {
                 SubcomposeAsyncImageContent(painter = cachedPainter)
-            } else if (placeholderModel != null) {
-                 SubcomposeAsyncImage(
-                    model = placeholderModel,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    loading = { PlaceholderContent(title = title) },
-                    error = { PlaceholderContent(title = title) }
-                )
             } else {
                 PlaceholderContent(title = title)
             }

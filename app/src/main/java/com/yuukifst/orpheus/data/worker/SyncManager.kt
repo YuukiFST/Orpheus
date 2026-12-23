@@ -317,7 +317,7 @@ class SyncManager @Inject constructor(
                 return@launch
             }
             val lastSync = userPreferencesRepository.getLastSyncTimestamp()
-            if (!shouldEnqueueForegroundCatchUp(now, lastForegroundSyncTime, lastSync, true)) {
+            if (!shouldEnqueueForegroundCatchUp(now, lastForegroundSyncTime, lastSync)) {
                 lastForegroundSyncTime = now
                 val ageSeconds = (now - lastSync) / 1000
                 Timber.tag(TAG).d("Skipping foreground catch-up (last sync ${ageSeconds}s ago)")

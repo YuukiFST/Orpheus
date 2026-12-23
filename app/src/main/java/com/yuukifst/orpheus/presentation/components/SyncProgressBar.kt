@@ -39,8 +39,7 @@ import kotlin.math.roundToInt
 @Composable
 fun SyncProgressBar(
     syncProgress: SyncProgress,
-    modifier: Modifier = Modifier,
-    showCancelButton: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     var shownProgress by remember { mutableFloatStateOf(0f) }
     val targetProgress = syncProgress.progress.coerceIn(0f, 1f)
@@ -128,20 +127,6 @@ fun SyncProgressBar(
                 }
             }
 
-            if (showCancelButton && syncProgress.isRunning) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Text(
-                        text = stringResource(R.string.cancel),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(4.dp)
-                    )
-                }
-            }
         }
     }
 }

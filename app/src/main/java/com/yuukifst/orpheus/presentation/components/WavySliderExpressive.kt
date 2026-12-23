@@ -59,7 +59,6 @@ fun WavySliderExpressive(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
-    onValueChangeFinished: (() -> Unit)? = null,
     onValueCommit: ((Float) -> Unit)? = null,
     activeTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
     inactiveTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
@@ -67,21 +66,15 @@ fun WavySliderExpressive(
 
     isPlaying: Boolean = true,
     isVisible: Boolean = true,
-    strokeWidth: Dp = 5.dp,
-    thumbRadius: Dp = 8.dp,
-    trackEdgePadding: Dp = thumbRadius,
+    trackEdgePadding: Dp = 8.dp,
     wavelength: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength,
-    waveSpeed: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength / 2f,
-
-    thumbLineHeightWhenInteracting: Dp = 24.dp,
-    semanticsLabel: String? = null,
-    semanticsProgressStep: Float = 0.01f
+    waveSpeed: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength / 2f
 ) {
     val density = LocalDensity.current
-    val strokeWidthPx = with(density) { strokeWidth.toPx() }
-    val thumbRadiusPx = with(density) { thumbRadius.toPx() }
+    val strokeWidthPx = with(density) { 5.dp.toPx() }
+    val thumbRadiusPx = with(density) { 8.dp.toPx() }
     val trackEdgePaddingPx = with(density) { trackEdgePadding.coerceAtLeast(0.dp).toPx() }
-    val thumbLineHeightPx = with(density) { thumbLineHeightWhenInteracting.toPx() }
+    val thumbLineHeightPx = with(density) { 24.dp.toPx() }
 
     val stroke = remember(strokeWidthPx) {
         Stroke(width = strokeWidthPx, cap = StrokeCap.Square)
@@ -95,7 +88,7 @@ fun WavySliderExpressive(
         }
     }
 
-    val safeSemanticsStep = semanticsProgressStep.coerceIn(0.005f, 0.25f)
+    val safeSemanticsStep = 0.01f.coerceIn(0.005f, 0.25f)
     val semanticNormalizedValueState = remember(safeSemanticsStep) {
         derivedStateOf {
             val norm = normalizedValueState.value
@@ -108,7 +101,6 @@ fun WavySliderExpressive(
         }
     }
     val latestOnValueChange by rememberUpdatedState(onValueChange)
-    val latestOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
     val latestOnValueCommit by rememberUpdatedState(onValueCommit)
     var isPointerSeeking by remember { mutableStateOf(false) }
     val isInteracting = isPointerSeeking
@@ -124,11 +116,11 @@ fun WavySliderExpressive(
         label = "amplitude"
     )
 
-    val currentHalfWidth = remember(thumbRadius, strokeWidth) {
+    val currentHalfWidth = remember(8.dp, 5.dp) {
         derivedStateOf {
             val fraction = thumbInteractionFraction
-            val radius = thumbRadius
-            val halfStroke = strokeWidth * 0.6f
+            val radius = 8.dp
+            val halfStroke = 5.dp * 0.6f
             radius * (1f - fraction) + halfStroke * fraction
         }
     }
@@ -191,15 +183,15 @@ fun WavySliderExpressive(
         }
     }
 
-    val containerHeight = max(WavyProgressIndicatorDefaults.LinearContainerHeight, max(thumbRadius * 2, thumbLineHeightWhenInteracting))
+    val containerHeight = max(WavyProgressIndicatorDefaults.LinearContainerHeight, max(8.dp * 2, 24.dp))
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(containerHeight)
             .clearAndSetSemantics {
-                if (!semanticsLabel.isNullOrBlank()) {
-                    contentDescription = semanticsLabel
+                if (!"Playback position".isNullOrBlank()) {
+                    contentDescription = "Playback position"
                 }
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     current = semanticSliderValueState.value,
@@ -211,7 +203,6 @@ fun WavySliderExpressive(
                         val coerced = requested.coerceIn(valueRange.start, valueRange.endInclusive)
                         latestOnValueChange(coerced)
                         latestOnValueCommit?.invoke(coerced)
-                            ?: latestOnValueChangeFinished?.invoke()
                         true
                     }
                 }
@@ -314,7 +305,6 @@ fun WavySliderExpressive(
                             }
 
                             latestOnValueCommit?.invoke(latestGestureValue)
-                                ?: latestOnValueChangeFinished?.invoke()
                         } finally {
                             isPointerSeeking = false
                         }

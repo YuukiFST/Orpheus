@@ -20,7 +20,7 @@ object MediaStorePermissionHelper {
 
     fun getMediaStoreUri(context: Context, songId: Long): Uri? {
         if (songId <= 0) return null
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        return run {
             val volumeName = try {
                 val projection = arrayOf(MediaStore.Audio.Media.VOLUME_NAME)
                 val selection = "${MediaStore.Audio.Media._ID} = ?"
@@ -48,25 +48,16 @@ object MediaStorePermissionHelper {
                 MediaStore.VOLUME_EXTERNAL_PRIMARY
             }
             MediaStore.Audio.Media.getContentUri(targetVolume, songId)
-        } else {
-            ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
         }
     }
 
     fun getMediaStoreUri(songId: Long): Uri? {
         if (songId <= 0) return null
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY, songId)
-        } else {
-            ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
-        }
+        return MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY, songId)
     }
 
     fun getAudioMediaStoreUris(context: Context, songId: Long): List<Uri> {
         if (songId <= 0) return emptyList()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            return listOf(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId))
-        }
 
         val specificVolumes = runCatching {
             MediaStore.getExternalVolumeNames(context)
@@ -79,9 +70,6 @@ object MediaStorePermissionHelper {
                 add(MediaStore.Audio.Media.getContentUri(volumeName, songId))
             }
             add(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY, songId))
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                add(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL, songId))
-            }
         }.distinctBy { it.toString() }
     }
 
@@ -135,12 +123,7 @@ object MediaStorePermissionHelper {
     }
 
     fun getMediaStoreUri(context: Context, filePath: String): Uri? {
-        val hasVolumeName = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-        val projection = if (hasVolumeName) {
-            arrayOf(MediaStore.Files.FileColumns._ID, MediaStore.Files.FileColumns.VOLUME_NAME)
-        } else {
-            arrayOf(MediaStore.Files.FileColumns._ID)
-        }
+        val projection = arrayOf(MediaStore.Files.FileColumns._ID, MediaStore.Files.FileColumns.VOLUME_NAME)
         val selection = "${MediaStore.Files.FileColumns.DATA} = ?"
         val selectionArgs = arrayOf(filePath)
         val queryUri = MediaStore.Files.getContentUri("external")
@@ -148,21 +131,13 @@ object MediaStorePermissionHelper {
         return context.contentResolver.query(queryUri, projection, selection, selectionArgs, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
                 val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID))
-                val volumeName = if (hasVolumeName) {
-                    cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.VOLUME_NAME))
+                val volumeName = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.VOLUME_NAME))
+                val targetVolume = if (volumeName != null && volumeName != MediaStore.VOLUME_EXTERNAL) {
+                    volumeName
                 } else {
-                    null
+                    MediaStore.VOLUME_EXTERNAL_PRIMARY
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val targetVolume = if (volumeName != null && volumeName != MediaStore.VOLUME_EXTERNAL) {
-                        volumeName
-                    } else {
-                        MediaStore.VOLUME_EXTERNAL_PRIMARY
-                    }
-                    ContentUris.withAppendedId(MediaStore.Files.getContentUri(targetVolume), id)
-                } else {
-                    ContentUris.withAppendedId(queryUri, id)
-                }
+                ContentUris.withAppendedId(MediaStore.Files.getContentUri(targetVolume), id)
             } else {
                 null
             }

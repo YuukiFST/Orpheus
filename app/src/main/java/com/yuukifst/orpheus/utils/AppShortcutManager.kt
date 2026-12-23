@@ -2,7 +2,6 @@ package com.yuukifst.orpheus.utils
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -34,9 +33,6 @@ class AppShortcutManager @Inject constructor(
             userPreferencesRepository.setLastPlaylist(playlistId, playlistName)
         }
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
-            return
-        }
 
         val intent = Intent(context, MainActivity::class.java).apply {
             action = MainActivityIntentContract.ACTION_OPEN_PLAYLIST

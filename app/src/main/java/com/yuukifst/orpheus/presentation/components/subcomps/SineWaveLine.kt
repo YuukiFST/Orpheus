@@ -20,30 +20,24 @@ fun SineWaveLine(
     color: Color = Color.Black,
     alpha: Float = 1f,
     strokeWidth: Dp = 2.dp,
-    amplitude: Dp = 8.dp,
-    waves: Float = 2f,
-    phase: Float = 0f,
-    animate: Boolean? = false,
-    animationDurationMillis: Int = 2000,
-    samples: Int = 400,
     cap: StrokeCap = StrokeCap.Square
 ) {
     val density = LocalDensity.current
 
-    val currentPhase = if (animate == true && !rememberReduceMotion()) {
+    val currentPhase = if (!rememberReduceMotion()) {
         val infiniteTransition = rememberInfiniteTransition(label = "SineWaveAnimation")
         val animatedPhase by infiniteTransition.animateFloat(
             initialValue = 0f,
             targetValue = 2f * PI.toFloat(),
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = animationDurationMillis, easing = LinearEasing),
+                animation = tween(durationMillis = 2000, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart
             ),
             label = "phaseAnimation"
         )
         animatedPhase
     } else {
-        phase
+        0f
     }
 
     Canvas(modifier = modifier) {
@@ -52,16 +46,16 @@ fun SineWaveLine(
         val centerY = h / 2f
 
         val strokePx = with(density) { strokeWidth.toPx() }
-        val ampPx = with(density) { amplitude.toPx() }
+        val ampPx = with(density) { 4.dp.toPx() }
 
-        if (w <= 0f || samples < 2) return@Canvas
+        if (w <= 0f || 400 < 2) return@Canvas
 
         val path = Path().apply {
-            val step = w / (samples - 1)
+            val step = w / (400 - 1)
             moveTo(0f, centerY + (ampPx * sin(currentPhase)))
-            for (i in 1 until samples) {
+            for (i in 1 until 400) {
                 val x = i * step
-                val theta = (x / w) * (2f * PI.toFloat() * waves) + currentPhase
+                val theta = (x / w) * (2f * PI.toFloat() * 7.6f) + currentPhase
                 val y = centerY + ampPx * sin(theta)
                 lineTo(x, y)
             }
@@ -72,10 +66,10 @@ fun SineWaveLine(
             color = color,
             style = Stroke(
                 width = strokePx,
-                cap = cap,
+                cap = StrokeCap.Square,
                 join = StrokeJoin.Round
             ),
-            alpha = alpha
+            alpha = 0.95f
         )
     }
 }

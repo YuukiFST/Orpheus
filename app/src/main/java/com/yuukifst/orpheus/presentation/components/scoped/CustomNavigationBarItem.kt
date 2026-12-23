@@ -56,7 +56,6 @@ fun RowScope.CustomNavigationBarItem(
     enabled: Boolean = true,
     label: @Composable (() -> Unit)? = null,
     contentDescription: String? = null,
-    alwaysShowLabel: Boolean = true,
     selectedIconColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
     unselectedIconColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     selectedTextColor: Color = MaterialTheme.colorScheme.onSurface,
@@ -79,7 +78,7 @@ fun RowScope.CustomNavigationBarItem(
         label = "textColor"
     )
 
-    val showLabel = label != null && (alwaysShowLabel || selected)
+    val showLabel = label != null
     val indicatorWidth = 64.dp
     val indicatorHeight = 32.dp
     val iconWidth = 48.dp
@@ -96,7 +95,7 @@ fun RowScope.CustomNavigationBarItem(
             .selectable(
                 selected = selected,
                 onClick = onClick,
-                enabled = enabled,
+                enabled = true,
                 role = Role.Tab,
                 interactionSource = interactionSource,
                 indication = pressIndication,

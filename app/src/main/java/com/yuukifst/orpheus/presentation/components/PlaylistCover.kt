@@ -57,7 +57,7 @@ fun PlaylistCover(
     } else Modifier
 
     Box(
-        modifier = modifier
+        modifier = Modifier
             .size(size)
             .then(scaleMod)
             .then(shapeMod)

@@ -10,7 +10,6 @@ import kotlin.math.ceil
 
 @androidx.annotation.OptIn(UnstableApi::class)
 class HiResSampleRateCapAudioProcessor(
-    private val maxOutputSampleRateHz: Int = 192_000
 ) : AudioProcessor {
     private companion object {
         private val NATIVE_ORDER = ByteOrder.nativeOrder()
@@ -30,7 +29,7 @@ class HiResSampleRateCapAudioProcessor(
     override fun configure(inputAudioFormat: AudioFormat): AudioFormat {
         val shouldDownsample = (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT || inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT) &&
             inputAudioFormat.channelCount > 0 &&
-            inputAudioFormat.sampleRate > maxOutputSampleRateHz
+            inputAudioFormat.sampleRate > 192_000
 
         if (!shouldDownsample) {
             inputFormat = AudioFormat.NOT_SET
@@ -41,7 +40,7 @@ class HiResSampleRateCapAudioProcessor(
         }
 
         downsampleFactor = ceil(
-            inputAudioFormat.sampleRate.toDouble() / maxOutputSampleRateHz.toDouble()
+            inputAudioFormat.sampleRate.toDouble() / 192_000.toDouble()
         ).toInt().coerceAtLeast(2)
 
         inputFormat = inputAudioFormat

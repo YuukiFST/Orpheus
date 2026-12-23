@@ -272,7 +272,7 @@ class SetupViewModel @Inject constructor(
 
     fun setSetupComplete() {
         viewModelScope.launch {
-            completeSetup(syncAfter = true)
+            completeSetup()
         }
     }
     
@@ -396,10 +396,8 @@ class SetupViewModel @Inject constructor(
         }
     }
 
-    private suspend fun completeSetup(syncAfter: Boolean) {
+    private suspend fun completeSetup() {
         userPreferencesRepository.setInitialSetupDone(true)
-        if (syncAfter) {
-            syncManager.fullSync(deepScan = false)
-        }
+        syncManager.fullSync(deepScan = false)
     }
 }

@@ -66,7 +66,7 @@ fun TabAnimation(
     )
 
     Tab(
-        modifier = modifier
+        modifier = Modifier
             .padding(all = OrpheusSpacing.xxs)
             .graphicsLayer {
                 scaleX = scale

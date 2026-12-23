@@ -59,15 +59,14 @@ object QueueUtils {
     suspend fun buildAnchoredShuffleQueueSuspending(
         currentQueue: List<Song>,
         anchorIndex: Int,
-        startAtZero: Boolean = false,
-        random: Random = Random.Default
+        startAtZero: Boolean = false
     ): List<Song> {
         if (currentQueue.size <= 1) return currentQueue.toList()
         
         val order = if (startAtZero) {
-             generateShuffleOrderStartAtZero(currentQueue.size, anchorIndex, random)
+             generateShuffleOrderStartAtZero(currentQueue.size, anchorIndex, Random.Default)
         } else {
-             generateShuffleOrderSuspending(currentQueue.size, anchorIndex, random)
+             generateShuffleOrderSuspending(currentQueue.size, anchorIndex, Random.Default)
         }
         return List(order.size) { idx -> currentQueue[order[idx]] }
     }

@@ -41,7 +41,7 @@ class GlobalSettingsModuleHandler @Inject constructor(
             EqualizerModuleHandler.EQUALIZER_KEYS
         )
         if (safeEntries.isNotEmpty()) {
-            userPreferencesRepository.importPreferencesFromBackup(safeEntries, clearExisting = false)
+            userPreferencesRepository.importPreferencesFromBackup(safeEntries)
         }
     }
 

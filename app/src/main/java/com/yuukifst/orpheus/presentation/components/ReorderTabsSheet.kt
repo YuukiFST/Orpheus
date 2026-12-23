@@ -102,7 +102,7 @@ fun ReorderTabsSheet(
         )
     }
 
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val view = LocalView.current
@@ -228,7 +228,7 @@ fun FloatingToolBar(
 ){
     val backgroundShape = TerminalCornerShape
     Box(
-        modifier = modifier
+        modifier = Modifier
             .padding(8.dp)
             .background(
                 shape = backgroundShape,

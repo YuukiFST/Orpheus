@@ -22,38 +22,36 @@ fun AutoSizingTextToFill(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
-    minFontSize: TextUnit = 8.sp,
     fontFamily: FontFamily? = null,
     fontWeight: FontWeight? = null,
-    maxFontSizeLimit: TextUnit = 100.sp,
-    lineHeightRatio: Float = 1.2f
+    maxFontSizeLimit: TextUnit = 100.sp
 ) {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
 
-    var currentFontSize by remember { mutableStateOf(minFontSize) }
+    var currentFontSize by remember { mutableStateOf(8.sp) }
     var readyToDraw by remember { mutableStateOf(false) }
 
     BoxWithConstraints(modifier = modifier) {
         val maxWidthPx = with(density) { maxWidth.toPx() }.toInt()
         val maxHeightPx = with(density) { maxHeight.toPx() }.toInt()
 
-        LaunchedEffect(text, style, minFontSize, maxFontSizeLimit, lineHeightRatio, maxWidthPx, maxHeightPx) {
+        LaunchedEffect(text, style, 8.sp, maxFontSizeLimit, 1.2f, maxWidthPx, maxHeightPx) {
             readyToDraw = false
-            var bestFitFontSize = minFontSize
+            var bestFitFontSize = 8.sp
 
-            var lowerBoundSp = minFontSize.value
-            var upperBoundSp = maxFontSizeLimit.value.coerceAtLeast(minFontSize.value)
+            var lowerBoundSp = 8.sp.value
+            var upperBoundSp = maxFontSizeLimit.value.coerceAtLeast(8.sp.value)
 
             if (lowerBoundSp > upperBoundSp + 0.01f) {
-                currentFontSize = minFontSize
+                currentFontSize = 8.sp
                 readyToDraw = true
                 return@LaunchedEffect
             }
 
-            val minFontEffectiveLineHeight = minFontSize * lineHeightRatio
+            val minFontEffectiveLineHeight = 8.sp * 1.2f
             val minFontEffectiveStyle = style.copy(
-                fontSize = minFontSize,
+                fontSize = 8.sp,
                 lineHeight = minFontEffectiveLineHeight
             )
             val minFontLayoutResult = textMeasurer.measure(
@@ -69,11 +67,11 @@ fun AutoSizingTextToFill(
             )
 
             if (minFontLayoutResult.hasVisualOverflow) {
-                currentFontSize = minFontSize
+                currentFontSize = 8.sp
                 readyToDraw = true
                 return@LaunchedEffect
             } else {
-                bestFitFontSize = minFontSize
+                bestFitFontSize = 8.sp
             }
 
             repeat(15) {
@@ -91,7 +89,7 @@ fun AutoSizingTextToFill(
                     return@repeat
                 }
 
-                val currentEffectiveLineHeight = candidateFontSize * lineHeightRatio
+                val currentEffectiveLineHeight = candidateFontSize * 1.2f
                 val candidateStyle = style.copy(
                     fontSize = candidateFontSize,
                     lineHeight = currentEffectiveLineHeight
@@ -122,7 +120,7 @@ fun AutoSizingTextToFill(
         }
 
         if (readyToDraw) {
-            val finalEffectiveLineHeight = currentFontSize * lineHeightRatio
+            val finalEffectiveLineHeight = currentFontSize * 1.2f
             Text(
                 text = text,
                 modifier = Modifier,
@@ -130,7 +128,7 @@ fun AutoSizingTextToFill(
                     fontSize = currentFontSize,
                     lineHeight = finalEffectiveLineHeight
                 ),
-                fontFamily = fontFamily,
+                fontFamily = null,
                 fontWeight = fontWeight,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = true,

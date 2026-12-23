@@ -158,7 +158,6 @@ private fun PlayerInternalNavigationItemsRow(
                 selectedIcon = selectedIconLambda,
                 label = labelLambda,
                 contentDescription = item.label,
-                alwaysShowLabel = true,
                 selectedIconColor = selectedColor,
                 unselectedIconColor = unselectedColor,
                 selectedTextColor = selectedColor,

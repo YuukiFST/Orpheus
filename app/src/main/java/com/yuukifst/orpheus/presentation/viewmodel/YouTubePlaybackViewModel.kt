@@ -184,15 +184,15 @@ internal fun planUserQueueInsert(
     )
 }
 
-internal fun YouTubeTrack.toPlaybackSong(filePath: String? = null): Song = Song(
+internal fun YouTubeTrack.toPlaybackSong(): Song = Song(
     id = mediaId,
     title = effectiveTitle,
     artist = channelName,
     artistId = -1L,
     album = "YouTube",
     albumId = -1L,
-    path = filePath.orEmpty(),
-    contentUriString = filePath.orEmpty(),
+    path = "",
+    contentUriString = "",
     albumArtUriString = thumbnailUrl.takeIf { it.isNotBlank() },
     duration = durationMs,
     mimeType = null,
@@ -208,12 +208,11 @@ internal data class OptimisticYouTubePlaybackUi(
 
 internal fun optimisticUiForTrack(
     track: YouTubeTrack,
-    index: Int = 0,
     queueName: String = "YouTube",
 ): OptimisticYouTubePlaybackUi = OptimisticYouTubePlaybackUi(
     song = track.toPlaybackSong(),
-    mediaItemIndex = index.coerceAtLeast(0),
-    queueName = queueName,
+    mediaItemIndex = 0.coerceAtLeast(0),
+    queueName = "YouTube",
 )
 
 data class YouTubePlaybackQueueUpdate(
@@ -405,7 +404,7 @@ class YouTubePlaybackController @Inject constructor(
                 tracks = tracks,
                 startIndex = startIndex,
                 repeatMode = repeatMode,
-                stopOnEnd = stopOnEnd,
+                stopOnEnd = false,
                 queueName = "Queue",
                 expectedGeneration = generation,
             )
@@ -623,7 +622,7 @@ class YouTubePlaybackController @Inject constructor(
                 val mixedIndex = mixedIndexForMediaId(mediaItem?.mediaId)
                 if (mixedIndex != null) {
                     songForMixedIndex(mixedIndex)?.let { song ->
-                        syncListeningStats(player, song, forceNewSession = true)
+                        syncListeningStats(player, song)
                         playbackStateHolder.updateStablePlayerState {
                             it.copy(
                                 currentSong = song,
@@ -687,7 +686,7 @@ class YouTubePlaybackController @Inject constructor(
     ) {
         val startSong = songForMixedIndex(index)
         startSong?.let { song ->
-            syncListeningStats(dualPlayerEngine.masterPlayer, song, forceNewSession = true)
+            syncListeningStats(dualPlayerEngine.masterPlayer, song)
         }
         playbackStateHolder.updateStablePlayerState {
             it.copy(
@@ -697,7 +696,7 @@ class YouTubePlaybackController @Inject constructor(
                 playWhenReady = true,
                 totalDuration = startSong?.duration?.coerceAtLeast(0L) ?: 0L,
                 repeatMode = repeatMode,
-                isShuffleEnabled = isShuffleEnabled,
+                isShuffleEnabled = false,
             )
         }
         publishQueueUpdate(index, queueName)
@@ -719,26 +718,16 @@ class YouTubePlaybackController @Inject constructor(
         )
     }
 
-    private fun syncListeningStats(player: Player, song: Song, forceNewSession: Boolean) {
+    private fun syncListeningStats(player: Player, song: Song) {
         val positionMs = player.currentPosition.coerceAtLeast(0L)
         val durationMs = player.duration
-        if (forceNewSession) {
-            listeningStatsTracker.onTrackChanged(
-                songId = song.id,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                fallbackDurationMs = song.duration,
-                isPlaying = player.isPlaying,
-            )
-        } else {
-            listeningStatsTracker.ensureSession(
-                songId = song.id,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                fallbackDurationMs = song.duration,
-                isPlaying = player.isPlaying,
-            )
-        }
+        listeningStatsTracker.onTrackChanged(
+            songId = song.id,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            fallbackDurationMs = song.duration,
+            isPlaying = player.isPlaying,
+        )
     }
 
     private fun detachListener(player: Player) {

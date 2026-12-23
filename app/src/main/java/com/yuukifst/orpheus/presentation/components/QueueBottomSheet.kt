@@ -234,7 +234,7 @@ fun QueueBottomSheet(
     tonalElevation: Dp = 10.dp,
     shape: RoundedCornerShape? = null,
 ) {
-    val sheetShape = shape ?: TerminalCornerShape
+    val sheetShape = TerminalCornerShape
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     var showTimerOptions by rememberSaveable { mutableStateOf(false) }
@@ -662,7 +662,7 @@ fun QueueBottomSheet(
     Surface(
         modifier = modifier,
         shape = sheetShape,
-        tonalElevation = tonalElevation,
+        tonalElevation = 10.dp,
         color = colors.surfaceContainer,
     ) {
         Box(
@@ -812,7 +812,6 @@ fun QueueBottomSheet(
                                         enableSwipeToDismiss = canReorder,
                                         swipeStateIdentity = itemStableKey,
                                         onDismissSong = { onRemoveSong(song.id) },
-                                        isFromPlaylist = true,
                                         onMoreOptionsClick = { onSongInfoClick(song) },
                                         dragHandle = {
                                             IconButton(
@@ -1141,7 +1140,7 @@ private fun QueueToolbarMenuButton(
     val haptic = LocalHapticFeedback.current
 
     Surface(
-        modifier = modifier
+        modifier = Modifier
             .widthIn(min = 184.dp, max = 260.dp)
             .heightIn(min = 48.dp)
             .wrapContentWidth()
@@ -1331,7 +1330,7 @@ private fun QueueControlsToolbar(
     )
 
     Surface(
-        modifier = modifier.fillMaxHeight(),
+        modifier = Modifier.fillMaxHeight(),
         shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         shadowElevation = 0.dp
@@ -1786,8 +1785,7 @@ fun QueuePlaylistSongItem(
     isRemoveButtonVisible: Boolean,
     enableSwipeToDismiss: Boolean = false,
     swipeStateIdentity: Long = 0L,
-    onDismissSong: () -> Unit = {},
-    isFromPlaylist: Boolean
+    onDismissSong: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -1985,26 +1983,24 @@ fun QueuePlaylistSongItem(
                         Spacer(Modifier.width(8.dp))
                     }
 
-                    if (isFromPlaylist) {
-                        OrpheusFilledIconButton(
-                            onClick = { onMoreOptionsClick(song) },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = mvContainerColor,
-                                contentColor = mvContentColor
+                    OrpheusFilledIconButton(
+                        onClick = { onMoreOptionsClick(song) },
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = mvContainerColor,
+                            contentColor = mvContentColor
+                        ),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .padding(end = 14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(
+                                R.string.presentation_batch_e_more_options_for_song,
+                                song.title
                             ),
-                            modifier = Modifier
-                                .size(36.dp)
-                                .padding(end = 14.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(
-                                    R.string.presentation_batch_e_more_options_for_song,
-                                    song.title
-                                ),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
 
                     AnimatedVisibility(visible = isRemoveButtonVisible && !enableSwipeToDismiss) {

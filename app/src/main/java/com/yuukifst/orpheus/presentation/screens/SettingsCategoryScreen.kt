@@ -150,7 +150,6 @@ import com.yuukifst.orpheus.data.backup.model.BackupHistoryEntry
 import com.yuukifst.orpheus.data.backup.model.BackupOperationType
 import com.yuukifst.orpheus.data.backup.model.BackupSection
 import com.yuukifst.orpheus.data.backup.model.BackupTransferProgressUpdate
-import com.yuukifst.orpheus.data.backup.model.ModuleRestoreDetail
 import com.yuukifst.orpheus.data.backup.model.RestorePlan
 import com.yuukifst.orpheus.data.preferences.AppThemeMode
 import com.yuukifst.orpheus.data.preferences.CollagePattern
@@ -276,7 +275,7 @@ fun SettingsCategoryScreen(
     var paletteBulkCompletedCount by remember { mutableStateOf(0) }
     var paletteBulkTotalCount by remember { mutableStateOf(0) }
     var paletteSongSearchQuery by remember { mutableStateOf("") }
-    val paletteRegenerateSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val paletteRegenerateSheetState = rememberModalSheetState()
     val isAnyPaletteRegenerateRunning = isPaletteRegenerateRunning || isPaletteBulkRegenerateRunning
     val filteredPaletteSongs = remember(paletteRegenerateTargets, paletteSongSearchQuery) {
         val query = paletteSongSearchQuery.trim()
@@ -1733,7 +1732,6 @@ private fun BackupSectionSelectableCard(
     section: BackupSection,
     selected: Boolean,
     enabled: Boolean,
-    detail: ModuleRestoreDetail? = null,
     onToggle: () -> Unit
 ) {
     val borderColor by animateColorAsState(
@@ -1817,13 +1815,6 @@ private fun BackupSectionSelectableCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (detail != null && detail.entryCount > 0) {
-                        Text(
-                            text = stringResource(R.string.backup_entries_will_replace, detail.entryCount),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary
-                        )
-                    }
                 }
 
                 OrpheusSwitch(

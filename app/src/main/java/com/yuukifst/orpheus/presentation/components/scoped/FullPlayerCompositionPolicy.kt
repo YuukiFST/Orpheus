@@ -22,8 +22,7 @@ internal data class FullPlayerCompositionPolicy(
 internal fun rememberFullPlayerCompositionPolicy(
     currentSongId: String?,
     currentSheetState: PlayerSheetState,
-    expansionFraction: Animatable<Float, AnimationVector1D>,
-    collapsedWarmDelayMs: Long = 650L
+    expansionFraction: Animatable<Float, AnimationVector1D>
 ): FullPlayerCompositionPolicy {
     var keepFullPlayerComposed by remember(currentSongId) { mutableStateOf(false) }
 
@@ -36,7 +35,7 @@ internal fun rememberFullPlayerCompositionPolicy(
         if (currentSheetState == PlayerSheetState.EXPANDED) {
             keepFullPlayerComposed = true
         } else {
-            delay(collapsedWarmDelayMs)
+            delay(650L)
             keepFullPlayerComposed = true
         }
     }

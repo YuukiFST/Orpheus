@@ -276,7 +276,7 @@ private fun PlaybackReadinessCard(
         MaterialTheme.colorScheme.onPrimaryContainer
     }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = TerminalCornerShape,
         color = containerColor
     ) {
@@ -368,7 +368,7 @@ private fun LocalMusicStorageCard(
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_storage_title),
         icon = Icons.Rounded.Storage,
-        modifier = modifier
+        modifier = Modifier
     ) {
         Row(
             modifier = Modifier.height(IntrinsicSize.Min),
@@ -451,7 +451,7 @@ private fun PlaybackPathCard(
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_playback_path_title),
         icon = Icons.Rounded.Speaker,
-        modifier = modifier
+        modifier = Modifier
     ) {
         Row(
             modifier = Modifier.height(IntrinsicSize.Min),
@@ -545,7 +545,7 @@ private fun FormatCompatibilityCard(
         title = stringResource(R.string.device_capabilities_formats_title),
         icon = Icons.Rounded.GraphicEq,
         verticalSpacing = 0.dp,
-        modifier = modifier
+        modifier = Modifier
     ) {
         val rows = formats.chunked(2)
         Spacer(
@@ -610,7 +610,7 @@ private fun PlaybackFindingsCard(
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_findings_title),
         icon = if (hasFindings) Icons.Rounded.Warning else Icons.Rounded.CheckCircle,
-        modifier = modifier
+        modifier = Modifier
     ) {
         if (!hasFindings) {
             FindingRow(
@@ -681,7 +681,7 @@ private fun DeviceInfoPanel(
         icon = Icons.Rounded.Info,
         verticalSpacing = 0.dp,
         enableTopSpacer = true,
-        modifier = modifier
+        modifier = Modifier
     ) {
         val rows = localized.chunked(2)
         rows.forEachIndexed { index, entries ->
@@ -765,7 +765,7 @@ private fun StatusIcon(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.size(44.dp),
+        modifier = Modifier.size(44.dp),
         shape = TerminalCornerShape,
         color = containerColor
     ) {
@@ -970,7 +970,7 @@ private fun ProgressReadout(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = Modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
@@ -1022,7 +1022,7 @@ private fun OutputRouteRow(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -1084,7 +1084,7 @@ private fun FindingRow(
     }
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = TerminalCornerShape,
         color = containerColor
     ) {
@@ -1126,7 +1126,7 @@ private fun TonalChip(
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
     Surface(
-        modifier = modifier,
+        modifier = Modifier,
         shape = TerminalCornerShape,
         color = containerColor
     ) {
@@ -1169,13 +1169,13 @@ private fun ChipRow(
             text = emptyText,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier
+            modifier = Modifier
         )
         return
     }
 
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         chips.take(3).forEach {

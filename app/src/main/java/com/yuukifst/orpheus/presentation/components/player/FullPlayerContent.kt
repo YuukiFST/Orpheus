@@ -233,7 +233,6 @@ fun FullPlayerContent(
     val immersiveLyricsEnabled = fullPlayerSlice.immersiveLyricsEnabled
     val immersiveLyricsTimeout = fullPlayerSlice.immersiveLyricsTimeout
     val isImmersiveTemporarilyDisabled = fullPlayerSlice.isImmersiveTemporarilyDisabled
-    val isExternalOutputActive = false
     val navigationBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val queueGestureBottomExclusion = maxOf(20.dp, navigationBarBottomInset + OrpheusSpacing.xs)
     val queueGestureBottomExclusionPx = with(LocalDensity.current) {
@@ -388,7 +387,7 @@ fun FullPlayerContent(
     val latestSongId by rememberUpdatedState(song.id)
     val latestCurrentQueueIndex by rememberUpdatedState(currentQueueIndex)
     val latestRepeatMode by rememberUpdatedState(repeatMode)
-    val latestIsExternalOutputActive by rememberUpdatedState(isExternalOutputActive)
+    val latestIsExternalOutputActive by rememberUpdatedState(false)
     val latestCurrentPositionProvider by rememberUpdatedState(currentPositionProvider)
     val latestOnNext by rememberUpdatedState(onNext)
     val latestOnPrevious by rememberUpdatedState(onPrevious)
@@ -655,7 +654,7 @@ fun FullPlayerContent(
                     ),
                     title = {
                         if (!isOutputConnecting) {
-                            AnimatedVisibility(visible = (!isExternalOutputActive)) {
+                            AnimatedVisibility(visible = true) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         modifier = Modifier.padding(start = 18.dp),
@@ -810,7 +809,7 @@ fun FullPlayerContent(
         )
     }
 
-    val artistPickerSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val artistPickerSheetState = rememberModalSheetState()
     if (showArtistPicker && currentSongArtists.isNotEmpty()) {
         PlayerArtistPickerBottomSheet(
             song = song,
@@ -906,7 +905,6 @@ private fun FullPlayerAlbumCoverSection(
             AlbumCarouselSection(
                 currentSong = song,
                 queue = currentPlaybackQueue,
-                expansionFraction = 1f,
                 currentMediaItemIndex = currentMediaItemIndex,
                 requestedScrollIndex = requestedScrollIndex,
                 onSongSelected = { newSong, index ->
@@ -988,7 +986,6 @@ private fun FullPlayerControlsSection(
                 onNext = onNext,
                 height = 80.dp,
                 pressAnimationSpec = stableControlAnimationSpec,
-                releaseDelay = 220L,
                 colorOtherButtons = transportSkipColors.container,
                 colorPlayPause = transportPlayPauseColors.container,
                 tintPlayPauseIcon = transportPlayPauseColors.content,
@@ -1578,7 +1575,7 @@ private fun PlayerProgressBarSection(
         }
     ) {
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 70.dp)
         ) {
@@ -1657,7 +1654,6 @@ private fun EfficientSlider(
         isPlaying = isPlaying,
         isVisible = isVisible,
         trackEdgePadding = trackEdgePadding,
-        semanticsLabel = "Playback position",
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = OrpheusSpacing.xs, horizontal = 0.dp)

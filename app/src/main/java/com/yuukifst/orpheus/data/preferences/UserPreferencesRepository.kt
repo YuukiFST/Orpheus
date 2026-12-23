@@ -891,11 +891,11 @@ constructor(
     fun readLegacyFavoritesMigrationDoneSync(): Boolean =
         startupMirror.getBoolean(KEY_LEGACY_FAVORITES_MIGRATION_DONE, false)
 
-    suspend fun setLegacyFavoritesMigrationDone(done: Boolean) {
+    suspend fun setLegacyFavoritesMigrationDone() {
         dataStore.edit { preferences ->
-            preferences[PreferencesKeys.LEGACY_FAVORITES_MIGRATION_DONE] = done
+            preferences[PreferencesKeys.LEGACY_FAVORITES_MIGRATION_DONE] = true
         }
-        startupMirror.edit().putBoolean(KEY_LEGACY_FAVORITES_MIGRATION_DONE, done).apply()
+        startupMirror.edit().putBoolean(KEY_LEGACY_FAVORITES_MIGRATION_DONE, true).apply()
     }
 
     suspend fun setInitialSetupDone(isDone: Boolean) {
@@ -1595,18 +1595,9 @@ constructor(
     }
 
     suspend fun importPreferencesFromBackup(
-        entries: List<PreferenceBackupEntry>,
-        clearExisting: Boolean = true
+        entries: List<PreferenceBackupEntry>
     ) {
         dataStore.edit { preferences ->
-            if (clearExisting) {
-                preferences.asMap().keys
-                    .filterNot { key -> key.name in backupExcludedKeyNames }
-                    .forEach { key ->
-                        @Suppress("UNCHECKED_CAST")
-                        preferences.remove(key as Preferences.Key<Any>)
-                    }
-            }
 
             entries.forEach { entry ->
                 if (entry.key in backupExcludedKeyNames) {

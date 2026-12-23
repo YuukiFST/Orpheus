@@ -99,14 +99,11 @@ fun PlayerSeekBar(
                 lastSeekFinishedTime = System.currentTimeMillis()
                 isUserSeeking = false
             },
-            strokeWidth = 5.dp,
-            thumbRadius = 8.dp,
             activeTrackColor = primaryColor,
             inactiveTrackColor = primaryColor.copy(alpha = 0.2f),
             thumbColor = primaryColor,
             wavelength = 30.dp,
-            isPlaying = isPlaying,
-            semanticsLabel = "Playback position"
+            isPlaying = isPlaying
         )
     }
 }

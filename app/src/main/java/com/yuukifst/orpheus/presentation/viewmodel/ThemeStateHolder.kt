@@ -80,12 +80,11 @@ class ThemeStateHolder @Inject constructor(
 
     suspend fun extractAndGenerateColorScheme(
         albumArtUriAsUri: Uri?,
-        currentSongUriString: String?,
-        isPreload: Boolean = false
+        currentSongUriString: String?
     ): Unit = traceAsyncSection("ThemeStateHolder.extractAndGenerateColorScheme") {
         try {
             if (albumArtUriAsUri == null) {
-                if (!isPreload && currentSongUriString == null) {
+                if (currentSongUriString == null) {
                     _currentAlbumArtColorSchemePair.value = null
                     _currentAlbumArtUri.value = null
                 }
@@ -99,12 +98,12 @@ class ThemeStateHolder @Inject constructor(
                 colorAccuracyLevel = currentPaletteAccuracy
             )
 
-            if (!isPreload && currentSongUriString == uriString) {
+            if (currentSongUriString == uriString) {
                 _currentAlbumArtColorSchemePair.value = schemePair
                 _currentAlbumArtUri.value = uriString
             }
         } catch (e: Exception) {
-            if (!isPreload && albumArtUriAsUri != null && currentSongUriString == albumArtUriAsUri.toString()) {
+            if (albumArtUriAsUri != null && currentSongUriString == albumArtUriAsUri.toString()) {
                 _currentAlbumArtColorSchemePair.value = null
                 _currentAlbumArtUri.value = null
             }

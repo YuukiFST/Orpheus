@@ -112,13 +112,11 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     size.height <= ONE_BY_ONE_LAYOUT_SIZE.height -> OneByOneWidgetLayout(
                         modifier = baseModifier,
                         backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 0.dp,
                         isPlaying = isPlaying
                     )
                     size.height <= GABE_TWO_HEIGHT_LAYOUT_SIZE.height -> GabeTwoHeightWidgetLayout(
                         modifier = baseModifier,
                         backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 0.dp,
                         albumArtBitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
                         isPlaying = isPlaying,
@@ -127,7 +125,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     else -> GabeWidgetLayout(
                         modifier = baseModifier,
                         backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 0.dp,
                         albumArtBitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
                         isPlaying = isPlaying,
@@ -139,7 +136,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     size.width < VERY_THIN_LAYOUT_SIZE.width -> SmallHorizontalWidgetLayout(
                         modifier = baseModifier,
                         backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 0.dp,
                         albumArtBitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
                         isPlaying = isPlaying,
@@ -154,13 +150,11 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         isPlaying = isPlaying,
                         textColor = onBackgroundColor,
                         context = context,
-                        backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 0.dp
+                        backgroundColor = actualBackgroundColor
                     )
                     else -> ThinWidgetLayout(
                         modifier = baseModifier,
                         backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 0.dp,
                         title = title,
                         artist = artist,
                         albumArtBitmapData = albumArtBitmapData,
@@ -175,7 +169,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     size.width < MEDIUM_LAYOUT_SIZE.width || size.height < MEDIUM_LAYOUT_SIZE.height -> SmallWidgetLayout(
                         modifier = baseModifier,
                         backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 0.dp,
                         albumArtBitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
                         isPlaying = isPlaying,
@@ -190,8 +183,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         isPlaying = isPlaying,
                         textColor = onBackgroundColor,
                         context = context,
-                        backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 0.dp
+                        backgroundColor = actualBackgroundColor
                     )
                     size.width < EXTRA_LARGE_LAYOUT_SIZE.width || size.height < EXTRA_LARGE_LAYOUT_SIZE.height -> LargeWidgetLayout(
                         modifier = baseModifier,
@@ -200,7 +192,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         albumArtBitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
                         backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 0.dp,
                         isPlaying = isPlaying,
                         isFavorite = isFavorite,
                         textColor = onBackgroundColor,
@@ -214,7 +205,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         albumArtUri = albumArtUri,
                         isPlaying = isPlaying,
                         backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 0.dp,
                         textColor = onBackgroundColor,
                         context = context,
                         queue = playerInfo.queue
@@ -229,7 +219,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         modifier: GlanceModifier,
         title: String,
         backgroundColor: ColorProvider,
-        bgCornerRadius: Dp,
         artist: String,
         albumArtBitmapData: ByteArray?,
         albumArtUri: String?,
@@ -247,13 +236,13 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(bgCornerRadius)
+                .cornerRadius(0.dp)
                 .padding(16.dp)
         ) {
             Row(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .cornerRadius(bgCornerRadius),
+                    .cornerRadius(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally
             ) {
@@ -263,7 +252,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     bitmapData = albumArtBitmapData,
                     albumArtUri = albumArtUri,
                     context = context,
-                    cornerRadius = bgCornerRadius
+                    cornerRadius = 0.dp
                 )
                 Spacer(GlanceModifier.width(10.dp))
                 Column(modifier = GlanceModifier.defaultWeight()) {
@@ -303,7 +292,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     fun ThinWidgetLayout(
         modifier: GlanceModifier,
         backgroundColor: ColorProvider,
-        bgCornerRadius: Dp,
         title: String,
         artist: String,
         albumArtBitmapData: ByteArray?,
@@ -322,13 +310,13 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(bgCornerRadius)
+                .cornerRadius(0.dp)
                 .padding(16.dp)
         ) {
             Row(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .cornerRadius(bgCornerRadius)
+                    .cornerRadius(0.dp)
                 ,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally
@@ -339,7 +327,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     bitmapData = albumArtBitmapData,
                     albumArtUri = albumArtUri,
                     context = context,
-                    cornerRadius = bgCornerRadius
+                    cornerRadius = 0.dp
                 )
                 Spacer(GlanceModifier.width(14.dp))
                 Column(modifier = GlanceModifier.defaultWeight()) {
@@ -379,7 +367,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     fun GabeTwoHeightWidgetLayout(
         modifier: GlanceModifier,
         backgroundColor: ColorProvider,
-        bgCornerRadius: Dp,
         albumArtBitmapData: ByteArray?,
         albumArtUri: String?,
         isPlaying: Boolean,
@@ -393,7 +380,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(bgCornerRadius)
+                .cornerRadius(0.dp)
                 .padding(16.dp)
         ) {
             Column(
@@ -415,7 +402,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                 Column(
                     modifier = GlanceModifier
                         .defaultWeight()
-                        .cornerRadius(bgCornerRadius)
+                        .cornerRadius(0.dp)
                 ) {
                     PlayPauseButtonGlance(
                         modifier = GlanceModifier
@@ -446,7 +433,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     fun GabeWidgetLayout(
         modifier: GlanceModifier,
         backgroundColor: ColorProvider,
-        bgCornerRadius: Dp,
         albumArtBitmapData: ByteArray?,
         albumArtUri: String?,
         isPlaying: Boolean,
@@ -460,7 +446,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(bgCornerRadius)
+                .cornerRadius(0.dp)
                 .padding(16.dp)
         ) {
             Column(
@@ -482,7 +468,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                 Column(
                     modifier = GlanceModifier
                         .defaultWeight()
-                        .cornerRadius(bgCornerRadius)
+                        .cornerRadius(0.dp)
                 ) {
                     PreviousButtonGlance(
                         modifier = GlanceModifier
@@ -523,7 +509,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     fun OneByOneWidgetLayout(
         modifier: GlanceModifier,
         backgroundColor: ColorProvider,
-        bgCornerRadius: Dp,
         isPlaying: Boolean
     ) {
         val primaryContainerColor = GlanceTheme.colors.primaryContainer
@@ -532,7 +517,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(bgCornerRadius)
+                .cornerRadius(0.dp)
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -551,7 +536,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     fun SmallHorizontalWidgetLayout(
         modifier: GlanceModifier,
         backgroundColor: ColorProvider,
-        bgCornerRadius: Dp,
         albumArtBitmapData: ByteArray?,
         albumArtUri: String?,
         isPlaying: Boolean,
@@ -563,13 +547,13 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(bgCornerRadius)
+                .cornerRadius(0.dp)
                 .padding(16.dp)
         ) {
             Row(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .cornerRadius(bgCornerRadius),
+                    .cornerRadius(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally
             ) {
@@ -600,7 +584,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     fun SmallWidgetLayout(
         modifier: GlanceModifier,
         backgroundColor: ColorProvider,
-        bgCornerRadius: Dp,
         albumArtBitmapData: ByteArray?,
         albumArtUri: String?,
         isPlaying: Boolean,
@@ -616,7 +599,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(bgCornerRadius)
+                .cornerRadius(0.dp)
                 .padding(12.dp)
         ) {
             Column(
@@ -689,7 +672,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         title: String,
         artist: String,
         backgroundColor: ColorProvider,
-        bgCornerRadius: Dp,
         albumArtBitmapData: ByteArray?,
         albumArtUri: String?,
         isPlaying: Boolean,
@@ -706,7 +688,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(bgCornerRadius)
+                .cornerRadius(0.dp)
                 .padding(16.dp)
         ) {
             Column(
@@ -792,7 +774,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         albumArtBitmapData: ByteArray?,
         albumArtUri: String?,
         backgroundColor: ColorProvider,
-        bgCornerRadius: Dp,
         isPlaying: Boolean,
         isFavorite: Boolean,
         textColor: ColorProvider,
@@ -801,7 +782,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(bgCornerRadius)
+                .cornerRadius(0.dp)
                 .padding(16.dp)
         ) {
             Column(modifier = GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -882,7 +863,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     fun ExtraLargeWidgetLayout(
         modifier: GlanceModifier, title: String, artist: String, albumArtBitmapData: ByteArray?,
         albumArtUri: String?,
-        isPlaying: Boolean, backgroundColor: ColorProvider, bgCornerRadius: Dp,
+        isPlaying: Boolean, backgroundColor: ColorProvider,
         textColor: ColorProvider,
         context: Context,
         queue: List<QueueItem>
@@ -892,7 +873,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(bgCornerRadius)
+                .cornerRadius(0.dp)
                 .padding(16.dp)
         ) {
             Column(modifier = GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {

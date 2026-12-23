@@ -262,19 +262,17 @@ fun BrickBreakerOverlay(
         }
     }
 
-    fun resetGame(fullReset: Boolean = false) {
+    fun resetGame() {
         isGameOver = false
         hasWon = false
         ballLaunched = false
         physicsAccumulator = 0f
         particles.clear()
 
-        if (fullReset) {
-            score = 0
-            lives = 3
-            level = 1
-            hasGameStarted = false
-        }
+        score = 0
+        lives = 3
+        level = 1
+        hasGameStarted = false
 
         generateLevel(level)
         centerPaddle()
@@ -296,7 +294,7 @@ fun BrickBreakerOverlay(
     LaunchedEffect(areaSize) {
         if (areaSize != IntSize.Zero) {
             if (!isInitialized) {
-                resetGame(true)
+                resetGame()
                 isInitialized = true
             } else {
                 val widthFactor = (0.25f - (level * 0.02f)).coerceAtLeast(0.10f)
@@ -478,7 +476,7 @@ fun BrickBreakerOverlay(
     }
 
     Surface(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         color = colorScheme.surface
     ) {
         Column(
@@ -657,7 +655,7 @@ fun BrickBreakerOverlay(
                     PreLaunchMenu(
                         highScore = highScore,
                         onPlayClick = {
-                            resetGame(fullReset = true)
+                            resetGame()
                             hasGameStarted = true
                             ballLaunched = true
                         },
@@ -715,7 +713,7 @@ fun BrickBreakerOverlay(
                                     if (hasWon) {
                                         nextLevel()
                                     } else {
-                                        resetGame(fullReset = true)
+                                        resetGame()
                                     }
                                 },
                                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
@@ -962,11 +960,11 @@ private fun resolveCircleFromRect(
     return center + normalizedNormal * (radius + 0.5f)
 }
 
-private fun enforceMinimumVerticalSpeed(velocity: Offset, ratio: Float = 0.22f): Offset {
+private fun enforceMinimumVerticalSpeed(velocity: Offset): Offset {
     val speed = velocity.getDistance()
     if (speed <= 0f) return velocity
 
-    val minVy = speed * ratio
+    val minVy = speed * 0.22f
     val signY = if (velocity.y == 0f) -1f else sign(velocity.y)
     val clampedVy = if (abs(velocity.y) < minVy) signY * minVy else velocity.y
     val vxSign = if (velocity.x == 0f) 1f else sign(velocity.x)

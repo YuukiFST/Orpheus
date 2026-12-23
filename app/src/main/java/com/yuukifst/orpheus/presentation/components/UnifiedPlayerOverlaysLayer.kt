@@ -45,7 +45,6 @@ internal data class SaveQueueOverlayData(
 
 @Composable
 internal fun UnifiedPlayerQueueLayer(
-    shouldRenderLayer: Boolean,
     keepQueueSheetWarm: Boolean,
     albumColorScheme: ColorScheme,
     queueScrimAlpha: Float,
@@ -83,7 +82,6 @@ internal fun UnifiedPlayerQueueLayer(
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit
 ) {
-    if (!shouldRenderLayer) return
 
     LaunchedEffect(configurationResetKey) {
         onQueueSheetHeightPxChange(0f)
@@ -376,7 +374,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
             }
 
             UnifiedPlayerQueueLayer(
-                shouldRenderLayer = true,
                 keepQueueSheetWarm = keepQueueSheetWarm,
                 albumColorScheme = albumColorScheme,
                 queueScrimAlpha = queueScrimAlpha,

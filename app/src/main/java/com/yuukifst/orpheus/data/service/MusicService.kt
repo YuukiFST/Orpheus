@@ -357,11 +357,9 @@ class MusicService : MediaLibraryService() {
             }
         }
 
-        temporaryForegroundStartedInOnCreate =
-            consumePendingMediaButtonForegroundStart() || Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-        if (temporaryForegroundStartedInOnCreate) {
-            startTemporaryForegroundForCommand()
-        }
+        consumePendingMediaButtonForegroundStart()
+        temporaryForegroundStartedInOnCreate = true
+        startTemporaryForegroundForCommand()
 
         super.onCreate()
         listeningStatsTracker.initialize(appScope)
@@ -840,7 +838,7 @@ class MusicService : MediaLibraryService() {
             return START_NOT_STICKY
         }
         if (MusicServiceShould.returnEarlyAfterPark(action, media3Dismissed)) {
-            pausePlaybackKeepUi(reason = "notification_dismissed")
+            pausePlaybackKeepUi()
             return START_NOT_STICKY
         }
 
@@ -854,7 +852,7 @@ class MusicService : MediaLibraryService() {
                 )
                 return START_NOT_STICKY
             }
-            clearPlaybackKeepService(reason = "mini_player_dismiss")
+            clearPlaybackKeepService()
             return START_NOT_STICKY
         }
 
@@ -1410,9 +1408,9 @@ class MusicService : MediaLibraryService() {
         }
     }
 
-    private suspend fun persistPlaybackSnapshot(playWhenReadyOverride: Boolean? = null) {
+    private suspend fun persistPlaybackSnapshot() {
         if (isRestoringPlaybackSnapshot) return
-        val snapshot = capturePlaybackSnapshot(playWhenReadyOverride)
+        val snapshot = capturePlaybackSnapshot(null)
         runCatching {
             userPreferencesRepository.setPlaybackQueueSnapshot(snapshot)
         }.onFailure { e ->
@@ -2190,13 +2188,13 @@ class MusicService : MediaLibraryService() {
         )
     }
 
-    private fun pausePlaybackKeepUi(reason: String) {
+    private fun pausePlaybackKeepUi() {
         val player = mediaSession?.player ?: engine.masterPlayer
         if (player.mediaItemCount == 0 || player.playbackState == Player.STATE_IDLE) {
-            Timber.tag(TAG).d("Park no-op: already idle or no media. reason=%s", reason)
+            Timber.tag(TAG).d("Park no-op: already idle or no media. reason=%s", "notification_dismissed")
             return
         }
-        Timber.tag(TAG).d("Pausing playback, keeping UI. reason=%s", reason)
+        Timber.tag(TAG).d("Pausing playback, keeping UI. reason=%s", "notification_dismissed")
         if (engine.isTransitionRunning()) {
             engine.cancelNext()
         }
@@ -2210,8 +2208,8 @@ class MusicService : MediaLibraryService() {
         mediaSession?.let { refreshMediaSessionUi(it) }
     }
 
-    private fun clearPlaybackKeepService(reason: String) {
-        Timber.tag(TAG).d("Clearing playback, keeping service. reason=%s", reason)
+    private fun clearPlaybackKeepService() {
+        Timber.tag(TAG).d("Clearing playback, keeping service. reason=%s", "mini_player_dismiss")
         followUpMediaSessionUiRefreshJob?.cancel()
         mediaSessionButtonRefreshJob?.cancel()
         debouncedWidgetUpdateJob?.cancel()
@@ -2300,13 +2298,12 @@ class MusicService : MediaLibraryService() {
     }
 
     private fun refreshMediaSessionUiWithFollowUp(
-        session: MediaSession,
-        delayMs: Long = 250L
+        session: MediaSession
     ) {
         refreshMediaSessionUi(session, force = true)
         followUpMediaSessionUiRefreshJob?.cancel()
         followUpMediaSessionUiRefreshJob = serviceScope.launch {
-            delay(delayMs)
+            delay(250L)
             if (mediaSession === session) {
                 refreshMediaSessionUi(session)
             }

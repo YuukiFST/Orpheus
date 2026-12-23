@@ -125,7 +125,6 @@ import javax.inject.Inject
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 
-private const val ENABLE_FOLDERS_SOURCE_SWITCHING = true
 private const val MAX_ALBUM_BATCH_SELECTION = 6
 private const val SONG_ID_QUERY_CHUNK_SIZE = 900
 private const val EXTERNAL_SONG_ID_PREFIX = "external:"
@@ -657,8 +656,8 @@ class PlayerViewModel @Inject constructor(
     ) {
         launchLatestFullQueuePlayback(
             song = song,
-            queueName = queueName,
-            isVoluntaryPlay = isVoluntaryPlay,
+            queueName = "Library",
+            isVoluntaryPlay = true,
             failureMessage = "Failed to build full library queue for songId=%s",
             allowEarlyStart = true
         ) {
@@ -676,8 +675,8 @@ class PlayerViewModel @Inject constructor(
     ) {
         launchLatestFullQueuePlayback(
             song = song,
-            queueName = queueName,
-            isVoluntaryPlay = isVoluntaryPlay,
+            queueName = "Liked Songs",
+            isVoluntaryPlay = true,
             failureMessage = "Failed to build favorites queue for songId=%s"
         ) {
             getFavoriteSongsForSelection()
@@ -972,8 +971,7 @@ class PlayerViewModel @Inject constructor(
 
             themeStateHolder.extractAndGenerateColorScheme(
                 albumArtUriAsUri = artworkUri.toUri(),
-                currentSongUriString = artworkUri,
-                isPreload = false
+                currentSongUriString = artworkUri
             )
         }
 
@@ -984,8 +982,7 @@ class PlayerViewModel @Inject constructor(
                 .collectLatest { artworkUri ->
                     themeStateHolder.extractAndGenerateColorScheme(
                         albumArtUriAsUri = artworkUri?.toUri(),
-                        currentSongUriString = artworkUri,
-                        isPreload = false
+                        currentSongUriString = artworkUri
                     )
                 }
         }
@@ -1398,13 +1395,13 @@ class PlayerViewModel @Inject constructor(
         }.distinctUntilChanged()
     }
 
-    fun shuffleAllSongs(queueName: String = "All Songs (Shuffled)") {
+    fun shuffleAllSongs() {
         Timber.tag("ShuffleDebug").d("shuffleAllSongs called.")
         
         viewModelScope.launch {
             val randomSongs = musicRepository.getRandomSongs(limit = 500)
             if (randomSongs.isNotEmpty()) {
-                playSongsShuffled(randomSongs, queueName, startAtZero = true)
+                playSongsShuffled(randomSongs, "All Songs (Shuffled)")
             }
         }
     }
@@ -1436,7 +1433,7 @@ class PlayerViewModel @Inject constructor(
 
                 if (songs.isNotEmpty()) {
                     Timber.d("[TileDebug] Calling playSongsShuffled with ${songs.size} songs")
-                    playSongsShuffled(songs, "All Songs (Shuffled)", startAtZero = true)
+                    playSongsShuffled(songs, "All Songs (Shuffled)")
                 } else {
                     Timber.w("[TileDebug] No songs found even after sync - library may be empty")
                     sendToast(context.getString(R.string.player_no_songs_in_library_toast))
@@ -1457,7 +1454,7 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             val randomSongs = musicRepository.getRandomSongs(limit = 500)
             if (randomSongs.isNotEmpty()) {
-                playSongsShuffled(randomSongs, "All Songs (Shuffled)", startAtZero = true)
+                playSongsShuffled(randomSongs, "All Songs (Shuffled)")
             }
         }
     }
@@ -1468,7 +1465,7 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             val favSongs = musicRepository.getFavoriteSongsOnce(playerUiState.value.currentStorageFilter)
             if (favSongs.isNotEmpty()) {
-                playSongsShuffled(favSongs, "Liked Songs (Shuffled)", startAtZero = true)
+                playSongsShuffled(favSongs, "Liked Songs (Shuffled)")
             }
         }
     }
@@ -1480,7 +1477,7 @@ class PlayerViewModel @Inject constructor(
                 val randomAlbum = allAlbums.random()
                 val albumSongs = musicRepository.getSongsForAlbum(randomAlbum.id).first()
                 if (albumSongs.isNotEmpty()) {
-                    playSongsShuffled(albumSongs, randomAlbum.title, startAtZero = true)
+                    playSongsShuffled(albumSongs, randomAlbum.title)
                 }
             }
         }
@@ -1493,7 +1490,7 @@ class PlayerViewModel @Inject constructor(
                 val randomArtist = allArtists.random()
                 val artistSongs = musicRepository.getSongsForArtist(randomArtist.id).first()
                 if (artistSongs.isNotEmpty()) {
-                    playSongsShuffled(artistSongs, randomArtist.name, startAtZero = true)
+                    playSongsShuffled(artistSongs, randomArtist.name)
                 }
             }
         }
@@ -1538,9 +1535,7 @@ class PlayerViewModel @Inject constructor(
             ?.path
             ?.path
 
-        val effectiveSource = if (!ENABLE_FOLDERS_SOURCE_SWITCHING) {
-            FolderSource.INTERNAL
-        } else if (preferredSource == FolderSource.SD_CARD && sdPath == null) {
+        val effectiveSource = if (preferredSource == FolderSource.SD_CARD && sdPath == null) {
             FolderSource.INTERNAL
         } else {
             preferredSource
@@ -1578,7 +1573,7 @@ class PlayerViewModel @Inject constructor(
                         }
                         userPreferencesRepository.clearFavoriteSongIds()
                     }
-                    userPreferencesRepository.setLegacyFavoritesMigrationDone(true)
+                    userPreferencesRepository.setLegacyFavoritesMigrationDone()
                 }
             }
 
@@ -2099,29 +2094,23 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun togglePlayerSheetState(resetPredictiveState: Boolean = true) {
+    fun togglePlayerSheetState() {
         _sheetState.value = if (_sheetState.value == PlayerSheetState.COLLAPSED) {
             PlayerSheetState.EXPANDED
         } else {
             PlayerSheetState.COLLAPSED
         }
-        if (resetPredictiveState) {
-            resetPredictiveBackState()
-        }
+        resetPredictiveBackState()
     }
 
-    fun expandPlayerSheet(resetPredictiveState: Boolean = true) {
+    fun expandPlayerSheet() {
         _sheetState.value = PlayerSheetState.EXPANDED
-        if (resetPredictiveState) {
-            resetPredictiveBackState()
-        }
+        resetPredictiveBackState()
     }
 
-    fun collapsePlayerSheet(resetPredictiveState: Boolean = true) {
+    fun collapsePlayerSheet() {
         _sheetState.value = PlayerSheetState.COLLAPSED
-        if (resetPredictiveState) {
-            resetPredictiveBackState()
-        }
+        resetPredictiveBackState()
     }
 
     fun triggerAlbumNavigationFromPlayer(albumId: Long) {
@@ -2210,10 +2199,10 @@ class PlayerViewModel @Inject constructor(
         sheetState.first { it == target }
     }
 
-    suspend fun awaitPlayerCollapse(threshold: Float = 0.1f, timeoutMillis: Long = 800L) {
-        withTimeoutOrNull(timeoutMillis) {
+    suspend fun awaitPlayerCollapse() {
+        withTimeoutOrNull(800L) {
             snapshotFlow { playerContentExpansionFraction.value }
-                .first { it <= threshold }
+                .first { it <= 0.1f }
         }
     }
 
@@ -2630,7 +2619,7 @@ class PlayerViewModel @Inject constructor(
                     )
                 }
                 playbackStateHolder.clearCurrentPositionHints()
-                playbackStateHolder.setCurrentPosition(0L)
+                playbackStateHolder.resetCurrentPosition()
                 resetPlaybackAudioMetadata()
             }
         }
@@ -2836,7 +2825,7 @@ class PlayerViewModel @Inject constructor(
                         )
                     }
                     playbackStateHolder.clearCurrentPositionHints()
-                    playbackStateHolder.setCurrentPosition(0L)
+                    playbackStateHolder.resetCurrentPosition()
                     resetPlaybackAudioMetadata()
                 }
             }
@@ -2935,14 +2924,13 @@ class PlayerViewModel @Inject constructor(
     fun playSongsShuffled(
         songsToPlay: List<Song>, 
         queueName: String = "None", 
-        playlistId: String? = null,
-        startAtZero: Boolean = false
+        playlistId: String? = null
     ) {
         cancelPendingFullQueuePlayback()
         hushCurrentAudioForTrackSwitch()
         val requestToken = beginDirectPlaybackRequest()
         directPlaybackJob = viewModelScope.launch {
-            val result = queueStateHolder.prepareShuffledQueueSuspending(songsToPlay, startAtZero)
+            val result = queueStateHolder.prepareShuffledQueueSuspending(songsToPlay, true)
             throwIfDirectPlaybackRequestIsStale(requestToken)
             if (result == null) {
                 sendToast(context.getString(R.string.player_no_songs_to_shuffle))
@@ -2982,7 +2970,7 @@ class PlayerViewModel @Inject constructor(
                     currentQueueSourceName = context.getString(R.string.external_queue_label),
                 )
             }
-            playbackStateHolder.setCurrentPosition(0L)
+            playbackStateHolder.resetCurrentPosition()
 
             playbackStateHolder.updateStablePlayerState { state ->
                 state.copy(
@@ -3100,14 +3088,12 @@ class PlayerViewModel @Inject constructor(
             if (albumArtUri.isNullOrBlank()) {
                 themeStateHolder.extractAndGenerateColorScheme(
                     albumArtUriAsUri = null,
-                    currentSongUriString = null,
-                    isPreload = false
+                    currentSongUriString = null
                 )
             } else {
                 themeStateHolder.extractAndGenerateColorScheme(
                     albumArtUriAsUri = albumArtUri.toUri(),
-                    currentSongUriString = albumArtUri,
-                    isPreload = false
+                    currentSongUriString = albumArtUri
                 )
             }
         }
@@ -3757,36 +3743,34 @@ class PlayerViewModel @Inject constructor(
 
             val skippedCount = songs.size - deletableSongs.size
 
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                val deleteRequests = withContext(Dispatchers.IO) {
-                    deletableSongs.mapNotNull { song ->
-                        com.yuukifst.orpheus.utils.MediaStorePermissionHelper
-                            .resolveDeleteRequestUri(
-                                context = activity,
-                                songId = song.id.toLongOrNull(),
-                                contentUriString = song.contentUriString,
-                                filePath = song.path,
-                            )?.let { uri -> song to uri }
-                    }
+            val deleteRequests = withContext(Dispatchers.IO) {
+                deletableSongs.mapNotNull { song ->
+                    com.yuukifst.orpheus.utils.MediaStorePermissionHelper
+                        .resolveDeleteRequestUri(
+                            context = activity,
+                            songId = song.id.toLongOrNull(),
+                            contentUriString = song.contentUriString,
+                            filePath = song.path,
+                        )?.let { uri -> song to uri }
                 }
-                if (deleteRequests.size == deletableSongs.size) {
-                    val uris = deleteRequests.map { it.second }.distinctBy { it.toString() }
-                    val deleteRequest = com.yuukifst.orpheus.utils.MediaStorePermissionHelper
-                        .createDeleteRequest(activity, uris)
-                    if (deleteRequest != null) {
-                        val acceptedUriStrings = deleteRequest.acceptedUris
-                            .mapTo(mutableSetOf()) { it.toString() }
-                        val acceptedSongs = deleteRequests
-                            .filter { (_, uri) -> uri.toString() in acceptedUriStrings }
-                            .map { it.first }
-                        val invalidRequestCount = deletableSongs.size - acceptedSongs.size
+            }
+            if (deleteRequests.size == deletableSongs.size) {
+                val uris = deleteRequests.map { it.second }.distinctBy { it.toString() }
+                val deleteRequest = com.yuukifst.orpheus.utils.MediaStorePermissionHelper
+                    .createDeleteRequest(activity, uris)
+                if (deleteRequest != null) {
+                    val acceptedUriStrings = deleteRequest.acceptedUris
+                        .mapTo(mutableSetOf()) { it.toString() }
+                    val acceptedSongs = deleteRequests
+                        .filter { (_, uri) -> uri.toString() in acceptedUriStrings }
+                        .map { it.first }
+                    val invalidRequestCount = deletableSongs.size - acceptedSongs.size
 
-                        pendingBatchDeleteSongs = acceptedSongs
-                        pendingBatchDeleteSkippedCount = skippedCount + invalidRequestCount
-                        pendingBatchDeleteOnComplete = onComplete
-                        _deletePermissionRequest.emit(deleteRequest.intentSender)
-                        return@launch
-                    }
+                    pendingBatchDeleteSongs = acceptedSongs
+                    pendingBatchDeleteSkippedCount = skippedCount + invalidRequestCount
+                    pendingBatchDeleteOnComplete = onComplete
+                    _deletePermissionRequest.emit(deleteRequest.intentSender)
+                    return@launch
                 }
             }
 
@@ -3882,25 +3866,23 @@ class PlayerViewModel @Inject constructor(
                 return@launch
             }
 
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                val intentSender = withContext(Dispatchers.IO) {
-                    com.yuukifst.orpheus.utils.MediaStorePermissionHelper
-                        .resolveDeleteRequestUri(
-                            context = activity,
-                            songId = song.id.toLongOrNull(),
-                            contentUriString = song.contentUriString,
-                            filePath = song.path,
-                        )?.let { uri ->
-                            com.yuukifst.orpheus.utils.MediaStorePermissionHelper
-                                .createDeleteRequestIntentSender(activity, listOf(uri))
-                        }
-                }
-                if (intentSender != null) {
-                    pendingDeleteSong = song
-                    pendingDeleteCallback = onResult
-                    _deletePermissionRequest.emit(intentSender)
-                    return@launch
-                }
+            val intentSender = withContext(Dispatchers.IO) {
+                com.yuukifst.orpheus.utils.MediaStorePermissionHelper
+                    .resolveDeleteRequestUri(
+                        context = activity,
+                        songId = song.id.toLongOrNull(),
+                        contentUriString = song.contentUriString,
+                        filePath = song.path,
+                    )?.let { uri ->
+                        com.yuukifst.orpheus.utils.MediaStorePermissionHelper
+                            .createDeleteRequestIntentSender(activity, listOf(uri))
+                    }
+            }
+            if (intentSender != null) {
+                pendingDeleteSong = song
+                pendingDeleteCallback = onResult
+                _deletePermissionRequest.emit(intentSender)
+                return@launch
             }
 
             val userConfirmed = songRemovalStateHolder.showDeleteConfirmation(activity, song)
@@ -3977,7 +3959,7 @@ class PlayerViewModel @Inject constructor(
 
     suspend fun removeSong(song: Song) {
         toggleFavoriteSpecificSong(song, true)
-        playbackStateHolder.setCurrentPosition(0L)
+        playbackStateHolder.resetCurrentPosition()
         _playerUiState.update { currentState ->
             currentState.copy(
                 currentPlaybackQueue = currentState.currentPlaybackQueue.removeSongById(song.id),
@@ -4142,7 +4124,6 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun setFoldersSource(source: FolderSource) {
-        if (!ENABLE_FOLDERS_SOURCE_SWITCHING) return
         viewModelScope.launch {
             userPreferencesRepository.setFoldersSource(source)
         }
@@ -4266,7 +4247,7 @@ class PlayerViewModel @Inject constructor(
                 )
             }
             clearPlaybackForDismiss()
-            playbackStateHolder.setCurrentPosition(0L)
+            playbackStateHolder.resetCurrentPosition()
             if (playbackStateHolder.stablePlayerState.value.currentSong == null) {
                 _dismissJustCommitted.value = true
             }
@@ -4343,12 +4324,8 @@ class PlayerViewModel @Inject constructor(
         coverArtUpdate: CoverArtUpdate?
     ) {
         viewModelScope.launch {
-            val localSongsNeedingPermission = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                songs.mapNotNull { song ->
-                    song.id.toLongOrNull()?.takeIf { it > 0 }?.let { song to it }
-                }
-            } else {
-                emptyList()
+            val localSongsNeedingPermission = songs.mapNotNull { song ->
+                song.id.toLongOrNull()?.takeIf { it > 0 }?.let { song to it }
             }
 
             if (localSongsNeedingPermission.isNotEmpty()) {
@@ -4489,11 +4466,10 @@ class PlayerViewModel @Inject constructor(
                     themeStateHolder.getAlbumColorSchemeFlow(paletteTargetUri)
                     themeStateHolder.extractAndGenerateColorScheme(
                         paletteTargetUri.toUri(),
-                        paletteTargetUri,
-                        isPreload = false
+                        paletteTargetUri
                     )
                 } else {
-                    themeStateHolder.extractAndGenerateColorScheme(null, null, isPreload = false)
+                    themeStateHolder.extractAndGenerateColorScheme(null, null)
                 }
             }
         }
@@ -4527,7 +4503,7 @@ class PlayerViewModel @Inject constructor(
             Timber.tag("PlayerViewModel").e("METADATA_EDIT_VM: Starting editSongMetadata via Holder")
 
             val songId = song.id.toLongOrNull()
-            if (songId != null && songId > 0 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            if (songId != null && songId > 0) {
                 val intentSender = com.yuukifst.orpheus.utils.MediaStorePermissionHelper
                     .createWriteRequestForSong(context, songId)
                 if (intentSender != null) {
@@ -4640,7 +4616,7 @@ class PlayerViewModel @Inject constructor(
         val songFile = java.io.File(song.path)
         val lrcFile = java.io.File(songFile.parentFile, "${songFile.nameWithoutExtension}.lrc")
 
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && lrcFile.exists() && !lrcFile.canWrite()) {
+        if (lrcFile.exists() && !lrcFile.canWrite()) {
             val uri = com.yuukifst.orpheus.utils.MediaStorePermissionHelper.getMediaStoreUri(context, lrcFile.absolutePath)
             if (uri != null) {
                 val intentSender = com.yuukifst.orpheus.utils.MediaStorePermissionHelper.createWriteRequestIntentSender(context, listOf(uri))
@@ -4757,10 +4733,10 @@ class PlayerViewModel @Inject constructor(
                 if (paletteTargetUri != null) {
                     themeStateHolder.getAlbumColorSchemeFlow(paletteTargetUri)
                     val currentUri = playbackStateHolder.stablePlayerState.value.currentSong?.albumArtUriString
-                    themeStateHolder.extractAndGenerateColorScheme(paletteTargetUri.toUri(), currentUri, isPreload = false)
+                    themeStateHolder.extractAndGenerateColorScheme(paletteTargetUri.toUri(), currentUri)
                 } else {
                     val currentUri = playbackStateHolder.stablePlayerState.value.currentSong?.albumArtUriString
-                    themeStateHolder.extractAndGenerateColorScheme(null, currentUri, isPreload = false)
+                    themeStateHolder.extractAndGenerateColorScheme(null, currentUri)
                 }
             }
 
@@ -4890,20 +4866,18 @@ class PlayerViewModel @Inject constructor(
         if (songs.isEmpty()) return
 
         viewModelScope.launch {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                val uris = songs.mapNotNull { song ->
-                    song.id.toLongOrNull()?.takeIf { it > 0 }?.let { id ->
-                        com.yuukifst.orpheus.utils.MediaStorePermissionHelper.getMediaStoreUri(context, id)
-                    }
+            val uris = songs.mapNotNull { song ->
+                song.id.toLongOrNull()?.takeIf { it > 0 }?.let { id ->
+                    com.yuukifst.orpheus.utils.MediaStorePermissionHelper.getMediaStoreUri(context, id)
                 }
-                if (uris.isNotEmpty()) {
-                    val intentSender = com.yuukifst.orpheus.utils.MediaStorePermissionHelper
-                        .createWriteRequestIntentSender(context, uris)
-                    if (intentSender != null) {
-                        pendingBatchGenreEdit = songs to newGenre
-                        _writePermissionRequest.emit(intentSender)
-                        return@launch
-                    }
+            }
+            if (uris.isNotEmpty()) {
+                val intentSender = com.yuukifst.orpheus.utils.MediaStorePermissionHelper
+                    .createWriteRequestIntentSender(context, uris)
+                if (intentSender != null) {
+                    pendingBatchGenreEdit = songs to newGenre
+                    _writePermissionRequest.emit(intentSender)
+                    return@launch
                 }
             }
 

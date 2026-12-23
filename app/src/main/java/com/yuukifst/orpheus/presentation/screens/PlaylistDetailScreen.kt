@@ -382,7 +382,6 @@ fun PlaylistDetailScreen(
                                     songsToPlay = localReorderableSongs,
                                     queueName = currentPlaylist.name,
                                     playlistId = currentPlaylist.id,
-                                    startAtZero = true,
                                 )
                             }
                         },
@@ -616,7 +615,6 @@ fun PlaylistDetailScreen(
                                                 }
                                             }
                                         },
-                                        isFromPlaylist = true,
                                         isDragHandleVisible = isReorderModeEnabled && isEditablePlaylist,
                                         isRemoveButtonVisible = isRemoveModeEnabled && isEditablePlaylist,
                                         onMoreOptionsClick = stableOnMoreOptionsClick,
@@ -681,7 +679,7 @@ fun PlaylistDetailScreen(
         )
     }
     if (showPlaylistOptionsSheet && !isFolderPlaylist) {
-        val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+        val sheetState = rememberModalSheetState()
 
         ModalBottomSheet(
             onDismissRequest = { showPlaylistOptionsSheet = false },

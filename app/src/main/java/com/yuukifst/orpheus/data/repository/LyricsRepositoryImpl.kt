@@ -234,9 +234,9 @@ class LyricsRepositoryImpl @Inject constructor(
         )
     }
 
-    private fun calculateApiDelay(apiName: String, currentTime: Long): Long {
-        val lastCall = lastApiCalls[apiName] ?: 0L
-        val minDelay = when (apiName.lowercase()) {
+    private fun calculateApiDelay(currentTime: Long): Long {
+        val lastCall = lastApiCalls["lrclib"] ?: 0L
+        val minDelay = when ("lrclib".lowercase()) {
             "lrclib" -> LRCLIB_MIN_DELAY
             else -> 250L
         }
@@ -246,7 +246,7 @@ class LyricsRepositoryImpl @Inject constructor(
             return minDelay - timeSinceLastCall
         }
 
-        val callsInLastMinute = apiCallCounts[apiName] ?: 0
+        val callsInLastMinute = apiCallCounts["lrclib"] ?: 0
         if (callsInLastMinute >= MAX_CALLS_PER_MINUTE) {
             return minDelay * 2
         }
@@ -254,16 +254,16 @@ class LyricsRepositoryImpl @Inject constructor(
         return 0L
     }
 
-    private fun updateLastApiCall(apiName: String, timestamp: Long) {
-        lastApiCalls[apiName] = timestamp
+    private fun updateLastApiCall(timestamp: Long) {
+        lastApiCalls["lrclib"] = timestamp
 
-        val currentCount = apiCallCounts[apiName] ?: 0
-        apiCallCounts[apiName] = currentCount + 1
+        val currentCount = apiCallCounts["lrclib"] ?: 0
+        apiCallCounts["lrclib"] = currentCount + 1
 
         if (currentCount == 0) {
             repositoryScope.launch {
                 delay(60000)
-                apiCallCounts[apiName] = 0
+                apiCallCounts["lrclib"] = 0
             }
         }
     }
@@ -356,12 +356,12 @@ class LyricsRepositoryImpl @Inject constructor(
         }
 
         val currentTime = System.currentTimeMillis()
-        val delayNeeded = calculateApiDelay("lrclib", currentTime)
+        val delayNeeded = calculateApiDelay(currentTime)
         if (delayNeeded > 0) {
             Timber.tag(TAG).d("Rate limiting: waiting ${delayNeeded}ms before API call")
             delay(delayNeeded)
         }
-        updateLastApiCall("lrclib", System.currentTimeMillis())
+        updateLastApiCall(System.currentTimeMillis())
 
         try {
             val cleanArtist = song.displayArtist.trim().replace(Regex("\\(.*?\\)"), "").trim()

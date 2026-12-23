@@ -51,13 +51,10 @@ fun SmartImage(
     shape: Shape = RectangleShape,
     contentScale: ContentScale = ContentScale.Crop,
     crossfadeDurationMillis: Int = 300,
-    useDiskCache: Boolean = true,
-    useMemoryCache: Boolean = true,
     allowHardware: Boolean = false,
     targetSize: Size = DefaultSmartImageSize,
     colorFilter: ColorFilter? = null,
     alpha: Float = 1f,
-    placeholderModel: Any? = null,
     placeHolderBackgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     onState: ((AsyncImagePainter.State) -> Unit)? = null
 ) {
@@ -94,8 +91,8 @@ fun SmartImage(
         context,
         model,
         crossfadeDurationMillis,
-        useDiskCache,
-        useMemoryCache,
+        true,
+        true,
         allowHardware,
         requestTargetSize
     ) {
@@ -107,15 +104,15 @@ fun SmartImage(
             ImageRequest.Builder(context)
                 .data(model)
                 .crossfade(crossfadeDurationMillis)
-                .diskCachePolicy(if (useDiskCache) CachePolicy.ENABLED else CachePolicy.DISABLED)
-                .memoryCachePolicy(if (useMemoryCache) CachePolicy.ENABLED else CachePolicy.DISABLED)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .memoryCachePolicy(CachePolicy.ENABLED)
                 .allowHardware(allowHardware)
                 .size(requestTargetSize)
                 .build()
         }
     }
 
-    if (onState != null || placeholderModel != null) {
+    if (onState != null) {
         SubcomposeAsyncImage(
             model = request,
             contentDescription = contentDescription,
@@ -134,25 +131,14 @@ fun SmartImage(
                     SubcomposeAsyncImageContent()
                 }
                 is AsyncImagePainter.State.Loading -> {
-                    if (placeholderModel != null) {
-                        AsyncImage(
-                            model = placeholderModel,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = contentScale,
-                            colorFilter = colorFilter,
-                            alpha = alpha
-                        )
-                    } else {
-                        Placeholder(
-                            modifier = Modifier.fillMaxSize(),
-                            drawableResId = placeholderResId,
-                            contentDescription = contentDescription,
-                            containerColor = placeHolderBackgroundColor,
-                            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            alpha = alpha
-                        )
-                    }
+                    Placeholder(
+                        modifier = Modifier.fillMaxSize(),
+                        drawableResId = placeholderResId,
+                        contentDescription = contentDescription,
+                        containerColor = placeHolderBackgroundColor,
+                        iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        alpha = alpha
+                    )
                 }
                 else -> {
                     Placeholder(

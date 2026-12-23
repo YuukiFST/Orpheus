@@ -231,11 +231,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
                 .distinct()
             if (types.isEmpty()) continue
 
-            val isHardware = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                codecInfo.isHardwareAccelerated || (isSamsung && codecInfo.name.startsWith("c2.sec."))
-            } else {
-                isSamsung && codecInfo.name.startsWith("c2.sec.")
-            }
+            val isHardware = codecInfo.isHardwareAccelerated || (isSamsung && codecInfo.name.startsWith("c2.sec."))
 
             val instances = try {
                 codecInfo.getCapabilitiesForType(codecInfo.supportedTypes.first { it.startsWith("audio/") })
@@ -376,7 +372,6 @@ class DeviceCapabilitiesViewModel @Inject constructor(
     }
 
     private fun getOffloadSupportedFormats(): List<String> {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptyList()
 
         val attributes = android.media.AudioAttributes.Builder()
             .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
@@ -492,11 +487,7 @@ private fun audioFormatCandidates(): List<AudioFormatCandidate> {
         add(AudioFormatCandidate("FLAC", "audio/flac", null))
         add(AudioFormatCandidate("Vorbis", "audio/vorbis", null))
         add(AudioFormatCandidate("WAV", "audio/wav", AudioFormat.ENCODING_PCM_16BIT))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            add(AudioFormatCandidate("Opus", "audio/opus", AudioFormat.ENCODING_OPUS))
-        } else {
-            add(AudioFormatCandidate("Opus", "audio/opus", null))
-        }
+        add(AudioFormatCandidate("Opus", "audio/opus", AudioFormat.ENCODING_OPUS))
         add(AudioFormatCandidate("ALAC", "audio/alac", null))
         add(AudioFormatCandidate("AIFF", "audio/x-aiff", null))
         add(AudioFormatCandidate("AC3", "audio/ac3", null))
