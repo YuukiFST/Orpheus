@@ -35,18 +35,12 @@ import timber.log.Timber
 internal fun isPlaybackRequestCurrent(expectedGeneration: Long, currentGeneration: Long): Boolean =
     expectedGeneration == currentGeneration
 
-internal fun shouldReplaceQueueForSearchPlay(
-    currentIsYouTubeSession: Boolean,
-    explicitAddToQueue: Boolean,
-): Boolean = !explicitAddToQueue
-
 internal fun isSearchQueueName(queueName: String): Boolean =
     queueName.startsWith("Search")
 
 internal fun youtubeTracksToRecord(tracks: List<PlaylistMixedTrack>): List<YouTubeTrack> =
     tracks.mapNotNull { (it as? PlaylistMixedTrack.YouTube)?.track }
 
-/** Queue-fill entries (next, then previous) whose stream is extracted before attaching. */
 private const val WARM_NEIGHBOUR_COUNT = 2
 
 internal fun youtubeQueueFillOrder(trackCount: Int, startIndex: Int): List<Int> {
@@ -123,11 +117,6 @@ internal fun applyMediaItemMoves(
     }
 }
 
-/**
- * How to attach a fully resolved mixed Liked/YouTube queue once the start item
- * is already playing. Replacing via [Player.setMediaItems] + prepare mid-playback
- * causes a brief stall near 00:00; add-around keeps the current item playing.
- */
 internal sealed class MixedQueueAttachPlan {
     data class AddAroundCurrent(
         val beforeMediaIds: List<String>,
@@ -166,12 +155,6 @@ internal fun planMixedQueueAttach(
     )
 }
 
-/**
- * Where to place an explicit "Add to queue" item on the flat player timeline.
- *
- * Playlist continuation after the current track is not user-selected; first add
- * trims that tail and inserts after current, then playback stops at queue end.
- */
 internal data class UserQueueInsertPlan(
     val removeFromIndex: Int?,
     val removeToExclusive: Int?,
@@ -234,11 +217,6 @@ internal data class OptimisticYouTubePlaybackUi(
     val queueName: String,
 )
 
-/**
- * The mini player is gated on `currentSong != null`, so the search-result
- * metadata is published before the stream is resolved. Must not read the
- * player: `DualPlayerEngine.masterPlayer` builds ExoPlayer on first access.
- */
 internal fun optimisticUiForTrack(
     track: YouTubeTrack,
     index: Int = 0,
@@ -292,10 +270,6 @@ class YouTubePlaybackController @Inject constructor(
         return playGeneration.incrementAndGet()
     }
 
-    /**
-     * Warms NewPipe + stream cache for Likely-tapped Liked YouTube tracks so cold-start
-     * taps spend less time stuck at 00:00 waiting on first extract.
-     */
     fun prefetchStreams(videoIds: List<String>) {
         if (videoIds.isEmpty()) return
         scope.launch(Dispatchers.IO) {
@@ -403,8 +377,6 @@ class YouTubePlaybackController @Inject constructor(
                     playbackStateHolder.userQueueTailActive = true
                 }
 
-                // Foreign sessions (Liked/local) keep UI via PlayerViewModel timeline sync.
-                // Publishing here would replace the queue with only YouTube mixed-track state.
                 if (ownsQueue) {
                     publishQueueUpdate(player.currentMediaItemIndex)
                 }
@@ -413,36 +385,6 @@ class YouTubePlaybackController @Inject constructor(
             if (error is CancellationException) throw error
             _playbackErrors.emit(userFacingYouTubePlaybackError(error))
         }.isSuccess
-    }
-
-    suspend fun playPlaylist(tracks: List<YouTubeTrack>, startIndex: Int = 0) {
-        if (tracks.isEmpty()) return
-        val generation = beginPlaybackGeneration()
-        val optimisticTrack = tracks[startIndex.coerceIn(0, tracks.lastIndex)]
-        withContext(Dispatchers.Main.immediate) {
-            dualPlayerEngine.hushImmediateAudio()
-            publishOptimisticPlaybackState(
-                optimisticUiForTrack(optimisticTrack, startIndex, "YouTube Playlist"),
-            )
-        }
-        runCatching {
-            val mixed = tracks.mapIndexed { index, track ->
-                PlaylistMixedTrack.YouTube(track = track, sortOrder = index)
-            }
-            scheduleRecordPlayed(youtubeTracksToRecord(mixed))
-            sessionStopOnEnd = false
-            startPlayback(
-                tracks = mixed,
-                startIndex = startIndex,
-                repeatMode = Player.REPEAT_MODE_ALL,
-                stopOnEnd = false,
-                queueName = "YouTube Playlist",
-                expectedGeneration = generation,
-            )
-        }.onFailure { error ->
-            if (error is CancellationException) throw error
-            _playbackErrors.emit(userFacingYouTubePlaybackError(error))
-        }
     }
 
     suspend fun playMixedPlaylist(
@@ -575,8 +517,6 @@ class YouTubePlaybackController @Inject constructor(
             val fillOrder = youtubeQueueFillOrder(tracks.size, startIndex)
             for ((position, index) in fillOrder.withIndex()) {
                 throwIfPlaybackGenerationStale(expectedGeneration)
-                // Only next/prev (first in fill order) are extracted up front so a skip starts
-                // from the stream cache; the rest resolve when the player reaches them.
                 val item = withContext(Dispatchers.IO) {
                     resolveMixedEntry(tracks[index], warmStream = position < WARM_NEIGHBOUR_COUNT)
                 }
@@ -648,8 +588,6 @@ class YouTubePlaybackController @Inject constructor(
                 MixedQueueAttachPlan.Skip,
                 -> {
                     val position = player.currentPosition
-                    // The user may have skipped since the fill started: stay on what is playing
-                    // instead of jumping back to the original start track.
                     val currentId = player.currentMediaItem?.mediaId
                     val safeIndex = allItems.indexOfFirst { it.mediaId == currentId }
                         .takeIf { it >= 0 }
@@ -672,7 +610,6 @@ class YouTubePlaybackController @Inject constructor(
         }
     }
 
-    /** Warms the stream cache for the item after the current one so the next skip starts instantly. */
     private fun prefetchNextStream(player: Player) {
         val nextIndex = player.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET) return
@@ -852,7 +789,6 @@ class YouTubePlaybackController @Inject constructor(
 class YouTubePlaybackViewModel @Inject constructor(
     private val playbackController: YouTubePlaybackController,
 ) : ViewModel() {
-
     fun playOnce(track: YouTubeTrack) {
         viewModelScope.launch {
             playbackController.playOnce(track)
@@ -862,12 +798,6 @@ class YouTubePlaybackViewModel @Inject constructor(
     fun addToQueue(track: YouTubeTrack) {
         viewModelScope.launch {
             playbackController.addToQueue(track)
-        }
-    }
-
-    fun playPlaylist(tracks: List<YouTubeTrack>, startIndex: Int = 0) {
-        viewModelScope.launch {
-            playbackController.playPlaylist(tracks, startIndex)
         }
     }
 }

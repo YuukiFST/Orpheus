@@ -43,13 +43,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.view.ViewCompat
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.library.LibraryTabId
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
@@ -115,7 +113,6 @@ fun ReorderTabsSheet(
             localTabs = localTabs.toMutableList().apply {
                 add(to.index, removeAt(from.index))
             }.toImmutableList()
-            // Haptic feedback on reorder
             performAppCompatHapticFeedback(
                 view,
                 appHapticsConfig,
@@ -149,12 +146,11 @@ fun ReorderTabsSheet(
             floatingActionButton = {
                 FloatingToolBar(
                     modifier = Modifier,
-                    onReset = { showResetDialog = true }, // This will now trigger the dialog
-                    onDismiss = onDismiss,
+                    onReset = { showResetDialog = true },
                     onClick = {
                         scope.launch {
                             isLoading = true
-                            delay(700) // Simulate network/db operation
+                            delay(700)
                             onReorder(localTabs)
                             isLoading = false
                             onDismiss()
@@ -228,7 +224,6 @@ fun ReorderTabsSheet(
 fun FloatingToolBar(
     modifier: Modifier,
     onReset: () -> Unit,
-    onDismiss: () -> Unit,
     onClick: () -> Unit,
 ){
     val backgroundShape = TerminalCornerShape
@@ -249,7 +244,7 @@ fun FloatingToolBar(
         ) {
             IconButton(
                 modifier = Modifier.align(Alignment.CenterVertically),
-                onClick = onReset // This now calls the lambda from the parent
+                onClick = onReset
             ) {
                 Icon(
                     painter = painterResource(R.drawable.outline_restart_alt_24),

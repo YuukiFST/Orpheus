@@ -44,8 +44,6 @@ fun AutoScrollingTextOnDemand(
     var overflow by remember(text, style) { mutableStateOf(false) }
     val canStart by remember(text, style) { derivedStateOf { expansionFractionProvider() > 0.99f && overflow } }
 
-
-// Use a "measuring" Text only on the first composition to detect overflow.
     if (!overflow) {
         Text(
             text = text,
@@ -92,7 +90,7 @@ fun AutoScrollingText(
 
                 var isScrolling by remember(text, canScroll) { mutableStateOf(false) }
                 LaunchedEffect(text, canScroll) {
-                    isScrolling = false // Ensure initial state
+                    isScrolling = false
                     kotlinx.coroutines.delay(initialDelayMillis.toLong())
                     isScrolling = true
                 }
@@ -110,7 +108,6 @@ fun AutoScrollingText(
                             drawContent()
                             val gradientWidthPx = gradientWidth.toPx()
 
-                            // Left fade-in: Animates its color from opaque to transparent
                             drawRect(
                                 brush = Brush.horizontalGradient(
                                     colorStops = *easedFadeStops(from = gradientEdgeColor, to = animatedLeftGradientStartColor, reversed = true),
@@ -119,7 +116,6 @@ fun AutoScrollingText(
                                 ),
                                 blendMode = BlendMode.DstIn
                             )
-                            // Right fade-out: Always visible for overflow
                             drawRect(
                                 brush = Brush.horizontalGradient(
                                     colorStops = *easedFadeStops(from = gradientEdgeColor, to = Color.Transparent),
@@ -151,7 +147,6 @@ fun AutoScrollingText(
                         .drawWithContent {
                             drawContent()
                             val gradientWidthPx = gradientWidth.toPx()
-                            // Right fade-out: Always visible for overflow
                             drawRect(
                                 brush = Brush.horizontalGradient(
                                     colorStops = *easedFadeStops(from = gradientEdgeColor, to = Color.Transparent),
@@ -191,10 +186,6 @@ fun AutoScrollingText(
     }
 }
 
-/**
- * Eased fade for a DstIn mask (only alpha matters): stays near [from] longer, then eases into [to],
- * so the fade has no visible start line. [reversed] mirrors it for a left edge, where [to] sits at x = 0.
- */
 private fun easedFadeStops(from: Color, to: Color, reversed: Boolean = false): Array<Pair<Float, Color>> {
     val stops = arrayOf(
         0f to from,

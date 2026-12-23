@@ -2,9 +2,6 @@ package com.yuukifst.orpheus.ui.theme
 
 import androidx.compose.ui.graphics.Shape
 
-/**
- * Cached shape instances for list items and surfaces.
- */
 object ShapeCache {
     val smooth8: Shape get() = OrpheusActiveShapes.set.smooth8
     val smooth10: Shape get() = OrpheusActiveShapes.set.smooth10

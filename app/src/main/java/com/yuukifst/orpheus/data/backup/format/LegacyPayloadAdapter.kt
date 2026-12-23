@@ -12,15 +12,8 @@ import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Converts v1/v2 AppDataBackupPayload JSON into v3-compatible manifest + module map.
- */
 @Singleton
 class LegacyPayloadAdapter @Inject constructor() {
-
-    /**
-     * Adapts a legacy backup JSON (v1 or v2) into a v3 manifest + per-module JSON map.
-     */
     fun adapt(legacyJson: String, gson: Gson): Pair<BackupManifest, Map<String, String>> {
         val root = JsonParser.parseString(legacyJson).asJsonObject
         val formatVersion = root.get("formatVersion")?.asInt ?: 1
@@ -31,7 +24,6 @@ class LegacyPayloadAdapter @Inject constructor() {
         val modules = mutableMapOf<String, String>()
         val modulesInfo = mutableMapOf<String, BackupModuleInfo>()
 
-        // Handle preferences split for v1 (combined) vs v2 (separate)
         if (formatVersion == 1) {
             val preferences = root.getAsJsonArray("preferences")
             if (preferences != null && preferences.size() > 0) {

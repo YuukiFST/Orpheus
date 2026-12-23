@@ -32,7 +32,6 @@ fun TabAnimation(
     onSelectedColor: Color = MaterialTheme.colorScheme.onPrimary,
     unselectedColor: Color = MaterialTheme.colorScheme.surface,
     onUnselectedColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
-    title: String,
     selectedIndex: Int,
     onClick: () -> Unit,
     transformOrigin: TransformOrigin = TransformOrigin.Center,

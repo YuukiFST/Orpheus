@@ -5,7 +5,6 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,10 +17,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -57,8 +54,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,11 +62,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.presentation.components.subcomps.AutoSizingTextToFill
@@ -210,9 +203,6 @@ fun SongInfoBottomSheet(
 
     val evenCornerRadiusElems = 26.dp
 
-    val listItemShape = remember {
-        TerminalCornerShape
-    }
     val albumArtShape = remember(evenCornerRadiusElems) {
         TerminalCornerShape
     }
@@ -281,7 +271,6 @@ fun SongInfoBottomSheet(
         },
         sheetState = sheetState,
     ) {
-        // HERE WE APPLY THE FIX: Null out the overscroll factory for everything inside here
         CompositionLocalProvider(
             LocalOverscrollFactory provides null
         ) {
@@ -297,7 +286,6 @@ fun SongInfoBottomSheet(
                         modifier = Modifier
                             .padding(horizontal = 16.dp)
                     ) {
-                        // Row for the album art and the title (Always visible)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -348,7 +336,6 @@ fun SongInfoBottomSheet(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Swipeable Content
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -365,7 +352,7 @@ fun SongInfoBottomSheet(
                             verticalAlignment = Alignment.Top
                         ) { page ->
                             when (page) {
-                                0 -> { // Options / Actions
+                                0 -> {
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth(),
@@ -595,7 +582,7 @@ fun SongInfoBottomSheet(
                                         }
                                     }
                                 }
-                                1 -> { // Details / Info
+                                1 -> {
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth(),
@@ -613,7 +600,6 @@ fun SongInfoBottomSheet(
                                                     headline = stringResource(R.string.song_info_label_duration),
                                                     supporting = formatDuration(song.duration),
                                                     icon = Icons.Rounded.Schedule,
-                                                    iconDescription = stringResource(R.string.cd_duration_icon),
                                                     shape = infoSegmentItemShape,
                                                 )
 
@@ -622,7 +608,6 @@ fun SongInfoBottomSheet(
                                                         headline = stringResource(R.string.song_field_genre),
                                                         supporting = song.genre,
                                                         icon = Icons.Rounded.MusicNote,
-                                                        iconDescription = stringResource(R.string.cd_genre_icon),
                                                         shape = infoSegmentItemShape,
                                                         onClick = onNavigateToGenre,
                                                     )
@@ -632,7 +617,6 @@ fun SongInfoBottomSheet(
                                                     headline = stringResource(R.string.song_field_album),
                                                     supporting = song.album,
                                                     icon = Icons.Rounded.Album,
-                                                    iconDescription = stringResource(R.string.cd_album_icon),
                                                     shape = infoSegmentItemShape,
                                                     onClick = onNavigateToAlbum,
                                                 )
@@ -641,7 +625,6 @@ fun SongInfoBottomSheet(
                                                     headline = stringResource(R.string.song_field_artist),
                                                     supporting = song.displayArtist,
                                                     icon = Icons.Rounded.Person,
-                                                    iconDescription = stringResource(R.string.cd_artist_icon),
                                                     shape = infoSegmentItemShape,
                                                     onClick = {
                                                         if (song.artists.size > 1) {
@@ -657,7 +640,6 @@ fun SongInfoBottomSheet(
                                                         headline = stringResource(R.string.song_info_label_song_metadata),
                                                         supporting = audioMetaLabel,
                                                         icon = Icons.Rounded.Info,
-                                                        iconDescription = stringResource(R.string.cd_audio_format_icon),
                                                         shape = infoSegmentItemShape,
                                                     )
                                                 }
@@ -666,13 +648,6 @@ fun SongInfoBottomSheet(
                                                     headline = songLocationInfo.label,
                                                     supporting = songLocationInfo.value,
                                                     icon = if (songLocationInfo.isCloud) Icons.Rounded.Cloud else Icons.Rounded.AudioFile,
-                                                    iconDescription = stringResource(
-                                                        if (songLocationInfo.isCloud) {
-                                                            R.string.cd_provider_icon
-                                                        } else {
-                                                            R.string.cd_file_icon
-                                                        }
-                                                    ),
                                                     shape = infoSegmentItemShape,
                                                 )
                                             }
@@ -687,7 +662,6 @@ fun SongInfoBottomSheet(
                     }
                 }
 
-                // Bottom Tab Bar
                 PrimaryTabRow(
                     selectedTabIndex = pagerState.currentPage,
                     modifier = Modifier
@@ -704,7 +678,6 @@ fun SongInfoBottomSheet(
                 ) {
                     TabAnimation(
                         index = 0,
-                        title = stringResource(R.string.song_info_tab_options),
                         selectedIndex = pagerState.currentPage,
                         onClick = {
                             scope.launch {
@@ -729,7 +702,6 @@ fun SongInfoBottomSheet(
 
                     TabAnimation(
                         index = 1,
-                        title = stringResource(R.string.song_info_tab_details),
                         selectedIndex = pagerState.currentPage,
                         onClick = {
                             scope.launch {
@@ -1088,7 +1060,6 @@ private fun SongInfoSegmentedListItem(
     headline: String,
     supporting: String,
     icon: ImageVector,
-    iconDescription: String,
     shape: Shape,
     onClick: (() -> Unit)? = null,
 ) {
@@ -1111,12 +1082,10 @@ private fun SongInfoSegmentedListItem(
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             content = { Text(headline) },
-            // Read-only values (such as the file path) can be selected and copied.
             supportingContent = {
                 if (onClick == null) SelectionContainer { Text(supporting) } else Text(supporting)
             },
             leadingContent = {
-                // The headline already names the row; the icon is decorative.
                 Icon(
                     imageVector = icon,
                     contentDescription = null,

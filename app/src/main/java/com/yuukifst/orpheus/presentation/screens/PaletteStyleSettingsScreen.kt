@@ -6,7 +6,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -542,15 +541,6 @@ private fun PaletteSwatchSquare(
         modifier = modifier
             .aspectRatio(1f)
     ) {
-        val circleRadius = maxWidth / 2
-        val innerCorner by animateDpAsState(
-            targetValue = if (selected) 12.dp else circleRadius,
-            label = "paletteInnerCorner"
-        )
-        val outerCorner by animateDpAsState(
-            targetValue = if (selected) 16.dp else circleRadius,
-            label = "paletteOuterCorner"
-        )
         val outlinePadding by animateDpAsState(
             targetValue = if (selected) 4.dp else 0.dp,
             label = "paletteOutlinePadding"

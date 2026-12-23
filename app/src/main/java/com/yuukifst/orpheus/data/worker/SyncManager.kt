@@ -33,9 +33,6 @@ import timber.log.Timber
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Data class representing the progress of the sync operation.
- */
 data class SyncProgress(
     val isRunning: Boolean = false,
     val currentCount: Int = 0,
@@ -71,19 +68,15 @@ class SyncManager @Inject constructor(
     private val sharingScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var mediaStoreAutoSyncJob: Job? = null
     private val autoSyncLock = Any()
-    // In-memory only: lives in this @Singleton for the process lifetime, so no leak.
     @Volatile
     private var lastForegroundSyncTime = 0L
     @Volatile
     private var currentSyncWorkId: UUID? = null
 
-    // Exposes a simple Flow<Boolean>.
     val isSyncing: Flow<Boolean> =
         workManager.getWorkInfosForUniqueWorkFlow(SyncWorker.WORK_NAME)
             .map { workInfos ->
                 val isRunning = workInfos.any { it.state == WorkInfo.State.RUNNING }
-                // Fresh enqueued work is about to start. Retried enqueued work is in
-                // backoff and does no work, so it should not keep the UI in syncing state.
                 val isFreshlyEnqueued = workInfos.any {
                     it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount == 0
                 }
@@ -96,11 +89,6 @@ class SyncManager @Inject constructor(
                 replay = 1
             )
 
-    /**
-     * Emits once each time the library sync finishes in a FAILED state with no other
-     * run still active. Used to surface a one-shot "sync failed" message to the user,
-     * which the [syncProgress] flow alone cannot do (it silently reverts to idle).
-     */
     val syncFailed: Flow<Unit> =
         workManager.getWorkInfosForUniqueWorkFlow(SyncWorker.WORK_NAME)
             .map { workInfos ->
@@ -117,12 +105,6 @@ class SyncManager @Inject constructor(
 
     private val started = AtomicBoolean(false)
 
-    /**
-     * Starts background observation (storage-change auto-sync, app-foreground catch-up)
-     * and schedules periodic maintenance. Called once from OrpheusApplication.onCreate
-     * so the launch site is explicit and greppable instead of hidden in DI construction.
-     * Idempotent — extra calls are no-ops.
-     */
     fun start() {
         if (!started.compareAndSet(false, true)) return
         observeStorageChanges()
@@ -130,11 +112,6 @@ class SyncManager @Inject constructor(
         schedulePeriodicMaintenance()
     }
 
-    /**
-     * Schedules the once-a-day heavy maintenance (LRC/cache/cloud). Uses a dedicated unique
-     * name distinct from [SyncWorker.WORK_NAME], so it never drives the foreground sync
-     * indicator. KEEP preserves the existing schedule across launches.
-     */
     private fun schedulePeriodicMaintenance() {
         workManager.enqueueUniquePeriodicWork(
             SyncWorker.PERIODIC_MAINTENANCE_WORK_NAME,
@@ -143,9 +120,6 @@ class SyncManager @Inject constructor(
         )
     }
 
-    /**
-     * Flow that exposes the detailed sync progress including song count.
-     */
     val syncProgress: Flow<SyncProgress> =
         workManager.getWorkInfosForUniqueWorkFlow(SyncWorker.WORK_NAME)
             .map { workInfos ->
@@ -198,32 +172,9 @@ class SyncManager @Inject constructor(
                 replay = 1
             )
 
-    /**
-     * Emits `true` while the worker is in the early "library changes" phases —
-     * scanning MediaStore for added/removed/modified files and writing them to the
-     * unified DB. This is what powers the pull-to-refresh indicator: the UI only
-     * needs to confirm that local additions/deletions have landed.
-     */
     val isFetchingChanges: Flow<Boolean> = syncProgress
         .map { progress ->
             progress.isRunning && progress.phase in CHANGE_PHASES
-        }
-        .distinctUntilChanged()
-        .shareIn(
-            scope = sharingScope,
-            started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
-            replay = 1
-        )
-
-    /**
-     * Emits `true` while the worker is performing background maintenance that does
-     * not gate the user's pull-to-refresh gesture: LRC scanning, album-art cache
-     * cleanup, and cloud-source synchronization. This drives the slim linear
-     * indicator under [LibraryActionRow].
-     */
-    val isPerformingMaintenance: Flow<Boolean> = syncProgress
-        .map { progress ->
-            progress.isRunning && progress.phase in MAINTENANCE_PHASES
         }
         .distinctUntilChanged()
         .shareIn(
@@ -254,11 +205,6 @@ class SyncManager @Inject constructor(
         }
     }
 
-    /**
-     * Performs an incremental sync, only processing files that have changed
-     * since the last sync. Much faster for large libraries with few changes.
-     * This is the recommended sync method for pull-to-refresh actions.
-     */
     fun incrementalSync() {
         Timber.tag(TAG).i("Incremental sync requested - Scheduling incremental worker")
         enqueueSyncWork(
@@ -267,10 +213,6 @@ class SyncManager @Inject constructor(
         )
     }
 
-    /**
-     * Performs a full library rescan, ignoring the last sync timestamp.
-     * Use this when the user explicitly wants to force a complete rescan.
-     */
     fun fullSync(deepScan: Boolean = true) {
         Timber.tag(TAG).i("Full sync requested - Scheduling full sync worker")
         enqueueSyncWork(
@@ -279,11 +221,6 @@ class SyncManager @Inject constructor(
         )
     }
 
-    /**
-     * Rebuilds local MediaStore-backed songs from scratch while preserving cloud sources.
-     * Local imported lyrics, favorites, and user metadata edits are removed for the rebuilt songs.
-     * Use when local library data is corrupted or songs are missing.
-     */
     fun rebuildDatabase() {
         Timber.tag(TAG).i("Rebuild database requested - Scheduling rebuild worker")
         enqueueSyncWork(
@@ -292,11 +229,6 @@ class SyncManager @Inject constructor(
         )
     }
 
-    /**
-     * Schedules a fresh local incremental sync, replacing any pending foreground sync work.
-     * The worker detects directory-rule version changes, so this still becomes a full local pass
-     * when the caller just changed the selected folders.
-     */
     fun forceRefresh() {
         Timber.tag(TAG).i("Manual local refresh requested - Scheduling incremental worker")
         enqueueSyncWork(
@@ -361,9 +293,6 @@ class SyncManager @Inject constructor(
     }
 
     private fun observeAppForeground() {
-        // ProcessLifecycleOwner is application-scoped; the observer and this @Singleton both
-        // live for the whole process, so registering once here cannot leak.
-        // addObserver must run on the main thread (Lifecycle enforces this).
         val registerObserver = {
             ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {
@@ -378,12 +307,6 @@ class SyncManager @Inject constructor(
         }
     }
 
-    /**
-     * Fast, maintenance-free incremental sync triggered when the app returns to the
-     * foreground. Catches files MediaStore indexed while we were backgrounded (the
-     * ContentObserver is only registered in the foreground). Guarded by an in-memory
-     * cooldown so quick minimize/restore cycles don't pile up redundant work.
-     */
     private fun maybeRunForegroundCatchUpSync() {
         val now = System.currentTimeMillis()
         if (now - lastForegroundSyncTime < FOREGROUND_SYNC_COOLDOWN_MS) {
@@ -391,10 +314,6 @@ class SyncManager @Inject constructor(
             return
         }
         sharingScope.launch {
-            // Never auto-sync before initial setup finishes: this fires on the very first
-            // app foreground (while the user is still on the setup screen, before the media
-            // permission exists). That run would scan zero files, "succeed", and write
-            // lastSyncTimestamp — permanently hiding the first-install sync indicator.
             if (!userPreferencesRepository.initialSetupDoneFlow.first()) {
                 Timber.tag(TAG).d("Skipping foreground catch-up sync: initial setup not finished")
                 return@launch
@@ -428,7 +347,6 @@ class SyncManager @Inject constructor(
             request
         )
         if (notifyObserver) {
-            // Keep reactive MediaStore-based views in sync with manual refresh actions.
             mediaStoreObserver.forceRescan()
         }
     }
@@ -442,13 +360,6 @@ class SyncManager @Inject constructor(
             SyncProgress.SyncPhase.FETCHING_MEDIASTORE,
             SyncProgress.SyncPhase.PROCESSING_FILES,
             SyncProgress.SyncPhase.SAVING_TO_DATABASE
-        )
-
-        private val MAINTENANCE_PHASES = setOf(
-            SyncProgress.SyncPhase.SCANNING_LRC,
-            SyncProgress.SyncPhase.CLEANING_CACHE,
-            SyncProgress.SyncPhase.SYNCING_CLOUD,
-            SyncProgress.SyncPhase.COMPLETING
         )
     }
 }

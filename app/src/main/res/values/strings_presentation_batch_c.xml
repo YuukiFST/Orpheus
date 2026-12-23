@@ -7,9 +7,6 @@
     <string name="library_retry">Retry</string>
 
     <!-- Library empty (paginated) -->
-    <string name="library_no_songs_in_library_message">No songs found in your library.</string>
-    <string name="library_no_songs_rescan_hint">Try rescanning your library in settings if you have music on your device.</string>
-    <string name="cd_no_songs_in_library">No songs found</string>
 
     <!-- Library action row -->
     <string name="library_action_new">New</string>

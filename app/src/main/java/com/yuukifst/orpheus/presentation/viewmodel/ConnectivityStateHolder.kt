@@ -25,9 +25,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,33 +35,19 @@ data class BluetoothAudioDeviceState(
     val batteryPercent: Int? = null
 )
 
-/**
- * Manages WiFi and Bluetooth connectivity state.
- * Extracted from PlayerViewModel to improve modularity.
- *
- * Responsibilities:
- * - WiFi state tracking (enabled, radio state, network name)
- * - Bluetooth state tracking (enabled, active device name, discovered/connected audio devices)
- * - System callback registration and lifecycle management
- */
 @Singleton
 class ConnectivityStateHolder @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    // WiFi State
     private val _isWifiEnabled = MutableStateFlow(false)
     val isWifiEnabled: StateFlow<Boolean> = _isWifiEnabled.asStateFlow()
 
     private val _isWifiRadioOn = MutableStateFlow(false)
-    val isWifiRadioOn: StateFlow<Boolean> = _isWifiRadioOn.asStateFlow()
 
     private val _wifiName = MutableStateFlow<String?>(null)
-    val wifiName: StateFlow<String?> = _wifiName.asStateFlow()
 
     private val _isOnline = MutableStateFlow(false)
-    val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()
 
-    // Bluetooth State
     private val _isBluetoothEnabled = MutableStateFlow(false)
     val isBluetoothEnabled: StateFlow<Boolean> = _isBluetoothEnabled.asStateFlow()
 
@@ -72,16 +55,9 @@ class ConnectivityStateHolder @Inject constructor(
     val bluetoothName: StateFlow<String?> = _bluetoothName.asStateFlow()
 
     private val _bluetoothAudioDeviceStates = MutableStateFlow<List<BluetoothAudioDeviceState>>(emptyList())
-    val bluetoothAudioDeviceStates: StateFlow<List<BluetoothAudioDeviceState>> = _bluetoothAudioDeviceStates.asStateFlow()
 
     private val _bluetoothAudioDevices = MutableStateFlow<List<String>>(emptyList())
-    val bluetoothAudioDevices: StateFlow<List<String>> = _bluetoothAudioDevices.asStateFlow()
 
-
-    /**
-     * Manually refresh local connection info (e.g. WiFi SSID).
-     */
-    // System services
     private val connectivityManager: ConnectivityManager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     private val wifiManager: WifiManager? =
@@ -92,7 +68,6 @@ class ConnectivityStateHolder @Inject constructor(
     private val audioManager: android.media.AudioManager =
         context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
 
-    // Callbacks and receivers
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var wifiStateReceiver: BroadcastReceiver? = null
     private var bluetoothStateReceiver: BroadcastReceiver? = null
@@ -101,14 +76,10 @@ class ConnectivityStateHolder @Inject constructor(
     private var isInitialized = false
     private val discoveredBluetoothAudioDevices = linkedMapOf<String, BluetoothAudioDeviceState>()
 
-    /**
-     * Initialize connectivity monitoring. Should be called once from ViewModel.
-     */
     fun initialize() {
         if (isInitialized) return
         isInitialized = true
 
-        // Initial state check
         val activeNetwork = connectivityManager.activeNetwork
         val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork)
         updateWifiRadioState()
@@ -122,13 +93,10 @@ class ConnectivityStateHolder @Inject constructor(
 
         updateBluetoothEnabledState()
 
-        // Register WiFi network callback
         networkCallback = object : ConnectivityManager.NetworkCallback() {
-            // Track all valid networks to handle rapid switching
             private val availableNetworks = mutableSetOf<Network>()
 
             override fun onAvailable(network: Network) {
-                // Network is available, but waiting for capability check
             }
 
             override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
@@ -169,7 +137,6 @@ class ConnectivityStateHolder @Inject constructor(
             .build()
         connectivityManager.registerNetworkCallback(request, networkCallback!!)
 
-        // Register receivers
         wifiStateReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == WifiManager.WIFI_STATE_CHANGED_ACTION) {
@@ -218,7 +185,6 @@ class ConnectivityStateHolder @Inject constructor(
             }
         )
 
-        // Audio Device Callback
         audioDeviceCallback = object : android.media.AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>?) {
                 updateAudioDevices()
@@ -240,7 +206,6 @@ class ConnectivityStateHolder @Inject constructor(
         _wifiName.value = if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R && hasFineLocationPermission()) {
             readConnectedWifiSsid()
         } else {
-            // On Android 12+ we intentionally avoid SSID reads unless already permitted.
             "WiFi Connected"
         }
     }
@@ -516,9 +481,6 @@ class ConnectivityStateHolder @Inject constructor(
         }
     }
 
-    /**
-     * Cleanup resources. Should be called from ViewModel's onCleared.
-     */
     fun onCleared() {
         networkCallback?.let { 
             runCatching { connectivityManager.unregisterNetworkCallback(it) }

@@ -27,8 +27,6 @@ class PlaylistDismissUndoStateHolder @Inject constructor(
         scope: CoroutineScope,
         currentSong: Song?,
         queue: List<Song>,
-        queueName: String,
-        getUiState: () -> PlayerUiState,
         updateUiState: (((PlayerUiState) -> PlayerUiState) -> Unit),
         disconnectRemoteIfNeeded: suspend () -> Unit,
         clearPlayback: () -> Unit,
@@ -110,8 +108,6 @@ class PlaylistDismissUndoStateHolder @Inject constructor(
                             dismissedPosition = 0L,
                         )
                     }
-                    // Re-clear + keep sheet hidden: MediaController can rehydrate currentSong
-                    // while the undo bar is visible; without this the mini player snaps back.
                     clearStablePlaybackState()
                     clearPlayback()
                     setSheetVisible(false)

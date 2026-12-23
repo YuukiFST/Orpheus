@@ -3,13 +3,11 @@ package com.yuukifst.orpheus.data.youtube
 import androidx.compose.runtime.Immutable
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
 
-/** YouTube channel whose videos stay out of search results. */
 @Immutable
 data class BlockedYouTubeChannel(
     val name: String,
     val url: String? = null,
 ) {
-    /** The URL identifies the channel; the name is the fallback when either side lacks one. */
     fun matches(track: YouTubeTrack): Boolean =
         if (url != null && track.channelUrl != null) {
             url == track.channelUrl

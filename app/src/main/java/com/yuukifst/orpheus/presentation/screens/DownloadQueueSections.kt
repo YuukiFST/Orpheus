@@ -76,14 +76,12 @@ internal class DownloadQueueActions(
     val onRetryAll: () -> Unit,
 )
 
-/** Rows that move between download sections slide to their new place instead of jumping. */
 internal fun LazyItemScope.downloadRowAnimation(): Modifier = Modifier.animateItem(
     fadeInSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
     fadeOutSpec = tween(durationMillis = OrpheusMotion.DurationMicro),
     placementSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
 )
 
-/** Failed, Downloading and Up next sections of the Downloads list, failures first; each is left out when empty. */
 internal fun LazyListScope.downloadQueueSections(
     current: YouTubeTrack?,
     pending: ImmutableList<YouTubeTrack>,
@@ -170,7 +168,6 @@ internal fun LazyListScope.downloadQueueSections(
             }
         }
     }
-
 }
 
 @Composable
@@ -194,7 +191,6 @@ internal fun DownloadSectionHeader(
     }
 }
 
-/** Thumbnail, title and subtitle of a queued track, with optional [details] under them and trailing [actions]. */
 @Composable
 private fun DownloadQueueRow(
     track: YouTubeTrack,
@@ -244,7 +240,6 @@ private fun DownloadQueueRow(
     }
 }
 
-/** Collects progress itself so each tick recomposes only this bar and label, not the list. */
 @Composable
 private fun CurrentDownloadProgress(
     videoId: String,

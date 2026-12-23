@@ -9,13 +9,6 @@ import kotlinx.coroutines.Dispatchers
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Injectable dispatcher abstraction so coroutine-heavy classes can be unit-tested
- * deterministically with a TestDispatcher instead of hardcoded [Dispatchers].
- *
- * Prefer injecting this over referencing [Dispatchers.IO]/[Dispatchers.Default]
- * directly in new or touched code.
- */
 interface DispatcherProvider {
     val main: CoroutineDispatcher
     val io: CoroutineDispatcher

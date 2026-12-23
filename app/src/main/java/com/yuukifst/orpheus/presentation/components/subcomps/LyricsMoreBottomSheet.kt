@@ -15,11 +15,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
@@ -28,12 +25,9 @@ import androidx.compose.material.icons.rounded.FormatAlignCenter
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.BrightnessHigh
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -46,7 +40,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -86,20 +79,16 @@ fun LyricsMoreBottomSheet(
     onShowTranslationChange: (Boolean) -> Unit,
     onShowRomanizationChange: (Boolean) -> Unit,
     immersiveLyricsEnabled: Boolean,
-    // BottomToggleRow params
     isShuffleEnabled: Boolean,
     repeatMode: Int,
     isFavoriteProvider: () -> Boolean,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: () -> Unit,
-    // Colors
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     accentColor: Color = MaterialTheme.colorScheme.primary,
-    onAccentColor: Color = MaterialTheme.colorScheme.onPrimary,
-    tertiaryColor: Color = MaterialTheme.colorScheme.tertiary,
-    onTertiaryColor: Color = MaterialTheme.colorScheme.onTertiary
+    onAccentColor: Color = MaterialTheme.colorScheme.onPrimary
 ) {
     val navigationBarsPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var showResetDialog by remember { mutableStateOf(false) }
@@ -112,21 +101,16 @@ fun LyricsMoreBottomSheet(
         shape = TerminalCornerShape,
         contentWindowInsets = { WindowInsets(top = 0, bottom = 0) }
     ) {
-        val screenHeight = LocalConfiguration.current.screenHeightDp.dp
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                //.heightIn(max = screenHeight * 0.85f)
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp + navigationBarsPadding)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // No Title - "Expressive" relies on visual grouping
-
             val itemBackgroundColor = contentColor.copy(alpha = 0.08f)
 
-            // Lyrics Actions Group
             Column(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -138,7 +122,6 @@ fun LyricsMoreBottomSheet(
                     color = accentColor,
                     style = MaterialTheme.typography.bodyLargeEmphasized
                 )
-                 // Save lyrics to .lrc
                 if (lyrics != null) {
                     ListItem(
                         content = { Text(stringResource(R.string.save_lyrics_dialog_title).substringBefore("?")) },
@@ -164,7 +147,6 @@ fun LyricsMoreBottomSheet(
                     )
                 }
 
-                // Reset imported lyrics
                 val resetShape = if (lyrics != null) {
                     TerminalCornerShape
                 } else {
@@ -223,7 +205,6 @@ fun LyricsMoreBottomSheet(
                 )
             }
 
-            // Appearance Group
             Column(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -302,7 +283,6 @@ fun LyricsMoreBottomSheet(
                 }
             }
 
-            // Control Settings Group
             val isSyncVisible = showSyncedLyrics
             val isRomanizationVisible = hasRomanizedLyrics
             val isTranslationVisible = hasTranslatedLyrics
@@ -310,15 +290,6 @@ fun LyricsMoreBottomSheet(
             val isKeepScreenOnVisible = true
 
             if (isSyncVisible || isRomanizationVisible || isTranslationVisible || isKeepScreenOnVisible) {
-                // Determine first and last items for rounding
-                val isRomanizationFirst = isRomanizationVisible && !isSyncVisible
-                val isTranslationFirst = isTranslationVisible && !isSyncVisible && !isRomanizationVisible
-
-                val isSyncLast = isSyncVisible && !isRomanizationVisible && !isTranslationVisible && !isImmersiveVisible && !isKeepScreenOnVisible
-                val isRomanizationLast = isRomanizationVisible && !isTranslationVisible && !isImmersiveVisible && !isKeepScreenOnVisible
-                val isTranslationLast = isTranslationVisible && !isImmersiveVisible && !isKeepScreenOnVisible
-                val isImmersiveLast = isImmersiveVisible && !isKeepScreenOnVisible
-
                 Column(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -438,7 +409,6 @@ fun LyricsMoreBottomSheet(
                         )
                     }
 
-                    // Immersive Mode Toggle
                     if (isImmersiveVisible) {
                         ListItem(
                             content = { Text(stringResource(R.string.lyrics_more_disable_immersive_once)) },
@@ -477,7 +447,6 @@ fun LyricsMoreBottomSheet(
                         )
                     }
 
-                    // Keep Screen On Toggle
                     if (isKeepScreenOnVisible) {
                         ListItem(
                             content = { Text(stringResource(R.string.lyrics_more_keep_screen_on)) },
@@ -518,7 +487,6 @@ fun LyricsMoreBottomSheet(
             
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Playback Options
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

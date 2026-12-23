@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
@@ -15,21 +14,6 @@ import com.yuukifst.orpheus.ui.theme.rememberReduceMotion
 import kotlin.math.PI
 import kotlin.math.sin
 
-/**
- * Composable that draws a horizontal line with a sine-wave ripple.
- *
- * @param modifier Modifier for the Composable.
- * @param color Line color.
- * @param alpha Opacity (0f..1f).
- * @param strokeWidth Line thickness (Dp).
- * @param amplitude Wave amplitude (Dp) — the maximum height from the center.
- * @param waves Number of complete waves across the width (e.g. 1f = one wave).
- * @param phase Static phase shift (radians). Used only if animate = false.
- * @param animate If true, enables an infinite scrolling animation.
- * @param animationDurationMillis Duration in milliseconds of one full animation cycle.
- * @param samples Number of points used to draw the curve (more = smoother).
- * @param cap Line cap type (Round, Butt, Square).
- */
 @Composable
 fun SineWaveLine(
     modifier: Modifier = Modifier,
@@ -46,7 +30,6 @@ fun SineWaveLine(
 ) {
     val density = LocalDensity.current
 
-    // Only allocate an infinite transition when animation is enabled and motion is not reduced.
     val currentPhase = if (animate == true && !rememberReduceMotion()) {
         val infiniteTransition = rememberInfiniteTransition(label = "SineWaveAnimation")
         val animatedPhase by infiniteTransition.animateFloat(
@@ -68,20 +51,16 @@ fun SineWaveLine(
         val h = size.height
         val centerY = h / 2f
 
-        // Convert dp to px inside the draw scope for efficiency
         val strokePx = with(density) { strokeWidth.toPx() }
         val ampPx = with(density) { amplitude.toPx() }
 
         if (w <= 0f || samples < 2) return@Canvas
 
-        // Build the sine path using the current phase (animated or static)
         val path = Path().apply {
             val step = w / (samples - 1)
-            // Use currentPhase for the starting point
             moveTo(0f, centerY + (ampPx * sin(currentPhase)))
             for (i in 1 until samples) {
                 val x = i * step
-                // theta runs 0..(2π * waves)
                 val theta = (x / w) * (2f * PI.toFloat() * waves) + currentPhase
                 val y = centerY + ampPx * sin(theta)
                 lineTo(x, y)
@@ -101,17 +80,3 @@ fun SineWaveLine(
     }
 }
 
-/**
- * Static usage example:
- *
- * SineWaveLine(
- *     modifier = Modifier
- *         .fillMaxWidth()
- *         .height(28.dp),
- *     color = Color(0xFF00AEEF),
- *     alpha = 0.95f,
- *     strokeWidth = 3.dp,
- *     amplitude = 10.dp,
- *     waves = 1.6f
- * )
- */

@@ -39,28 +39,21 @@ class PlaylistsModuleHandler @Inject constructor(
     private val youTubePlaylistDao: YouTubePlaylistDao,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
     override val section = BackupSection.PLAYLISTS
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {
         val allPlaylists = playlistPreferencesRepository.getPlaylistsOnce()
 
-        // Only export local playlists. Cloud playlists are tied to service auth
-        // and would be empty on restore.
         val playlists = allPlaylists.filter { isBackedUpPlaylistSource(it.source) }
 
-        // Build a set of cloud song IDs to exclude from backup
         val cloudSongIds = buildCloudSongIdSet()
 
-        // Get metadata for local songs so we can match them on restore
         val allLocalSummaries = musicDao.getAllLocalSongSummaries()
         val summaryById = allLocalSummaries.associateBy { it.id.toString() }
 
-        // Filter cloud songs out of playlists and collect metadata
         val songMetadata = mutableMapOf<String, SongMetadataEntry>()
         val filteredPlaylists = playlists.map { playlist ->
             val localSongIds = playlist.songIds.filter { id -> id !in cloudSongIds }
-            // Collect metadata for matched local songs
             localSongIds.forEach { id ->
                 if (id !in songMetadata) {
                     summaryById[id]?.let { summary ->
@@ -76,7 +69,6 @@ class PlaylistsModuleHandler @Inject constructor(
             playlist.copy(songIds = localSongIds)
         }
 
-        // Encode cover images as Base64
         val coverImages = mutableMapOf<String, String>()
         filteredPlaylists.forEach { playlist ->
             val uri = playlist.coverImageUri ?: return@forEach
@@ -110,7 +102,6 @@ class PlaylistsModuleHandler @Inject constructor(
     }
 
     override suspend fun snapshot(): String = withContext(Dispatchers.IO) {
-        // Snapshot captures the current state as-is (including cloud songs) for rollback
         val playlists = playlistPreferencesRepository.getPlaylistsOnce()
         val payload = PlaylistsBackupPayload(
             playlists = playlists,
@@ -121,19 +112,8 @@ class PlaylistsModuleHandler @Inject constructor(
         gson.toJson(payload)
     }
 
-    /**
-     * Interface entry used only when decisions are empty (no conflicts). Prefer
-     * [restore] with explicit decisions from [RestorePlan.playlistConflictDecisions].
-     */
     override suspend fun restore(payload: String) = restore(payload, emptyMap())
 
-    /**
-     * Import playlists without wiping device data.
-     *
-     * - New playlists (no id/name match) are created.
-     * - Conflicts require a [PlaylistConflictAction] keyed by backup playlist id.
-     * - Sort option and per-playlist song order modes are left untouched.
-     */
     suspend fun restore(
         payload: String,
         decisions: Map<String, PlaylistConflictAction>
@@ -155,7 +135,6 @@ class PlaylistsModuleHandler @Inject constructor(
         userPreferencesRepository.clearLegacyUserPlaylists()
     }
 
-    /** Snapshot rollback must fully replace state, including order modes / sort. */
     override suspend fun rollback(snapshot: String) = withContext(Dispatchers.IO) {
         val element = JsonParser.parseString(snapshot)
         if (element.isJsonArray) {
@@ -199,8 +178,6 @@ class PlaylistsModuleHandler @Inject constructor(
         }
     }
 
-    // ---- Cover image helpers ----
-
     private fun readFileAsBase64(path: String): String? {
         return try {
             val file = File(path)
@@ -232,18 +209,6 @@ class PlaylistsModuleHandler @Inject constructor(
         }
     }
 
-    // ---- Song matching ----
-
-    /**
-     * Resolves backup song IDs to current device song IDs using metadata matching.
-     *
-     * Strategy:
-     * 1. Direct ID match + metadata verification → confirmed
-     * 2. If direct ID exists but metadata doesn't match → try metadata match (avoids false positives)
-     * 3. If direct ID doesn't exist → try metadata match
-     * 4. Metadata match: title + artist (case-insensitive), disambiguate with album + duration
-     * 5. No confident match → song is dropped from the playlist (kept as unresolved would risk false matches)
-     */
     private suspend fun resolvePlaylists(
         playlists: List<Playlist>,
         songMetadata: Map<String, SongMetadataEntry>
@@ -251,14 +216,12 @@ class PlaylistsModuleHandler @Inject constructor(
         val localSummaries = musicDao.getAllLocalSongSummaries()
         val currentSongsById = localSummaries.associateBy { it.id.toString() }
 
-        // Build index for metadata matching: normalized "title|artist" → list of candidates
         val metadataIndex = mutableMapOf<String, MutableList<SongSummary>>()
         localSummaries.forEach { song ->
             val key = normalizeMatchKey(song.title, song.artistName)
             metadataIndex.getOrPut(key) { mutableListOf() }.add(song)
         }
 
-        // Build the resolution map: backup songId → resolved songId (or null if unresolved)
         val resolutionCache = mutableMapOf<String, String?>()
         var totalSongs = 0
         var resolvedCount = 0
@@ -279,7 +242,6 @@ class PlaylistsModuleHandler @Inject constructor(
             Timber.tag(TAG).w("Playlist restore: $resolvedCount/$totalSongs songs resolved, $unresolvedCount unresolved")
         }
 
-        // Apply resolution to playlists, dropping unresolved songs
         return playlists.map { playlist ->
             val resolvedSongIds = playlist.songIds.mapNotNull { songId ->
                 resolutionCache[songId]
@@ -296,26 +258,20 @@ class PlaylistsModuleHandler @Inject constructor(
     ): String? {
         val meta = songMetadata[backupSongId]
 
-        // 1. Try direct ID match
         val directMatch = currentSongsById[backupSongId]
         if (directMatch != null) {
             if (meta == null) {
-                // No metadata to verify — accept direct match (same-device restore)
                 return backupSongId
             }
-            // Verify metadata matches to avoid false positives (e.g., reused MediaStore ID)
             if (metadataMatches(meta, directMatch)) {
                 return backupSongId
             }
-            // Direct ID exists but is a different song — fall through to metadata matching
         }
 
-        // 2. No metadata available — can't do metadata matching
         if (meta == null) {
             return if (directMatch != null) backupSongId else null
         }
 
-        // 3. Try metadata matching
         val matchKey = normalizeMatchKey(meta.title, meta.artist)
         val candidates = metadataIndex[matchKey] ?: return null
 
@@ -323,7 +279,6 @@ class PlaylistsModuleHandler @Inject constructor(
             return candidates[0].id.toString()
         }
 
-        // Multiple candidates — disambiguate with album and duration
         val albumMatch = candidates.filter { candidate ->
             normalizeText(candidate.albumName) == normalizeText(meta.album)
         }
@@ -331,7 +286,6 @@ class PlaylistsModuleHandler @Inject constructor(
             return albumMatch[0].id.toString()
         }
 
-        // Try duration (within 2 second tolerance)
         val durationCandidates = (albumMatch.ifEmpty { candidates }).filter { candidate ->
             kotlin.math.abs(candidate.duration - meta.duration) <= DURATION_TOLERANCE_MS
         }
@@ -339,7 +293,6 @@ class PlaylistsModuleHandler @Inject constructor(
             return durationCandidates[0].id.toString()
         }
 
-        // Ambiguous — no confident match
         return null
     }
 
@@ -362,8 +315,6 @@ class PlaylistsModuleHandler @Inject constructor(
         musicDao.getAllJellyfinSongIds().mapTo(cloudIds) { it.toString() }
         return cloudIds
     }
-
-    // ---- Import helpers ----
 
     private suspend fun applyPlaylistImport(
         backupPlaylists: List<Playlist>,
@@ -542,8 +493,6 @@ class PlaylistsModuleHandler @Inject constructor(
             .orEmpty()
     }
 
-    // ---- Legacy format ----
-
     private suspend fun restoreLegacyPreferenceEntries(
         payload: String,
         decisions: Map<String, PlaylistConflictAction>
@@ -589,9 +538,6 @@ class PlaylistsModuleHandler @Inject constructor(
         userPreferencesRepository.clearLegacyUserPlaylists()
     }
 
-    // ---- Data classes ----
-
-    /** Song metadata stored alongside playlists for cross-device matching. */
     data class SongMetadataEntry(
         val title: String,
         val artist: String,
@@ -603,11 +549,8 @@ class PlaylistsModuleHandler @Inject constructor(
         val playlists: List<Playlist>? = null,
         val playlistSongOrderModes: Map<String, String>? = null,
         val playlistsSortOption: String? = null,
-        /** Song metadata for cross-device matching. Key = songId from backup. Null in legacy/snapshot payloads. */
         val songMetadata: Map<String, SongMetadataEntry>? = null,
-        /** Base64-encoded cover images. Key = playlist ID. Null if no custom covers. */
         val coverImages: Map<String, String>? = null,
-        /** YouTube Search tracks stored outside playlist.songIds. Null when none / legacy. */
         val youtubeTracks: List<PlaylistYouTubeBackupEntry>? = null,
     )
 
@@ -615,7 +558,6 @@ class PlaylistsModuleHandler @Inject constructor(
         private const val TAG = "PlaylistsModuleHandler"
         private const val DURATION_TOLERANCE_MS = 2000L
 
-        /** Playlist sources that are backed up. Cloud-sourced playlists are excluded. */
         private fun isBackedUpPlaylistSource(source: String): Boolean =
             source == "LOCAL" || isSmartPlaylistSource(source)
 

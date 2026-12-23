@@ -83,11 +83,6 @@ internal fun PlayerArtistPickerBottomSheet(
         normalizedItems.sortedByDescending { it.isPrimary }
     }
 
-    val countLabel = when (shortcutItems.size) {
-        1 -> stringResource(R.string.artist_picker_count_single)
-        else -> stringResource(R.string.artist_picker_count_multiple, shortcutItems.size)
-    }
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -260,8 +255,6 @@ private fun artistShortcutShape(
     index: Int,
     count: Int
 ): RoundedCornerShape {
-    val outerCorner = 26.dp
-    val innerCorner = 10.dp
     return when {
         count <= 1 -> TerminalCornerShape
         index == 0 -> TerminalCornerShape

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -93,7 +92,6 @@ fun DownloadsScreen(
     var trackToRename by remember { mutableStateOf<YouTubeTrack?>(null) }
     val queueState by viewModel.queueState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
-    // Drag preview of "Up next"; committed to the queue once the drag ends.
     var localPending by remember(queueState.pending) { mutableStateOf(queueState.pending) }
     var draggedVideoId by remember { mutableStateOf<String?>(null) }
     val reorderableState = rememberReorderableLazyListState(
@@ -154,7 +152,6 @@ fun DownloadsScreen(
             )
 
             if (loadedDownloads == null) {
-                // Waiting for the first database answer: show nothing rather than a false empty state.
             } else if (downloads.isEmpty() && queueState.isEmpty) {
                 Box(
                     modifier = Modifier
@@ -235,7 +232,6 @@ private fun DownloadedTrackItem(
     modifier: Modifier = Modifier,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    // Delete removes the file for good, so the first tap only arms it; it disarms after 3 s or when the menu closes.
     var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(confirmDelete) {
         if (confirmDelete) {

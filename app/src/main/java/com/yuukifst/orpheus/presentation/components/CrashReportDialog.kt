@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
@@ -29,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -39,10 +37,6 @@ import com.yuukifst.orpheus.utils.CrashLogData
 import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
 
-/**
- * Material3 Expressive styled dialog that displays crash information
- * and provides options to copy or share the crash log.
- */
 @Composable
 fun CrashReportDialog(
     crashLog: CrashLogData,
@@ -81,7 +75,6 @@ fun CrashReportDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Crash info card
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
                     shape = TerminalCornerShape,
@@ -115,7 +108,6 @@ fun CrashReportDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Action buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)

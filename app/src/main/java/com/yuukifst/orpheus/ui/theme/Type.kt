@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.yuukifst.orpheus.R
 
-/** Orpheus Dark/Light mono face — not used by Pixel theme. */
 val JetBrainsMonoNerd = FontFamily(
     Font(R.font.jetbrains_mono_nerd_regular, FontWeight.Normal),
     Font(R.font.jetbrains_mono_nerd_medium, FontWeight.Medium),
@@ -256,16 +255,6 @@ val Typography = Typography(
 private const val TabularNums = "tnum"
 private const val LabelTrackingSp = 0.8f
 
-/**
- * Orpheus Dark/Light Material typography (mono).
- *
- * Semantic roles for screen polish (Phases 2–5) — map UI copy to these, do not invent ad-hoc sizes:
- * - **Title** — primary track / screen heading → prefer `titleLarge` / `titleMedium` / `headline*`
- * - **Meta** — artist, secondary line, timestamps → prefer `bodyMedium` / `bodySmall` (tabular nums on body)
- * - **Label** — chrome labels, settings rows, section labels → prefer `labelLarge` / `labelMedium` / `labelSmall`
- *
- * Pixel mode uses [Typography] / [ExpTitleTypography] / Montserrat — keep Pixel styles; do not force mono there.
- */
 val TerminalTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = JetBrainsMonoNerd,

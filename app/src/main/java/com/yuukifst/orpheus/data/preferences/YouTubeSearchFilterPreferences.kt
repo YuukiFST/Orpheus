@@ -13,10 +13,8 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Empty code = NewPipe's default content country. */
 const val YOUTUBE_SEARCH_REGION_DEFAULT = ""
 
-/** ISO 3166 codes offered in Settings; YouTube uses this as the `gl` ranking hint. */
 val YOUTUBE_SEARCH_REGION_CODES = listOf(
     YOUTUBE_SEARCH_REGION_DEFAULT,
     "US", "GB", "CA", "AU", "IE", "DE", "FR", "ES", "IT", "NL", "SE", "JP", "KR", "MX", "AR",
@@ -27,7 +25,6 @@ internal fun sanitizeYouTubeSearchRegion(raw: String?): String {
     return if (code in YOUTUBE_SEARCH_REGION_CODES) code else YOUTUBE_SEARCH_REGION_DEFAULT
 }
 
-/** Language YouTube Search results are kept in; [languageTag] is the BCP 47 tag ("" for any). */
 enum class YouTubeResultLanguage(val languageTag: String) {
     ANY(""),
     ENGLISH("en"),
@@ -43,18 +40,10 @@ enum class YouTubeResultLanguage(val languageTag: String) {
     }
 }
 
-/**
- * Stored result language; before it existed, "hide Portuguese" was the only filter, and its users
- * asked for English-only results, so it maps to [YouTubeResultLanguage.ENGLISH].
- */
 internal fun resolveYouTubeResultLanguage(storedTag: String?, legacyHidePortuguese: Boolean?): YouTubeResultLanguage =
     YouTubeResultLanguage.fromLanguageTag(storedTag)
         ?: if (legacyHidePortuguese == true) YouTubeResultLanguage.ENGLISH else YouTubeResultLanguage.ANY
 
-/**
- * YouTube Search result filters. Kept out of [UserPreferencesRepository] (already ~2k lines);
- * shares the same "settings" DataStore.
- */
 @Singleton
 class YouTubeSearchFilterPreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,
@@ -79,7 +68,6 @@ class YouTubeSearchFilterPreferences @Inject constructor(
             )
         }.distinctUntilChanged()
 
-    /** Blocked channels, sorted by name. */
     val blockedChannelsFlow: Flow<List<BlockedYouTubeChannel>> =
         dataStore.data.map { preferences ->
             preferences[Keys.BLOCKED_CHANNELS].orEmpty()

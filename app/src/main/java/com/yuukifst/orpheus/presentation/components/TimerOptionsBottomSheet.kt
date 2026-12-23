@@ -3,7 +3,6 @@ package com.yuukifst.orpheus.presentation.components
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
@@ -56,7 +54,7 @@ import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
 import androidx.compose.ui.text.style.TextOverflow
 
-val predefinedTimes = listOf(0, 5, 10, 15, 20, 30, 45, 60) // 0 represents 'Off'
+val predefinedTimes = listOf(0, 5, 10, 15, 20, 30, 45, 60)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -70,7 +68,6 @@ fun TimerOptionsBottomSheet(
     onCancelCountedPlay: () -> Unit,
     onSetPredefinedTimer: (minutes: Int) -> Unit,
     onSetEndOfTrackTimer: (enable: Boolean) -> Unit,
-    onOpenCustomTimePicker: () -> Unit,
     onCancelTimer: () -> Unit
 ) {
     var showCustomTimePicker by rememberSaveable { mutableStateOf(false) }
@@ -81,18 +78,11 @@ fun TimerOptionsBottomSheet(
     val isSwitchEnabled = isEndOfTrackTimerActive
 
     var counterSliderPosition by remember { mutableStateOf(1f) }
-    var isTimerMode by remember { mutableStateOf(true) } // true = timer mode, false = counter mode
+    var isTimerMode by remember { mutableStateOf(true) }
 
-    // Animate background color
     val boxBackgroundColor by animateColorAsState(
         targetValue = if (isSwitchEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHigh,
         label = "boxBackgroundColorAnimation"
-    )
-
-    // Animate corner radius
-    val boxCornerRadius by animateDpAsState(
-        targetValue = if (isSwitchEnabled) 18.dp else 50.dp,
-        label = "boxCornerRadiusAnimation"
     )
 
     LaunchedEffect(activeTimerDurationMinutes, activeTimerValueDisplay, playCount) {
@@ -106,7 +96,6 @@ fun TimerOptionsBottomSheet(
             else -> 0f
         }
         counterSliderPosition = playCount
-        // Restore counter mode if play count was previously set
         if (playCount > 1f) {
             isTimerMode = false
         }
@@ -138,7 +127,6 @@ fun TimerOptionsBottomSheet(
             }
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Predefined times replaced by Slider
             Spacer(modifier = Modifier.height(8.dp))
 
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -156,7 +144,6 @@ fun TimerOptionsBottomSheet(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    // Say when playback stops, so nobody has to add the minutes to the clock.
                     if (currentMinutes > 0) {
                         val stopTime = DateFormat.getTimeFormat(context)
                             .format(Date(System.currentTimeMillis() + currentMinutes * 60_000L))
@@ -183,7 +170,7 @@ fun TimerOptionsBottomSheet(
                             isTimerMode = true
                         },
                         valueRange = 0f..(predefinedTimes.size - 1).toFloat(),
-                        steps = predefinedTimes.size - 2, // Number of discrete intervals
+                        steps = predefinedTimes.size - 2,
                         enabled = isTimerMode || counterSliderPosition == 1f,
                         onValueChangeFinished = {
                             val selectedIndexOnFinish = timerSliderPosition.roundToInt()
@@ -225,8 +212,6 @@ fun TimerOptionsBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             Column(modifier = Modifier.fillMaxWidth()) {
-
-
                 val currentPlayCount = counterSliderPosition.toInt()
                 val timesPart = if (currentPlayCount == 1) {
                     stringResource(R.string.sleep_timer_ui_play_count_one_time)
@@ -284,15 +269,14 @@ fun TimerOptionsBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // End of track option
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 0.dp)
                     .clip(
                         TerminalCornerShape
-                    ) // Apply animated corner radius for clipping
-                    .background(color = boxBackgroundColor)   // Apply animated background color
+                    )
+                    .background(color = boxBackgroundColor)
                     .clickable(
                         enabled = isTimerMode || counterSliderPosition == 1f,
                         onClick = {
@@ -311,7 +295,7 @@ fun TimerOptionsBottomSheet(
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 8.dp),
-                        color = if (isSwitchEnabled) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface // Adjust text color for contrast
+                        color = if (isSwitchEnabled) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface
                     )
                     OrpheusSwitch(
                         checked = isSwitchEnabled,
@@ -356,7 +340,7 @@ fun TimerOptionsBottomSheet(
                     },
                     shape = TerminalCornerShape,
                     modifier = Modifier
-                        .weight(1f) // Give buttons equal space if desired
+                        .weight(1f)
                         .height(buttonHeight)
                 ) {
                     Text(stringResource(R.string.sleep_timer_ui_custom_time))
@@ -385,20 +369,18 @@ fun TimerOptionsBottomSheet(
     }
 
     if (showCustomTimePicker) {
-        val initialHour = 0    // Default to 0 hours for a duration
-        val initialMinute = 15 // Default to 15 minutes for a duration
+        val initialHour = 0
+        val initialMinute = 15
 
         val timePickerState = rememberTimePickerState(
             initialHour = initialHour,
             initialMinute = initialMinute,
-            is24Hour = true // Consistent with your previous setting (24-hour format)
+            is24Hour = true
         )
 
         AlertDialog(
             onDismissRequest = {
-                showCustomTimePicker = false // Dismiss the M3 dialog
-                // No need to call onDismiss() for the bottom sheet here,
-                // as that's handled by the confirm button or if the user specifically dismisses the bottom sheet.
+                showCustomTimePicker = false
             },
             title = { Text(stringResource(R.string.sleep_timer_ui_set_custom_duration)) },
             text = {
@@ -411,11 +393,11 @@ fun TimerOptionsBottomSheet(
                         val minute = timePickerState.minute
                         val totalMinutes = hour * 60 + minute
 
-                        if (totalMinutes > 0) { // Ensure some time is set
-                            onSetPredefinedTimer(totalMinutes) // Your existing callback
+                        if (totalMinutes > 0) {
+                            onSetPredefinedTimer(totalMinutes)
                         }
-                        showCustomTimePicker = false // Dismiss the M3 dialog
-                        onDismiss() // Dismiss the bottom sheet after setting time, as per original logic
+                        showCustomTimePicker = false
+                        onDismiss()
                     }
                 ) {
                     Text(stringResource(R.string.ok))
@@ -424,7 +406,7 @@ fun TimerOptionsBottomSheet(
             dismissButton = {
                 OrpheusTextButton(
                     onClick = {
-                        showCustomTimePicker = false // Dismiss the M3 dialog
+                        showCustomTimePicker = false
                     }
                 ) {
                     Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)

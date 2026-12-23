@@ -3,7 +3,6 @@
     <!-- LibraryScreen -->
     <string name="presentation_batch_d_library_title">Library</string>
     <string name="presentation_batch_d_open_settings_cd">Settings</string>
-    <string name="presentation_batch_d_edit_library_tabs_cd">Edit</string>
     <string name="presentation_batch_d_reorder_tabs_cd">Reorder tabs</string>
     <string name="presentation_batch_d_sort_by">Sort by</string>
     <string name="presentation_batch_d_view_section_view">View</string>
@@ -27,29 +26,14 @@
     <!-- LibraryScreen — merge playlists -->
     <string name="presentation_batch_d_merge_playlists_title">Merge Playlists</string>
     <string name="presentation_batch_d_merge_playlists_prompt">Enter a name for the merged playlist:</string>
-    <string name="presentation_batch_d_merge_playlists_placeholder">Merged Playlist</string>
     <string name="presentation_batch_d_merge_playlists_body">This will merge %1$d selected playlists into one.</string>
 
     <!-- MashupScreen -->
-    <string name="presentation_batch_d_mashup_title">DJ Space</string>
-    <string name="presentation_batch_d_loading">Loading…</string>
-    <string name="presentation_batch_d_mashup_deck_n">Deck %1$d</string>
-    <string name="presentation_batch_d_mashup_load_song_cd">Load song</string>
-    <string name="presentation_batch_d_mashup_no_song_loaded">No song loaded</string>
-    <string name="presentation_batch_d_mashup_artist_placeholder">…</string>
-    <string name="presentation_batch_d_mashup_stem_separation_unavailable">Stem separation is not available yet.</string>
-    <string name="presentation_batch_d_mashup_volume">Volume</string>
-    <string name="presentation_batch_d_mashup_speed">Speed</string>
-    <string name="presentation_batch_d_mashup_crossfader">Crossfader</string>
-    <string name="presentation_batch_d_mashup_deck_1">Deck 1</string>
-    <string name="presentation_batch_d_mashup_deck_2">Deck 2</string>
-    <string name="presentation_batch_d_mashup_select_song_title">Select a song</string>
 
     <!-- EqualizerScreen -->
     <string name="presentation_batch_d_eq_change_view_mode_cd">Change view mode</string>
     <string name="presentation_batch_d_eq_disable_cd">Disable equalizer</string>
     <string name="presentation_batch_d_eq_enable_cd">Enable equalizer</string>
-    <string name="presentation_batch_d_eq_edit_tab_title">Edit</string>
     <string name="presentation_batch_d_eq_edit_presets_cd">Edit presets</string>
     <string name="presentation_batch_d_eq_custom_preset_cd">Custom preset</string>
     <string name="presentation_batch_d_eq_presets_cd">Presets</string>
@@ -58,7 +42,6 @@
     <string name="presentation_batch_d_eq_virtualizer">Virtualizer</string>
     <string name="presentation_batch_d_eq_loudness">Loudness</string>
     <string name="presentation_batch_d_eq_effect_not_supported">Not supported</string>
-    <string name="presentation_batch_d_eq_effect_not_supported_device">Not supported on this device</string>
     <string name="presentation_batch_d_eq_volume">Volume</string>
     <string name="presentation_batch_d_eq_frequency_response">Frequency Response</string>
     <string name="presentation_batch_d_eq_unit_hz">Hz</string>

@@ -3,7 +3,6 @@ package com.yuukifst.orpheus.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository
-import com.yuukifst.orpheus.data.repository.MusicRepository
 import com.yuukifst.orpheus.data.worker.SyncManager
 import com.yuukifst.orpheus.data.worker.SyncProgress
 import com.yuukifst.orpheus.utils.LogUtils
@@ -19,10 +18,8 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val syncManager: SyncManager,
-    musicRepository: MusicRepository,
     userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
-
     val isSetupComplete: StateFlow<Boolean?> = userPreferencesRepository.initialSetupDoneFlow
         .map { it as Boolean? }
         .stateIn(
@@ -36,13 +33,9 @@ class MainViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = true // Optimistic strategy: assume synced by default
+            initialValue = true
         )
 
-    /**
-     * A Flow that emits `true` if the SyncWorker is queued or running.
-     * Ideal for showing a loading indicator.
-     */
     val isSyncing: StateFlow<Boolean> = syncManager.isSyncing
         .stateIn(
             scope = viewModelScope,
@@ -50,9 +43,6 @@ class MainViewModel @Inject constructor(
             initialValue = false
         )
 
-    /**
-     * Flow that exposes detailed sync progress including file count and phase.
-     */
     val syncProgress: StateFlow<SyncProgress> = syncManager.syncProgress
         .stateIn(
             scope = viewModelScope,
@@ -60,42 +50,14 @@ class MainViewModel @Inject constructor(
             initialValue = SyncProgress()
         )
 
-    /**
-     * Emits once each time a library sync ends in failure, so the UI can surface a
-     * one-shot toast (the progress flow alone silently reverts to idle on failure).
-     */
     val syncFailed: Flow<Unit> = syncManager.syncFailed
 
-    /**
-     * A Flow that emits `true` if the Room database has no songs.
-     * Helps us know whether this is the first time the app is opened.
-     */
-    val isLibraryEmpty: StateFlow<Boolean> = musicRepository
-        .getAudioFiles()
-        .map { it.isEmpty() }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = false
-        )
-
-    /**
-     * Function to start syncing the music library.
-     * Should be called after permissions have been granted.
-     */
     fun startSync() {
         LogUtils.i(this, "startSync called")
         viewModelScope.launch {
-            // For fresh installs after setup, SetupViewModel.setSetupComplete() triggers sync
-            // For returning users (setup already complete), we trigger sync here
             if (isSetupComplete.value == true) {
                 syncManager.sync()
             }
         }
-    }
-
-    /** Re-runs the library sync after a failure (e.g. from a retry affordance). */
-    fun retrySync() {
-        viewModelScope.launch { syncManager.sync() }
     }
 }

@@ -45,29 +45,20 @@ import androidx.glance.text.TextStyle
 import com.yuukifst.orpheus.MainActivity
 import com.yuukifst.orpheus.data.model.PlayerInfo
 import com.yuukifst.orpheus.R
-import androidx.core.graphics.scale
 import androidx.glance.unit.ColorProvider
 import com.yuukifst.orpheus.data.model.QueueItem
-import com.yuukifst.orpheus.utils.createScalableBackgroundBitmap
-import java.util.Locale
 import timber.log.Timber
 
 class OrpheusGlanceWidget : GlanceAppWidget() {
-
     companion object {
-        // Sizes defined for different widget configurations
         private val VERY_THIN_LAYOUT_SIZE = DpSize(width = 200.dp, height = 60.dp)
         private val THIN_LAYOUT_SIZE = DpSize(width = 250.dp, height = 80.dp)
-        private val SMALL_HORIZONTAL_LAYOUT_SIZE = DpSize(width = 110.dp, height = 60.dp)
         private val ONE_BY_ONE_LAYOUT_SIZE = DpSize(width = 110.dp, height = 110.dp)
-        private val GABE_LAYOUT_SIZE = DpSize(width = 110.dp, height = 220.dp)
         private val GABE_TWO_HEIGHT_LAYOUT_SIZE = DpSize(width = 110.dp, height = 200.dp)
         private val SMALL_LAYOUT_SIZE = DpSize(width = 120.dp, height = 100.dp)
         private val MEDIUM_LAYOUT_SIZE = DpSize(width = 250.dp, height = 150.dp)
         private val LARGE_LAYOUT_SIZE = DpSize(width = 300.dp, height = 180.dp)
         private val EXTRA_LARGE_LAYOUT_SIZE = DpSize(width = 300.dp, height = 220.dp)
-        private val EXTRA_LARGE_PLUS_LAYOUT_SIZE = DpSize(width = 350.dp, height = 260.dp)
-        private val HUGE_LAYOUT_SIZE = DpSize(width = 400.dp, height = 300.dp)
     }
 
     override val sizeMode = SizeMode.Exact
@@ -257,7 +248,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
             modifier = modifier
                 .background(backgroundColor)
                 .cornerRadius(bgCornerRadius)
-                .padding(16.dp) // Padding applied to the outer box
+                .padding(16.dp)
         ) {
             Row(
                 modifier = GlanceModifier
@@ -266,7 +257,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally
             ) {
-
                 AlbumArtImageGlance(
                     modifier = GlanceModifier
                         .size(albumArtSize),
@@ -309,7 +299,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         }
     }
 
-
     @Composable
     fun ThinWidgetLayout(
         modifier: GlanceModifier,
@@ -334,7 +323,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
             modifier = modifier
                 .background(backgroundColor)
                 .cornerRadius(bgCornerRadius)
-                .padding(16.dp) // Padding applied to the outer box
+                .padding(16.dp)
         ) {
             Row(
                 modifier = GlanceModifier
@@ -344,7 +333,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally
             ) {
-
                 AlbumArtImageGlance(
                     modifier = GlanceModifier
                         .size(albumArtSize),
@@ -413,7 +401,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalAlignment = Alignment.Vertical.CenterVertically
             ) {
-
                 AlbumArtImageGlance(
                     modifier = GlanceModifier
                         .defaultWeight()
@@ -630,7 +617,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
             modifier = modifier
                 .background(backgroundColor)
                 .cornerRadius(bgCornerRadius)
-                .padding(12.dp) // Using 12dp for this smaller layout
+                .padding(12.dp)
         ) {
             Column(
                 modifier = GlanceModifier.fillMaxSize(),
@@ -716,19 +703,16 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         val buttonCornerRadius = 0.dp
         val playButtonCornerRadius = 0.dp
 
-        // *** FIX: Apply padding to the outer Box for consistency ***
         Box(
             modifier = modifier
                 .background(backgroundColor)
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
-            // *** FIX: Removed padding from the inner Column ***
             Column(
                 modifier = GlanceModifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Top part: Album Art + Title/Artist
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -760,10 +744,8 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     }
                 }
 
-                // Spacer to push buttons down
                 Spacer(GlanceModifier.height(12.dp))
 
-                // Bottom part: Control Buttons
                 Row(
                     modifier = GlanceModifier
                         .defaultWeight()
@@ -816,14 +798,12 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         textColor: ColorProvider,
         context: Context
     ) {
-        // *** FIX: Apply padding to the outer Box for consistency ***
         Box(
             modifier = modifier
                 .background(backgroundColor)
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
-            // *** FIX: Removed padding from the inner Column ***
             Column(modifier = GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth().padding(bottom = 8.dp)) {
                     AlbumArtImageGlance(
@@ -851,10 +831,8 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     Spacer(GlanceModifier.width(8.dp))
                 }
                 Spacer(GlanceModifier.height(4.dp))
-                // Progress bar commented out as in original code
                 Spacer(GlanceModifier.height(10.dp))
 
-                // Control Buttons Row
                 Row(
                     modifier = GlanceModifier
                         .fillMaxWidth()
@@ -911,16 +889,13 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     ) {
         val playButtonCornerRadius = 0.dp
 
-        // *** FIX: Apply padding to the outer Box for consistency ***
         Box(
             modifier = modifier
                 .background(backgroundColor)
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
-            // *** FIX: Removed padding from the inner Column ***
             Column(modifier = GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                // Top Row: Album Art & Info
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = GlanceModifier.fillMaxWidth()
@@ -949,7 +924,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
 
                 Spacer(GlanceModifier.height(14.dp))
 
-                // Bottom Row: Controls
                 Row(
                     modifier = GlanceModifier
                         .defaultWeight()
@@ -996,7 +970,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     )
                 }
 
-                Spacer(GlanceModifier.defaultWeight()) // Pushes the content down
+                Spacer(GlanceModifier.defaultWeight())
 
                 Box(
                     modifier = GlanceModifier
@@ -1006,7 +980,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         .height(2.dp)
                         .cornerRadius(0.dp)
                 ) {
-
                 }
 
                 Spacer(GlanceModifier.height(12.dp))
@@ -1075,7 +1048,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         if (bitmapData != null) Timber.tag(TAG_AAIG).d("bitmapData size: ${bitmapData.size} bytes")
 
         val sizingModifier = if (size != null) modifier.size(size) else modifier
-        val widgetDpSize = LocalSize.current // Get the actual size of the composable
+        val widgetDpSize = LocalSize.current
 
         val imageProvider = bitmapData?.let { data ->
             val cacheKey = AlbumArtBitmapCache.getKey(data)
@@ -1095,18 +1068,15 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     val imageWidth = options.outWidth
                     var inSampleSize = 1
 
-                    // Determine target size in pixels
                     val targetWidthPx: Int
                     val targetHeightPx: Int
                     with(context.resources.displayMetrics) {
                         if (size != null) {
-                            // If size is provided, use it for both width and height (maintains square logic)
                             val targetSizePx = (size.value * density).toInt()
                             targetWidthPx = targetSizePx
                             targetHeightPx = targetSizePx
                             Timber.tag(TAG_AAIG).d("Target Px size for Dp $size: $targetSizePx")
                         } else {
-                            // If size is not provided, use the actual widget size
                             targetWidthPx = (widgetDpSize.width.value * density).toInt()
                             targetHeightPx = (widgetDpSize.height.value * density).toInt()
                             Timber.tag(TAG_AAIG).d("Target Px size from widget DpSize ${widgetDpSize}: ${targetWidthPx}x${targetHeightPx}")
@@ -1116,8 +1086,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     if (imageHeight > targetHeightPx || imageWidth > targetWidthPx) {
                         val halfHeight: Int = imageHeight / 2
                         val halfWidth: Int = imageWidth / 2
-                        // Calculate the largest inSampleSize value that is a power of 2 and keeps both
-                        // height and width larger than the requested height and width.
                         while (halfHeight / inSampleSize >= targetHeightPx && halfWidth / inSampleSize >= targetWidthPx) {
                             inSampleSize *= 2
                         }
@@ -1141,7 +1109,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     Timber.tag(TAG_AAIG)
                         .d("Final bitmap size: ${bitmap.width}x${bitmap.height}. Putting into cache with key: $cacheKey")
                     bitmap.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
-
                 } catch (e: Exception) {
                     Timber.tag(TAG_AAIG).e(e, "Error decoding or scaling bitmap: ${e.message}")
                     bitmap = null
@@ -1255,59 +1222,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     }
 
     @Composable
-    fun NextButtonDGlance(
-        modifier: GlanceModifier = GlanceModifier,
-        width: Dp? = null,
-        height: Dp? = null,
-        backgroundColor: ColorProvider = GlanceTheme.colors.surfaceVariant,
-        iconProvider: ImageProvider = ImageProvider(R.drawable.rounded_skip_next_24),
-        iconSize: Dp = 24.dp,
-        iconColor: ColorProvider = GlanceTheme.colors.onSurfaceVariant,
-        topLeftCorner: Dp = 8.dp,
-        topRightCorner: Dp = 8.dp,
-        bottomLeftCorner: Dp = 8.dp,
-        bottomRightCorner: Dp = 8.dp,
-    ) {
-        val context = LocalContext.current
-        val bgColor = backgroundColor.getColor(context)
-        val params = actionParametersOf(PlayerActions.key to PlayerActions.NEXT)
-
-        val sizeModifier = modifier.then(
-            when {
-                width != null && height != null -> GlanceModifier.size(width, height)
-                width != null -> GlanceModifier.width(width)
-                height != null -> GlanceModifier.height(height)
-                else -> GlanceModifier
-            }
-        )
-
-        val backgroundBitmap = createScalableBackgroundBitmap(
-            context = context,
-            color = bgColor,
-            topLeft = topLeftCorner,
-            topRight = topRightCorner,
-            bottomLeft = bottomLeftCorner,
-            bottomRight = bottomRightCorner,
-            width = width,
-            height = height
-        )
-
-        Box(
-            modifier = sizeModifier
-                .background(ImageProvider(backgroundBitmap))
-                .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                provider = iconProvider,
-                contentDescription = context.getString(R.string.next_track),
-                modifier = GlanceModifier.size(iconSize),
-                colorFilter = ColorFilter.tint(iconColor)
-            )
-        }
-    }
-
-    @Composable
     fun NextButtonGlance(
         modifier: GlanceModifier = GlanceModifier,
         iconColor: ColorProvider = GlanceTheme.colors.onSurfaceVariant,
@@ -1371,16 +1285,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                 .background(GlanceTheme.colors.surfaceVariant)
                 .cornerRadius(cornerRadius)
         ) {
-
         }
     }
 }
 
-// Helper to format duration in Glance (cannot use TimeUnit directly)
-private fun formatDurationGlance(millis: Long): String {
-    if (millis < 0) return "00:00"
-    val totalSeconds = millis / 1000
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return String.format(Locale.US, "%02d:%02d", minutes, seconds)
-}

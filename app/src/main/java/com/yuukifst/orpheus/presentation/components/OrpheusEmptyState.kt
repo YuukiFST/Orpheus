@@ -24,10 +24,8 @@ import com.yuukifst.orpheus.ui.theme.TerminalCursorBlink
 import com.yuukifst.orpheus.ui.theme.phosphorGlow
 import com.yuukifst.orpheus.ui.theme.terminalBorder
 
-/** Page fills an empty screen or tab, Card stands in for one empty section, Inline is a single line inside a list. */
 enum class OrpheusEmptyStateSize { Page, Card, Inline }
 
-/** The one empty state of the app: says what is missing, why, and offers the way out as [actionLabel]. */
 @Composable
 fun OrpheusEmptyState(
     title: String,

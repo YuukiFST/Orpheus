@@ -10,7 +10,6 @@
     <string name="presentation_batch_e_queue_current">Current queue</string>
     <string name="presentation_batch_e_removed">removed</string>
     <string name="presentation_batch_e_clear_queue_dialog_title">Clear queue?</string>
-    <string name="presentation_batch_e_clear_queue_dialog_message">Are you sure you want to clear all songs from the queue except the current one?</string>
     <string name="presentation_batch_e_next_up">Next up</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Queue is empty for now.</string>
     <string name="presentation_batch_e_queue_source_fallback">Queue</string>
@@ -38,8 +37,6 @@
     </plurals>
 
     <!-- PlaylistContainer -->
-    <string name="presentation_batch_e_no_playlist_created">No playlist has been created.</string>
-    <string name="presentation_batch_e_new_playlist_hint">Touch the \'New Playlist\' button to start.</string>
 
     <!-- PlaylistCreationDialogs: create flow -->
     <string name="presentation_batch_e_create_playlist_title">Create playlist</string>

@@ -22,7 +22,6 @@ import com.yuukifst.orpheus.data.youtube.queue.ActiveDownloadProgress
 import com.yuukifst.orpheus.presentation.viewmodel.TrackDownloadStatus
 import kotlinx.coroutines.flow.StateFlow
 
-/** Queued, downloading (determinate once the size is known) or downloaded mark beside a search result. */
 @Composable
 internal fun YouTubeDownloadStatusIndicator(
     videoId: String,
@@ -44,7 +43,6 @@ internal fun YouTubeDownloadStatusIndicator(
                 tint = MaterialTheme.colorScheme.primary,
             )
             TrackDownloadStatus.DOWNLOADING -> {
-                // Collected here so progress ticks recompose only this indicator, not the result list.
                 val active by downloadProgress.collectAsStateWithLifecycle()
                 val progress = active?.takeIf { it.videoId == videoId }?.progress
                 val total = progress?.totalBytes?.takeIf { it > 0L }

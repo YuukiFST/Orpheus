@@ -26,12 +26,6 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
-/**
- * Holds the full UI state for ArtistDetailScreen.
- *
- * [effectiveImageUrl] is the resolved image to display (custom takes priority over Deezer).
- * It is updated after artist data loads and again whenever the user changes the custom image.
- */
 data class ArtistDetailUiState(
     val artist: Artist? = null,
     val songs: List<Song> = emptyList(),
@@ -39,7 +33,6 @@ data class ArtistDetailUiState(
     val effectiveImageUrl: String? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
-    /** True when the artist no longer exists, so the screen offers Back instead of Retry. */
     val isNotFound: Boolean = false
 )
 
@@ -60,19 +53,9 @@ class ArtistDetailViewModel @Inject constructor(
     val themeStateHolder: ThemeStateHolder,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(ArtistDetailUiState())
     val uiState: StateFlow<ArtistDetailUiState> = _uiState.asStateFlow()
 
-    /**
-     * Pre-warmed color scheme for the current artist image.
-     * This is populated synchronously (from the processor's LRU/DB cache) before [uiState]
-     * marks [ArtistDetailUiState.isLoading] = false, so the screen has the correct palette
-     * on its very first composition — no flash from system colors.
-     *
-     * Consumers should read this directly instead of calling [ThemeStateHolder.getAlbumColorSchemeFlow]
-     * in order to avoid the initial-null-emission that causes the flash.
-     */
     private val _artistColorScheme = MutableStateFlow<ColorSchemePair?>(null)
     val artistColorScheme: StateFlow<ColorSchemePair?> = _artistColorScheme.asStateFlow()
 
@@ -129,7 +112,6 @@ class ArtistDetailViewModel @Inject constructor(
                         val albumSections = buildAlbumSections(songs)
                         val orderedSongs = albumSections.flatMap { it.songs }
 
-                        // 1) Resolve effective image URL (custom > Deezer, may fetch from API)
                         val effectiveUrl = try {
                             artistImageRepository.getEffectiveArtistImageUrl(
                                 artistId = artist.id,
@@ -140,10 +122,6 @@ class ArtistDetailViewModel @Inject constructor(
                             artist.effectiveImageUrl
                         }
 
-                        // 2) Pre-warm the color scheme BEFORE emitting isLoading = false.
-                        //    getOrGenerateColorScheme checks the in-memory LRU first (≈0 ms if cached),
-                        //    then the DB cache (fast), and only generates from scratch ~on first visit.
-                        //    Either way, the scheme is ready before the screen first renders.
                         val newScheme = if (!effectiveUrl.isNullOrBlank()) {
                             try {
                                 themeStateHolder.getOrGenerateColorScheme(effectiveUrl)
@@ -153,8 +131,6 @@ class ArtistDetailViewModel @Inject constructor(
                             }
                         } else null
 
-                        // 3) Atomically publish state + pre-warmed color scheme.
-                        //    Both flows update before the Compose frame runs, so no intermediate null frame.
                         _artistColorScheme.value = newScheme
                         _uiState.value = ArtistDetailUiState(
                             artist = artist.copy(
@@ -166,7 +142,6 @@ class ArtistDetailViewModel @Inject constructor(
                             isLoading = false
                         )
                     }
-
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -178,11 +153,6 @@ class ArtistDetailViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Called from the UI when the user selects a custom image from the system photo picker.
-     * Copies the image to internal storage, persists the path to DB, and triggers palette regeneration.
-     */
-    /** Re-attempts loading the artist after a failure (wired to the error-state retry button). */
     fun retry() {
         loadedArtistId?.let { loadArtistData(it) }
     }
@@ -195,7 +165,6 @@ class ArtistDetailViewModel @Inject constructor(
                 if (!internalPath.isNullOrBlank()) {
                     val oldEffectiveUrl = _uiState.value.effectiveImageUrl
 
-                    // Regenerate palette from the new image url — invalidate old and warm-up new
                     if (!oldEffectiveUrl.isNullOrBlank() && oldEffectiveUrl != internalPath) {
                         themeStateHolder.forceRegenerateColorScheme(oldEffectiveUrl)
                     }
@@ -209,7 +178,6 @@ class ArtistDetailViewModel @Inject constructor(
 
                     _artistColorScheme.value = newScheme
                     _uiState.update { state ->
-                        // Cache-busting: add timestamp to internalPath to force Coil to reload
                         val effectiveUrlWithBust = "$internalPath?t=${System.currentTimeMillis()}"
                         state.copy(
                             effectiveImageUrl = effectiveUrlWithBust,
@@ -223,9 +191,6 @@ class ArtistDetailViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Called when the user wants to revert to the Deezer-sourced image.
-     */
     fun clearCustomImage() {
         val artist = _uiState.value.artist ?: return
         viewModelScope.launch {
@@ -233,11 +198,9 @@ class ArtistDetailViewModel @Inject constructor(
                 val oldEffectiveUrl = _uiState.value.effectiveImageUrl
                 artistImageRepository.clearCustomArtistImage(context, artist.id)
 
-                // Fall back to Deezer URL
                 val deezerUrl = artistImageRepository.getArtistImageUrl(artist.name, artist.id)
                 val newEffectiveUrl = deezerUrl.takeIf { !it.isNullOrBlank() }
 
-                // Invalidate old custom image palette
                 if (!oldEffectiveUrl.isNullOrBlank()) {
                     themeStateHolder.forceRegenerateColorScheme(oldEffectiveUrl)
                 }
@@ -258,7 +221,6 @@ class ArtistDetailViewModel @Inject constructor(
                         artist = state.artist?.copy(customImageUri = null, imageUrl = deezerUrl)
                     )
                 }
-
             } catch (e: Exception) {
                 Timber.tag("ArtistDebug").e("Failed to clear custom image: ${e.message}")
             }

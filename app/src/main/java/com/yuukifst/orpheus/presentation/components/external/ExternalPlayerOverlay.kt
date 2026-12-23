@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -79,7 +78,6 @@ fun ExternalPlayerOverlay(
     var awaitingSong by remember { mutableStateOf(true) }
 
     val sheetShape = remember(navBarCornerRadius) {
-        val radiusDp = navBarCornerRadius.dp
         TerminalCornerShape
     }
 
@@ -214,7 +212,6 @@ fun ExternalPlayerOverlay(
                             Spacer(modifier = Modifier.width(16.dp))
 
                             Column(modifier = Modifier.weight(1f)) {
-                                // This overlay sits over another app, so it names whose it is.
                                 Text(
                                     text = stringResource(R.string.app_name),
                                     style = MaterialTheme.typography.labelSmall,

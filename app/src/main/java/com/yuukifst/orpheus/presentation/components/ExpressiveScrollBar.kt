@@ -214,7 +214,6 @@ fun ExpressiveScrollBar(
     thickness: Dp = 8.dp,
     indicatorExpandedWidth: Dp = 24.dp,
     indicatorExpandedWidthBoost: Dp = 4.dp,
-    indicatorRightCornerRadius: Dp = 0.dp,
     paddingEnd: Dp = 4.dp,
     trackGap: Dp = 8.dp,
     dragLabelProvider: ((Int) -> String?)? = null,

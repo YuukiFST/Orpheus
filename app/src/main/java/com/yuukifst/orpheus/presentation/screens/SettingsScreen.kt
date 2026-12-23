@@ -1,5 +1,4 @@
 package com.yuukifst.orpheus.presentation.screens
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
@@ -11,7 +10,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,18 +25,14 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,7 +40,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -63,23 +56,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
-import com.yuukifst.orpheus.presentation.components.ExpressiveTopBarContent
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.model.SettingsCategory
 import com.yuukifst.orpheus.presentation.navigation.Screen
-import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SettingsViewModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import com.yuukifst.orpheus.data.preferences.LaunchTab
 import com.yuukifst.orpheus.data.preferences.AppThemeMode
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -87,11 +75,9 @@ import com.yuukifst.orpheus.data.preferences.AppThemeMode
 @Composable
 fun SettingsScreen(
         navController: NavController,
-        playerViewModel: PlayerViewModel,
         onNavigationIconClick: () -> Unit,
         settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
-
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
@@ -106,8 +92,6 @@ fun SettingsScreen(
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val launchTab = uiState.launchTab
     val useSmoothCorners by settingsViewModel.useSmoothCorners.collectAsStateWithLifecycle()
-
-    var showCornerRadiusOverlay by remember { mutableStateOf(false) }
 
     var topBarHeightPx by remember(maxTopBarHeightPx) { mutableFloatStateOf(maxTopBarHeightPx) }
 
@@ -194,7 +178,7 @@ fun SettingsScreen(
                         it != SettingsCategory.DEVICE_CAPABILITIES
                     }
 
-                    val totalItems = mainCategories.size + 3 // Device + Accounts + About
+                    val totalItems = mainCategories.size + 3
                     fun shapeFor(index: Int) =
                         when {
                             totalItems == 1 -> TerminalCornerShape
@@ -270,7 +254,6 @@ fun SettingsScreen(
                     )
                 }
 
-                // for player active:
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
@@ -280,7 +263,6 @@ fun SettingsScreen(
                 headerHeight = currentTopBarHeightDp,
                 onBackClick = onNavigationIconClick
         )
-
     }
 }
 
@@ -367,7 +349,6 @@ fun ExpressiveCategoryItem(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(16.dp).fillMaxSize()
         ) {
-            // Icon Container
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier

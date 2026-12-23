@@ -11,16 +11,11 @@ import timber.log.Timber
 
 data class AudioMeta(
     val mimeType: String?,
-    val bitrate: Int?,      // bits per second
-    val sampleRate: Int?   // Hz
+    val bitrate: Int?,
+    val sampleRate: Int?
 )
 
 object AudioMetaUtils {
-
-    /**
-     * Returns audio metadata for a given file path.
-     * Tries MediaMetadataRetriever first, then falls back to MediaExtractor.
-     */
     suspend fun getAudioMetadata(musicDao: MusicDao, id: Long, filePath: String, deepScan: Boolean): AudioMeta {
         val cached = musicDao.getAudioMetadataById(id)
         if (!deepScan && cached != null &&
@@ -37,7 +32,6 @@ object AudioMetaUtils {
         var bitrate: Int? = null
         var sampleRate: Int? = null
 
-        // Try MediaMetadataRetriever via pool
         MediaMetadataRetrieverPool.withRetriever { retriever ->
             try {
                 retriever.setDataSource(filePath)
@@ -53,7 +47,6 @@ object AudioMetaUtils {
             }
         }
 
-        // Fallback with MediaExtractor
         try {
             MediaExtractor().apply {
                 setDataSource(filePath)
@@ -77,7 +70,6 @@ object AudioMetaUtils {
         }
 
         return AudioMeta(mimeType, bitrate, sampleRate)
-
     }
 
     fun mimeTypeToFormat(mimeType: String?): String {

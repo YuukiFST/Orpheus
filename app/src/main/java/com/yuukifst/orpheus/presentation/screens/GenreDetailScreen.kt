@@ -3,17 +3,14 @@ import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
-import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -30,21 +27,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -53,7 +46,6 @@ import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.data.model.Artist
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.preferences.AlbumArtPaletteStyle
 import com.yuukifst.orpheus.presentation.components.AutoScrollingTextOnDemand
@@ -71,21 +63,16 @@ import com.yuukifst.orpheus.presentation.screens.QuickFillDialog
 import com.yuukifst.orpheus.presentation.viewmodel.GenreDetailListItem
 import com.yuukifst.orpheus.presentation.viewmodel.GenreDetailViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SortOption
-import com.yuukifst.orpheus.presentation.viewmodel.SectionData
 import com.yuukifst.orpheus.presentation.viewmodel.AlbumData
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerState
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusDarkTheme
-import com.yuukifst.orpheus.utils.formatDuration
 import com.yuukifst.orpheus.utils.formatSongCount
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.toImmutableList
-
-// --- Data Models & Helpers ---
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -102,9 +89,7 @@ fun GenreDetailScreen(
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-    val libraryGenres by playerViewModel.genres.collectAsStateWithLifecycle()
     
-    // Defer heavy list rendering until navigation transition settles
     var isTransitionFinished by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(300)
@@ -119,7 +104,7 @@ fun GenreDetailScreen(
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val minTopBarHeight = 58.dp + statusBarHeight // Reduced by 6dp from 64.dp
+    val minTopBarHeight = 58.dp + statusBarHeight
     val maxTopBarHeight = 200.dp
     val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
@@ -143,7 +128,6 @@ fun GenreDetailScreen(
                 val delta = available.y
                 val isScrollingDown = delta < 0
 
-                // If scrolling up (content going down) and list is not at top, don't expand yet
                 if (!isScrollingDown && (lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0)) {
                     return Offset.Zero
                 }
@@ -156,7 +140,6 @@ fun GenreDetailScreen(
                     coroutineScope.launch { topBarHeight.snapTo(newHeight) }
                 }
 
-                // Make sure we consume scroll only if we actually resized the bar
                 val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
                 return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
             }
@@ -164,13 +147,11 @@ fun GenreDetailScreen(
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                 val currentHeight = topBarHeight.value
                 if (currentHeight > minTopBarHeightPx && currentHeight < maxTopBarHeightPx) {
-                    // Decide target based on proximity and velocity
                     val targetHeight = if (available.y > 500f) {
-                        maxTopBarHeightPx // Flinging down -> Expand
+                        maxTopBarHeightPx
                     } else if (available.y < -500f) {
-                        minTopBarHeightPx // Flinging up -> Collapse
+                        minTopBarHeightPx
                     } else {
-                        // Snap to nearest
                         if (currentHeight > (minTopBarHeightPx + maxTopBarHeightPx) / 2) maxTopBarHeightPx else minTopBarHeightPx
                     }
                     
@@ -186,7 +167,6 @@ fun GenreDetailScreen(
         }
     }
 
-    // Colors
     val defaultContainer = MaterialTheme.colorScheme.surfaceVariant
     val defaultOnContainer = MaterialTheme.colorScheme.onSurfaceVariant
     val themeGenre = uiState.genre
@@ -208,8 +188,6 @@ fun GenreDetailScreen(
     val startColor = themeColor.container
     val contentColor = themeColor.onContainer
     
-    // Optimization: Calculate a fast display name for the title while the full Genre object is loading.
-    // This prevents the "Genre" placeholder from flashing during the navigation transition.
     val initialDisplayName = remember(decodedGenreId) {
         decodedGenreId
             .replace("_", " ")
@@ -233,7 +211,6 @@ fun GenreDetailScreen(
     val toastAddedToQueue = stringResource(R.string.toast_added_to_queue)
     val toastPlayingNext = stringResource(R.string.toast_playing_next)
 
-    // FAB Logic
     var showSortSheet by remember { mutableStateOf(false) }
     var showSongOptionsSheet by remember { mutableStateOf<Song?>(null) }
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
@@ -254,10 +231,8 @@ fun GenreDetailScreen(
         label = "fabPadding"
     )
 
-    // Capture Neutral Colors from the App Theme (before overriding)
     val baseColorScheme = MaterialTheme.colorScheme
 
-    // Dynamic Theme
     val genreColorScheme = remember(themeGenre, decodedGenreId, darkMode, genrePaletteStyle) {
         com.yuukifst.orpheus.ui.theme.GenreThemeUtils.getGenreDetailColorScheme(
             genre = themeGenre,
@@ -272,18 +247,15 @@ fun GenreDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(nestedScrollConnection)
-                .background(MaterialTheme.colorScheme.background) // Uses new theme background
+                .background(MaterialTheme.colorScheme.background)
         ) {
-            // Optimization: Cache Dp conversions
             val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
 
-            // Optimization: Use fixed padding and offset instead of dynamic contentPadding 
-            // to avoid triggered remeasures of the entire list on every pixel of scroll.
             
             LazyColumn(
                 state = lazyListState,
                 contentPadding = PaddingValues(
-                    top = minTopBarHeight + 8.dp, // FIXED padding
+                    top = minTopBarHeight + 8.dp,
                     start = 8.dp,
                     end = if (showScrollBar) 24.dp else 8.dp,
                     bottom = fabBottomPadding + 148.dp
@@ -291,13 +263,10 @@ fun GenreDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .offset {
-                        // Offset the entire list down by the current "expansion" of the top bar
                         val extraHeight = (topBarHeight.value - minTopBarHeightPx).roundToInt()
                         IntOffset(0, extraHeight)
                     }
             ) {
-                // Optimization: Limit rendered items during the navigation transition 
-                // to ensure the slide-in animation remains smooth.
                 val displayItems = if (isTransitionFinished || uiState.flattenedItems.size < 20) {
                     uiState.flattenedItems
                 } else {
@@ -307,7 +276,7 @@ fun GenreDetailScreen(
                 itemsIndexed(
                     items = displayItems,
                     key = { _, item -> item.key },
-                    contentType = { _, item -> item::class } // CRITICAL: Content type for optimized recycling
+                    contentType = { _, item -> item::class }
                 ) { index, item ->
                     when (item) {
                         is GenreDetailListItem.ArtistHeader -> {
@@ -358,22 +327,19 @@ fun GenreDetailScreen(
                 }
             }
 
-            // Only show scrollbar when the top bar is mostly collapsed to avoid visual conflict
             if (showScrollBar) {
                 ExpressiveScrollBar(
                     listState = lazyListState,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(
-                            top = minTopBarHeight + 12.dp, // Stable padding for performance
-                            bottom = fabBottomPadding + 112.dp // Stable padding
+                            top = minTopBarHeight + 12.dp,
+                            bottom = fabBottomPadding + 112.dp
                         ),
                     dragLabelProvider = genreFastScrollLabelProvider
                 )
             }
 
-            // Collapsible Top Bar with Gradient (On Top of List, High Z-Index)
-            // This ensures the gradient is ON TOP of the scrolling content, so content scrolls BEHIND it.
             GenreCollapsibleTopBar(
                 title = genreDisplayName,
                 collapseFraction = collapseFraction,
@@ -385,12 +351,11 @@ fun GenreDetailScreen(
                 collapsedContentColor = MaterialTheme.colorScheme.onSurface
             )
         
-            // FAB
             Box(
                  modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(bottom = fabBottomPadding + 26.dp, end = 16.dp)
-                    .zIndex(10f) // Ensure FAB is above everything
+                    .zIndex(10f)
             ) {
                  MediumFloatingActionButton(
                     onClick = { showSortSheet = true },
@@ -406,7 +371,6 @@ fun GenreDetailScreen(
                 }
             }
         
-            // Sorting/Options Bottom Sheet
             if (showSortSheet) {
                 GenreSortBottomSheet(
                     onDismiss = { showSortSheet = false },
@@ -448,8 +412,6 @@ fun GenreDetailScreen(
                 )
             }
 
-            // Quick Fill Dialog
-            // QuickFillDialog with Base Theme (Independent of Genre Theme)
             MaterialTheme(colorScheme = baseColorScheme) {
                 QuickFillDialog(
                     visible = showQuickFillDialog,
@@ -467,7 +429,6 @@ fun GenreDetailScreen(
                 )
             }
         
-            // Song Options Bottom Sheet
             showSongOptionsSheet?.let { song ->
                 val isFavorite = favoriteSongIds.contains(song.id)
 
@@ -557,14 +518,12 @@ fun GenreDetailScreen(
                         playlistUiState = playlistUiState,
                         songs = persistentListOf(song),
                         onDismiss = { showPlaylistBottomSheet = false },
-                        bottomBarHeight = 0.dp, // Or calculate if needed
+                        bottomBarHeight = 0.dp,
                         playerViewModel = playerViewModel
                     )
                 }
             }
         
-            // Loading/Error States
-            // A sort change reloads with songs on screen; only an empty list gets the spinner.
             val showSpinner = rememberDelayedLoading(uiState.isLoadingSongs && uiState.songs.isEmpty())
             if (showSpinner) {
                 ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
@@ -618,7 +577,6 @@ private fun GenreDetailListItem.fastScrollLabel(sortOption: SortOption): String?
         }
     }
 
-// --- Top Bar Component ---
 @Composable
 fun GenreCollapsibleTopBar(
     title: String,
@@ -637,10 +595,8 @@ fun GenreCollapsibleTopBar(
         fraction = solidAlpha
     )
 
-    // Optimization: Pre-calculate alpha values
     val gradientAlpha = 0.8f * (1f - solidAlpha)
     
-    // Optimization: Reuse gradient brush to avoid allocation on every pixel scroll
     val verticalGradient = remember(startColor, gradientAlpha) {
         Brush.verticalGradient(
             colors = listOf(
@@ -694,11 +650,6 @@ fun GenreCollapsibleTopBar(
         }
     }
 }
-
-
-// --- Section Extensions ---
-
-// --- Item Composables for Flattened List ---
 
 @Composable
 fun GenreArtistHeader(
@@ -861,7 +812,6 @@ fun GenreSongItemWrapper(
     val isLastAlbumInSection = item.isLastAlbumInSection
     val useArtistStyle = item.useArtistStyle
 
-    // Optimization: Cache shapes to avoid reallocation during scroll
     val songItemShape = remember(isFirstInAlbum, isLastInAlbum) {
         when {
             isFirstInAlbum && isLastInAlbum -> TerminalCornerShape
@@ -889,7 +839,6 @@ fun GenreSongItemWrapper(
         Column {
             if (!isFirstInAlbum) Spacer(Modifier.height(2.dp))
             
-            // Optimization: De-reference stable state values to avoid observing the whole object
             val isCurrent = stablePlayerState.currentSong?.id == song.id
             val isPlaying = stablePlayerState.isPlaying
 

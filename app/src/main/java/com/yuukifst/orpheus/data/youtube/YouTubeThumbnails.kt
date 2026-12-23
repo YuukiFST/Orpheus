@@ -2,7 +2,6 @@ package com.yuukifst.orpheus.data.youtube
 
 import org.schabi.newpipe.extractor.Image
 
-/** Minimum edge length for list thumbnails (matches [SmartImageYouTubeListTargetSize]). */
 private const val MIN_LIST_THUMBNAIL_PX = 240
 
 internal fun selectBestThumbnailUrl(thumbnails: List<Image>, videoId: String): String {

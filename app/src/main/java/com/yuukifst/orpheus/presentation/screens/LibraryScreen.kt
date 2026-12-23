@@ -14,18 +14,12 @@ import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
 
-import android.os.Trace
 import com.yuukifst.orpheus.utils.traceSection
-import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,22 +44,15 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.SelectAll
-import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -87,7 +74,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.yuukifst.orpheus.ui.theme.ShapeCache
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
@@ -118,13 +104,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -136,7 +117,6 @@ import androidx.navigation.NavController
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
-import coil.imageLoader
 import coil.request.ImageRequest
 import coil.size.Size
 import com.yuukifst.orpheus.R
@@ -172,7 +152,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.ColorSchemePair
 import com.yuukifst.orpheus.presentation.viewmodel.LibraryPrefsUiState
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerState
-import com.yuukifst.orpheus.presentation.viewmodel.PlaylistUiState
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.yuukifst.orpheus.data.model.LibraryTabId
@@ -183,7 +162,6 @@ import com.yuukifst.orpheus.presentation.screens.search.components.GenreTypograp
 import com.yuukifst.orpheus.presentation.components.SyncProgressBar
 import com.yuukifst.orpheus.presentation.viewmodel.LibraryViewModel
 import com.yuukifst.orpheus.utils.formatSongCount
-import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -195,15 +173,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.Edit
@@ -215,7 +188,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -226,23 +198,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.yuukifst.orpheus.presentation.components.AutoScrollingTextOnDemand
 import com.yuukifst.orpheus.presentation.screens.CreatePlaylistDialog
 import com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet
-import com.yuukifst.orpheus.presentation.components.PlaylistContainer
-import com.yuukifst.orpheus.presentation.components.subcomps.PlayingEqIcon
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import java.util.Locale
 import android.widget.Toast
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.ui.focus.focusModifier
-import com.yuukifst.orpheus.data.model.PlaylistShapeType
 import kotlinx.coroutines.flow.first
-import androidx.paging.compose.itemContentType
-import androidx.paging.LoadState
 import com.yuukifst.orpheus.presentation.components.ExpressiveScrollBar
 import com.yuukifst.orpheus.presentation.components.LibrarySortBottomSheet
 import com.yuukifst.orpheus.presentation.components.subcomps.EnhancedSongListItem
@@ -252,7 +213,6 @@ import kotlin.math.abs
 import com.yuukifst.orpheus.presentation.components.rememberModalSheetState
 
 val ListExtraBottomGap = 30.dp
-val PlayerSheetCollapsedCornerRadius = 0.dp
 private const val MAX_ALBUM_MULTI_SELECTION = 6
 private const val ENABLE_FOLDERS_SOURCE_TOGGLE = true
 private const val ENABLE_FOLDERS_STORAGE_FILTER = false
@@ -274,23 +234,17 @@ fun LibraryScreen(
     libraryViewModel: LibraryViewModel = hiltViewModel(),
     songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel = hiltViewModel()
 ) {
-    // High-level state collection is kept minimal.
-    val context = LocalContext.current // Added context
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val lastTabIndex by playerViewModel.lastLibraryTabIndexFlow.collectAsStateWithLifecycle()
-    val favoriteIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle() // Reintroduce favoriteIds here
-    val scope = rememberCoroutineScope() // Keep if used for UI actions
+    val favoriteIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val syncManager = playerViewModel.syncManager
     var isRefreshing by remember { mutableStateOf(false) }
-    // The pull-to-refresh spinner is reserved for user gestures. Automatic sync
-    // and long-running refresh work move through the slim linear indicator under
-    // LibraryActionRow so the list stays put.
     val isFetchingChanges by syncManager.isFetchingChanges
         .collectAsStateWithLifecycle(initialValue = false)
     val isSyncing by syncManager.isSyncing
         .collectAsStateWithLifecycle(initialValue = false)
-    // NOTE: syncProgress is NOT collected here. It is collected inside LibrarySyncOverlay
-    // to avoid triggering recomposition of the entire LibraryScreen on every progress tick.
 
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
@@ -337,7 +291,6 @@ fun LibraryScreen(
     var showReorderTabsSheet by remember { mutableStateOf(false) }
     var showTabSwitcherSheet by remember { mutableStateOf(false) }
 
-    // Multi-selection state
     val multiSelectionState = playerViewModel.multiSelectionStateHolder
     val selectedSongs by multiSelectionState.selectedSongs.collectAsStateWithLifecycle()
     val isSelectionMode by multiSelectionState.isSelectionMode.collectAsStateWithLifecycle()
@@ -357,7 +310,6 @@ fun LibraryScreen(
     var foldersLocateAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var pendingFoldersLocatePath by remember { mutableStateOf<String?>(null) }
 
-    // Multi-selection callbacks
     val onSongLongPress: (Song) -> Unit = remember(multiSelectionState, haptic) {
         { song -> 
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -400,7 +352,6 @@ fun LibraryScreen(
         }
     }
 
-    // Playlist multi-selection state and callbacks
     val playlistMultiSelectionState = playerViewModel.playlistSelectionStateHolder
     val selectedPlaylists by playlistMultiSelectionState.selectedPlaylists.collectAsStateWithLifecycle()
     val selectedPlaylistIds by playlistMultiSelectionState.selectedPlaylistIds.collectAsStateWithLifecycle()
@@ -412,7 +363,6 @@ fun LibraryScreen(
     val onPlaylistLongPress: (com.yuukifst.orpheus.data.model.Playlist) -> Unit = remember(playlistMultiSelectionState, haptic) {
         { playlist ->
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            // Only toggle selection, don't show sheet immediately (similar to songs multi-selection)
             playlistMultiSelectionState.toggleSelection(playlist)
             Timber.tag("PlaylistMultiSelect").d("Toggled: ${playlist.name}, total selected: ${playlistMultiSelectionState.selectedPlaylists.value.size}")
         }
@@ -428,9 +378,6 @@ fun LibraryScreen(
             showSongInfoBottomSheet = true
         }
     }
-    // Pull-to-refresh uses incremental sync for speed. The spinner gives manual
-    // refreshes a short tactile confirmation, then longer work hands off to the
-    // inline sync indicator.
     var isMinDelayActive by remember { mutableStateOf(false) }
     var refreshGeneration by remember { mutableStateOf(0) }
 
@@ -445,8 +392,6 @@ fun LibraryScreen(
                 kotlinx.coroutines.delay(PULL_REFRESH_MIN_VISIBLE_MS)
                 if (currentRefreshGeneration != refreshGeneration) return@launch
                 isMinDelayActive = false
-                // If the changes phase already finished while the tactile minimum was
-                // still active, hide the spinner now.
                 val stillFetching = syncManager.isFetchingChanges.first()
                 if (!stillFetching) {
                     isRefreshing = false
@@ -460,7 +405,6 @@ fun LibraryScreen(
                     kotlinx.coroutines.delay(remainingVisibleMs)
                 }
                 if (currentRefreshGeneration != refreshGeneration) return@launch
-                // Long-running refresh work continues through the inline indicator.
                 isRefreshing = false
             }
         }
@@ -472,10 +416,6 @@ fun LibraryScreen(
         }
     }
 
-    // Minimum-visible gate for the inline sync indicator. It covers automatic
-    // startup syncs and manual refreshes once the pull spinner has handed off.
-    // Fast no-op phases finish in tens of milliseconds, so the small linear bar is
-    // held briefly to avoid single-frame flicker.
     var inlineSyncVisible by remember { mutableStateOf(false) }
     var inlineSyncShownAt by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(isSyncing, isRefreshing) {
@@ -498,15 +438,11 @@ fun LibraryScreen(
             if (remaining > 0) {
                 kotlinx.coroutines.delay(remaining)
             }
-            // If sync flipped back to visible during the delay this LaunchedEffect
-            // is cancelled and re-runs, so reaching this line means we should hide.
             inlineSyncVisible = false
             inlineSyncShownAt = null
         }
     }
 
-    // P1-1: derivedStateOf ensures BackHandler only recomposes when the boolean RESULT changes,
-    // not every time any individual selection state emits.
     val hasSelectionInCurrentTab by remember {
         derivedStateOf {
             when (currentTabId) {
@@ -560,7 +496,6 @@ fun LibraryScreen(
         }
     }
 
-    // Feedback for Playlist Creation
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(playlistViewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -573,7 +508,6 @@ fun LibraryScreen(
         }
     }
 
-    // The lazy loading logic is kept.
     LaunchedEffect(Unit) {
         traceSection("LibraryScreen.InitialTabLoad") {
             playerViewModel.onLibraryTabSelected(normalizedLastTabIndex)
@@ -585,7 +519,6 @@ fun LibraryScreen(
             playerViewModel.onLibraryTabSelected(currentTabIndex)
         }
 
-        // Clear selection when switching tabs
         multiSelectionState.clearSelection()
         playlistMultiSelectionState.clearSelection()
         selectedAlbums = persistentListOf()
@@ -680,7 +613,6 @@ fun LibraryScreen(
                             val tabId = rawId.toLibraryTabIdOrNull() ?: LibraryTabId.SONGS
                             TabAnimation(
                                 index = index,
-                                title = tabId.storageKey,
                                 selectedIndex = currentTabIndex,
                                 onClick = {
                                     scope.launch {
@@ -704,7 +636,6 @@ fun LibraryScreen(
                         }
                         TabAnimation(
                             index = -1,
-                            title = stringResource(R.string.presentation_batch_d_edit_library_tabs_cd),
                             selectedIndex = currentTabIndex,
                             onClick = { showReorderTabsSheet = true }
                         ) {
@@ -780,7 +711,6 @@ fun LibraryScreen(
                     shape = TerminalCornerShape
                 ) {
                     Column(Modifier.fillMaxSize()) {
-                        // OPTIMIZATION: The sorting logic is now more efficient.
                         val availableSortOptions by playerViewModel.availableSortOptions.collectAsStateWithLifecycle()
                         val sanitizedSortOptions = remember(availableSortOptions, currentTabId) {
                             val cleaned = availableSortOptions.filterIsInstance<SortOption>()
@@ -849,7 +779,6 @@ fun LibraryScreen(
                             }
                         }
 
-                        // Switch between normal action row and selection action row
                         AnimatedContent(
                             targetState = isSelectionMode || isPlaylistSelectionMode || isAlbumSelectionMode,
                             label = "ActionRowModeSwitch",
@@ -870,10 +799,8 @@ fun LibraryScreen(
                                 .heightIn(min = 56.dp)
                         ) { inSelectionMode ->
                             if (inSelectionMode) {
-                                // Playlist selection row
                                 if (currentTabId == LibraryTabId.PLAYLISTS && isPlaylistSelectionMode) {
                                     SelectionActionRow(
-                                        selectedCount = selectedPlaylists.size,
                                         onSelectAll = {
                                             playerViewModel.playlistSelectionStateHolder.selectAll(visiblePlaylists)
                                         },
@@ -882,7 +809,6 @@ fun LibraryScreen(
                                     )
                                 } else if (currentTabId == LibraryTabId.ALBUMS && isAlbumSelectionMode) {
                                     SelectionActionRow(
-                                        selectedCount = selectedAlbums.size,
                                         onSelectAll = {
                                             val remaining = MAX_ALBUM_MULTI_SELECTION - selectedAlbums.size
                                             if (remaining <= 0) {
@@ -905,9 +831,7 @@ fun LibraryScreen(
                                         onOptionsClick = { showAlbumMultiSelectionSheet = true }
                                     )
                                 } else {
-                                    // Song selection row
                                     SelectionActionRow(
-                                        selectedCount = selectedSongs.size,
                                         onSelectAll = {
                                             when (tabTitles.getOrNull(currentTabIndex)?.toLibraryTabIdOrNull()) {
                                                 LibraryTabId.LIKED -> {
@@ -962,7 +886,6 @@ fun LibraryScreen(
                                     folderRootLabel = libraryPrefs.folderSource.displayName,
                                     onFolderClick = { playerViewModel.navigateToFolder(it) },
                                     onNavigateBack = { playerViewModel.navigateBackFolder() },
-                                    isShuffleEnabled = isShuffleEnabled,
                                     showStorageFilterButton = currentTabId == LibraryTabId.SONGS ||
                                             currentTabId == LibraryTabId.ALBUMS ||
                                             currentTabId == LibraryTabId.ARTISTS ||
@@ -984,9 +907,6 @@ fun LibraryScreen(
                             }
                         }
 
-                        // Slim inline sync indicator. Automatic startup syncs use this
-                        // instead of pulling the list down, and manual refreshes hand off
-                        // to it when the worker takes longer than the pull gesture window.
                         LibraryInlineSyncIndicator(
                             visible = inlineSyncVisible && !isLibraryContentEmpty,
                             syncManager = syncManager
@@ -1032,11 +952,8 @@ fun LibraryScreen(
                                         ) {
                                             val isList = libraryPrefs.isAlbumsListView
                                             val primaryColor = MaterialTheme.colorScheme.tertiaryContainer
-                                            val onPrimaryColor = MaterialTheme.colorScheme.onTertiaryContainer
                                             val surfaceColor = MaterialTheme.colorScheme.surfaceVariant
-                                            val onSurfaceColor = MaterialTheme.colorScheme.onSurfaceVariant
 
-                                            // Grid Item
                                             ToggleSegmentButton(
                                                 modifier = Modifier.weight(1f),
                                                 active = !isList,
@@ -1050,7 +967,6 @@ fun LibraryScreen(
                                                 imageVector = Icons.Rounded.ViewModule
                                             )
 
-                                            // List Item
                                             ToggleSegmentButton(
                                                 modifier = Modifier.weight(1f),
                                                 active = isList,
@@ -1128,7 +1044,6 @@ fun LibraryScreen(
                                                 MaterialTheme.colorScheme.tertiary
                                             else
                                                 MaterialTheme.colorScheme.surfaceContainerLow,
-                                            boxCornerRadius = 0.dp,
                                             onCheckedChange = { playerViewModel.setHideLocalMedia(it) }
                                         )
                                     }
@@ -1136,7 +1051,6 @@ fun LibraryScreen(
                             )
                         }
 
-                        // Box wrapper to allow floating SelectionCountPill overlay
                         Box(modifier = Modifier.fillMaxSize()) {
                             HorizontalPager(
                                 state = pagerState,
@@ -1243,12 +1157,10 @@ fun LibraryScreen(
                                             bottomBarHeight = bottomBarHeightDp,
                                             isRefreshing = isRefreshing,
                                             onRefresh = onRefresh,
-                                            // Playlist multi-selection
                                             isSelectionMode = isPlaylistSelectionMode,
                                             selectedPlaylistIds = selectedPlaylistIds,
                                             onPlaylistLongPress = onPlaylistLongPress,
                                             onPlaylistSelectionToggle = onPlaylistSelectionToggle,
-                                            onPlaylistOptionsClick = { showPlaylistMultiSelectionSheet = true },
                                             isReorderModeEnabled = isPlaylistReorderMode,
                                             onReorderPersist = playlistViewModel::reorderPlaylists,
                                         )
@@ -1305,7 +1217,6 @@ fun LibraryScreen(
                                             isLoading = isLoading,
                                             bottomBarHeight = bottomBarHeightDp,
                                             stablePlayerState = stablePlayerState,
-                                            onNavigateBack = { playerViewModel.navigateBackFolder() },
                                             onFolderClick = { folderPath -> playerViewModel.navigateToFolder(folderPath) },
                                             onFolderAsPlaylistClick = { folder ->
                                                 val encodedPath = Uri.encode(folder.path)
@@ -1348,7 +1259,6 @@ fun LibraryScreen(
                                 }
                             }
 
-                            // Floating selection count pill overlay
                             val selectionCount = when {
                                 currentTabId == LibraryTabId.PLAYLISTS && isPlaylistSelectionMode -> selectedPlaylists.size
                                 currentTabId == LibraryTabId.ALBUMS && isAlbumSelectionMode -> selectedAlbums.size
@@ -1371,14 +1281,9 @@ fun LibraryScreen(
                                     libraryPrefs.isLoadingLibraryCategories
                             )
                 ) {
-                    // The full-screen overlay is reserved for first-launch / empty library
-                    // states. Once the user has content, in-place indicators (pull-to-refresh
-                    // spinner + LibraryInlineSyncIndicator) handle sync feedback so the
-                    // list stays visible.
                     LibrarySyncOverlay(syncManager = syncManager)
                 }
             }
-            //Grad box
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1395,7 +1300,6 @@ fun LibraryScreen(
                         )
                     )
             ) {
-
             }
         }
     }
@@ -1445,8 +1349,7 @@ fun LibraryScreen(
                 song = currentSong,
                 isFavorite = isFavorite,
                 onToggleFavorite = {
-                    // Directly use PlayerViewModel's method to toggle, which should handle UserPreferencesRepository
-                    playerViewModel.toggleFavoriteSpecificSong(currentSong) // Assumes such a method exists or will be added to PlayerViewModel
+                    playerViewModel.toggleFavoriteSpecificSong(currentSong)
                 },
                 onDismiss = { showSongInfoBottomSheet = false },
                 onPlaySong = {
@@ -1454,7 +1357,7 @@ fun LibraryScreen(
                     showSongInfoBottomSheet = false
                 },
                 onAddToQueue = {
-                    playerViewModel.addSongToQueue(currentSong) // Assumes such a method exists or will be added
+                    playerViewModel.addSongToQueue(currentSong)
                     showSongInfoBottomSheet = false
                     playerViewModel.sendToast(context.getString(R.string.toast_added_to_queue))
                 },
@@ -1533,7 +1436,6 @@ fun LibraryScreen(
         )
     }
 
-    // Multi-Selection Bottom Sheet
     if (showMultiSelectionSheet && selectedSongs.isNotEmpty()) {
         val activity = context as? android.app.Activity
 
@@ -1585,7 +1487,6 @@ fun LibraryScreen(
         )
     }
 
-    // Album Multi-Selection Option Sheet
     if (showAlbumMultiSelectionSheet && selectedAlbums.isNotEmpty()) {
         AlbumMultiSelectionOptionSheet(
             selectedAlbums = selectedAlbums,
@@ -1609,7 +1510,6 @@ fun LibraryScreen(
         )
     }
 
-    // Playlist Multi-Selection Bottom Sheet
     if (showPlaylistMultiSelectionSheet && selectedPlaylists.isNotEmpty()) {
         val activity = context as? android.app.Activity
 
@@ -1681,7 +1581,6 @@ fun LibraryScreen(
         )
     }
 
-    // Merge Playlists Dialog
     if (showMergePlaylistDialog && pendingMergePlaylistIds.isNotEmpty()) {
         var mergePlaylistName by remember { mutableStateOf("") }
         val confirmMerge = {
@@ -1748,7 +1647,6 @@ fun LibraryScreen(
         )
     }
 
-    // Batch Edit Sheet
     if (showBatchEditSheet && selectedSongs.isNotEmpty()) {
         EditMultipleSongsSheet(
             visible = showBatchEditSheet,
@@ -1820,16 +1718,6 @@ private fun CompactLibraryPagerIndicator(
     }
 }
 
-/**
- * Slim, non-intrusive indicator for sync work that should not keep the list pulled
- * down: automatic startup syncs, background maintenance, and manual refreshes after
- * the short pull-to-refresh confirmation window. It sits just below
- * [LibraryActionRow] and collapses to zero height when not active.
- *
- * Distinct from [LibrarySyncOverlay], which is reserved for initial empty-library
- * loads. The parent screen also gates this indicator off while the pull spinner is
- * visible, so the two feedback channels do not compete.
- */
 @Composable
 private fun LibraryInlineSyncIndicator(
     visible: Boolean,
@@ -1846,8 +1734,6 @@ private fun LibraryInlineSyncIndicator(
             animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)
         ) + androidx.compose.animation.fadeOut(OrpheusMotion.closeTween())
     ) {
-        // Collected inside this subtree so progress ticks don't recompose the
-        // parent screen — same pattern as LibrarySyncOverlay.
         val syncProgress by syncManager.syncProgress
             .collectAsStateWithLifecycle(initialValue = SyncProgress())
 
@@ -1891,14 +1777,6 @@ private fun LibraryInlineSyncIndicator(
     }
 }
 
-/**
- * P1-1: Isolated sync/loading overlay composable.
- *
- * By collecting [SyncManager.syncProgress] HERE instead of in the parent [LibraryScreen],
- * only this small subtree recomposes on every progress tick (e.g., file count updates
- * during a library scan). The rest of [LibraryScreen] — including the Scaffold, pager,
- * and all tab content — remains unaffected during sync.
- */
 @Composable
 private fun LibrarySyncOverlay(syncManager: com.yuukifst.orpheus.data.worker.SyncManager) {
     val syncProgress by syncManager.syncProgress
@@ -1914,13 +1792,11 @@ private fun LibrarySyncOverlay(syncManager: com.yuukifst.orpheus.data.worker.Syn
                 modifier = Modifier.padding(32.dp)
             ) {
                 if (syncProgress.hasProgress && syncProgress.isRunning) {
-                    // Show progress bar with file count when we have progress info
                     SyncProgressBar(
                         syncProgress = syncProgress,
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
-                    // Show indeterminate loading indicator when scanning starts
                     LoadingIndicator(modifier = Modifier.size(64.dp))
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
@@ -1948,8 +1824,6 @@ fun LibraryNavigationPill(
 ) {
     data class PillState(val pageIndex: Int, val iconRes: Int, val title: String)
 
-    val pillRadius = 0.dp
-    val innerRadius = 4.dp
     val titleHorizontalPadding = 14.dp
     val titleVerticalPadding = 10.dp
     val titleIconSize = 22.dp
@@ -1961,7 +1835,6 @@ fun LibraryNavigationPill(
     val textMeasurer = rememberTextMeasurer()
     var availableWidthPx by remember { mutableStateOf(0) }
 
-    val arrowCorner = if (isExpanded) pillRadius else innerRadius
     val arrowRotation = if (isExpanded) 180f else 0f
     val arrowHorizontalPadding = LibraryNavigationPillArrowPaddingExpanded
 
@@ -1985,14 +1858,13 @@ fun LibraryNavigationPill(
         val availableWidth = if (availableWidthPx > 0) {
             with(density) { availableWidthPx.toDp() }
         } else {
-            // High fallback value for initial composition
             1000.dp
         }
         val maxTitleWidth = (availableWidth - targetArrowWidth - pillGap - 40.dp).coerceAtLeast(0.dp)
         val idealTitleWidth = idealTextWidth +
                 titleHorizontalPadding * 2 +
                 (if (showIcon) (titleIconSize + titleIconSpacing) else 0.dp) +
-                4.dp // Tiny safety buffer
+                4.dp
         val naturalTitleWidth = minOf(idealTitleWidth, maxTitleWidth)
         val minCompressedTitleWidth = (
                 titleHorizontalPadding * 2 +
@@ -2319,7 +2191,6 @@ fun LibraryFoldersTab(
     folders: ImmutableList<MusicFolder>,
     currentFolder: MusicFolder?,
     isLoading: Boolean,
-    onNavigateBack: () -> Unit,
     onFolderClick: (String) -> Unit,
     onFolderAsPlaylistClick: (MusicFolder) -> Unit,
     onPlaySong: (Song, List<Song>) -> Unit,
@@ -2341,8 +2212,6 @@ fun LibraryFoldersTab(
     onClearPendingLocate: () -> Unit = {},
     onRequestCrossFolderLocate: (String) -> Unit = {}
 ) {
-    // List state moved inside AnimatedContent to prevent state sharing issues during transitions
-
     AnimatedContent(
         targetState = Pair(isPlaylistView, currentFolder?.path ?: FOLDER_NAVIGATION_ROOT_KEY),
         label = "FolderNavigation",
@@ -2362,7 +2231,6 @@ fun LibraryFoldersTab(
             slideIn.togetherWith(slideOut)
         }
     ) { (playlistMode, targetPath) ->
-        // Each navigation destination gets its own independant ListState
         val listState = rememberLazyListState()
         val coroutineScope = rememberCoroutineScope()
         val visibilityCallback by rememberUpdatedState(onLocateCurrentSongVisibilityChanged)
@@ -2599,7 +2467,6 @@ fun LibraryFoldersTab(
                                 }
                             }
 
-                            // ScrollBar Overlay
                             val bottomPadding = if (stablePlayerState.currentSong != null && stablePlayerState.currentSong != Song.emptySong())
                                 bottomBarHeight + MiniPlayerHeight + 16.dp
                             else
@@ -2615,7 +2482,6 @@ fun LibraryFoldersTab(
                     }
                 }
             }
-
         }
     }
 }
@@ -2767,19 +2633,16 @@ fun AlbumGridItemRedesigned(
     val albumColorSchemePair by albumColorSchemePairFlow.collectAsStateWithLifecycle()
     val systemIsDark = LocalOrpheusDarkTheme.current
 
-    // 1. Get the current theme's colorScheme here, in the Composable scope.
     val currentMaterialColorScheme = MaterialTheme.colorScheme
 
     val itemDesignColorScheme = remember(albumColorSchemePair, systemIsDark, currentMaterialColorScheme) {
-        // 2. Now currentMaterialColorScheme is a stable variable you can use.
         albumColorSchemePair?.let { pair ->
             if (systemIsDark) pair.dark else pair.light
-        } ?: currentMaterialColorScheme // Use the captured variable
+        } ?: currentMaterialColorScheme
     }
 
     val gradientBaseColor = itemDesignColorScheme.primaryContainer
     val onGradientColor = itemDesignColorScheme.onPrimaryContainer
-    val cardCornerRadius = 0.dp
     val cardShape = TerminalCornerShape
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.985f else 1f,
@@ -2888,8 +2751,6 @@ fun AlbumGridItemRedesigned(
                             model = album.albumArtUriString,
                             contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
                             contentScale = ContentScale.Crop,
-                            // Reduced the size to improve scroll performance, as suggested in the report.
-                            // ContentScale.Crop will handle fitting the image to the aspect ratio.
                             targetSize = Size(256, 256),
                             modifier = Modifier
                                 .aspectRatio(3f / 2f)
@@ -2910,7 +2771,7 @@ fun AlbumGridItemRedesigned(
                                 .fillMaxSize()
                                 .aspectRatio(3f / 2f)
                                 .background(
-                                    remember(gradientBaseColor) { // Remember the Brush
+                                    remember(gradientBaseColor) {
                                         Brush.verticalGradient(
                                             colors = listOf(
                                                 Color.Transparent, gradientBaseColor
@@ -2976,7 +2837,6 @@ fun ArtistListItem(artist: Artist, onClick: () -> Unit, isLoading: Boolean = fal
     ) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (isLoading) {
-                // Skeleton loading state
                 ShimmerBox(
                     modifier = Modifier
                         .size(48.dp)
@@ -3060,7 +2920,6 @@ fun AlbumListItem(
 
     val gradientBaseColor = itemDesignColorScheme.primaryContainer
     val onGradientColor = itemDesignColorScheme.onPrimaryContainer
-    val cardCornerRadius = 0.dp
     val cardShape = TerminalCornerShape
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.99f else 1f,
@@ -3144,7 +3003,6 @@ fun AlbumListItem(
                 Row(
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    // LEFT: Album Art
                     Box(
                         modifier = Modifier
                             .aspectRatio(1f)
@@ -3165,7 +3023,6 @@ fun AlbumListItem(
                             ShimmerBox(modifier = Modifier.fillMaxSize())
                         }
 
-                        // Gradient Overlay
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -3180,14 +3037,12 @@ fun AlbumListItem(
                         )
                     }
 
-                    // MIDDLE: Solid Background
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
                             .background(gradientBaseColor)
                     ) {
-                        // Text on top of the gradient/solid background
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()

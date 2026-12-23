@@ -1,7 +1,6 @@
 package com.yuukifst.orpheus.presentation.viewmodel
 
 import android.content.ComponentCallbacks2
-import android.os.Trace
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -9,7 +8,6 @@ import kotlinx.coroutines.flow.map
 import androidx.compose.ui.graphics.toArgb
 import com.yuukifst.orpheus.data.model.Album
 import com.yuukifst.orpheus.data.model.Artist
-import com.yuukifst.orpheus.data.model.LibraryTabId
 import com.yuukifst.orpheus.data.model.MusicFolder
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.model.SortOption
@@ -42,21 +40,13 @@ private data class GenreSeed(
     val name: String
 )
 
-/**
- * Manages the data state of the music library: Songs, Albums, Artists, Folders.
- * Handles loading from Repository and applying SortOptions.
- */
 @Singleton
 class LibraryStateHolder @Inject constructor(
     private val musicRepository: MusicRepository,
     private val userPreferencesRepository: UserPreferencesRepository
 ) {
-
-    // Paging flows must be cached once at the singleton holder so LibraryScreen
-    // recompositions and tab switches never double-collect the same Pager.flow.
     private val pagingScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    // --- State ---
     private val _allSongs = MutableStateFlow<ImmutableList<Song>>(persistentListOf())
     val allSongs = _allSongs.asStateFlow()
 
@@ -78,18 +68,12 @@ class LibraryStateHolder @Inject constructor(
     private val _isLoadingCategories = MutableStateFlow(false)
     val isLoadingCategories = _isLoadingCategories.asStateFlow()
 
-    // Sort Options
     private val _currentSongSortOption = MutableStateFlow<SortOption>(SortOption.SongDefaultOrder)
     val currentSongSortOption = _currentSongSortOption.asStateFlow()
 
-    // Filter Options
     private val _currentStorageFilter = MutableStateFlow(com.yuukifst.orpheus.data.model.StorageFilter.ALL)
     val currentStorageFilter = _currentStorageFilter.asStateFlow()
 
-    /**
-     * Effective storage filter that accounts for the "hide local media" preference.
-     * When hideLocalMedia is true, forces ONLINE filter (excludes source_type = 0).
-     */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val effectiveStorageFilter: kotlinx.coroutines.flow.Flow<com.yuukifst.orpheus.data.model.StorageFilter> =
         kotlinx.coroutines.flow.combine(
@@ -184,11 +168,6 @@ class LibraryStateHolder @Inject constructor(
         }
         .flowOn(Dispatchers.IO)
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val favoriteSongCountFlow: kotlinx.coroutines.flow.Flow<Int> = effectiveStorageFilter
-        .flatMapLatest { filter -> musicRepository.getFavoriteSongCountFlow(filter) }
-        .flowOn(Dispatchers.IO)
-
     val genres: kotlinx.coroutines.flow.Flow<ImmutableList<com.yuukifst.orpheus.data.model.Genre>> =
         musicRepository.getGenres()
         .map { genres ->
@@ -219,15 +198,10 @@ class LibraryStateHolder @Inject constructor(
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)
 
-
-    // Internal state
     private var scope: CoroutineScope? = null
-
-    // --- Initialization ---
 
     fun initialize(scope: CoroutineScope) {
         this.scope = scope
-        // Initial load of sort preferences
         scope.launch {
             val songSortKey = userPreferencesRepository.songsSortOptionFlow.first()
             _currentSongSortOption.value = SortOption.SONGS.find { it.storageKey == songSortKey } ?: SortOption.SongDefaultOrder
@@ -241,11 +215,9 @@ class LibraryStateHolder @Inject constructor(
             val folderSortKey = userPreferencesRepository.foldersSortOptionFlow.first()
             _currentFolderSortOption.value = SortOption.FOLDERS.find { it.storageKey == folderSortKey } ?: SortOption.FolderNameAZ
 
-            // Restore last storage filter (All / Cloud / Local)
             _currentStorageFilter.value = userPreferencesRepository.lastStorageFilterFlow.first()
         }
 
-        // Keep Liked sort in sync with DataStore (backup restore writes liked_manual here).
         scope.launch {
             userPreferencesRepository.likedSongsSortOptionFlow.collect { likedSortKey ->
                 val resolved = SortOption.LIKED.find { it.storageKey == likedSortKey }
@@ -263,8 +235,6 @@ class LibraryStateHolder @Inject constructor(
     fun onCleared() {
         scope = null
     }
-
-    // --- Data Loading ---
 
     private var songsJob: Job? = null
     private var albumsJob: Job? = null
@@ -289,16 +259,12 @@ class LibraryStateHolder @Inject constructor(
         songsJob = scope?.launch {
             _isLoadingLibrary.value = true
             musicRepository.getAudioFiles().conflate().collect { songs ->
-                // Process heavy list conversions on Default dispatcher to avoid blocking UI
                 val immutableSongs = withContext(Dispatchers.Default) { songs.toImmutableList() }
                 val songsMap = withContext(Dispatchers.Default) { songs.associateBy { it.id } }
 
                 _allSongs.value = immutableSongs
                 _allSongsById.value = songsMap
 
-                // When the repository emits a new list (triggered by directory changes),
-                // we update our state and re-apply current sorting.
-                // Apply sort to the new data
                 sortSongs(_currentSongSortOption.value, persist = false)
                 _isLoadingLibrary.value = false
             }
@@ -350,7 +316,6 @@ class LibraryStateHolder @Inject constructor(
         }
     }
 
-    // Deprecated imperative loaders - redirected to observer start
     fun loadSongsFromRepository() {
         startObservingLibraryData()
     }
@@ -367,13 +332,6 @@ class LibraryStateHolder @Inject constructor(
         startObservingLibraryData()
     }
 
-    // --- Lazy Loading Checks ---
-
-    // --- Lazy Loading Checks ---
-    // We replace conditional "check if empty" with "ensure observing".
-    // If we are already observing, startObservingLibraryData returns early.
-    // If we are not (e.g. process death recovery?), it restarts.
-
     fun loadSongsIfNeeded() {
         startObservingLibraryData()
     }
@@ -386,8 +344,6 @@ class LibraryStateHolder @Inject constructor(
         startObservingLibraryData()
     }
 
-    // --- Sorting ---
-
     fun sortSongs(sortOption: SortOption, persist: Boolean = true) {
         scope?.launch {
             if (persist && _currentSongSortOption.value.storageKey == sortOption.storageKey) {
@@ -396,7 +352,6 @@ class LibraryStateHolder @Inject constructor(
             if (persist) {
                 userPreferencesRepository.setSongsSortOption(sortOption.storageKey)
             }
-            // Updating the sort option triggers songsPagingFlow to reload with new sort at DB level
             _currentSongSortOption.value = sortOption
         }
     }
@@ -624,10 +579,6 @@ class LibraryStateHolder @Inject constructor(
         return if (hideLocal) StorageFilter.ONLINE else _currentStorageFilter.value
     }
 
-    /**
-     * Updates a single song in the in-memory list.
-     * Used effectively after metadata edits to reflect changes immediately.
-     */
     fun updateSong(updatedSong: Song) {
         _allSongs.update { currentList ->
             currentList.map { if (it.id == updatedSong.id) updatedSong else it }.toImmutableList()

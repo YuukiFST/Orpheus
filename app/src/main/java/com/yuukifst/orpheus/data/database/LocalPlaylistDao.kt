@@ -14,15 +14,8 @@ interface LocalPlaylistDao {
     @Query("SELECT * FROM playlists ORDER BY last_modified DESC")
     fun observePlaylistsWithSongs(): Flow<List<PlaylistWithSongsEntity>>
 
-    @Transaction
-    @Query("SELECT * FROM playlists WHERE id = :playlistId LIMIT 1")
-    fun observePlaylistWithSongs(playlistId: String): Flow<PlaylistWithSongsEntity?>
-
     @Query("SELECT * FROM playlist_songs WHERE playlist_id = :playlistId ORDER BY sort_order ASC")
     fun observePlaylistSongs(playlistId: String): Flow<List<PlaylistSongEntity>>
-
-    @Query("SELECT * FROM playlists WHERE id = :playlistId LIMIT 1")
-    suspend fun getPlaylistById(playlistId: String): PlaylistEntity?
 
     @Query("SELECT COUNT(*) FROM playlists")
     suspend fun getPlaylistCount(): Int

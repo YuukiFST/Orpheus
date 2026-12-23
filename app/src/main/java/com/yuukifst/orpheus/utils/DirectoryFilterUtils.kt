@@ -1,8 +1,5 @@
 package com.yuukifst.orpheus.utils
 
-/**
- * Shared helper for computing allowed parent directories by applying blocked rules.
- */
 object DirectoryFilterUtils {
     suspend fun computeAllowedParentDirs(
         allowedDirs: Set<String>,

@@ -7,7 +7,6 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
-import androidx.sqlite.db.SimpleSQLiteQuery
 import com.yuukifst.orpheus.utils.AudioMeta
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -75,8 +74,6 @@ private const val SONG_DETAIL_PROJECTION = """
     songs.genre_user_edited AS genre_user_edited
 """
 
-// Projection for list queries: excludes lyrics to prevent CursorWindow overflow (2MB limit)
-// when loading large libraries. Lyrics are only needed for the Now Playing screen (getSongById).
 private const val SONG_LIST_PROJECTION = """
     id, title, artist_name, artist_id, album_artist, album_artist_id, album_name, album_id,
     content_uri_string, album_art_uri_string, duration, genre, file_path,
@@ -98,8 +95,6 @@ data class DeviceCapabilitySongRow(
 
 @Dao
 interface MusicDao {
-
-    // --- Insert Operations ---
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertSongsIgnoreConflicts(songs: List<SongEntity>): List<Long>
 
@@ -172,8 +167,6 @@ interface MusicDao {
         }
     }
 
-
-
     @Transaction
     suspend fun insertMusicData(songs: List<SongEntity>, albums: List<AlbumEntity>, artists: List<ArtistEntity>) {
         insertArtists(artists)
@@ -181,27 +174,9 @@ interface MusicDao {
         insertSongs(songs)
     }
 
-    @Transaction
-    suspend fun clearAllMusicData() {
-        clearAllSongs()
-        clearAllAlbums()
-        clearAllArtists()
-    }
-
-    // --- Clear Operations ---
-    @Query("DELETE FROM songs")
-    suspend fun clearAllSongs()
-
     @Query("DELETE FROM songs WHERE source_type = 0")
     suspend fun clearLocalSongs()
 
-    @Query("DELETE FROM albums")
-    suspend fun clearAllAlbums()
-
-    @Query("DELETE FROM artists")
-    suspend fun clearAllArtists()
-
-    // --- Incremental Sync Operations ---
     @Query("SELECT id FROM songs")
     suspend fun getAllSongIds(): List<Long>
 
@@ -271,24 +246,6 @@ interface MusicDao {
     }
 
     @Transaction
-    suspend fun clearAllNavidromeSongs() {
-        val navidromeSongIds = getAllNavidromeSongIds()
-        if (navidromeSongIds.isEmpty()) return
-        deleteSongsAndRelatedData(navidromeSongIds)
-    }
-
-    @Transaction
-    suspend fun clearAllJellyfinSongs() {
-        val jellyfinSongIds = getAllJellyfinSongIds()
-        if (jellyfinSongIds.isEmpty()) return
-        deleteSongsAndRelatedData(jellyfinSongIds)
-    }
-
-    /**
-     * Incrementally sync music data: upsert new/modified songs and remove deleted ones.
-     * More efficient than clear-and-replace for large libraries with few changes.
-     */
-    @Transaction
     suspend fun incrementalSyncMusicData(
         songs: List<SongEntity>,
         albums: List<AlbumEntity>,
@@ -296,9 +253,6 @@ interface MusicDao {
         crossRefs: List<SongArtistCrossRef>,
         deletedSongIds: List<Long>
     ) {
-        // Protect cloud songs from deletion during generic media scan
-        // Only allow explicit deletions if the list is non-empty.
-        // During general refresh, deletedSongIds strictly contains local MediaStore IDs only.
         if (deletedSongIds.isNotEmpty()) {
             deletedSongIds.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
                 deleteCrossRefsBySongIds(chunk)
@@ -308,16 +262,13 @@ interface MusicDao {
             }
         }
 
-        // Upsert artists, albums, and songs.
         insertArtists(artists)
         insertAlbums(albums)
 
-        // Insert songs in chunks to allow concurrent reads
         songs.chunked(SONG_BATCH_SIZE).forEach { chunk ->
             insertSongs(chunk)
         }
 
-        // Delete old cross-refs for updated songs and insert new ones
         val updatedSongIds = songs.map { it.id }
         updatedSongIds.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
             deleteCrossRefsBySongIds(chunk)
@@ -326,37 +277,18 @@ interface MusicDao {
             insertSongArtistCrossRefs(chunk)
         }
 
-        // Clean up orphaned albums and artists
         deleteOrphanedAlbums()
         deleteOrphanedArtists()
         refreshAlbumSongCounts()
         refreshArtistTrackCounts()
     }
 
-    // --- Directory Helper ---
     @Query("SELECT DISTINCT parent_directory_path FROM songs")
     suspend fun getDistinctParentDirectories(): List<String>
-
-    // --- Song Queries ---
-    // Include cloud songs (negative IDs) regardless of directory filter.
-    @Query("SELECT " + SONG_LIST_PROJECTION + """
-        FROM songs
-        WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
-        ORDER BY title ASC
-    """)
-    fun getSongs(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): Flow<List<SongEntity>>
 
     @Query("SELECT " + SONG_LIST_PROJECTION + " FROM songs WHERE id IN (:songIds)")
     suspend fun getSongsByIdsListSimple(songIds: List<Long>): List<SongEntity>
 
-    /**
-     * Resolves the unified-table song id for a given content URI. Used when the
-     * currently-playing song was loaded from a non-unified source and we need the
-     * matching negative-Long id to position the song inside the library list.
-     */
     @Query("SELECT id FROM songs WHERE content_uri_string = :contentUri LIMIT 1")
     suspend fun getSongIdByContentUri(contentUri: String): Long?
 
@@ -368,15 +300,6 @@ interface MusicDao {
         """
     )
     fun getSongById(songId: Long): Flow<SongEntity?>
-
-    @Query(
-        "SELECT " + SONG_DETAIL_PROJECTION + """
-        FROM songs
-        LEFT JOIN lyrics AS song_lyrics ON song_lyrics.songId = songs.id
-        WHERE songs.id = :songId
-        """
-    )
-    suspend fun getSongByIdOnce(songId: Long): SongEntity?
 
     @Query(
         "SELECT " + SONG_DETAIL_PROJECTION + """
@@ -401,9 +324,6 @@ interface MusicDao {
 
     @Query("SELECT * FROM songs WHERE album_id = :albumId ORDER BY disc_number ASC, track_number ASC")
     fun getSongsByAlbumId(albumId: Long): Flow<List<SongEntity>>
-
-    @Query("SELECT * FROM songs WHERE artist_id = :artistId ORDER BY title ASC")
-    fun getSongsByArtistId(artistId: Long): Flow<List<SongEntity>>
 
     @Query("""
         SELECT songs.* FROM songs
@@ -459,9 +379,6 @@ interface MusicDao {
     @Query("SELECT COUNT(*) FROM songs WHERE source_type != 0")
     fun getCloudSongCount(): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM songs")
-    suspend fun getSongCountOnce(): Int
-
     @Query("""
         SELECT
             file_path AS filePath,
@@ -475,10 +392,6 @@ interface MusicDao {
     """)
     suspend fun getDeviceCapabilitySongRows(): List<DeviceCapabilitySongRow>
 
-    /**
-     * Returns random songs for efficient shuffle without loading all songs into memory.
-     * Uses SQLite RANDOM() for true randomness.
-     */
     @Query("""
         SELECT * FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -635,11 +548,6 @@ interface MusicDao {
         filterMode: Int
     ): List<Long>
 
-    // --- Paginated Queries for Large Libraries ---
-    /**
-     * Returns a PagingSource for songs, enabling efficient pagination for large libraries.
-     * Room auto-generates the PagingSource implementation.
-     */
     @Query("""
         SELECT * FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -718,11 +626,6 @@ interface MusicDao {
         offset: Int
     ): List<SongEntity>
 
-    // --- Paginated Favorites Queries ---
-    /**
-     * Returns a PagingSource for favorite songs, enabling efficient pagination.
-     * Joins songs with favorites table and supports multi-sort.
-     */
     @Query("""
         SELECT songs.* FROM songs
         INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
@@ -757,9 +660,6 @@ interface MusicDao {
         filterMode: Int
     ): PagingSource<Int, SongEntity>
 
-    /**
-     * Returns all favorite songs as a list (for playback queue when shuffling).
-     */
     @Query("""
         SELECT songs.* FROM songs
         INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
@@ -821,9 +721,6 @@ interface MusicDao {
         offset: Int
     ): List<SongEntity>
 
-    /**
-     * Returns the count of favorite songs (reactive).
-     */
     @Query("""
         SELECT COUNT(*) FROM songs
         INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
@@ -846,36 +743,6 @@ interface MusicDao {
         filterMode: Int
     ): Flow<Int>
 
-    // --- Paginated Search Query ---
-    /**
-     * Returns a PagingSource for search results, enabling efficient pagination for large result sets.
-     */
-    @Query("""
-        SELECT songs.* FROM songs
-        INNER JOIN songs_fts ON songs_fts.rowid = songs.id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND songs_fts MATCH :matchQuery
-        ORDER BY songs.title ASC
-    """)
-    fun searchSongsPaginatedMatch(
-        matchQuery: String,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): PagingSource<Int, SongEntity>
-
-    fun searchSongsPaginated(
-        query: String,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): PagingSource<Int, SongEntity> = searchSongsPaginatedMatch(
-        matchQuery = buildSongSearchMatchQuery(query),
-        allowedParentDirs = allowedParentDirs,
-        applyDirectoryFilter = applyDirectoryFilter
-    )
-
-    /**
-     * Search songs with a result limit for non-paginated contexts (FTS).
-     */
     @Query("""
         SELECT songs.* FROM songs
         INNER JOIN songs_fts ON songs_fts.rowid = songs.id
@@ -891,9 +758,6 @@ interface MusicDao {
         limit: Int
     ): Flow<List<SongEntity>>
 
-    /**
-     * LIKE-based search focusing only on titles.
-     */
     @Query("""
         SELECT * FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -908,9 +772,6 @@ interface MusicDao {
         limit: Int
     ): Flow<List<SongEntity>>
 
-    /**
-     * LIKE-based fallback search for songs that FTS tokenization may miss.
-     */
     @Query("""
         SELECT * FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -961,23 +822,6 @@ interface MusicDao {
         }
     }
 
-    // --- Paginated Genre Query ---
-    /**
-     * Returns a PagingSource for songs in a specific genre.
-     */
-    @Query("""
-        SELECT * FROM songs
-        WHERE (:applyDirectoryFilter = 0 OR parent_directory_path IN (:allowedParentDirs))
-        AND genre LIKE :genreName
-        ORDER BY title ASC
-    """)
-    fun getSongsByGenrePaginated(
-        genreName: String,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): PagingSource<Int, SongEntity>
-
-    // --- Album Queries ---
     @Query("""
         SELECT
             albums.id AS id,
@@ -1182,10 +1026,6 @@ interface MusicDao {
     """)
     fun searchAlbums(query: String, minTracks: Int = 1): Flow<List<AlbumEntity>>
 
-    @Query("SELECT COUNT(*) FROM albums")
-    fun getAlbumCount(): Flow<Int>
-
-    // Version of getAlbums that returns a List for one-shot reads
     @Query("""
         SELECT
             albums.id AS id,
@@ -1229,33 +1069,6 @@ interface MusicDao {
             COUNT(songs.id) AS song_count,
             albums.date_added AS date_added,
             albums.year AS year
-        FROM albums
-        LEFT JOIN songs ON albums.id = songs.album_id
-        WHERE albums.artist_id = :artistId
-        GROUP BY
-            albums.id,
-            albums.title,
-            albums.artist_name,
-            albums.artist_id,
-            albums.album_artist,
-            albums.album_art_uri_string,
-            albums.date_added,
-            albums.year
-        ORDER BY albums.title ASC
-    """)
-    fun getAlbumsByArtistId(artistId: Long): Flow<List<AlbumEntity>>
-
-    @Query("""
-        SELECT
-            albums.id AS id,
-            albums.title AS title,
-            albums.artist_name AS artist_name,
-            albums.artist_id AS artist_id,
-            albums.album_artist AS album_artist,
-            albums.album_art_uri_string AS album_art_uri_string,
-            COUNT(songs.id) AS song_count,
-            albums.date_added AS date_added,
-            albums.year AS year
         FROM songs
         INNER JOIN albums ON albums.id = songs.album_id
         WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
@@ -1279,7 +1092,6 @@ interface MusicDao {
         minTracks: Int
     ): Flow<List<AlbumEntity>>
 
-    // --- Artist Queries ---
     @Query("""
         SELECT DISTINCT artists.* FROM artists
         INNER JOIN songs ON artists.id = songs.artist_id
@@ -1325,13 +1137,6 @@ interface MusicDao {
         sortOrder: String
     ): PagingSource<Int, ArtistEntity>
 
-    /**
-     * Album-artist variant of [getArtistsPaginated], used when "Group by Album Artist" is on.
-     * Collapses the Artists tab onto each song's effective album artist (songs.album_artist_id)
-     * instead of every track-level artist, so featured/compilation artists stop cluttering the
-     * list. Counts are per-album-artist; sorting and source/directory filtering mirror the
-     * track-artist query so toggling the preference only swaps which query backs the tab.
-     */
     @Query("""
         SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
                COUNT(DISTINCT songs.id) AS track_count
@@ -1402,36 +1207,12 @@ interface MusicDao {
         offset: Int
     ): List<ArtistEntity>
 
-    /**
-     * Unfiltered list of all artists (including those only reachable via cross-refs).
-     */
-    @Query("SELECT * FROM artists ORDER BY name ASC")
-    fun getAllArtistsRaw(): Flow<List<ArtistEntity>>
-
     @Query("SELECT * FROM artists WHERE id = :artistId")
     fun getArtistById(artistId: Long): Flow<ArtistEntity?>
 
     @Query("SELECT * FROM artists WHERE name LIKE '%' || :query || '%' ORDER BY name ASC")
     fun searchArtists(query: String): Flow<List<ArtistEntity>>
 
-    @Query("SELECT COUNT(*) FROM artists")
-    fun getArtistCount(): Flow<Int>
-
-    // Version of getArtists that returns a List for one-shot reads
-    @Query("""
-        SELECT DISTINCT artists.* FROM artists
-        INNER JOIN songs ON artists.id = songs.artist_id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        ORDER BY artists.name ASC
-    """)
-    suspend fun getAllArtistsList(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean
-    ): List<ArtistEntity>
-
-    /**
-     * Unfiltered list of all artists (one-shot).
-     */
     @Query("SELECT * FROM artists ORDER BY name ASC")
     suspend fun getAllArtistsListRaw(): List<ArtistEntity>
 
@@ -1452,7 +1233,6 @@ interface MusicDao {
         applyDirectoryFilter: Boolean
     ): Flow<List<ArtistEntity>>
 
-    // --- Artist Image Operations ---
     @Query("SELECT image_url FROM artists WHERE id = :artistId")
     suspend fun getArtistImageUrl(artistId: Long): String?
 
@@ -1471,15 +1251,12 @@ interface MusicDao {
     @Query("SELECT MAX(id) FROM artists")
     suspend fun getMaxArtistId(): Long?
 
-    // --- Artist Custom Image Operations ---
     @Query("UPDATE artists SET custom_image_uri = :uri WHERE id = :artistId")
     suspend fun updateArtistCustomImage(artistId: Long, uri: String?)
 
     @Query("SELECT custom_image_uri FROM artists WHERE id = :artistId")
     suspend fun getArtistCustomImage(artistId: Long): String?
 
-    // --- Genre Queries ---
-    // Example: Get all songs for a specific genre
     @Query("""
         SELECT * FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -1503,7 +1280,6 @@ interface MusicDao {
         applyDirectoryFilter: Boolean
     ): Flow<List<SongEntity>>
 
-    // Example: Get all unique genre names
     @Query("SELECT DISTINCT genre FROM songs WHERE genre IS NOT NULL AND genre != '' ORDER BY genre ASC")
     fun getUniqueGenres(): Flow<List<String>>
 
@@ -1530,22 +1306,9 @@ interface MusicDao {
         applyDirectoryFilter: Boolean
     ): Flow<Boolean>
 
-    // --- Combined Queries (Potentially useful for more complex scenarios) ---
-    // E.g., Get all album art URIs from songs (could be useful for theme preloading from SSoT)
-    @Query("SELECT DISTINCT album_art_uri_string FROM songs WHERE album_art_uri_string IS NOT NULL")
-    fun getAllUniqueAlbumArtUrisFromSongs(): Flow<List<String>>
-
     @Query("DELETE FROM albums WHERE NOT EXISTS (SELECT 1 FROM songs WHERE songs.album_id = albums.id)")
     suspend fun deleteOrphanedAlbums()
 
-    /**
-     * An artist is only orphaned when nothing references it: not the cross-ref table, not
-     * songs.artist_id, and not songs.album_artist_id. The songs.artist_id check is load-bearing
-     * — the songs FK is declared ON DELETE SET NULL but the column is NOT NULL, so deleting an
-     * artist a song still points at would abort with a constraint error instead of nulling. The
-     * album_artist_id check keeps album-artist-only rows (e.g. "Various Artists", which never
-     * appear as a track artist and so have no cross-ref) alive for the "Group by Album Artist" tab.
-     */
     @Query("""
         DELETE FROM artists
         WHERE NOT EXISTS (SELECT 1 FROM song_artist_cross_ref WHERE song_artist_cross_ref.artist_id = artists.id)
@@ -1554,17 +1317,15 @@ interface MusicDao {
     """)
     suspend fun deleteOrphanedArtists()
 
-    // --- Favorite Operations ---
     @Query("UPDATE songs SET is_favorite = :isFavorite WHERE id = :songId")
     suspend fun setFavoriteStatus(songId: Long, isFavorite: Boolean)
 
     @Query("SELECT is_favorite FROM songs WHERE id = :songId")
     suspend fun getFavoriteStatus(songId: Long): Boolean?
 
-    // Transaction to toggle favorite status
     @Transaction
     suspend fun toggleFavoriteStatus(songId: Long): Boolean {
-        val currentStatus = getFavoriteStatus(songId) ?: false // Default to false if not found (should not happen for existing song)
+        val currentStatus = getFavoriteStatus(songId) ?: false
         val newStatus = !currentStatus
         setFavoriteStatus(songId, newStatus)
         return newStatus
@@ -1651,14 +1412,8 @@ interface MusicDao {
     @Query("UPDATE songs SET lyrics = NULL")
     suspend fun resetAllLyrics()
 
-    @Query("SELECT " + SONG_LIST_PROJECTION + " FROM songs")
-    suspend fun getAllSongsList(): List<SongEntity>
-
     @Query("SELECT id, title, artist_name, album_name, duration FROM songs WHERE source_type = 0")
     suspend fun getAllLocalSongSummaries(): List<SongSummary>
-
-    @Query("SELECT album_art_uri_string FROM songs WHERE id=:id")
-    suspend fun getAlbumArtUriById(id: Long) : String?
 
     @Query("DELETE FROM songs WHERE id=:id")
     suspend fun deleteById(id: Long)
@@ -1672,29 +1427,12 @@ interface MusicDao {
     """)
     suspend fun getAudioMetadataById(id: Long): AudioMeta?
 
-    // ===== Song-Artist Cross Reference (Junction Table) Operations =====
-
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertSongArtistCrossRefs(crossRefs: List<SongArtistCrossRef>)
-
-    @Query("SELECT * FROM song_artist_cross_ref")
-    fun getAllSongArtistCrossRefs(): Flow<List<SongArtistCrossRef>>
-
-    @Query("SELECT * FROM song_artist_cross_ref")
-    suspend fun getAllSongArtistCrossRefsList(): List<SongArtistCrossRef>
-
-    @Query("DELETE FROM song_artist_cross_ref")
-    suspend fun clearAllSongArtistCrossRefs()
 
     @Query("DELETE FROM song_artist_cross_ref WHERE song_id = :songId")
     suspend fun deleteCrossRefsForSong(songId: Long)
 
-    @Query("DELETE FROM song_artist_cross_ref WHERE artist_id = :artistId")
-    suspend fun deleteCrossRefsForArtist(artistId: Long)
-
-    /**
-     * Get all artists for a specific song using the junction table.
-     */
     @Query("""
         SELECT artists.* FROM artists
         INNER JOIN song_artist_cross_ref ON artists.id = song_artist_cross_ref.artist_id
@@ -1703,20 +1441,6 @@ interface MusicDao {
     """)
     fun getArtistsForSong(songId: Long): Flow<List<ArtistEntity>>
 
-    /**
-     * Get all artists for a specific song (one-shot).
-     */
-    @Query("""
-        SELECT artists.* FROM artists
-        INNER JOIN song_artist_cross_ref ON artists.id = song_artist_cross_ref.artist_id
-        WHERE song_artist_cross_ref.song_id = :songId
-        ORDER BY song_artist_cross_ref.is_primary DESC, artists.name ASC
-    """)
-    suspend fun getArtistsForSongList(songId: Long): List<ArtistEntity>
-
-    /**
-     * Get all songs for a specific artist using the junction table.
-     */
     @Query("""
         SELECT songs.* FROM songs
         INNER JOIN song_artist_cross_ref ON songs.id = song_artist_cross_ref.song_id
@@ -1725,12 +1449,6 @@ interface MusicDao {
     """)
     fun getSongsForArtist(artistId: Long): Flow<List<SongEntity>>
 
-    /**
-     * Album-artist variant of [getSongsForArtist]: every song whose effective album artist is
-     * [artistId]. Used by the artist detail screen when "Group by Album Artist" is on so the
-     * detail view stays consistent with the collapsed Artists tab (tapping "Various Artists"
-     * shows the compilation tracks rather than an empty screen).
-     */
     @Query("""
         SELECT * FROM songs
         WHERE album_artist_id = :artistId
@@ -1738,56 +1456,6 @@ interface MusicDao {
     """)
     fun getSongsForArtistByAlbumArtist(artistId: Long): Flow<List<SongEntity>>
 
-    /**
-     * Get all songs for a specific artist (one-shot).
-     */
-    @Query("""
-        SELECT songs.* FROM songs
-        INNER JOIN song_artist_cross_ref ON songs.id = song_artist_cross_ref.song_id
-        WHERE song_artist_cross_ref.artist_id = :artistId
-        ORDER BY songs.title ASC
-    """)
-    suspend fun getSongsForArtistList(artistId: Long): List<SongEntity>
-
-    /**
-     * Get the cross-references for a specific song.
-     */
-    @Query("SELECT * FROM song_artist_cross_ref WHERE song_id = :songId")
-    suspend fun getCrossRefsForSong(songId: Long): List<SongArtistCrossRef>
-
-    /**
-     * Get the primary artist for a song.
-     */
-    @Query("""
-        SELECT artists.id AS artist_id, artists.name FROM artists
-        INNER JOIN song_artist_cross_ref ON artists.id = song_artist_cross_ref.artist_id
-        WHERE song_artist_cross_ref.song_id = :songId AND song_artist_cross_ref.is_primary = 1
-        LIMIT 1
-    """)
-    suspend fun getPrimaryArtistForSong(songId: Long): PrimaryArtistInfo?
-
-    /**
-     * Get song count for an artist from the junction table.
-     */
-    @Query("SELECT COUNT(*) FROM song_artist_cross_ref WHERE artist_id = :artistId")
-    suspend fun getSongCountForArtist(artistId: Long): Int
-
-    /**
-     * Get all artists with their song counts computed from the junction table.
-     */
-    @Query("""
-        SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
-               COUNT(DISTINCT song_artist_cross_ref.song_id) AS track_count
-        FROM artists
-        LEFT JOIN song_artist_cross_ref ON artists.id = song_artist_cross_ref.artist_id
-        GROUP BY artists.id
-        ORDER BY artists.name ASC
-    """)
-    fun getArtistsWithSongCounts(): Flow<List<ArtistEntity>>
-
-    /**
-     * Get all artists with song counts, filtered by allowed directories.
-     */
     @Query("""
         SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
                COUNT(DISTINCT songs.id) AS track_count
@@ -1815,38 +1483,6 @@ interface MusicDao {
         filterMode: Int
     ): Flow<List<ArtistEntity>>
 
-    /**
-     * Clear all music data including cross-references.
-     */
-    @Transaction
-    suspend fun clearAllMusicDataWithCrossRefs() {
-        clearAllSongArtistCrossRefs()
-        clearAllSongs()
-        clearAllAlbums()
-        clearAllArtists()
-    }
-
-    /**
-     * Insert music data with cross-references in a single transaction.
-     * Uses chunked inserts for cross-refs to avoid SQLite variable limits.
-     */
-    @Transaction
-    suspend fun insertMusicDataWithCrossRefs(
-        songs: List<SongEntity>,
-        albums: List<AlbumEntity>,
-        artists: List<ArtistEntity>,
-        crossRefs: List<SongArtistCrossRef>
-    ) {
-        insertArtists(artists)
-        insertAlbums(albums)
-        insertSongs(songs)
-        // Insert cross-refs in chunks to avoid SQLite variable limit.
-        // Each SongArtistCrossRef has 3 fields, so batch size is calculated accordingly.
-        crossRefs.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
-            insertSongArtistCrossRefs(chunk)
-        }
-    }
-
     @Transaction
     suspend fun rebuildLocalMusicDataWithCrossRefs(
         songs: List<SongEntity>,
@@ -1872,19 +1508,10 @@ interface MusicDao {
     }
 
     companion object {
-        /**
-         * SQLite has a limit on the number of variables per statement (default 999, higher in newer versions).
-         * Each SongArtistCrossRef insert uses 3 variables (songId, artistId, isPrimary).
-         * The batch size is calculated so that batchSize * 3 <= SQLITE_MAX_VARIABLE_NUMBER.
-         */
-        private const val SQLITE_MAX_VARIABLE_NUMBER = 999 // Increase if you know your SQLite version supports more
+        private const val SQLITE_MAX_VARIABLE_NUMBER = 999
         private const val CROSS_REF_FIELDS_PER_OBJECT = 3
         val CROSS_REF_BATCH_SIZE: Int = SQLITE_MAX_VARIABLE_NUMBER / CROSS_REF_FIELDS_PER_OBJECT
 
-        /**
-         * Batch size for song inserts during incremental sync.
-         * Allows database reads to interleave with writes for better UX.
-         */
         const val SONG_BATCH_SIZE = 500
     }
 }

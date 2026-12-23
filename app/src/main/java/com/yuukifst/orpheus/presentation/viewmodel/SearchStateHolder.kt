@@ -25,15 +25,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.FlowPreview
 
-/**
- * Manages search state and operations.
- * Extracted from PlayerViewModel to improve modularity.
- *
- * Responsibilities:
- * - Search query execution
- * - Search filter management
- * - Search history CRUD operations
- */
 @Singleton
 class SearchStateHolder @Inject constructor(
     private val musicRepository: MusicRepository,
@@ -47,13 +38,10 @@ class SearchStateHolder @Inject constructor(
         val requestId: Long,
     )
 
-    // Search State
     private val _searchResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
     val searchResults = _searchResults.asStateFlow()
 
-    // The query whose answer (results or failure) is in searchResults, so "no results" shows only after it arrives.
     private val _completedQuery = MutableStateFlow<String?>(null)
-    val completedQuery = _completedQuery.asStateFlow()
 
     private val _selectedSearchFilter = MutableStateFlow(SearchFilterType.ALL)
     val selectedSearchFilter = _selectedSearchFilter.asStateFlow()
@@ -70,9 +58,6 @@ class SearchStateHolder @Inject constructor(
     private var scope: CoroutineScope? = null
     private var searchJob: Job? = null
 
-    /**
-     * Initialize with ViewModel scope.
-     */
     fun initialize(scope: CoroutineScope) {
         this.scope = scope
         observeSearchRequests()
@@ -97,7 +82,6 @@ class SearchStateHolder @Inject constructor(
                     try {
                         val currentFilter = _selectedSearchFilter.value
                         musicRepository.searchAll(normalizedQuery, currentFilter).collect { resultsList ->
-                            // Sort: prioritize Song/Album matches over Artist/Playlist matches
                             val sortedResults = resultsList.sortedWith(
                                 compareBy { result ->
                                     when (result) {
@@ -120,7 +104,6 @@ class SearchStateHolder @Inject constructor(
                             _completedQuery.value = normalizedQuery
                         }
                     } catch (_: CancellationException) {
-                        // Superseded by a newer query; ignore.
                     } catch (e: Exception) {
                         if (request.requestId == latestSearchRequestId.get()) {
                             Timber.e(e, "Error performing search for query: $normalizedQuery")
@@ -132,10 +115,6 @@ class SearchStateHolder @Inject constructor(
         }
     }
 
-    fun updateSearchFilter(filterType: SearchFilterType) {
-        _selectedSearchFilter.value = filterType
-    }
-
     fun loadSearchHistory(limit: Int = 15) {
         scope?.launch {
             try {
@@ -145,21 +124,6 @@ class SearchStateHolder @Inject constructor(
                 _searchHistory.value = history.toImmutableList()
             } catch (e: Exception) {
                 Timber.e(e, "Error loading search history")
-            }
-        }
-    }
-
-    fun onSearchQuerySubmitted(query: String) {
-        scope?.launch {
-            if (query.isNotBlank()) {
-                try {
-                    withContext(Dispatchers.IO) {
-                        musicRepository.addSearchHistoryItem(query)
-                    }
-                    loadSearchHistory()
-                } catch (e: Exception) {
-                    Timber.e(e, "Error adding search history item")
-                }
             }
         }
     }

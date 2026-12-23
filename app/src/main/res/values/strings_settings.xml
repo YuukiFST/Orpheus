@@ -219,7 +219,6 @@
     <string name="backup_dialog_restoring">Restoring Backup</string>
     <string name="backup_step_format">Step %1$d of %2$d</string>
     <string name="backup_entries_will_replace">%1$d entries · Will replace current data</string>
-    <string name="backup_entries_will_merge">%1$d entries · Adds new playlists; conflicts need a choice</string>
     <string name="backup_playlist_conflicts_title">Playlist conflicts</string>
     <string name="backup_playlist_conflicts_subtitle">These playlists already exist on this device. Choose Merge, Replace, or Ignore for each one. New playlists without conflicts import automatically.</string>
     <string name="backup_playlist_conflict_device_label">On device: %1$s</string>

@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -115,7 +114,7 @@ fun PlaylistBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { BottomSheetDefaults.modalWindowInsets } // Handle insets such as the keyboard
+        contentWindowInsets = { BottomSheetDefaults.modalWindowInsets }
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             val playlistCreatedToast = stringResource(R.string.playlist_created_songs_added_toast)
@@ -168,16 +167,12 @@ fun PlaylistBottomSheet(
                     }
                 )
 
-
-
-
                 LibraryActionRow(
                     modifier = Modifier.padding(
                         top = 10.dp,
                         start = 10.dp,
                         end = 10.dp
                     ),
-                    //currentPage = pagerState.currentPage,
                     onMainActionClick = {
                         showCreatePlaylistDialog = true
                     },
@@ -204,7 +199,7 @@ fun PlaylistBottomSheet(
                     navController = null,
                     playerViewModel = playerViewModel,
                     isAddingToPlaylist = true,
-                    currentSong = songs.firstOrNull() ?: Song.emptySong(), // Fallback safe
+                    currentSong = songs.firstOrNull() ?: Song.emptySong(),
                     filteredPlaylists = filteredPlaylists,
                     selectedPlaylists = selectedPlaylists
                 )
@@ -213,10 +208,9 @@ fun PlaylistBottomSheet(
                     CreatePlaylistDialogRedesigned(
                         onDismiss = { showCreatePlaylistDialog = false },
                         onCreate = { name ->
-                            // Pass all selected songs to the new playlist
                             playlistViewModel.createPlaylist(name, songIds = songs.map { it.id })
                             showCreatePlaylistDialog = false
-                            onDismiss() // Close sheet after creation + add
+                            onDismiss()
                             playerViewModel.sendToast(playlistCreatedToast)
                         }
                     )
@@ -241,7 +235,6 @@ fun PlaylistBottomSheet(
                             currentPlaylistId
                         )
                     } else {
-                         // Batch add
                          val selectedPlaylistIds = selectedPlaylists.filter { it.value }.keys.toList()
                          if (selectedPlaylistIds.isNotEmpty()) {
                              playlistViewModel.addSongsToPlaylists(

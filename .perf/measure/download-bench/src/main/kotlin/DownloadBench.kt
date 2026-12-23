@@ -15,7 +15,6 @@ import java.util.concurrent.TimeUnit
 
 private const val FIXTURE_VIDEO_ID = "dQw4w9WgXcQ"
 
-/** Minimal NewPipe downloader, the same request mapping as the app's YouTubeDownloaderImpl. */
 private class BenchDownloader(private val client: OkHttpClient) : Downloader() {
     override fun execute(request: Request): Response {
         val httpRequest = okhttp3.Request.Builder()
@@ -33,7 +32,6 @@ private class BenchDownloader(private val client: OkHttpClient) : Downloader() {
     }
 }
 
-/** The app's download pick: original audio track, M4A, highest bitrate. */
 private fun extractFixtureStream(): AudioStream {
     val info = StreamInfo.getInfo("https://www.youtube.com/watch?v=$FIXTURE_VIDEO_ID")
     val original = info.audioStreams.filter { it.audioTrackType == AudioTrackType.ORIGINAL }
@@ -42,12 +40,6 @@ private fun extractFixtureStream(): AudioStream {
         ?: error("No M4A audio stream for $FIXTURE_VIDEO_ID")
 }
 
-/**
- * One measured download of the fixture: prints `{"extract_us":..,"transfer_us":..,"bytes":..}` on its
- * last line. extract_us spans the player request and stream selection; transfer_us spans the first
- * audio request until the file is complete on disk. BENCH_CONNECTIONS and BENCH_CHUNK_KIB override
- * the engine defaults for tuning sweeps.
- */
 fun main() {
     val extractClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)

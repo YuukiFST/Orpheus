@@ -9,12 +9,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Helper to map MediaItem to Song.
- * Note: This does NOT have access to the full song library master list,
- * so it should be used for strictly metadata-based mapping or fallback.
- * The ViewModel should try lookup by ID first.
- */
 @Singleton
 class MediaMapper @Inject constructor(
     @ApplicationContext private val context: Context
@@ -22,7 +16,6 @@ class MediaMapper @Inject constructor(
     fun resolveSongFromMediaItem(mediaItem: MediaItem): Song? {
         val metadata = mediaItem.mediaMetadata
         val extras = metadata.extras
-        // extras are lazily populated in some cases, or we rely on localConfiguration
         val contentUri = extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI)
             ?: mediaItem.localConfiguration?.uri?.toString()
             ?: return null
@@ -45,13 +38,11 @@ class MediaMapper @Inject constructor(
                 .orEmpty()
         val id = mediaItem.mediaId
 
-        // Note: This creates a partial Song object. 
-        // Some fields like path, genre, year might be missing if not in extras.
         return Song(
             id = id,
             title = title,
             artist = artist,
-            artistId = -1L, // unknown from just MediaItem typically
+            artistId = -1L,
             album = album,
             albumId = albumId,
             path = filePath,

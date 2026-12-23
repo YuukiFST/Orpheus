@@ -8,7 +8,6 @@ fun String.isYouTubeMediaId(): Boolean = startsWith("youtube_")
 
 fun Song.isYouTubeSource(): Boolean = id.isYouTubeMediaId()
 
-/** The YouTube track behind this song; null for local songs. */
 fun Song.toYouTubeTrackOrNull(): YouTubeTrack? {
     if (!id.isYouTubeMediaId()) return null
     return YouTubeTrack(

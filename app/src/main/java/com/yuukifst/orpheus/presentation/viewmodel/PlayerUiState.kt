@@ -1,8 +1,6 @@
 package com.yuukifst.orpheus.presentation.viewmodel
 
 import androidx.compose.runtime.Immutable
-import com.yuukifst.orpheus.data.model.Album
-import com.yuukifst.orpheus.data.model.Artist
 import com.yuukifst.orpheus.data.model.FolderSource
 import com.yuukifst.orpheus.data.model.MusicFolder
 import com.yuukifst.orpheus.data.model.Song
@@ -22,7 +20,7 @@ data class PlayerUiState(
     val sortOption: SortOption = SortOption.SongDefaultOrder,
     val isLoadingInitialSongs: Boolean = true,
     val isLoadingLibrary: Boolean = true,
-    val filteredSongs: ImmutableList<Song> = persistentListOf(), // For search filtering within lists
+    val filteredSongs: ImmutableList<Song> = persistentListOf(),
     val isFiltering: Boolean = false,
     val showDismissUndoBar: Boolean = false,
     val dismissedSong: Song? = null,

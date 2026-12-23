@@ -13,9 +13,7 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Album
@@ -47,7 +45,6 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -80,16 +77,12 @@ import kotlinx.coroutines.withContext
 import dev.shreyaspatil.capturable.capturable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.focus.focusModifier
 import androidx.compose.ui.text.font.FontWeight
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.media3.common.Player
 import com.yuukifst.orpheus.data.media.AudioMetadataReader
 import com.yuukifst.orpheus.data.media.CoverArtUpdate
 import dev.shreyaspatil.capturable.controller.rememberCaptureController
@@ -256,7 +249,6 @@ private fun EditSongContent(
         )
     }
 
-    // Color definitions for the TextFields
     val textFieldColors = TextFieldDefaults.colors(
         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -266,14 +258,12 @@ private fun EditSongContent(
         disabledIndicatorColor = Color.Transparent,
     )
 
-    // Shape definition for the TextFields
     val textFieldShape = TerminalCornerShape
 
     val scrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
         exitDirection = FloatingToolbarExitDirection.Bottom
     )
 
-    // --- Info Dialog ---
     if (showInfoDialog) {
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
@@ -356,7 +346,6 @@ private fun EditSongContent(
                 )
             }
 
-            // --- Title Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val fieldLabel = stringResource(R.string.song_field_title)
@@ -385,7 +374,6 @@ private fun EditSongContent(
                 }
             }
 
-            // --- Artist Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val fieldLabel = stringResource(R.string.song_field_artist)
@@ -414,7 +402,6 @@ private fun EditSongContent(
                 }
             }
 
-            // --- Album Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val fieldLabel = stringResource(R.string.song_field_album)
@@ -443,7 +430,6 @@ private fun EditSongContent(
                 }
             }
 
-            // --- Album Artist Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val fieldLabel = stringResource(R.string.song_field_album_artist)
@@ -472,7 +458,6 @@ private fun EditSongContent(
                 }
             }
 
-            // --- Genre Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val fieldLabel = stringResource(R.string.song_field_genre)
@@ -501,7 +486,6 @@ private fun EditSongContent(
                 }
             }
 
-            // --- Composer Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val fieldLabel = stringResource(R.string.song_field_composer)
@@ -530,7 +514,6 @@ private fun EditSongContent(
                 }
             }
 
-            // --- Track Number Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val fieldLabel = stringResource(R.string.song_field_track_number)
@@ -556,7 +539,6 @@ private fun EditSongContent(
                 }
             }
 
-            // --- Disc Number Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val fieldLabel = stringResource(R.string.song_field_disc_number)
@@ -582,7 +564,6 @@ private fun EditSongContent(
                 }
             }
 
-            // --- ReplayGain Track Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val fieldLabel = stringResource(R.string.song_field_replaygain_track_db)
@@ -614,7 +595,6 @@ private fun EditSongContent(
                 }
             }
 
-            // --- ReplayGain Album Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val fieldLabel = stringResource(R.string.song_field_replaygain_album_db)
@@ -646,7 +626,6 @@ private fun EditSongContent(
                 }
             }
 
-            // --- Lyrics Field ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val lyricsLabel = stringResource(R.string.lyrics)
@@ -747,7 +726,6 @@ private fun EditSongContent(
                     }
                 )
             }
-
         }
     }
 }
@@ -1106,7 +1084,6 @@ fun CoverArtCropperDialog(
                             }
                         }
                     ) {
-                        // The label stays laid out (invisible) while saving, so the button keeps its width.
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 stringResource(R.string.edit_song_apply_cover_art),
@@ -1134,15 +1111,12 @@ private fun clampOffset(
 ): Offset {
     if (containerSize <= 0f || bitmapWidth <= 0 || bitmapHeight <= 0) return Offset.Zero
 
-    // When using ContentScale.Crop, the image is scaled to fill the container size.
-    // The base scale factor is the maximum of the width and height ratios.
     val baseScale = maxOf(containerSize / bitmapWidth, containerSize / bitmapHeight)
     val totalScale = baseScale * scale
 
     val scaledWidth = bitmapWidth * totalScale
     val scaledHeight = bitmapHeight * totalScale
 
-    // Calculate maximum translation bounds (half of the overflow).
     val maxX = maxOf(0f, (scaledWidth - containerSize) / 2f)
     val maxY = maxOf(0f, (scaledHeight - containerSize) / 2f)
 

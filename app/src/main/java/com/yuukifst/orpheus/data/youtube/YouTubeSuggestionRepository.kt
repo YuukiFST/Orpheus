@@ -12,7 +12,6 @@ class YouTubeSuggestionRepository @Inject constructor(
     private val youTubeInitializer: YouTubeInitializer,
     private val youTubeDownloader: YouTubeDownloaderImpl,
 ) {
-
     private val suggestionCache = LruCache<String, List<String>>(64)
 
     suspend fun suggestions(query: String): List<String> = withContext(Dispatchers.IO) {
@@ -36,26 +35,7 @@ class YouTubeSuggestionRepository @Inject constructor(
         fetched
     }
 
-    internal fun suggestionsCachedOnly(query: String): List<String>? =
-        suggestionCache.get(youtubeQueryCacheKey(query))
-
-    internal fun clearSuggestionCacheForTests() {
-        suggestionCache.evictAll()
-    }
-
-    internal fun seedSuggestionCacheForTests(query: String, suggestions: List<String>) {
-        suggestionCache.put(youtubeQueryCacheKey(query), suggestions)
-    }
-
     internal companion object {
-        fun createForTests(): YouTubeSuggestionRepository {
-            val downloader = YouTubeDownloaderImpl.createStandalone()
-            return YouTubeSuggestionRepository(
-                youTubeInitializer = YouTubeInitializer(downloader),
-                youTubeDownloader = downloader,
-            )
-        }
-
         private const val MIN_QUERY_LENGTH = 2
         private const val MAX_SUGGESTIONS = 8
     }

@@ -2,18 +2,11 @@ package com.yuukifst.orpheus.data.network.deezer
 
 import com.google.gson.annotations.SerializedName
 
-/**
- * Response from Deezer artist search API.
- */
 data class DeezerSearchResponse(
     @SerializedName("data") val data: List<DeezerArtist> = emptyList(),
     @SerializedName("total") val total: Int = 0
 )
 
-/**
- * Artist data from Deezer API.
- * Contains multiple image sizes for different use cases.
- */
 data class DeezerArtist(
     @SerializedName("id") val id: Long,
     @SerializedName("name") val name: String,

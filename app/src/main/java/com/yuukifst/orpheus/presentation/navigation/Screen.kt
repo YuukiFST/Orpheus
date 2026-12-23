@@ -2,10 +2,8 @@ package com.yuukifst.orpheus.presentation.navigation
 
 import androidx.compose.runtime.Immutable
 
-
 @Immutable
 sealed class Screen(val route: String) {
-    object Home : Screen("home")
     object Search : Screen("search")
     object Library : Screen("library")
     object Downloads : Screen("downloads")
@@ -21,17 +19,11 @@ sealed class Screen(val route: String) {
         fun createRoute(playlistId: String) = "playlist_detail/$playlistId"
     }
 
-    object  DailyMixScreen : Screen("daily_mix")
-    object RecentlyPlayed : Screen("recently_played")
-    object Stats : Screen("stats")
     object Duplicates : Screen("duplicates")
-    object GenreDetail : Screen("genre_detail/{genreId}") { // New screen
+    object GenreDetail : Screen("genre_detail/{genreId}") {
         fun createRoute(genreId: String) = "genre_detail/$genreId"
     }
-    object DJSpace : Screen("dj_space")
-    // The base route is "album_detail". The full route with the argument is defined in AppNavigation.
     object AlbumDetail : Screen("album_detail/{albumId}") {
-        // Helper function to build the navigation route with the album ID.
         fun createRoute(albumId: Long) = "album_detail/$albumId"
     }
 
@@ -52,5 +44,4 @@ sealed class Screen(val route: String) {
     object WordDelimiterConfig : Screen("word_delimiter_config")
     object Equalizer : Screen("equalizer")
     object DeviceCapabilities : Screen("device_capabilities")
-
 }

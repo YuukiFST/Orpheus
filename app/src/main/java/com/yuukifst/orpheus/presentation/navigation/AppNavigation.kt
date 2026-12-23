@@ -1,8 +1,12 @@
 package com.yuukifst.orpheus.presentation.navigation
 
 import DelimiterConfigScreen
+import kotlin.math.sign
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
+import com.yuukifst.orpheus.presentation.screens.DeviceCapabilitiesScreen
 import com.yuukifst.orpheus.presentation.screens.WordDelimiterConfigScreen
-import android.annotation.SuppressLint
 import androidx.annotation.OptIn
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -13,16 +17,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import com.yuukifst.orpheus.R
 import androidx.compose.ui.unit.IntOffset
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
@@ -37,562 +33,158 @@ import com.yuukifst.orpheus.presentation.screens.AlbumDetailScreen
 import com.yuukifst.orpheus.presentation.screens.AccountsScreen
 import com.yuukifst.orpheus.presentation.screens.ArtistDetailScreen
 import com.yuukifst.orpheus.presentation.screens.ArtistSettingsScreen
-import com.yuukifst.orpheus.presentation.screens.DailyMixScreen
 import com.yuukifst.orpheus.presentation.screens.EditTransitionScreen
 import com.yuukifst.orpheus.presentation.screens.EasterEggScreen
 import com.yuukifst.orpheus.presentation.screens.ExperimentalSettingsScreen
 import com.yuukifst.orpheus.presentation.screens.GenreDetailScreen
 import com.yuukifst.orpheus.presentation.screens.DownloadsScreen
 import com.yuukifst.orpheus.presentation.screens.LibraryScreen
-import com.yuukifst.orpheus.presentation.screens.MashupScreen
 import com.yuukifst.orpheus.presentation.screens.NavBarCornerRadiusScreen
 import com.yuukifst.orpheus.presentation.screens.PaletteStyleSettingsScreen
 import com.yuukifst.orpheus.presentation.screens.PlaylistDetailScreen
-import com.yuukifst.orpheus.presentation.screens.RecentlyPlayedScreen
 
 import com.yuukifst.orpheus.presentation.screens.AboutScreen
 import com.yuukifst.orpheus.presentation.screens.YouTubeSearchScreen
-import com.yuukifst.orpheus.presentation.screens.StatsScreen
 import com.yuukifst.orpheus.presentation.screens.DuplicateSongsScreen
 import com.yuukifst.orpheus.presentation.screens.SettingsScreen
 import com.yuukifst.orpheus.presentation.screens.SettingsCategoryScreen
 import com.yuukifst.orpheus.presentation.screens.EqualizerScreen
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
-import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
-import kotlinx.coroutines.flow.first
 import com.yuukifst.orpheus.presentation.components.ScreenWrapper
 
 @OptIn(UnstableApi::class)
-@SuppressLint("UnrememberedGetBackStackEntry")
 @Composable
 fun AppNavigation(
     playerViewModel: PlayerViewModel,
     navController: NavHostController,
     paddingValues: PaddingValues,
     userPreferencesRepository: UserPreferencesRepository,
-    onSearchBarActiveChange: (Boolean) -> Unit,
-    onOpenSidebar: () -> Unit
+    onSearchBarActiveChange: (Boolean) -> Unit
 ) {
     val startDestination = remember(userPreferencesRepository) {
         userPreferencesRepository.readLaunchTabSync()?.toRoute() ?: Screen.Library.route
     }
+    val onBack: () -> Unit = { navController.popBackStack() }
 
-    NavHost(
-        navController = navController,
-        startDestination = startDestination
-    ) {
-            composable(
-                Screen.Home.route,
-                enterTransition = {
-                    mainRootEnterTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = enterTransition()
-                    )
-                },
-                exitTransition = {
-                    mainRootExitTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = exitTransition()
-                    )
-                },
-                popEnterTransition = {
-                    mainRootEnterTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = popEnterTransition()
-                    )
-                },
-                popExitTransition = {
-                    mainRootExitTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = popExitTransition()
-                    )
-                },
-            ) {
-                LaunchedEffect(Unit) {
-                    navController.navigateSafely(Screen.Library.route) {
-                        popUpTo(Screen.Home.route) { inclusive = true }
-                    }
-                }
-            }
-            composable(
-                Screen.Search.route,
-                enterTransition = {
-                    mainRootEnterTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = enterTransition()
-                    )
-                },
-                exitTransition = {
-                    mainRootExitTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = exitTransition()
-                    )
-                },
-                popEnterTransition = {
-                    mainRootEnterTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = popEnterTransition()
-                    )
-                },
-                popExitTransition = {
-                    mainRootExitTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = popExitTransition()
-                    )
-                },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    YouTubeSearchScreen(
-                        paddingValues = paddingValues,
-                        playerViewModel = playerViewModel,
-                        onSearchBarActiveChange = onSearchBarActiveChange,
-                    )
-                }
-            }
-            composable(
-                Screen.Downloads.route,
-                enterTransition = {
-                    mainRootEnterTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = enterTransition()
-                    )
-                },
-                exitTransition = {
-                    mainRootExitTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = exitTransition()
-                    )
-                },
-                popEnterTransition = {
-                    mainRootEnterTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = popEnterTransition()
-                    )
-                },
-                popExitTransition = {
-                    mainRootExitTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = popExitTransition()
-                    )
-                },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    DownloadsScreen(
-                        paddingValues = paddingValues,
-                        playerViewModel = playerViewModel,
-                    )
-                }
-            }
-            composable(
-                Screen.Library.route,
-                enterTransition = {
-                    mainRootEnterTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = enterTransition()
-                    )
-                },
-                exitTransition = {
-                    mainRootExitTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = exitTransition()
-                    )
-                },
-                popEnterTransition = {
-                    mainRootEnterTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = popEnterTransition()
-                    )
-                },
-                popExitTransition = {
-                    mainRootExitTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = popExitTransition()
-                    )
-                },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    LibraryScreen(navController = navController, playerViewModel = playerViewModel)
-                }
-            }
-            composable(
-                Screen.Settings.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    SettingsScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel,
-                        onNavigationIconClick = {
-                            navController.popBackStack()
-                        }
-                    )
-                }
-            }
-            composable(
-                Screen.Accounts.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    AccountsScreen(
-                        onBackClick = { navController.popBackStack() }
-                    )
-                }
-            }
-            composable(
-                route = Screen.SettingsCategory.route,
-                arguments = listOf(navArgument("categoryId") { type = NavType.StringType }),
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) { backStackEntry ->
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    val categoryId = backStackEntry.arguments?.getString("categoryId")
-                    if (categoryId != null) {
-                        SettingsCategoryScreen(
-                            categoryId = categoryId,
-                            navController = navController,
-                            playerViewModel = playerViewModel,
-                            onBackClick = { navController.popBackStack() }
-                        )
-                    }
-                }
-            }
-            composable(
-                Screen.PaletteStyle.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    PaletteStyleSettingsScreen(
-                        playerViewModel = playerViewModel,
-                        onBackClick = { navController.popBackStack() }
-                    )
-                }
-            }
-            composable(
-                Screen.Experimental.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    ExperimentalSettingsScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel,
-                        onNavigationIconClick = { navController.popBackStack() }
-                    )
-                }
-            }
-            composable(
-                Screen.DailyMixScreen.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    DailyMixScreen(
-                        playerViewModel = playerViewModel,
-                        navController = navController
-                    )
-                }
-            }
-            composable(
-                Screen.RecentlyPlayed.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    RecentlyPlayedScreen(
-                        playerViewModel = playerViewModel,
-                        navController = navController
-                    )
-                }
-            }
-            composable(
-                Screen.Stats.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    StatsScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel,
-                    )
-                }
-            }
-            composable(
-                Screen.Duplicates.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    DuplicateSongsScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel
-                    )
-                }
-            }
-            composable(
-                route = Screen.PlaylistDetail.route,
-                arguments = listOf(navArgument("playlistId") { type = NavType.StringType }),
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) { backStackEntry ->
-                val playlistId = backStackEntry.arguments?.getString("playlistId")
-                val playlistViewModel: PlaylistViewModel = hiltViewModel()
-                if (playlistId != null) {
-                    ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                        PlaylistDetailScreen(
-                            playlistId = playlistId,
-                            playerViewModel = playerViewModel,
-                            playlistViewModel = playlistViewModel,
-                            onBackClick = { navController.popBackStack() },
-                            onDeletePlayListClick = { navController.popBackStack() },
-                            navController = navController
-                        )
-                    }
-                }
-            }
-
-            composable(
-                Screen.DJSpace.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    MashupScreen()
-                }
-            }
-            composable(
-                route = Screen.GenreDetail.route,
-                arguments = listOf(navArgument("genreId") { type = NavType.StringType }),
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) { backStackEntry ->
-                val genreId = backStackEntry.arguments?.getString("genreId")
-                if (genreId != null) {
-                    ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                        GenreDetailScreen(
-                            navController = navController,
-                            genreId = genreId,
-                            playerViewModel = playerViewModel
-                        )
-                    }
-                } else {
-                    Text(stringResource(R.string.nav_error_genre_id_missing), modifier = Modifier)
-                }
-            }
-            composable(
-                route = Screen.AlbumDetail.route,
-                arguments = listOf(navArgument("albumId") { type = NavType.StringType }),
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) { backStackEntry ->
-                val albumId = backStackEntry.arguments?.getString("albumId")
-                if (albumId != null) {
-                    ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                        AlbumDetailScreen(
-                            albumId = albumId,
-                            navController = navController,
-                            playerViewModel = playerViewModel
-                        )
-                    }
-                }
-            }
-            composable(
-                route = Screen.ArtistDetail.route,
-                arguments = listOf(navArgument("artistId") { type = NavType.StringType }),
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) { backStackEntry ->
-                val artistId = backStackEntry.arguments?.getString("artistId")
-                if (artistId != null) {
-                    ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                        ArtistDetailScreen(
-                            artistId = artistId,
-                            navController = navController,
-                            playerViewModel = playerViewModel
-                        )
-                    }
-                }
-            }
-            composable(
-                "nav_bar_corner_radius",
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    NavBarCornerRadiusScreen(navController)
-                }
-            }
-            composable(
-                route = Screen.EditTransition.route,
-                arguments = listOf(navArgument("playlistId") {
-                    type = NavType.StringType
-                    nullable = true
-                }),
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    EditTransitionScreen(navController = navController)
-                }
-            }
-            composable(
-                Screen.About.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    AboutScreen(
-                        navController = navController,
-                        viewModel = playerViewModel,
-                        onNavigationIconClick = { navController.popBackStack() }
-                    )
-                }
-            }
-            composable(
-                Screen.EasterEgg.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    EasterEggScreen(
-                        viewModel = playerViewModel,
-                        onNavigationIconClick = { navController.popBackStack() },
-                    )
-                }
-            }
-            composable(
-                Screen.ArtistSettings.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    ArtistSettingsScreen(navController = navController)
-                }
-            }
-            composable(
-                Screen.DelimiterConfig.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    DelimiterConfigScreen(navController = navController)
-                }
-            }
-            composable(
-                Screen.WordDelimiterConfig.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    WordDelimiterConfigScreen(navController = navController)
-                }
-            }
-            composable(
-                Screen.Equalizer.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    EqualizerScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel
-                    )
-                }
-            }
-            composable(
-                Screen.DeviceCapabilities.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    com.yuukifst.orpheus.presentation.screens.DeviceCapabilitiesScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel
-                    )
-                }
-            }
+    NavHost(navController = navController, startDestination = startDestination) {
+        fun screen(
+            route: String,
+            argument: NamedNavArgument? = null,
+            content: @Composable (NavBackStackEntry) -> Unit
+        ) = composable(
+            route = route,
+            arguments = listOfNotNull(argument),
+            enterTransition = { mainRootEnterTransition() ?: enterTransition() },
+            exitTransition = { mainRootExitTransition() ?: exitTransition() },
+            popEnterTransition = { mainRootEnterTransition() ?: popEnterTransition() },
+            popExitTransition = { mainRootExitTransition() ?: popExitTransition() },
+        ) { entry ->
+            ScreenWrapper(navController = navController) { content(entry) }
         }
+
+        fun detailScreen(route: String, argument: String, content: @Composable (String) -> Unit) =
+            screen(route, navArgument(argument) { type = NavType.StringType }) { entry ->
+                entry.arguments?.getString(argument)?.let { content(it) }
+            }
+
+        screen(Screen.Search.route) {
+            YouTubeSearchScreen(
+                paddingValues = paddingValues,
+                playerViewModel = playerViewModel,
+                onSearchBarActiveChange = onSearchBarActiveChange,
+            )
+        }
+        screen(Screen.Downloads.route) {
+            DownloadsScreen(paddingValues = paddingValues, playerViewModel = playerViewModel)
+        }
+        screen(Screen.Library.route) {
+            LibraryScreen(navController = navController, playerViewModel = playerViewModel)
+        }
+        screen(Screen.Settings.route) {
+            SettingsScreen(navController = navController, onNavigationIconClick = onBack)
+        }
+        screen(Screen.Accounts.route) { AccountsScreen(onBackClick = onBack) }
+        detailScreen(Screen.SettingsCategory.route, "categoryId") { categoryId ->
+            SettingsCategoryScreen(
+                categoryId = categoryId,
+                navController = navController,
+                playerViewModel = playerViewModel,
+                onBackClick = onBack
+            )
+        }
+        screen(Screen.PaletteStyle.route) {
+            PaletteStyleSettingsScreen(playerViewModel = playerViewModel, onBackClick = onBack)
+        }
+        screen(Screen.Experimental.route) {
+            ExperimentalSettingsScreen(onNavigationIconClick = onBack)
+        }
+        screen(Screen.Duplicates.route) {
+            DuplicateSongsScreen(navController = navController, playerViewModel = playerViewModel)
+        }
+        detailScreen(Screen.PlaylistDetail.route, "playlistId") { playlistId ->
+            PlaylistDetailScreen(
+                playlistId = playlistId,
+                playerViewModel = playerViewModel,
+                playlistViewModel = hiltViewModel(),
+                onBackClick = onBack,
+                onDeletePlayListClick = onBack,
+                navController = navController
+            )
+        }
+        detailScreen(Screen.GenreDetail.route, "genreId") { genreId ->
+            GenreDetailScreen(
+                navController = navController,
+                genreId = genreId,
+                playerViewModel = playerViewModel
+            )
+        }
+        detailScreen(Screen.AlbumDetail.route, "albumId") { albumId ->
+            AlbumDetailScreen(
+                albumId = albumId,
+                navController = navController,
+                playerViewModel = playerViewModel
+            )
+        }
+        detailScreen(Screen.ArtistDetail.route, "artistId") { artistId ->
+            ArtistDetailScreen(
+                artistId = artistId,
+                navController = navController,
+                playerViewModel = playerViewModel
+            )
+        }
+        screen(Screen.NavBarCrRad.route) { NavBarCornerRadiusScreen(navController) }
+        screen(
+            Screen.EditTransition.route,
+            navArgument("playlistId") {
+                type = NavType.StringType
+                nullable = true
+            }
+        ) {
+            EditTransitionScreen(navController = navController)
+        }
+        screen(Screen.About.route) {
+            AboutScreen(navController = navController, onNavigationIconClick = onBack)
+        }
+        screen(Screen.EasterEgg.route) {
+            EasterEggScreen(viewModel = playerViewModel, onNavigationIconClick = onBack)
+        }
+        screen(Screen.ArtistSettings.route) { ArtistSettingsScreen(navController = navController) }
+        screen(Screen.DelimiterConfig.route) { DelimiterConfigScreen(navController = navController) }
+        screen(Screen.WordDelimiterConfig.route) {
+            WordDelimiterConfigScreen(navController = navController)
+        }
+        screen(Screen.Equalizer.route) { EqualizerScreen(navController = navController) }
+        screen(Screen.DeviceCapabilities.route) {
+            DeviceCapabilitiesScreen(navController = navController)
+        }
+    }
 }
 
-private fun String.toRoute(): String = when (this) {
-    LaunchTab.SEARCH -> Screen.Search.route
-    LaunchTab.LIBRARY -> Screen.Library.route
-    else -> Screen.Library.route
-}
+private fun String.toRoute(): String =
+    if (this == LaunchTab.SEARCH) Screen.Search.route else Screen.Library.route
 
-private enum class MainRootDirection {
-    FORWARD,
-    BACKWARD
-}
-
-// Base duration for bottom-nav switches at 1x — at 0.5x system scale = ~190 ms.
 private const val BOTTOM_NAV_TRANSITION_DURATION = 380
 
-// MD3 Expressive easing for bottom-nav switches
 private val BottomNavEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 private val MAIN_ROOT_TRANSITION_SPEC =
@@ -601,52 +193,26 @@ private val MAIN_ROOT_TRANSITION_SPEC =
 private val MAIN_ROOT_FADE_SPEC =
     tween<Float>(durationMillis = BOTTOM_NAV_TRANSITION_DURATION / 2, easing = BottomNavEasing)
 
-private fun mainRootDirection(
-    fromRoute: String?,
-    toRoute: String?
-): MainRootDirection? {
-    val fromIndex = mainRootRouteIndex(fromRoute) ?: return null
-    val toIndex = mainRootRouteIndex(toRoute) ?: return null
-    if (fromIndex == toIndex) return null
-    return if (toIndex > fromIndex) MainRootDirection.FORWARD else MainRootDirection.BACKWARD
+private typealias NavTransitionScope = AnimatedContentTransitionScope<NavBackStackEntry>
+
+private fun NavTransitionScope.mainRootDirection(): Int? {
+    val from = mainRootRouteIndex(initialState.destination.route) ?: return null
+    val to = mainRootRouteIndex(targetState.destination.route) ?: return null
+    return (to - from).sign.takeIf { it != 0 }
 }
 
-private fun mainRootEnterTransition(
-    fromRoute: String?,
-    toRoute: String?,
-    fallback: EnterTransition
-): EnterTransition = when (mainRootDirection(fromRoute, toRoute)) {
-    MainRootDirection.FORWARD -> {
+private fun NavTransitionScope.mainRootEnterTransition(): EnterTransition? =
+    mainRootDirection()?.let { direction ->
         slideInHorizontally(
             animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            initialOffsetX = { (it * 0.5f).toInt() }
+            initialOffsetX = { direction * (it * 0.5f).toInt() }
         ) + fadeIn(animationSpec = MAIN_ROOT_FADE_SPEC)
     }
-    MainRootDirection.BACKWARD -> {
-        slideInHorizontally(
-            animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            initialOffsetX = { -(it * 0.5f).toInt() }
-        ) + fadeIn(animationSpec = MAIN_ROOT_FADE_SPEC)
-    }
-    null -> fallback
-}
 
-private fun mainRootExitTransition(
-    fromRoute: String?,
-    toRoute: String?,
-    fallback: ExitTransition
-): ExitTransition = when (mainRootDirection(fromRoute, toRoute)) {
-    MainRootDirection.FORWARD -> {
+private fun NavTransitionScope.mainRootExitTransition(): ExitTransition? =
+    mainRootDirection()?.let { direction ->
         slideOutHorizontally(
             animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            targetOffsetX = { -(it * 0.5f).toInt() }
+            targetOffsetX = { -direction * (it * 0.5f).toInt() }
         ) + fadeOut(animationSpec = MAIN_ROOT_FADE_SPEC)
     }
-    MainRootDirection.BACKWARD -> {
-        slideOutHorizontally(
-            animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            targetOffsetX = { (it * 0.5f).toInt() }
-        ) + fadeOut(animationSpec = MAIN_ROOT_FADE_SPEC)
-    }
-    null -> fallback
-}

@@ -10,13 +10,6 @@ import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import timber.log.Timber
 
-/**
- * Helper for requesting MediaStore write/delete permissions on Android 11+
- * without needing MANAGE_EXTERNAL_STORAGE.
- *
- * After the user approves the system dialog, both ContentResolver-based and
- * raw file-path operations are allowed (thanks to the FUSE virtual filesystem).
- */
 object MediaStorePermissionHelper {
     private const val MEDIASTORE_AUTHORITY = "media"
 
@@ -26,10 +19,6 @@ object MediaStorePermissionHelper {
         val rejectedUris: List<Uri>
     )
 
-    /**
-     * Returns the MediaStore content URI for a given audio song ID, querying the correct volume name.
-     * Returns null for cloud songs (negative IDs).
-     */
     fun getMediaStoreUri(context: Context, songId: Long): Uri? {
         if (songId <= 0) return null
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -65,9 +54,6 @@ object MediaStorePermissionHelper {
         }
     }
 
-    /**
-     * Legacy fallback for call sites where Context is unavailable.
-     */
     fun getMediaStoreUri(songId: Long): Uri? {
         if (songId <= 0) return null
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -149,10 +135,6 @@ object MediaStorePermissionHelper {
         return runCatching { Uri.parse(contentUriString.trim()) }.getOrNull()
     }
 
-    /**
-     * Returns the MediaStore content URI for a given file path.
-     * Useful for non-audio files like .lrc that are indexed by MediaStore.
-     */
     fun getMediaStoreUri(context: Context, filePath: String): Uri? {
         val hasVolumeName = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         val projection = if (hasVolumeName) {
@@ -188,12 +170,6 @@ object MediaStorePermissionHelper {
         }
     }
 
-    /**
-     * Creates an IntentSender that, when launched, asks the user to grant
-     * write access to the given MediaStore URIs.
-     *
-     * Returns null on Android < 11 or if [uris] is empty.
-     */
     @RequiresApi(Build.VERSION_CODES.R)
     fun createWriteRequestIntentSender(
         context: Context,
@@ -201,8 +177,6 @@ object MediaStorePermissionHelper {
     ): IntentSender? {
         if (uris.isEmpty()) return null
 
-        // Filter out URIs that do not exist in the MediaStore database
-        // to avoid IllegalArgumentException: Invalid Uri
         val existingIds = try {
             val projection = arrayOf(MediaStore.Files.FileColumns._ID)
             val idList = uris.mapNotNull { it.lastPathSegment?.toLongOrNull() }
@@ -245,12 +219,6 @@ object MediaStorePermissionHelper {
         }
     }
 
-    /**
-     * Creates an IntentSender that, when launched, asks the user to confirm
-     * deletion of the given MediaStore URIs.
-     *
-     * Returns null on Android < 11 or if [uris] is empty.
-     */
     @RequiresApi(Build.VERSION_CODES.R)
     fun createDeleteRequestIntentSender(
         context: Context,
@@ -301,23 +269,9 @@ object MediaStorePermissionHelper {
         }
     }
 
-    /**
-     * Convenience: creates a write-request IntentSender for a single song ID.
-     * Returns null for cloud songs or Android < 11.
-     */
     @RequiresApi(Build.VERSION_CODES.R)
     fun createWriteRequestForSong(context: Context, songId: Long): IntentSender? {
         val uri = getMediaStoreUri(context, songId) ?: return null
         return createWriteRequestIntentSender(context, listOf(uri))
-    }
-
-    /**
-     * Convenience: creates a delete-request IntentSender for a single song ID.
-     * Returns null for cloud songs or Android < 11.
-     */
-    @RequiresApi(Build.VERSION_CODES.R)
-    fun createDeleteRequestForSong(context: Context, songId: Long): IntentSender? {
-        val uri = getMediaStoreUri(context, songId) ?: return null
-        return createDeleteRequestIntentSender(context, listOf(uri))
     }
 }

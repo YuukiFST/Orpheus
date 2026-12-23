@@ -4,7 +4,6 @@ import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 
 import android.Manifest
 import android.app.ActivityManager
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -15,12 +14,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -47,14 +44,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,7 +58,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -81,36 +75,26 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
-import com.yuukifst.orpheus.presentation.viewmodel.PlayerSheetState
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.session.MediaController
-import androidx.media3.session.SessionToken
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.common.util.concurrent.ListenableFuture
-import com.google.common.util.concurrent.MoreExecutors
-import com.yuukifst.orpheus.data.preferences.AppThemeMode
 import com.yuukifst.orpheus.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS_DP
 import com.yuukifst.orpheus.data.preferences.NavBarStyle
 import com.yuukifst.orpheus.data.preferences.sanitizeNavBarCornerRadius
 import com.yuukifst.orpheus.data.preferences.ThemePreferencesRepository
 import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository
-import com.yuukifst.orpheus.data.service.MusicService
 import com.yuukifst.orpheus.data.worker.SyncManager
 import com.yuukifst.orpheus.data.worker.SyncProgress
-import com.yuukifst.orpheus.presentation.components.AllFilesAccessDialog
-import com.yuukifst.orpheus.presentation.components.AppSidebarDrawer
 import com.yuukifst.orpheus.presentation.components.CrashReportDialog
 import com.yuukifst.orpheus.presentation.components.DismissUndoBar
-import com.yuukifst.orpheus.presentation.components.DrawerDestination
 import com.yuukifst.orpheus.presentation.components.MiniPlayerBottomSpacer
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.components.MiniPlayerVisibilityPolicy
@@ -130,7 +114,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusTheme
 import com.yuukifst.orpheus.ui.theme.resolveAppTheme
 import com.yuukifst.orpheus.ui.theme.TerminalPanel
 import com.yuukifst.orpheus.ui.theme.TerminalPromptLabel
-import com.yuukifst.orpheus.ui.theme.terminalBorder
 import com.yuukifst.orpheus.utils.CrashHandler
 import com.yuukifst.orpheus.utils.LogUtils
 import dagger.hilt.android.AndroidEntryPoint
@@ -140,7 +123,6 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.yuukifst.orpheus.presentation.utils.AppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
@@ -149,7 +131,6 @@ import com.yuukifst.orpheus.utils.CrashLogData
 import javax.annotation.concurrent.Immutable
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-
 
 @Immutable
 data class BottomNavItem(
@@ -167,23 +148,15 @@ private data class DismissUndoBarSlice(
 @androidx.annotation.OptIn(UnstableApi::class)
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-
     private val playerViewModel: PlayerViewModel by viewModels()
     private val mainViewModel: MainViewModel by viewModels()
-    private var isUIVisiblyReady = false
     @Inject
-    lateinit var userPreferencesRepository: UserPreferencesRepository // Inject here
+    lateinit var userPreferencesRepository: UserPreferencesRepository
     @Inject
     lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
     lateinit var syncManager: dagger.Lazy<SyncManager>
-    // For handling shortcut navigation - using StateFlow so composables can observe changes
     private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-    private val _pendingShuffleAll = kotlinx.coroutines.flow.MutableStateFlow(false)
-
-    private val requestAllFilesAccessLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ ->
-        // Handle the result in onResume
-    }
 
     @OptIn(ExperimentalPermissionsApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -204,8 +177,6 @@ class MainActivity : ComponentActivity() {
         }
         super.onCreate(savedInstanceState)
 
-        // Overview/recents: composed gold-on-black @drawable/ic_splash (not adaptive mipmap).
-        // API 33+ Builder.setIcon(Icon) ONLY accepts TYPE_RESOURCE — createWithBitmap crashes launch.
         runCatching {
             val label = getString(R.string.app_name)
             val description = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -230,11 +201,8 @@ class MainActivity : ComponentActivity() {
             Timber.w(error, "Failed to set TaskDescription for recents icon")
         }
 
-        // MD3 Optimization: Release Splash Screen immediately to render UI skeleton.
-        // Data loading is handled via optimistic UI and smooth transitions.
         splashScreen.setKeepOnScreenCondition { false }
 
-        // READ BENCHMARK SIGNAL
         val isBenchmarkMode = intent.getBooleanExtra("is_benchmark", false)
         val shouldBenchmarkRebuildDatabase =
             isBenchmarkMode && intent.getBooleanExtra("benchmark_rebuild_database", false)
@@ -259,11 +227,9 @@ class MainActivity : ComponentActivity() {
             val resolvedTheme = resolveAppTheme(appThemeMode, systemDarkTheme)
             val isSetupComplete by mainViewModel.isSetupComplete.collectAsStateWithLifecycle()
 
-            // Crash report dialog state
             var showCrashReportDialog by remember { mutableStateOf(false) }
             var crashLogData by remember { mutableStateOf<CrashLogData?>(null) }
             
-            // Permissions Logic
             val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 listOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
             } else {
@@ -271,7 +237,6 @@ class MainActivity : ComponentActivity() {
             }
             @OptIn(ExperimentalPermissionsApi::class)
             val permissionState = rememberMultiplePermissionsState(permissions = permissions)
-            // Determine if we need to show Setup based on completion OR missing permissions
             val permissionsValid = permissionState.allPermissionsGranted
             val showSetupScreen = remember(isSetupComplete, permissionsValid, isBenchmarkMode) {
                 when {
@@ -281,7 +246,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Sync Trigger: When we are NOT showing setup (meaning permissions are good and setup is done)
             LaunchedEffect(showSetupScreen) {
                 if (showSetupScreen == false) {
                     withFrameNanos { }
@@ -290,7 +254,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Check for crash log when app starts
             LaunchedEffect(Unit) {
                 if (!isBenchmarkMode && CrashHandler.hasCrashLog()) {
                     crashLogData = CrashHandler.getCrashLog()
@@ -303,10 +266,8 @@ class MainActivity : ComponentActivity() {
                 scheme = resolvedTheme.scheme,
                 useSmoothCorners = useSmoothCorners,
             ) {
-                var contentVisible by remember { mutableStateOf(true) }
-                val contentAlpha = if (contentVisible) 1f else 0f
                 Surface(
-                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha },
+                    modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     Box(Modifier.fillMaxSize()) {
@@ -360,14 +321,12 @@ class MainActivity : ComponentActivity() {
         if (intent == null) return
 
         when {
-            // Handle shuffle all shortcut / tile
             intent.action == MainActivityIntentContract.ACTION_SHUFFLE_ALL -> {
                 Timber.tag("TileDebug").d("handleIntent: ACTION_SHUFFLE_ALL received")
                 playerViewModel.triggerShuffleAllFromTile()
-                intent.action = null // Clear action to prevent re-triggering
+                intent.action = null
             }
             
-            // Handle playlist shortcut
             intent.action == MainActivityIntentContract.ACTION_OPEN_PLAYLIST -> {
                 intent.getStringExtra(MainActivityIntentContract.EXTRA_PLAYLIST_ID)?.let { playlistId ->
                     _pendingPlaylistNavigation.value = playlistId
@@ -394,23 +353,9 @@ class MainActivity : ComponentActivity() {
                 }
                 clearExternalIntentPayload(intent)
             }
-            
-            intent.action == "com.yuukifst.orpheus.ACTION_PLAY_SONG" -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                     intent.getParcelableExtra("song", com.yuukifst.orpheus.data.model.Song::class.java)?.let { song ->
-                         playerViewModel.playSong(song)
-                     }
-                } else {
-                     @Suppress("DEPRECATION")
-                     intent.getParcelableExtra<com.yuukifst.orpheus.data.model.Song>("song")?.let { song ->
-                         playerViewModel.playSong(song)
-                     }
-                }
-                intent.action = null
-            }
         }
     }
-    
+
     private fun resolveStreamUri(intent: Intent): android.net.Uri? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)?.let { return it }
@@ -490,7 +435,6 @@ class MainActivity : ComponentActivity() {
         val hasCompletedInitialSync by mainViewModel.hasCompletedInitialSync.collectAsStateWithLifecycle()
         val syncProgress by mainViewModel.syncProgress.collectAsStateWithLifecycle()
 
-        // Surface a failed library sync to the user (the progress flow silently reverts to idle).
         val context = LocalContext.current
         LaunchedEffect(Unit) {
             mainViewModel.syncFailed.collect {
@@ -502,22 +446,18 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // isMediaControllerReady used below for playlist navigation gate
         val isMediaControllerReady by playerViewModel.isMediaControllerReady.collectAsStateWithLifecycle()
         
-        // Observe pending playlist navigation
         val pendingPlaylistNav by _pendingPlaylistNavigation.collectAsStateWithLifecycle()
         var processedPlaylistId by remember { mutableStateOf<String?>(null) }
         
         LaunchedEffect(pendingPlaylistNav, isMediaControllerReady) {
             val playlistId = pendingPlaylistNav
-            // Only process if we have a new playlist ID that hasn't been processed yet
             if (playlistId != null && playlistId != processedPlaylistId && isMediaControllerReady) {
                 processedPlaylistId = playlistId
-                // Wait for navigation graph to be ready (retry with delay)
                 var success = false
                 var attempts = 0
-                while (!success && attempts < 50) { // 5 seconds max
+                while (!success && attempts < 50) {
                     try {
                         success = navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlistId))
                         if (success) {
@@ -532,38 +472,24 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             } else if (playlistId == null) {
-                // Reset so the same playlist can be opened again
                 processedPlaylistId = null
             }
         }
 
-        // State controlling whether the loading indicator may be shown after a delay
         var canShowLoadingIndicator by remember { mutableStateOf(false) }
-        // Track when the loading indicator was first shown for minimum display time
         var loadingShownTimestamp by remember { mutableStateOf(0L) }
-        val minimumDisplayDuration = 1500L // Show loading for at least 1.5 seconds
+        val minimumDisplayDuration = 1500L
 
-        // First-install gate: until the first library sync has ever completed
-        // (lastSyncTimestamp == 0), keep the preparing overlay up while the sync runs.
-        // Deliberately NOT conditioned on the library being empty: the scanner inserts
-        // songs in batches mid-scan, so an emptiness check drops the indicator after the
-        // first batch lands while the scan is still running — leaving the user on a
-        // half-filled home screen with no feedback (the bug this replaces).
         val shouldPotentiallyShowLoading = isSyncing && !hasCompletedInitialSync
 
         LaunchedEffect(shouldPotentiallyShowLoading) {
             if (shouldPotentiallyShowLoading) {
-                // Wait a short period before allowing the loading indicator to be shown
-                // Adjust this value as needed (e.g. 300-500 ms)
                 delay(300L)
-                // Re-check the condition after the delay,
-                // since the state may have changed.
                 if (mainViewModel.isSyncing.value && !mainViewModel.hasCompletedInitialSync.value) {
                     canShowLoadingIndicator = true
                     loadingShownTimestamp = System.currentTimeMillis()
                 }
             } else {
-                // Ensure minimum display time before hiding
                 if (canShowLoadingIndicator && loadingShownTimestamp > 0) {
                     val elapsed = System.currentTimeMillis() - loadingShownTimestamp
                     val remaining = minimumDisplayDuration - elapsed
@@ -579,7 +505,6 @@ class MainActivity : ComponentActivity() {
         Box(modifier = Modifier.fillMaxSize()) {
             MainUI(playerViewModel, navController)
 
-            // Show the LoadingOverlay only if the conditions are met AND the delay has passed
             if (canShowLoadingIndicator) {
                 LoadingOverlay(syncProgress)
             }
@@ -608,13 +533,9 @@ class MainActivity : ComponentActivity() {
                 Screen.Settings.route,
                 Screen.Accounts.route,
                 Screen.PlaylistDetail.route,
-                Screen.DailyMixScreen.route,
-                Screen.RecentlyPlayed.route,
                 Screen.GenreDetail.route,
-                Screen.DJSpace.route,
                 Screen.NavBarCrRad.route,
                 Screen.About.route,
-                Screen.Stats.route,
                 Screen.EditTransition.route,
                 Screen.Experimental.route,
                 Screen.ArtistSettings.route,
@@ -622,7 +543,6 @@ class MainActivity : ComponentActivity() {
                 Screen.SettingsCategory.route,
                 Screen.DelimiterConfig.route,
                 Screen.PaletteStyle.route,
-                Screen.RecentlyPlayed.route,
                 Screen.DeviceCapabilities.route,
                 Screen.EasterEgg.route,
                 Screen.WordDelimiterConfig.route
@@ -720,9 +640,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-        val scope = rememberCoroutineScope()
-
         LaunchedEffect(userPreferencesRepository) {
             userPreferencesRepository.clearDeprecatedPlayerSheetPreference()
             userPreferencesRepository.promoteZeroNavBarRadiusIfRounded()
@@ -732,24 +649,6 @@ class MainActivity : ComponentActivity() {
             LocalAppHapticsConfig provides appHapticsConfig,
             LocalHapticFeedback provides scopedHapticFeedback
         ) {
-            AppSidebarDrawer(
-                drawerState = drawerState,
-                selectedRoute = when (currentRoute) {
-                    Screen.Home.route -> Screen.Library.route
-                    else -> currentRoute ?: Screen.Library.route
-                },
-                onDestinationSelected = { destination ->
-                    scope.launch { drawerState.close() }
-                    when (destination) {
-                        DrawerDestination.Home -> navController.navigateSafely(Screen.Library.route) {
-                            popUpTo(Screen.Library.route) { inclusive = true }
-                        }
-                        DrawerDestination.Equalizer -> navController.navigateSafely(Screen.Equalizer.route)
-                        DrawerDestination.Settings -> navController.navigateSafely(Screen.Settings.route)
-                    }
-                }
-        ) {
-
                 Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 bottomBar = {
@@ -785,10 +684,6 @@ class MainActivity : ComponentActivity() {
                             label = "NavBarDefaultTopCornerRadius"
                         )
 
-                        // Shape is now resolved per quantized radius in the draw phase
-                        // (see the Surface graphicsLayer below) instead of being
-                        // re-remembered every animation frame.
-
                         var componentHeightPx by remember { mutableStateOf(0) }
                         val density = LocalDensity.current
                         val shadowOverflowPx = remember(navBarElevation, density) {
@@ -819,9 +714,6 @@ class MainActivity : ComponentActivity() {
                                     .padding(bottom = bottomBarPadding)
                                     .onSizeChanged { componentHeightPx = it.height }
                                     .graphicsLayer {
-                                        // Slide-down hide: covers both the player-expansion
-                                        // hide and the route-based hide as a pure translation,
-                                        // so child items never resize or get clipped/squished.
                                         val expansionHide = if (showPlayerContentArea) {
                                             playerViewModel.playerContentExpansionFraction.value.coerceIn(0f, 1f)
                                         } else {
@@ -835,9 +727,6 @@ class MainActivity : ComponentActivity() {
                                     .height(navBarHeight)
                                     .padding(horizontal = horizontalPadding)
                                     .graphicsLayer {
-                                        // Animated corner shape resolved in the draw phase:
-                                        // animating the radius re-clips this layer only — no
-                                        // recomposition and no layout pass for the bar.
                                         val fraction = playerViewModel.playerContentExpansionFraction.value
                                         val topDp = when {
                                             navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
@@ -913,8 +802,7 @@ class MainActivity : ComponentActivity() {
                                 navController = navController,
                                 paddingValues = innerPadding,
                                 userPreferencesRepository = userPreferencesRepository,
-                                onSearchBarActiveChange = { isSearchBarActive = it },
-                                onOpenSidebar = { scope.launch { drawerState.open() } }
+                                onSearchBarActiveChange = { isSearchBarActive = it }
                             )
                         }
 
@@ -993,14 +881,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-            }
         }
     }
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
     private fun LoadingOverlay(syncProgress: SyncProgress) {
-        // Animate progress smoothly instead of jumping in steps
         val animatedProgress by androidx.compose.animation.core.animateFloatAsState(
             targetValue = syncProgress.progress,
             animationSpec = androidx.compose.animation.core.spring(
@@ -1055,31 +941,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-
     @androidx.annotation.OptIn(UnstableApi::class)
     override fun onStart() {
         super.onStart()
         LogUtils.d(this, "onStart")
         playerViewModel.onMainActivityStart()
-
-        if (intent.getBooleanExtra("is_benchmark", false)) {
-            // Benchmark mode no longer loads dummy data - uses real library data instead
-        }
     }
-
-    override fun onResume() {
-        super.onResume()
-    }
-
-
 }
 
-/**
- * Returns a cached Shape instance for a quantized (top, bottom) radius pair.
- * Because the instance identity is stable while the radii don't move past a
- * sub-pixel threshold, the graphics layer reuses its cached Outline between
- * frames and only re-clips when the radius actually changes.
- */
 private class NavBarShapeCache {
     private var lastTopPx: Float = Float.NaN
     private var lastBottomPx: Float = Float.NaN
@@ -1113,19 +982,11 @@ private class NavBarShapeCache {
     }
 }
 
-/**
- * Fixed-radius corner shape. Swaps AbsoluteSmoothCornerShape for a plain
- * RoundedCornerShape when smooth corners are disabled in settings. The radius
- * values are identical in both branches, so the animated radius behavior is
- * unchanged regardless of which delegate is active. The resulting Outline is
- * cached per (size, layoutDirection) so repeated draws are cheap.
- */
 private class DynamicSmoothCornerShape(
     private val useSmoothCorners: Boolean,
     private val topRadius: androidx.compose.ui.unit.Dp,
     private val bottomRadius: androidx.compose.ui.unit.Dp
 ) : androidx.compose.ui.graphics.Shape {
-
     private var cachedSize: androidx.compose.ui.geometry.Size =
         androidx.compose.ui.geometry.Size.Unspecified
     private var cachedLayoutDirection: androidx.compose.ui.unit.LayoutDirection? = null

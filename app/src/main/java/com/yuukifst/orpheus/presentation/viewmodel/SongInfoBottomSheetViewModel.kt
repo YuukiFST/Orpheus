@@ -45,7 +45,6 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     private val youTubeDownloadRepository: YouTubeDownloadRepository,
     @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
-
     data class SongLocationInfo(
         val label: String,
         val value: String,
@@ -167,7 +166,6 @@ class SongInfoBottomSheetViewModel @Inject constructor(
             )
         }
 
-        // Checked before resolving the file: a YouTube track is downloaded to resolve it.
         if (!hasSystemWritePermission()) {
             return ToneActionResult.NeedsSystemWritePermission(
                 appContext.getString(R.string.song_info_ringtone_permission_prompt)

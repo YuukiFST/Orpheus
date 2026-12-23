@@ -26,17 +26,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Quick Settings tile that resumes the most recently played playlist.
- * Reads the last playlist ID from DataStore and fires ACTION_OPEN_PLAYLIST to MainActivity.
- * Works whether the app is open or not.
- *
- * Uses coroutines instead of runBlocking to avoid blocking the binder thread
- * (which could cause ANR when the user opens the Quick Settings panel).
- */
 @RequiresApi(Build.VERSION_CODES.N)
 class LastPlaylistTileService : TileService() {
-
     companion object {
         private const val FOLDER_PLAYLIST_PREFIX = "folder_playlist:"
         private const val REQUEST_CODE_LAST_PLAYLIST = 1002

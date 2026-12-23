@@ -13,12 +13,9 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.Date
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.draw.rotate
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
 import android.os.SystemClock
 import android.text.format.Formatter
 import android.widget.Toast
@@ -28,7 +25,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -65,7 +61,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ClearAll
 import androidx.compose.material.icons.outlined.Folder
@@ -74,15 +69,12 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Style
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Translate
@@ -133,7 +125,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -177,12 +168,10 @@ import com.yuukifst.orpheus.data.preferences.MIN_YOUTUBE_SEARCH_DEBOUNCE_MS
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.model.LyricsSourcePreference
 import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
-import com.yuukifst.orpheus.presentation.components.ExpressiveTopBarContent
 import com.yuukifst.orpheus.presentation.components.FileExplorerDialog
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.model.SettingsCategory
 import com.yuukifst.orpheus.presentation.navigation.Screen
-import com.yuukifst.orpheus.presentation.viewmodel.LyricsRefreshProgress
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SettingsViewModel
 import com.yuukifst.orpheus.ui.theme.RoundedSans
@@ -220,7 +209,6 @@ fun SettingsCategoryScreen(
     val paletteRegenerateTargets by playerViewModel.paletteRegenerationTargets.collectAsStateWithLifecycle()
     val explorerRoot = settingsViewModel.explorerRoot()
 
-    // Local State
     var showExplorerSheet by remember { mutableStateOf(false) }
     var refreshRequested by remember { mutableStateOf(false) }
     var syncRequestObservedRunning by remember { mutableStateOf(false) }
@@ -306,8 +294,6 @@ fun SettingsCategoryScreen(
         }.toImmutableList()
     }
 
-    // TopBar Animations (identical to SettingsScreen)
-    // TopBar Animations (identical to SettingsScreen)
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
@@ -317,7 +303,7 @@ fun SettingsCategoryScreen(
     
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = if (isLongTitle) 200.dp else 180.dp //for 2 lines use 220 and make text use \n
+    val maxTopBarHeight = if (isLongTitle) 200.dp else 180.dp
 
     val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
@@ -433,7 +419,7 @@ fun SettingsCategoryScreen(
                                     label = stringResource(R.string.setcat_min_song_duration),
                                     value = minSongDurationDraft,
                                     valueRange = 0f..120000f,
-                                    steps = 23, // 0, 5, 10, 15, ... 120 seconds (24 positions, 23 steps)
+                                    steps = 23,
                                     onValueChange = { minSongDurationDraft = it },
                                     onValueChangeFinished = {
                                         val selectedDuration = minSongDurationDraft.toInt()
@@ -447,7 +433,7 @@ fun SettingsCategoryScreen(
                                     label = stringResource(R.string.setcat_min_tracks_per_album),
                                     value = minTracksPerAlbumDraft,
                                     valueRange = 1f..5f,
-                                    steps = 3, // 1, 2, 3, 4, 5
+                                    steps = 3,
                                     onValueChange = { minTracksPerAlbumDraft = it },
                                     onValueChangeFinished = {
                                         val selectedTracks = minTracksPerAlbumDraft.toInt()
@@ -461,7 +447,7 @@ fun SettingsCategoryScreen(
                                     label = stringResource(R.string.setcat_album_art_cache_limit),
                                     value = albumArtCacheLimitDraft,
                                     valueRange = 50f..1500f,
-                                    steps = 28, // 50, 100, 150, ... 1500 (30 stops)
+                                    steps = 28,
                                     onValueChange = { albumArtCacheLimitDraft = it },
                                     onValueChangeFinished = {
                                         val selectedLimit = albumArtCacheLimitDraft.toInt()
@@ -551,7 +537,6 @@ fun SettingsCategoryScreen(
                                     onClick = { showClearLyricsDialog = true }
                                 )
                             }
-
                         }
                         SettingsCategory.APPEARANCE -> {
                             val useSmoothCorners by settingsViewModel.useSmoothCorners.collectAsStateWithLifecycle()
@@ -910,7 +895,6 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_queue_music_24), null, tint = MaterialTheme.colorScheme.secondary) }
                                 )
                             }
-
                         }
                         SettingsCategory.BEHAVIOR -> {
                             SettingsSubsection(
@@ -1079,13 +1063,9 @@ fun SettingsCategoryScreen(
                             }
                         }
                         SettingsCategory.EQUALIZER -> {
-                             // Equalizer has its own screen, so this block is unreachable via standard navigation
-                             // but required for exhaustiveness.
                         }
                         SettingsCategory.DEVICE_CAPABILITIES -> {
-                             // Device Capabilities has its own screen
                         }
-
                     }
                }
             }
@@ -1102,12 +1082,10 @@ fun SettingsCategoryScreen(
             title = categoryTitle,
             maxLines = titleMaxLines
         )
-
     }
 
     BackupTransferProgressDialogHost(progress = dataTransferProgress)
 
-    // Dialogs
     FileExplorerDialog(
         visible = showExplorerSheet,
         currentPath = currentPath,
@@ -1299,7 +1277,6 @@ fun SettingsCategoryScreen(
         )
     }
     
-     // Dialogs logic (copied)
     if (showBlockedChannelsDialog) {
         BlockedChannelsDialog(
             channels = uiState.blockedYouTubeChannels,
@@ -1429,7 +1406,6 @@ fun SettingsCategoryScreen(
                 }
             )
         } else if (restorePlan != null && importFileUri != null) {
-            // Step 2: Module selection from inspected backup
             ImportModuleSelectionDialog(
                 plan = restorePlan,
                 inProgress = uiState.isDataTransferInProgress,
@@ -1457,7 +1433,6 @@ fun SettingsCategoryScreen(
                 }
             )
         } else {
-            // Step 1: File selection with backup history
             ImportFileSelectionDialog(
                 backupHistory = uiState.backupHistory,
                 isInspecting = uiState.isInspectingBackup,
@@ -1548,7 +1523,6 @@ private fun BackupInfoNoticeCard(
         }
     }
 }
-
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -2426,7 +2400,6 @@ private fun BackupHistoryCard(
         }
     }
 }
-
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable

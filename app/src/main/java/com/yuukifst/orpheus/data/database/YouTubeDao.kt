@@ -15,9 +15,6 @@ interface YouTubeDownloadDao {
     @Query("SELECT * FROM youtube_downloads WHERE video_id = :videoId LIMIT 1")
     suspend fun getByVideoId(videoId: String): YouTubeDownloadEntity?
 
-    @Query("SELECT * FROM youtube_downloads WHERE video_id = :videoId LIMIT 1")
-    fun observeByVideoId(videoId: String): Flow<YouTubeDownloadEntity?>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: YouTubeDownloadEntity)
 

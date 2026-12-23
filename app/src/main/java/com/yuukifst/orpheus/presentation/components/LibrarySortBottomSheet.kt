@@ -2,7 +2,6 @@ package com.yuukifst.orpheus.presentation.components
 
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Check
@@ -51,7 +49,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.SortDirection
 import com.yuukifst.orpheus.data.model.SortOption
@@ -80,16 +77,9 @@ fun LibrarySortBottomSheet(
     val selectedColor = MaterialTheme.colorScheme.secondaryContainer
     val unselectedColor = MaterialTheme.colorScheme.surfaceContainerLow
 
-    // Animate background color
     val boxBackgroundColor by animateColorAsState(
         targetValue = if (viewToggleChecked) MaterialTheme.colorScheme.tertiary else unselectedColor,
         label = "boxBackgroundColorAnimation"
-    )
-
-    // Animate corner radius
-    val boxCornerRadius by animateDpAsState(
-        targetValue = if (viewToggleChecked) 18.dp else 50.dp,
-        label = "boxCornerRadiusAnimation"
     )
 
     ModalBottomSheet(
@@ -113,7 +103,6 @@ fun LibrarySortBottomSheet(
                 modifier = Modifier.padding(start = 2.dp, top = 0.dp, bottom = 16.dp)
             )
 
-            // Convert to nullable list to handle potential runtime nulls, then filter
             @Suppress("UNCHECKED_CAST")
             val safeOptions = remember(options) {
                 (options as List<SortOption?>).filterNotNull()
@@ -166,7 +155,6 @@ fun LibrarySortBottomSheet(
                     }
 
                     Surface(
-                        //shape = MaterialTheme.shapes.extraLarge,
                         color = containerColor,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -220,7 +208,6 @@ fun LibrarySortBottomSheet(
                         label = viewToggleLabel,
                         checked = viewToggleChecked,
                         boxBackgroundColor = boxBackgroundColor,
-                        boxCornerRadius = boxCornerRadius,
                         onCheckedChange = onViewToggleChange
                     )
                 }
@@ -371,7 +358,6 @@ internal fun LibrarySheetToggleCard(
     label: String,
     checked: Boolean,
     boxBackgroundColor: Color,
-    boxCornerRadius: Dp,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Box(
@@ -413,7 +399,6 @@ internal fun LibrarySheetToggleCard(
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = stringResource(R.string.presentation_batch_g_cd_switch_on),
-                            //tint = MaterialTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.size(SwitchDefaults.IconSize),
                         )
                     }

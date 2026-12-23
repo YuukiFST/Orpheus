@@ -21,14 +21,6 @@ import com.yuukifst.orpheus.data.preferences.ThemePreference
 import com.yuukifst.orpheus.presentation.viewmodel.ColorSchemePair
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 
-/**
- * Theme state for the player sheet.
- *
- * Expansion-dependent values ([miniAlpha], elevation) are **no longer** included here.
- * They are computed inline in the consuming composable's `graphicsLayer` / `derivedStateOf`,
- * reading directly from the [Animatable] expansion fraction during the draw phase.
- * This eliminates per-frame recomposition that the old [Transition]-based approach caused.
- */
 internal data class SheetThemeState(
     val albumColorScheme: ColorScheme,
     val miniPlayerScheme: ColorScheme,
@@ -88,9 +80,6 @@ internal fun rememberSheetThemeState(
 
     var lastAlbumScheme by remember { mutableStateOf<ColorScheme?>(null) }
     var lastAlbumSchemeSongId by remember { mutableStateOf<String?>(null) }
-    // When song changes, keep lastAlbumScheme as cross-song fallback
-    // to prevent flicker to system color while new color loads.
-    // Only update the tracked song ID so the new scheme replaces it once ready.
     LaunchedEffect(currentSong?.id) {
         if (currentSong?.id != lastAlbumSchemeSongId) {
             lastAlbumSchemeSongId = currentSong?.id
@@ -110,11 +99,8 @@ internal fun rememberSheetThemeState(
             preparingSongId == currentSong?.id
     }
 
-    // Capture nullable var for smart null handling
     val lastAlbumSchemeSnapshot = lastAlbumScheme
 
-    // Cross-song fallback is only valid while a new track with usable album art is still loading.
-    // Tracks without art must resolve directly to the system scheme, otherwise previous colors stick.
     val rawAlbumColorScheme = resolvePlayerSheetTargetScheme(
         isAlbumArtTheme = isAlbumArtTheme,
         hasAlbumArt = hasAlbumArt,
@@ -131,11 +117,6 @@ internal fun rememberSheetThemeState(
         systemColorScheme = systemColorScheme
     )
 
-    // --- Batch Color Animation ---
-    // Instead of 34×2 = 68 independent animateColorAsState (one Spring coroutine each),
-    // we use a single Animatable<Float> progress [0,1] that interpolates between the
-    // previous and the new target ColorScheme manually. This reduces per-frame State reads
-    // from 68 → 0 (the lerp runs during the Animatable tick, not during recomposition).
     val albumColorScheme = rememberBatchAnimatedColorScheme(rawAlbumColorScheme)
     val miniPlayerScheme = rememberBatchAnimatedColorScheme(
         target = rawMiniPlayerScheme,
@@ -161,15 +142,6 @@ internal fun rememberSheetThemeState(
     val miniAppearScale = lerp(0.985f, 1f, miniAppearProgress.value)
     val playerAreaBackground = miniPlayerScheme.primaryContainer
 
-    // NOTE: miniAlpha and effectivePlayerAreaElevation are no longer computed here.
-    // They were driven by the expansion fraction via the Transition API, which
-    // read `playerContentExpansionFraction.value` during composition — causing
-    // per-frame recomposition of UnifiedPlayerSheetV2 during every gesture.
-    //
-    // These values are now computed inline at their consumption sites:
-    //   - miniAlpha → inside graphicsLayer in UnifiedPlayerMiniAndFullLayers
-    //   - elevation → inside derivedStateOf for visualCardShadowElevation
-
     return SheetThemeState(
         albumColorScheme = albumColorScheme,
         miniPlayerScheme = miniPlayerScheme,
@@ -180,14 +152,6 @@ internal fun rememberSheetThemeState(
     )
 }
 
-/**
- * Animates a [ColorScheme] transition using a single [Animatable]<Float> progress value
- * instead of 34 independent [animateColorAsState] calls.
- *
- * When [target] changes, a spring from 0→1 is run once, and the interpolated scheme is
- * derived from it. This reduces the number of running Springs from 34 → 1 and eliminates
- * the 34 concurrent [State] reads that were triggering recomposition on every animation frame.
- */
 @Composable
 private fun rememberBatchAnimatedColorScheme(
     target: ColorScheme,
@@ -199,7 +163,6 @@ private fun rememberBatchAnimatedColorScheme(
 
     LaunchedEffect(target) {
         if (toScheme == target) return@LaunchedEffect
-        // Snapshot current interpolated state as the new "from"
         fromScheme = lerpColorScheme(fromScheme, toScheme, progress.value)
         toScheme = target
         progress.snapTo(0f)
@@ -209,18 +172,12 @@ private fun rememberBatchAnimatedColorScheme(
         )
     }
 
-    // derivedStateOf ensures we only recompose consumers when progress.value actually changes,
-    // not on every State read elsewhere in the composition.
     val interpolated by remember {
         derivedStateOf { lerpColorScheme(fromScheme, toScheme, progress.value) }
     }
     return interpolated
 }
 
-/**
- * Manually interpolates every field of two [ColorScheme]s by [t] ∈ [0, 1].
- * Called once per animation frame (inside [derivedStateOf]) — O(29) lerp ops, negligible CPU.
- */
 private fun lerpColorScheme(from: ColorScheme, to: ColorScheme, t: Float): ColorScheme =
     to.copy(
         primary                = lerp(from.primary, to.primary, t),

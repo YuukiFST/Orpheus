@@ -77,22 +77,6 @@ private fun lerpFloat(start: Float, stop: Float, fraction: Float): Float {
     return start + (stop - start) * fraction
 }
 
-/**
- * Enhanced song list item with multi-selection support.
- * 
- * @param song The song to display
- * @param isPlaying Whether this song is currently playing
- * @param isCurrentSong Whether this is the current song in the queue (may be paused)
- * @param isLoading Whether to show loading shimmer state
- * @param showAlbumArt Whether to show the album art
- * @param albumArtSize Size of the album art thumbnail when shown
- * @param customShape Optional custom shape for the surface
- * @param isSelected Whether this item is selected in multi-selection mode
- * @param isSelectionMode Whether multi-selection mode is active
- * @param onLongPress Callback for long press gesture (activates selection)
- * @param onMoreOptionsClick Callback for more options button
- * @param onClick Callback for tap gesture
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EnhancedSongListItem(
@@ -128,8 +112,6 @@ fun EnhancedSongListItem(
         label = "EnhancedSongListItemTransition"
     )
 
-    // Share one transition across the item and derive the visual properties from a
-    // couple of progress values instead of animating each color/radius independently.
     val highlightProgress by transition.animateFloat(
         transitionSpec = { tween(durationMillis = OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut) },
         label = "highlightProgress"
@@ -189,7 +171,6 @@ fun EnhancedSongListItem(
     val containerColor = if (usePixelChrome) {
         lerpColor(playbackContainerColor, colors.secondaryContainer, selectionVisualProgress)
     } else {
-        // Kept opaque: it also feeds the marquee's gradientEdgeColor.
         lerpColor(
             baseContainerColor,
             colors.onSurface.copy(alpha = 0.08f).compositeOver(baseContainerColor),
@@ -235,7 +216,6 @@ fun EnhancedSongListItem(
     val rowInteraction = remember { MutableInteractionSource() }
 
     if (isLoading) {
-        // Shimmer Placeholder Layout
         Surface(
             modifier = itemModifier
                 .fillMaxWidth()
@@ -293,7 +273,6 @@ fun EnhancedSongListItem(
             }
         }
     } else {
-        // Actual Song Item Layout
         Surface(
             modifier = itemModifier
                 .fillMaxWidth()
@@ -312,13 +291,11 @@ fun EnhancedSongListItem(
                         Modifier
                     }
                 )
-                // Merge the title/artist text into one node so it's announced as a single item.
                 .semantics(mergeDescendants = true) { selected = showSelectionDecoration }
                 .combinedClickable(
                     interactionSource = rowInteraction,
                     indication = if (usePixelChrome) ripple() else null,
                     role = Role.Button,
-                    // In selection mode a tap toggles selection, like a long press.
                     onClick = { if (isSelectionMode) onLongPress() else onClick() },
                     onLongClick = onLongPress
                 )
@@ -347,7 +324,6 @@ fun EnhancedSongListItem(
                     ) {
                         SmartImage(
                             model = song.albumArtUriString,
-                            // Decorative here: the title is already announced via the row's merged semantics.
                             contentDescription = null,
                             shape = albumShape,
                             targetSize = SmartImageListTargetSize,
@@ -355,7 +331,6 @@ fun EnhancedSongListItem(
                             modifier = Modifier.fillMaxSize()
                         )
                         
-                        // Selection check overlay on album art
                         if (showSelectionDecoration) {
                             Box(
                                 modifier = Modifier
@@ -399,7 +374,6 @@ fun EnhancedSongListItem(
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             gradientEdgeColor = containerColor,
                         )
-
                     } else {
                         Text(
                             text = song.title,

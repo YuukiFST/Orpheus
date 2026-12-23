@@ -1,6 +1,5 @@
 package com.yuukifst.orpheus.presentation.components
 
-import android.app.Activity
 import androidx.compose.animation.animateContentSize
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.background
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.MusicNote
@@ -69,17 +66,6 @@ import androidx.compose.ui.res.pluralStringResource
 import kotlinx.coroutines.delay
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
-/**
- * Bottom sheet for batch operations on multiple selected playlists.
- * Designed to match the MultiSelectionBottomSheet (songs) in layout, animation and styling.
- *
- * @param selectedPlaylists List of selected playlists
- * @param onDismiss Callback when sheet is dismissed
- * @param onDeleteAll Delete all selected playlists
- * @param onExportAll Export all selected playlists as M3U files
- * @param onMergeAll Merge all selected playlists into one
- * @param onShareAll Share all selected playlists as ZIP file
- */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlaylistMultiSelectionBottomSheet(
@@ -93,7 +79,6 @@ fun PlaylistMultiSelectionBottomSheet(
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val evenCornerRadius = 26.dp
     val buttonShape = TerminalCornerShape
-    // First tap arms the delete, a second tap within 3 s confirms it.
     var deleteArmed by remember { mutableStateOf(false) }
     LaunchedEffect(deleteArmed) {
         if (deleteArmed) {
@@ -117,7 +102,6 @@ fun PlaylistMultiSelectionBottomSheet(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
             ) {
-                // Header with stacked playlist covers and count - matching song sheet layout
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -125,7 +109,6 @@ fun PlaylistMultiSelectionBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Stacked playlist covers
                     val stackedImageSize = 66.dp
                     val stackedOverlap = 33.dp
                     val stackedCount = selectedPlaylists.take(4).size
@@ -142,7 +125,6 @@ fun PlaylistMultiSelectionBottomSheet(
 
                     Spacer(modifier = Modifier.width(16.dp))
 
-                    // Playlist count and label
                     Column {
                         Text(
                             text = stringResource(R.string.multi_selection_playlists_count_upper, selectedPlaylists.size),
@@ -161,13 +143,11 @@ fun PlaylistMultiSelectionBottomSheet(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Actions list
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Row 1: Delete, Export
                     item {
                         Row(
                             modifier = Modifier
@@ -236,7 +216,6 @@ fun PlaylistMultiSelectionBottomSheet(
                         }
                     }
 
-                    // Row 2: Merge, Share
                     item {
                         Row(
                             modifier = Modifier
@@ -296,10 +275,6 @@ fun PlaylistMultiSelectionBottomSheet(
     }
 }
 
-/**
- * Displays stacked playlist cover images with overlap effect for the bottom sheet header.
- * Mirrors the StackedAlbumArts component from MultiSelectionBottomSheet.
- */
 @Composable
 private fun StackedPlaylistCovers(
     playlists: ImmutableList<Playlist>,
@@ -324,7 +299,6 @@ private fun StackedPlaylistCovers(
                     .size(imageSize)
                     .background(borderColor, TerminalCornerShape)
             ) {
-                // Inner cover, inset by border width
                 Box(
                     modifier = Modifier
                         .matchParentSize()
@@ -346,7 +320,6 @@ private fun StackedPlaylistCovers(
                                 .background(Color(playlist.coverColorArgb)),
                             contentAlignment = Alignment.Center
                         ) {
-                            // Show icon if available, otherwise show first letter of playlist name
                             val contentColor = resolvePlaylistCoverContentColor(
                                 playlist.coverColorArgb,
                                 MaterialTheme.colorScheme
@@ -369,7 +342,6 @@ private fun StackedPlaylistCovers(
                             }
                         }
                     } else {
-                        // Default fallback: show playlist icon or first letter with theme color
                         Box(
                             modifier = Modifier
                                 .matchParentSize()

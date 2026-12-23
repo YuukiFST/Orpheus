@@ -13,22 +13,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 @Immutable
-data class QueueUiState(
-    val currentPlaybackQueue: ImmutableList<Song> = persistentListOf(),
-    val currentQueueSourceName: String = "All Songs",
-    val preparingSongId: String? = null,
-    val showDismissUndoBar: Boolean = false,
-    val dismissedSong: Song? = null,
-    val dismissedQueue: ImmutableList<Song> = persistentListOf(),
-    val dismissedQueueName: String = "",
-    val dismissedPosition: Long = 0L,
-    val showQueueItemUndoBar: Boolean = false,
-    val lastRemovedQueueSong: Song? = null,
-    val lastRemovedQueueIndex: Int = -1,
-    val undoBarVisibleDuration: Long = 4000L,
-)
-
-@Immutable
 data class SearchUiState(
     val searchResults: ImmutableList<SearchResultItem> = persistentListOf(),
     val filteredSongs: ImmutableList<Song> = persistentListOf(),
@@ -58,21 +42,6 @@ data class LibraryPrefsUiState(
     val isLoadingInitialSongs: Boolean = true,
     val hideLocalMedia: Boolean = false,
     val folderBackGestureNavigationEnabled: Boolean = true,
-)
-
-fun PlayerUiState.toQueueUiState(): QueueUiState = QueueUiState(
-    currentPlaybackQueue = currentPlaybackQueue,
-    currentQueueSourceName = currentQueueSourceName,
-    preparingSongId = preparingSongId,
-    showDismissUndoBar = showDismissUndoBar,
-    dismissedSong = dismissedSong,
-    dismissedQueue = dismissedQueue,
-    dismissedQueueName = dismissedQueueName,
-    dismissedPosition = dismissedPosition,
-    showQueueItemUndoBar = showQueueItemUndoBar,
-    lastRemovedQueueSong = lastRemovedQueueSong,
-    lastRemovedQueueIndex = lastRemovedQueueIndex,
-    undoBarVisibleDuration = undoBarVisibleDuration,
 )
 
 fun PlayerUiState.toSearchUiState(): SearchUiState = SearchUiState(

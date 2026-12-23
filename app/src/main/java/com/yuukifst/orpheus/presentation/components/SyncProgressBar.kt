@@ -3,7 +3,6 @@ package com.yuukifst.orpheus.presentation.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
@@ -37,19 +35,13 @@ import com.yuukifst.orpheus.ui.theme.TerminalLinePosition
 import com.yuukifst.orpheus.ui.theme.terminalAccentLine
 import kotlin.math.roundToInt
 
-/**
- * A professional progress indicator for library synchronization.
- * Shows current file count and progress percentage.
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SyncProgressBar(
     syncProgress: SyncProgress,
     modifier: Modifier = Modifier,
-    showCancelButton: Boolean = false,
-    onCancel: () -> Unit = {}
+    showCancelButton: Boolean = false
 ) {
-    // While a sync runs the bar only moves forward, even when a new phase restarts its progress at 0.
     var shownProgress by remember { mutableFloatStateOf(0f) }
     val targetProgress = syncProgress.progress.coerceIn(0f, 1f)
     LaunchedEffect(targetProgress, syncProgress.isRunning) {
@@ -75,7 +67,6 @@ fun SyncProgressBar(
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            // Header with status text
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -98,7 +89,6 @@ fun SyncProgressBar(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Progress bar
             LinearWavyProgressIndicator(
                 progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth(),
@@ -108,7 +98,6 @@ fun SyncProgressBar(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // File count information
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -125,7 +114,6 @@ fun SyncProgressBar(
                 )
 
                 if (syncProgress.isRunning) {
-                    // Small indeterminate indicator for ongoing work
                     LoadingIndicator(
                         modifier = Modifier.size(16.dp),
                         color = MaterialTheme.colorScheme.primary
@@ -140,7 +128,6 @@ fun SyncProgressBar(
                 }
             }
 
-            // Optional cancel button
             if (showCancelButton && syncProgress.isRunning) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
@@ -174,44 +161,3 @@ private fun getPhaseText(syncProgress: SyncProgress): String {
     }
 }
 
-/**
- * Compact progress indicator for use in smaller spaces.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun CompactSyncProgressIndicator(
-    syncProgress: SyncProgress,
-    modifier: Modifier = Modifier
-) {
-    // While a sync runs the bar only moves forward, even when a new phase restarts its progress at 0.
-    var shownProgress by remember { mutableFloatStateOf(0f) }
-    val targetProgress = syncProgress.progress.coerceIn(0f, 1f)
-    LaunchedEffect(targetProgress, syncProgress.isRunning) {
-        shownProgress = if (syncProgress.isRunning) maxOf(shownProgress, targetProgress) else targetProgress
-    }
-    val animatedProgress by animateFloatAsState(
-        targetValue = shownProgress,
-        animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
-        label = "compactProgressAnimation"
-    )
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        LinearWavyProgressIndicator(
-            progress = { animatedProgress },
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primaryContainer,
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Text(
-            text = stringResource(R.string.presentation_batch_g_sync_percent, (animatedProgress * 100).roundToInt()),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}

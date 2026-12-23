@@ -28,7 +28,6 @@ class ArtistSettingsViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val syncManager: SyncManager
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(ArtistSettingsUiState())
     val uiState: StateFlow<ArtistSettingsUiState> = _uiState.asStateFlow()
 
@@ -104,7 +103,7 @@ class ArtistSettingsViewModel @Inject constructor(
 
     fun removeDelimiter(delimiter: String) {
         val current = _uiState.value.artistDelimiters
-        if (current.size <= 1) return // Keep at least one delimiter
+        if (current.size <= 1) return
         
         viewModelScope.launch {
             userPreferencesRepository.setArtistDelimiters(current - delimiter)

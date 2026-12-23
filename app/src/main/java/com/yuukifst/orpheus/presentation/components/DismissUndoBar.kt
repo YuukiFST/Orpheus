@@ -58,7 +58,6 @@ fun DismissUndoBar(
         )
     }
 
-    // Read in the draw phase so the countdown redraws without recomposing every frame.
     val fillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
 
     Surface(
@@ -91,7 +90,6 @@ fun DismissUndoBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                // The action owns its whole side of the bar.
                 VerticalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 OrpheusTextButton(
                     onClick = onUndo,

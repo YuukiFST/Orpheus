@@ -1,13 +1,7 @@
 package com.yuukifst.orpheus.presentation.library
 
 import com.yuukifst.orpheus.data.model.SortOption
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.json.Json
 
-/**
- * Stable identifiers for each library tab. The [stableKey] value is persisted so it must not
- * change between app versions.
- */
 enum class LibraryTabId(
     val stableKey: String,
     val label: String,
@@ -100,13 +94,3 @@ enum class LibraryTabId(
     }
 }
 
-internal fun decodeLibraryTabOrder(orderJson: String?): List<LibraryTabId> {
-    val storedKeys = orderJson?.let {
-        runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull()
-    } ?: emptyList()
-
-    val ordered = LinkedHashSet<LibraryTabId>()
-    storedKeys.mapNotNull { LibraryTabId.fromStableKey(it) }.forEach { ordered.add(it) }
-    LibraryTabId.defaultOrder.forEach { ordered.add(it) }
-    return ordered.toList()
-}

@@ -47,7 +47,6 @@ fun ShimmerBox(modifier: Modifier = Modifier) {
         label = "shimmerTranslate"
     )
 
-    // Read the animated value in the draw phase so a frame redraws without recomposing.
     Box(
         modifier = modifier.drawBehind {
             val x = translateAnim.value

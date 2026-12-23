@@ -1,16 +1,13 @@
-
 package com.yuukifst.orpheus.presentation.screens
 
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusOutlinedButton
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -36,25 +33,19 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -63,7 +54,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import androidx.compose.material.icons.Icons
@@ -75,13 +65,9 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -137,8 +123,6 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.backup.model.BackupSection
-import com.yuukifst.orpheus.data.backup.model.BackupTransferProgressUpdate
-import com.yuukifst.orpheus.data.backup.model.RestorePlan
 import com.yuukifst.orpheus.data.preferences.AppThemeMode
 import com.yuukifst.orpheus.presentation.components.PermissionIconCollage
 import com.yuukifst.orpheus.presentation.components.BackupModuleSelectionDialog
@@ -161,11 +145,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.style.TextOverflow
 
 @OptIn(ExperimentalPermissionsApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -196,7 +175,6 @@ fun SetupScreen(
         }
     }
 
-    // Re-check permissions when the screen is resumed
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -216,7 +194,7 @@ fun SetupScreen(
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
     val currentPage = pages[pagerState.currentPage]
-    val isNextButtonEnabled = isPermissionGateSatisfied(context, currentPage, uiState)
+    val isNextButtonEnabled = isPermissionGateSatisfied(context, currentPage)
     var previousPageIndex by remember { mutableStateOf(0) }
     val navigateToPage: (Int) -> Unit = { targetPage ->
         scope.launch {
@@ -258,8 +236,7 @@ fun SetupScreen(
                 pages = pages,
                 fromPageIndex = previousPageIndex,
                 toPageIndex = pagerState.currentPage,
-                context = context,
-                uiState = uiState
+                context = context
             )
             if (blockedPageIndex != null) {
                 setupViewModel.checkPermissions(context)
@@ -284,7 +261,6 @@ fun SetupScreen(
         bottomBar = {
             SetupBottomBar(
                 pagerState = pagerState,
-                animated = (pagerState.currentPage != 0),
                 isNextButtonEnabled = isNextButtonEnabled,
                 isFinishButtonEnabled = uiState.allPermissionsGranted,
                 onBackClicked = {
@@ -294,7 +270,7 @@ fun SetupScreen(
                 },
                 onNextClicked = {
                     val page = pages[pagerState.currentPage]
-                    if (isPermissionGateSatisfied(context, page, uiState)) {
+                    if (isPermissionGateSatisfied(context, page)) {
                         navigateToPage(pagerState.currentPage + 1)
                     } else {
                         setupViewModel.checkPermissions(context)
@@ -315,8 +291,6 @@ fun SetupScreen(
     ) { paddingValues ->
         HorizontalPager(
             state = pagerState,
-            // Keep setup progression deterministic; free swiping was allowing users
-            // to jump across optional pages after the first permission dialog.
             userScrollEnabled = false,
             modifier = Modifier
                 .fillMaxSize()
@@ -384,17 +358,11 @@ fun SetupScreen(
                     SetupPage.Finish -> FinishPage()
                     SetupPage.LibraryLayout -> LibraryLayoutPage(
                         uiState = uiState,
-                        onModeSelected = setupViewModel::setLibraryNavigationMode,
-                        onSkip = {
-                            navigateToPage(pagerState.currentPage + 1)
-                        }
+                        onModeSelected = setupViewModel::setLibraryNavigationMode
                     )
                     SetupPage.NavBarLayout -> NavBarLayoutPage(
                         uiState = uiState,
-                        onModeSelected = setupViewModel::setNavBarStyle,
-                        onSkip = {
-                            navigateToPage(pagerState.currentPage + 1)
-                        }
+                        onModeSelected = setupViewModel::setNavBarStyle
                     )
                 }
             }
@@ -568,19 +536,17 @@ private fun firstBlockedForwardPageIndex(
     pages: List<SetupPage>,
     fromPageIndex: Int,
     toPageIndex: Int,
-    context: Context,
-    uiState: SetupUiState
+    context: Context
 ): Int? {
     if (toPageIndex <= fromPageIndex) return null
     return (fromPageIndex until toPageIndex).firstOrNull { pageIndex ->
-        !isPermissionGateSatisfied(context, pages[pageIndex], uiState)
+        !isPermissionGateSatisfied(context, pages[pageIndex])
     }
 }
 
 private fun isPermissionGateSatisfied(
     context: Context,
-    page: SetupPage,
-    uiState: SetupUiState
+    page: SetupPage
 ): Boolean {
     return when (page) {
         SetupPage.Permissions -> allRequiredPermissionsGrantedNow(context)
@@ -606,12 +572,6 @@ private fun hasMediaPermissionNow(context: Context): Boolean {
         Manifest.permission.READ_EXTERNAL_STORAGE
     }
     return ContextCompat.checkSelfPermission(context, mediaPermission) == PackageManager.PERMISSION_GRANTED
-}
-
-private fun hasExactAlarmPermissionNow(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
-    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
-    return alarmManager.canScheduleExactAlarms()
 }
 
 @Composable
@@ -665,7 +625,6 @@ fun WelcomePage() {
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        // Placeholder for vector art
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -700,7 +659,6 @@ fun WelcomePage() {
                     .padding(horizontal = 8.dp)
                     .padding(bottom = 4.dp)
             ){
-
             }
             SineWaveLine(
                 modifier = Modifier
@@ -710,7 +668,7 @@ fun WelcomePage() {
                 .padding(horizontal = 8.dp)
                 .padding(bottom = 4.dp),
                 animate = true,
-                color = MaterialTheme.colorScheme.primary, //Container.copy(alpha = 0.9f),
+                color = MaterialTheme.colorScheme.primary,
                 alpha = 0.95f,
                 strokeWidth = 4.dp,
                 amplitude = 4.dp,
@@ -1332,8 +1290,7 @@ private fun ExternalServiceToggleCard(
 @Composable
 fun LibraryLayoutPage(
     uiState: SetupUiState,
-    onModeSelected: (String) -> Unit,
-    onSkip: () -> Unit
+    onModeSelected: (String) -> Unit
 ) {
     val isCompact = uiState.libraryNavigationMode == "compact_pill"
 
@@ -1363,7 +1320,6 @@ fun LibraryLayoutPage(
             )
         }
 
-        // Preview Section
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1373,7 +1329,6 @@ fun LibraryLayoutPage(
             LibraryHeaderPreview(isCompact = isCompact)
         }
         
-        // Controls Section
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
@@ -1461,7 +1416,6 @@ fun LibraryHeaderPreview(isCompact: Boolean) {
                 label = "HeaderPreviewAnim"
             ) { compact ->
                 if (compact) {
-                    // Compact Mode Preview
                     Box(modifier = Modifier.fillMaxSize()) {
                         Row(
                             modifier = Modifier
@@ -1479,7 +1433,6 @@ fun LibraryHeaderPreview(isCompact: Boolean) {
                         }
                     }
                 } else {
-                    // Standard Mode Preview
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1605,7 +1558,6 @@ fun LibraryHeaderPreview(isCompact: Boolean) {
     }
 }
 
-
 @Composable
 fun FinishPage() {
     val finishIcons = persistentListOf(
@@ -1711,272 +1663,6 @@ fun PermissionPageLayout(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun SetupRestoreDialog(
-    plan: RestorePlan,
-    inProgress: Boolean,
-    progress: BackupTransferProgressUpdate?,
-    onDismiss: () -> Unit,
-    onSelectionChanged: (Set<BackupSection>) -> Unit,
-    onConfirm: () -> Unit
-) {
-    val context = LocalContext.current
-    val dateText = remember(plan.manifest.createdAt) {
-        SimpleDateFormat("MMM d, yyyy 'at' h:mm a", Locale.getDefault())
-            .format(Date(plan.manifest.createdAt))
-    }
-    val availableModules = remember(plan.availableModules) {
-        plan.availableModules.toList().sortedBy { it.ordinal }
-    }
-
-    Dialog(
-        onDismissRequest = {
-            if (!inProgress) {
-                onDismiss()
-            }
-        },
-        properties = DialogProperties(
-            dismissOnBackPress = !inProgress,
-            dismissOnClickOutside = !inProgress,
-            usePlatformDefaultWidth = false
-        )
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest
-        ) {
-            Scaffold(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                bottomBar = {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = OrpheusSpacing.md, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OrpheusTextButton(
-                                onClick = onDismiss,
-                                enabled = !inProgress,
-                                modifier = Modifier.height(52.dp)
-                            ) {
-                                Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            OrpheusButton(
-                                onClick = onConfirm,
-                                enabled = plan.selectedModules.isNotEmpty() && !inProgress,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(52.dp)
-                            ) {
-                                if (inProgress) {
-                                    LoadingIndicator(modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(stringResource(R.string.restoring))
-                                } else {
-                                    Icon(Icons.Rounded.Restore, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(stringResource(R.string.restore_selected))
-                                }
-                            }
-                        }
-                    }
-                }
-            ) { innerPadding ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(horizontal = 18.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.setup_restore_backup_title),
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = stringResource(R.string.setup_restore_backup_subtitle),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = TerminalCornerShape,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(OrpheusSpacing.md),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.setup_modules_selected_format,
-                                    plan.selectedModules.size,
-                                    plan.availableModules.size
-                                ),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = stringResource(R.string.setup_backup_created_format, dateText),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.setup_backup_from_version,
-                                    plan.manifest.appVersion.ifEmpty { context.getString(R.string.unknown_version) }
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (progress != null) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = progress.title,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = progress.detail,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                LinearWavyProgressIndicator(
-                                    progress = { progress.progress },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-                    }
-
-                    if (plan.warnings.isNotEmpty()) {
-                        plan.warnings.forEach { warning ->
-                            Surface(
-                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
-                                shape = TerminalCornerShape,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = warning,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = OrpheusSpacing.sm)
-                                )
-                            }
-                        }
-                    }
-
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = OrpheusSpacing.sm)
-                    ) {
-                        items(availableModules) { section ->
-                            val detail = plan.moduleDetails[section]
-                            val selected = section in plan.selectedModules
-                            SetupRestoreSectionRow(
-                                section = section,
-                                detail = detail,
-                                selected = selected,
-                                enabled = !inProgress,
-                                onClick = {
-                                    val newSelection = if (selected) {
-                                        plan.selectedModules - section
-                                    } else {
-                                        plan.selectedModules + section
-                                    }
-                                    onSelectionChanged(newSelection)
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SetupRestoreSectionRow(
-    section: BackupSection,
-    detail: com.yuukifst.orpheus.data.backup.model.ModuleRestoreDetail?,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        color = if (selected) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
-        shape = TerminalCornerShape,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(TerminalCornerShape)
-            .clickable(enabled = enabled, onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = selected,
-                onCheckedChange = { onClick() },
-                enabled = enabled
-            )
-
-            Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                shape = TerminalCornerShape,
-                modifier = Modifier.size(42.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(section.iconRes),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = section.label,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = section.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Text(
-                text = detail?.entryCount?.let { "$it" } ?: "-",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun LibraryNavigationPillSetupShow(
@@ -1989,26 +1675,11 @@ fun LibraryNavigationPillSetupShow(
 ) {
     data class PillState(val pageIndex: Int, val iconRes: Int, val title: String)
 
-    val pillRadius = 26.dp
-    val innerRadius = 4.dp
-    // Radius for when it's expanded/selected (fully round)
-    val expandedRadius = 60.dp
-
-    // Arrow corner animation (inner):
-    // Depends on 'isExpanded':
-    // - true: becomes round (expandedRadius/pillRadius), separating visually.
-    // - false: stays straight (innerRadius), appearing attached to the title.
-    val animatedArrowCorner by animateFloatAsState(
-        targetValue = if (isExpanded) pillRadius.value else innerRadius.value,
-        label = "ArrowCornerAnimation"
-    )
-
     val arrowRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
         label = "ArrowRotation"
     )
 
-    // IntrinsicSize.Min on the Row + fillMaxHeight on the children ensures equal height
     Row(
         modifier = Modifier
             .padding(start = 4.dp)
@@ -2062,7 +1733,6 @@ fun LibraryNavigationPillSetupShow(
             }
         }
 
-        // --- PART 2: ARROW (changes shape based on state) ---
         Surface(
             shape = TerminalCornerShape,
             tonalElevation = 8.dp,
@@ -2095,20 +1765,10 @@ fun LibraryNavigationPillSetupShow(
     }
 }
 
-/**
- * A floating bottom bar with an expressive design inspired by Material 3,
- * including an animated sine wave along the top edge.
- *
- * @param modifier Modifier for the Composable.
- * @param pagerState The Pager state used to show the page indicator.
- * @param onNextClicked Lambda invoked when the "Next" button is pressed.
- * @param onFinishClicked Lambda invoked when the "Finish" button is pressed.
- */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
 @Composable
 fun SetupBottomBar(
     modifier: Modifier = Modifier,
-    animated: Boolean = false,
     pagerState: PagerState,
     onBackClicked: () -> Unit = {},
     onNextClicked: () -> Unit,
@@ -2171,7 +1831,6 @@ fun SetupBottomBar(
                         }
                     }
                 }
-                // --- KEY CHANGE: animated text ---
                 AnimatedContent(
                     targetState = pagerState.currentPage,
                     modifier = Modifier
@@ -2252,10 +1911,9 @@ fun SetupBottomBar(
 @Composable
 fun NavBarLayoutPage(
     uiState: SetupUiState,
-    onModeSelected: (String) -> Unit,
-    onSkip: () -> Unit
+    onModeSelected: (String) -> Unit
 ) {
-    val isDefault = uiState.navBarStyle != "full_width" // Default or null is default
+    val isDefault = uiState.navBarStyle != "full_width"
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -2283,7 +1941,6 @@ fun NavBarLayoutPage(
             )
         }
 
-        // Preview Section
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2293,7 +1950,6 @@ fun NavBarLayoutPage(
             NavBarPreview(isDefault = isDefault)
         }
         
-        // Controls Section
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
@@ -2355,11 +2011,10 @@ fun NavBarLayoutPage(
 @Composable
 fun NavBarPreview(isDefault: Boolean) {
     val gradientColors = listOf(
-        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f), // Lighter top
-        MaterialTheme.colorScheme.surfaceContainer, // Darker bottom
+        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f),
+        MaterialTheme.colorScheme.surfaceContainer,
     )
     
-    // Simulate the bottom of a screen
     Card(
         shape = TerminalCornerShape,
         colors = CardDefaults.cardColors(
@@ -2367,7 +2022,7 @@ fun NavBarPreview(isDefault: Boolean) {
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp) // Taller to show bottom part clearly
+            .height(200.dp)
             .padding(horizontal = 8.dp)
             .setupOutline()
     ) {
@@ -2375,14 +2030,12 @@ fun NavBarPreview(isDefault: Boolean) {
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            // Content placeholder
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(OrpheusSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
             ) {
-                 // Fake content lines
                  repeat(3) {
                      Box(
                          modifier = Modifier
@@ -2394,7 +2047,6 @@ fun NavBarPreview(isDefault: Boolean) {
                  }
             }
             
-            // Navbar
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
@@ -2407,7 +2059,6 @@ fun NavBarPreview(isDefault: Boolean) {
                     label = "NavbarPreviewAnim"
                 ) { default ->
                     if (default) {
-                        // Default Pill Style
                          Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2428,14 +2079,12 @@ fun NavBarPreview(isDefault: Boolean) {
                             }
                         }
                     } else {
-                        // Full Width Style
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(80.dp),
                             color = MaterialTheme.colorScheme.surfaceContainer,
                             tonalElevation = 6.dp,
-                            // Simulated rounded top corners for preview if desired, or simplified
                             shape = TerminalCornerShape
                         ) {
                              Row(

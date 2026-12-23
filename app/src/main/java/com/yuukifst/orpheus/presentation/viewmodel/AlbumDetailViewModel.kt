@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yuukifst.orpheus.data.model.Album
 import com.yuukifst.orpheus.data.model.Song
-import com.yuukifst.orpheus.data.repository.MusicRepository // Importar MusicRepository
+import com.yuukifst.orpheus.data.repository.MusicRepository
 import com.yuukifst.orpheus.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -24,7 +24,6 @@ data class AlbumDetailUiState(
     val songs: List<Song> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null,
-    /** True when the album no longer exists, so the screen offers Back instead of Retry. */
     val isNotFound: Boolean = false
 )
 
@@ -34,7 +33,6 @@ class AlbumDetailViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(AlbumDetailUiState())
     val uiState: StateFlow<AlbumDetailUiState> = _uiState.asStateFlow()
 
@@ -92,7 +90,6 @@ class AlbumDetailViewModel @Inject constructor(
                     .collect { newState ->
                         _uiState.value = newState
                     }
-
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -104,7 +101,6 @@ class AlbumDetailViewModel @Inject constructor(
         }
     }
 
-    /** Re-attempts loading the album after a failure (wired to the error-state retry button). */
     fun retry() {
         loadedAlbumId?.let { loadAlbumData(it) }
     }

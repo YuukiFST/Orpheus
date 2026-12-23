@@ -9,14 +9,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,15 +32,12 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LinearScale
 import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Rectangle
-import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Visibility
@@ -72,10 +67,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
-import androidx.navigation.NavController
 import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
-import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SettingsViewModel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -86,8 +79,6 @@ import com.yuukifst.orpheus.data.preferences.AlbumArtQuality
 @OptIn(UnstableApi::class)
 @Composable
 fun ExperimentalSettingsScreen(
-    navController: NavController,
-    playerViewModel: PlayerViewModel,
     onNavigationIconClick: () -> Unit,
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -184,14 +175,7 @@ fun ExperimentalSettingsScreen(
         ) {
             item(key = "player_ui_tweaks_section") {
                 SettingsSection(
-                    title = stringResource(R.string.presentation_batch_f_exp_player_ui_tweaks_section),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Style,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    title = stringResource(R.string.presentation_batch_f_exp_player_ui_tweaks_section)
                 ) {
                     Surface(
                         shape = TerminalCornerShape,
@@ -696,7 +680,6 @@ fun ExperimentalSettingsScreen(
                 }
             }
             
-            // Divider for new section
             item(key = "divider_visuals") { 
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
@@ -722,14 +705,7 @@ fun ExperimentalSettingsScreen(
                 val albumArtQuality = uiState.albumArtQuality
                 
                  SettingsSection(
-                    title = stringResource(R.string.presentation_batch_f_exp_album_art_resolution),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.MusicNote, // Or Image/Photo icon
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    title = stringResource(R.string.presentation_batch_f_exp_album_art_resolution)
                 ) {
                     Surface(
                         shape = TerminalCornerShape,
@@ -740,11 +716,7 @@ fun ExperimentalSettingsScreen(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                           // Quality Selector using a Dialog or a custom Picker?
-                           // Using a series of Radio Buttons or a clickable list item that opens a dialog is common.
-                           // For simplicity and quick access as requested ("selector or slider"), let's use a segmented style or a simple list of options.
                            
-                           // Using a loop to create selectable items for each enum value
                            AlbumArtQuality.entries.forEach { quality ->
                                val isSelected = quality == albumArtQuality
                                val qualityLine = albumArtQualityLine(quality)
@@ -780,7 +752,7 @@ fun ExperimentalSettingsScreen(
                                        
                                        if (isSelected) {
                                             Icon(
-                                                imageVector = Icons.Rounded.LinearScale, // Check icon
+                                                imageVector = Icons.Rounded.LinearScale,
                                                 contentDescription = stringResource(R.string.presentation_batch_f_cd_selected),
                                                 tint = MaterialTheme.colorScheme.primary
                                             )

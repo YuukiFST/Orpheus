@@ -8,7 +8,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -154,7 +153,6 @@ val LightColorScheme = lightColorScheme(
     onTertiaryFixedVariant = MonoBlack,
 )
 
-// Sakura — creative pink palette
 private val SakuraSurfaceLow = SakuraSurface
 private val SakuraSurfaceHighest = Color(0xFFFFC8D6)
 private val SakuraSecondaryContainer = Color(0xFFFFD0DC)

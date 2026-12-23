@@ -9,17 +9,12 @@ import kotlinx.parcelize.Parcelize
 data class Song(
     val id: String,
     val title: String,
-    /**
-     * Legacy artist display string.
-     * - With multi-artist parsing enabled by default, this typically contains only the primary artist for backward compatibility.
-     * For accurate display of all artists, use the [artists] list and [displayArtist] property.
-     */
     val artist: String,
-    val artistId: Long, // Primary artist ID for backward compatibility
-    val artists: List<ArtistRef> = emptyList(), // All artists for multi-artist support
+    val artistId: Long,
+    val artists: List<ArtistRef> = emptyList(),
     val album: String,
     val albumId: Long,
-    val albumArtist: String? = null, // Album artist from metadata
+    val albumArtist: String? = null,
     val path: String,
     val contentUriString: String,
     val albumArtUriString: String?,
@@ -36,11 +31,6 @@ data class Song(
     val bitrate: Int?,
     val sampleRate: Int?,
 ) : Parcelable {
-    /**
-     * Returns the display string for artists.
-     * If multiple artists exist (populated during sync), joins them with ", ".
-     * Falls back to the raw artist field (splitting is done at sync time, not display time).
-     */
     val displayArtist: String
         get() {
             if (artists.isNotEmpty()) {
@@ -49,10 +39,6 @@ data class Song(
             return artist
         }
 
-    /**
-     * Returns the primary artist from the artists list,
-     * or creates one from the legacy artist field.
-     */
     val primaryArtist: ArtistRef
         get() = artists.find { it.isPrimary }
             ?: artists.firstOrNull()

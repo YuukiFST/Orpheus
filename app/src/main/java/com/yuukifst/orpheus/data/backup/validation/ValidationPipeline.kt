@@ -15,9 +15,6 @@ class ValidationPipeline @Inject constructor(
     private val manifestValidator: ManifestValidator,
     private val moduleSchemaValidator: ModuleSchemaValidator
 ) {
-    /**
-     * Full validation: file → manifest → checksums → per-module schemas.
-     */
     fun validateFile(uri: Uri): BackupValidationResult {
         return fileValidator.validate(uri)
     }
@@ -33,7 +30,6 @@ class ValidationPipeline @Inject constructor(
     ): BackupValidationResult {
         val errors = mutableListOf<ValidationError>()
 
-        // Checksum verification (if manifest available)
         if (manifest != null && !manifestValidator.verifyChecksum(section.key, payload, manifest)) {
             errors.add(ValidationError(
                 "CHECKSUM_MISMATCH",
@@ -43,7 +39,6 @@ class ValidationPipeline @Inject constructor(
             return BackupValidationResult.Invalid(errors)
         }
 
-        // Schema validation
         val schemaResult = moduleSchemaValidator.validate(section, payload)
         if (schemaResult is BackupValidationResult.Invalid) {
             errors.addAll(schemaResult.errors)
@@ -55,18 +50,6 @@ class ValidationPipeline @Inject constructor(
             BackupValidationResult.Invalid(errors)
         } else {
             BackupValidationResult.Valid
-        }
-    }
-
-    /**
-     * Collect all warnings from validation results (non-fatal).
-     */
-    fun collectWarnings(vararg results: BackupValidationResult): List<ValidationError> {
-        return results.flatMap { result ->
-            when (result) {
-                is BackupValidationResult.Invalid -> result.warnings
-                is BackupValidationResult.Valid -> emptyList()
-            }
         }
     }
 }

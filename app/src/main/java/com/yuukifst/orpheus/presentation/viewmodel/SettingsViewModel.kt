@@ -30,8 +30,6 @@ import com.yuukifst.orpheus.data.preferences.AlbumArtPaletteStyle
 import com.yuukifst.orpheus.data.preferences.CollagePattern
 import com.yuukifst.orpheus.data.preferences.FullPlayerLoadingTweaks
 import com.yuukifst.orpheus.data.preferences.ThemePreferencesRepository
-import com.yuukifst.orpheus.data.repository.LyricsRepository
-import com.yuukifst.orpheus.data.repository.MusicRepository
 import com.yuukifst.orpheus.data.model.LyricsSourcePreference
 import com.yuukifst.orpheus.data.worker.SyncManager
 import com.yuukifst.orpheus.data.worker.SyncProgress
@@ -48,7 +46,6 @@ import javax.inject.Inject
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.preferences.NavBarStyle
 import com.yuukifst.orpheus.data.preferences.LaunchTab
-import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.service.player.HiFiCapabilityChecker
 import java.io.File
 import kotlinx.collections.immutable.ImmutableList
@@ -91,7 +88,6 @@ data class SettingsUiState(
     val appRebrandDialogShown: Boolean = false,
     val fullPlayerLoadingTweaks: FullPlayerLoadingTweaks = FullPlayerLoadingTweaks(),
     val showPlayerFileInfo: Boolean = true,
-    // Developer Options
     val albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM,
     val albumArtCacheLimitMb: Int = 200,
     val tapBackgroundClosesPlayer: Boolean = false,
@@ -115,27 +111,6 @@ data class SettingsUiState(
     val replayGainUseAlbumGain: Boolean = false
 )
 
-data class FailedSongInfo(
-    val id: String,
-    val title: String,
-    val artist: String
-)
-
-data class LyricsRefreshProgress(
-    val totalSongs: Int = 0,
-    val currentCount: Int = 0,
-    val savedCount: Int = 0,
-    val notFoundCount: Int = 0,
-    val skippedCount: Int = 0,
-    val isComplete: Boolean = false,
-    val failedSongs: List<FailedSongInfo> = emptyList()
-) {
-    val hasProgress: Boolean get() = totalSongs > 0
-    val progress: Float get() = if (totalSongs > 0) currentCount.toFloat() / totalSongs else 0f
-    val hasFailedSongs: Boolean get() = failedSongs.isNotEmpty()
-}
-
-// Helper classes for consolidated combine() collectors to reduce coroutine overhead
 private sealed interface SettingsUiUpdate {
     data class Group1(
         val appRebrandDialogShown: Boolean,
@@ -180,13 +155,10 @@ class SettingsViewModel @Inject constructor(
     private val themePreferencesRepository: ThemePreferencesRepository,
     private val colorSchemeProcessor: ColorSchemeProcessor,
     private val syncManager: SyncManager,
-    private val lyricsRepository: LyricsRepository,
-    private val musicRepository: MusicRepository,
     private val backupManager: BackupManager,
     private val youTubeSearchFilterPreferences: YouTubeSearchFilterPreferences,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
@@ -218,8 +190,6 @@ class SettingsViewModel @Inject constructor(
             initialValue = SyncProgress()
         )
 
-    // Channel instead of SharedFlow: backup/restore results must survive the window
-    // where the collector is torn down (config change, backstack) and re-subscribes.
     private val _dataTransferEvents = Channel<String>(Channel.BUFFERED)
     val dataTransferEvents: Flow<String> = _dataTransferEvents.receiveAsFlow()
 
@@ -247,17 +217,13 @@ class SettingsViewModel @Inject constructor(
     val dataTransferProgress: StateFlow<BackupTransferProgressUpdate?> = _dataTransferProgress.asStateFlow()
 
     init {
-        // One-time device capability check — result is cached inside HiFiCapabilityChecker
         _uiState.update {
             it.copy(
                 hiFiModeDeviceSupported = HiFiCapabilityChecker.isSupported()
             )
         }
 
-        // Consolidated collectors using combine() to reduce coroutine overhead
-        // Instead of 20 separate coroutines, we use 2 combined flows
         
-        // Group 1: Core UI settings (theme, navigation, appearance)
         viewModelScope.launch {
             combine<Any?, SettingsUiUpdate.Group1>(
                 userPreferencesRepository.appRebrandDialogShownFlow,
@@ -310,7 +276,6 @@ class SettingsViewModel @Inject constructor(
             }
         }
         
-        // Group 2: Playback and system settings
         viewModelScope.launch {
             combine<Any?, SettingsUiUpdate.Group2>(
                 userPreferencesRepository.keepPlayingInBackgroundFlow,
@@ -372,7 +337,6 @@ class SettingsViewModel @Inject constructor(
             }
         }
         
-        // Group 3: Remaining individual collectors (loading state, tweaks)
         viewModelScope.launch {
             userPreferencesRepository.fullPlayerLoadingTweaksFlow.collect { tweaks ->
                 _uiState.update { it.copy(fullPlayerLoadingTweaks = tweaks) }
@@ -409,7 +373,6 @@ class SettingsViewModel @Inject constructor(
             }
         }
 
-        // Beta Features Collectors
         viewModelScope.launch {
             userPreferencesRepository.albumArtQualityFlow.collect { quality ->
                 _uiState.update { it.copy(albumArtQuality = quality) }
@@ -489,12 +452,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setAppRebrandDialogShown(wasShown: Boolean) {
-        viewModelScope.launch {
-            userPreferencesRepository.setAppRebrandDialogShown(wasShown)
-        }
-    }
-
     fun toggleDirectoryAllowed(file: File) {
         hasPendingDirectoryRuleChanges = true
         latestDirectoryRuleUpdateJob = viewModelScope.launch {
@@ -543,16 +500,9 @@ class SettingsViewModel @Inject constructor(
 
     fun explorerRoot(): File = fileExplorerStateHolder.rootDirectory()
 
-    // Method to save the player theme preference
     fun setPlayerThemePreference(preference: String) {
         viewModelScope.launch {
             themePreferencesRepository.setPlayerThemePreference(preference)
-        }
-    }
-
-    fun setAlbumArtPaletteStyle(style: AlbumArtPaletteStyle) {
-        viewModelScope.launch {
-            themePreferencesRepository.setAlbumArtPaletteStyle(style)
         }
     }
 
@@ -835,20 +785,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun refreshLibrary() {
-        viewModelScope.launch {
-            if (isSyncing.value) return@launch
-            syncManager.forceRefresh()
-        }
-    }
-
-
-
-
-    /**
-     * Performs a full library rescan - rescans all files from scratch.
-     * Use when songs are missing or metadata is incorrect.
-     */
     fun fullSyncLibrary() {
         viewModelScope.launch {
             if (isSyncing.value) return@launch
@@ -860,7 +796,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             if (durationMs == _uiState.value.minSongDuration) return@launch
             userPreferencesRepository.setMinSongDuration(durationMs)
-            // Trigger a library rescan so the change takes effect in the database
             syncManager.fullSync(deepScan = false)
         }
     }
@@ -895,11 +830,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Rebuilds local MediaStore-backed songs from scratch while preserving cloud sources.
-     * Local imported lyrics, favorites, and user metadata edits are removed for rebuilt songs.
-     * Use when local library data is corrupted or as a last resort.
-     */
     fun rebuildDatabase() {
         viewModelScope.launch {
             if (isSyncing.value) return@launch
@@ -910,10 +840,6 @@ class SettingsViewModel @Inject constructor(
     fun setNavBarCornerRadius(radius: Int) {
         viewModelScope.launch { userPreferencesRepository.setNavBarCornerRadius(radius) }
     }
-    /**
-     * Triggers a test crash to verify the crash handler is working correctly.
-     * This should only be used for testing in Developer Options.
-     */
     fun triggerTestCrash() {
         throw RuntimeException(context.getString(R.string.dev_test_crash_message))
     }
@@ -923,8 +849,6 @@ class SettingsViewModel @Inject constructor(
             userPreferencesRepository.setInitialSetupDone(false)
         }
     }
-
-    // ===== Developer Options =====
 
     val albumArtQuality: StateFlow<AlbumArtQuality> = userPreferencesRepository.albumArtQualityFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AlbumArtQuality.MEDIUM)
@@ -1085,5 +1009,4 @@ class SettingsViewModel @Inject constructor(
             backupManager.removeBackupHistoryEntry(entry.uri)
         }
     }
-
 }

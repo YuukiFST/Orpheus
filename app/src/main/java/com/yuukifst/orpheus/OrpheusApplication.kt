@@ -34,7 +34,6 @@ import javax.inject.Inject
 
 @HiltAndroidApp
 class OrpheusApplication : Application(), ImageLoaderFactory, Configuration.Provider {
-
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
@@ -111,8 +110,6 @@ class OrpheusApplication : Application(), ImageLoaderFactory, Configuration.Prov
             runCatching { userPreferencesRepository.get().refreshStartupMirrorFromDataStore() }
             youTubeInitializer.get().ensureInitialized()
             youTubeDownloadQueue.get().resume()
-            // SyncManager.start() registers a ProcessLifecycleOwner observer; that API
-            // requires the main thread even when the rest of cold-start work stays on IO.
             withContext(Dispatchers.Main.immediate) {
                 syncManager.get().start()
             }

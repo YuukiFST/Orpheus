@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.presentation.components.LocalMaterialTheme
 import com.yuukifst.orpheus.presentation.components.ToggleSegmentButton
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 

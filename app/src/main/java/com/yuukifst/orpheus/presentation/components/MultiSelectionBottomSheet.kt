@@ -6,7 +6,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.FolderZip
 import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
@@ -50,13 +47,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -67,21 +62,6 @@ import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
-/**
- * Bottom sheet for batch operations on multiple selected songs.
- * Modeled after SongInfoBottomSheet but without the Info/Edit tabs.
- *
- * @param selectedSongs List of selected songs in selection order
- * @param favoriteSongIds Set of song IDs that are currently favorited
- * @param onDismiss Callback when sheet is dismissed
- * @param onPlayAll Play all selected songs
- * @param onAddToQueue Add all to end of queue
- * @param onPlayNext Add all to play next
- * @param onAddToPlaylist Open playlist picker for batch add
- * @param onToggleLikeAll Toggle like status - if all are liked, unlike all; otherwise like all
- * @param onShareAll Share all as ZIP file
- * @param onDeleteAll Delete all from device (with confirmation)
- */
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
@@ -107,7 +87,6 @@ fun MultiSelectionBottomSheet(
     val context = LocalContext.current
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     
-    // Compute if all selected songs are liked
     val allAreLiked by remember(selectedSongs, favoriteSongIds) {
         derivedStateOf {
             selectedSongs.isNotEmpty() && selectedSongs.all { favoriteSongIds.contains(it.id) }
@@ -149,7 +128,6 @@ fun MultiSelectionBottomSheet(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
             ) {
-                // Header with stacked album arts and count - row anchored left
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -157,8 +135,6 @@ fun MultiSelectionBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Stacked album arts
-                    // Stacked album arts - use calculated width to avoid overlap
                     val stackedImageSize = 66.dp
                     val stackedOverlap = 33.dp
                     val stackedCount = selectedSongs.take(4).size
@@ -175,7 +151,6 @@ fun MultiSelectionBottomSheet(
                     
                     Spacer(modifier = Modifier.width(16.dp))
                     
-                    // Song count and label
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -191,7 +166,6 @@ fun MultiSelectionBottomSheet(
                         Spacer(
                             modifier = Modifier
                                 .height(4.dp)
-                                //.fillMaxWidth()
                         )
                         Text(
                             text = stringResource(R.string.multi_selection_selected),
@@ -200,7 +174,6 @@ fun MultiSelectionBottomSheet(
                         )
                     }
 
-                    //Batch edit button
                     FilledTonalIconButton(
                         modifier = Modifier
                             .fillMaxHeight()
@@ -223,13 +196,11 @@ fun MultiSelectionBottomSheet(
                 
                 Spacer(modifier = Modifier.height(20.dp))
                 
-                // Actions list
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Row 1: Play, Favorite, Share
                     item {
                         Row(
                             modifier = Modifier
@@ -259,15 +230,12 @@ fun MultiSelectionBottomSheet(
                                     )
                                 }
                             )
-                            // Like/Unlike toggle button
-                            // If all are liked -> clicking will unlike all
-                            // If any is not liked -> clicking will like all
                             OrpheusFilledIconButton(
                                 modifier = Modifier
                                     .weight(0.25f)
                                     .fillMaxHeight(),
                                 onClick = {
-                                    onToggleLikeAll(!allAreLiked) // true = like all, false = unlike all
+                                    onToggleLikeAll(!allAreLiked)
                                     onDismiss()
                                 },
                                 shape = favoriteButtonShape,
@@ -311,7 +279,6 @@ fun MultiSelectionBottomSheet(
                         }
                     }
                     
-                    // Row 2: Add to Queue, Play Next
                     item {
                         Row(
                             modifier = Modifier
@@ -368,7 +335,6 @@ fun MultiSelectionBottomSheet(
                         }
                     }
                     
-                    // Row 3: Add to Playlist, Delete
                     item {
                         Row(
                             modifier = Modifier
@@ -432,10 +398,6 @@ fun MultiSelectionBottomSheet(
     }
 }
 
-/**
- * Displays stacked album art images with overlap effect for the bottom sheet header.
- * Uses TerminalCornerShape with a border matching the sheet background color.
- */
 @Composable
 private fun StackedAlbumArts(
     songs: ImmutableList<Song>,
@@ -444,7 +406,6 @@ private fun StackedAlbumArts(
     val imageSize = 66.dp
     val overlap = 33.dp
     val borderWidth = 3.dp
-    // Use surfaceContainerLow as it matches the bottom sheet background
     val borderColor = MaterialTheme.colorScheme.surfaceContainerLow
     
     Box(
@@ -459,10 +420,8 @@ private fun StackedAlbumArts(
                     .offset { IntOffset(offsetX.dp.roundToPx(), 0) }
                     .zIndex((songs.size - index).toFloat())
                     .size(imageSize)
-                    // "Border" created by background color
                     .background(borderColor, TerminalCornerShape)
             ) {
-                // Inner image, inset by border width
                 Box(
                     modifier = Modifier
                         .matchParentSize()

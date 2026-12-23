@@ -12,26 +12,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Manages Daily Mix and Your Mix state.
- * Extracted from PlayerViewModel to improve modularity.
- *
- * Responsibilities:
- * - Generate and update daily/your mixes
- * - Persist and restore mix state
- * - Check if mix needs updating based on day change
- */
 @Singleton
 class DailyMixStateHolder @Inject constructor(
     private val dailyMixManager: DailyMixManager,
@@ -42,31 +29,13 @@ class DailyMixStateHolder @Inject constructor(
     private var updateJob: Job? = null
 
     private val _dailyMixSongs = MutableStateFlow<ImmutableList<Song>>(persistentListOf())
-    val dailyMixSongs: StateFlow<ImmutableList<Song>> = _dailyMixSongs.asStateFlow()
 
     private val _yourMixSongs = MutableStateFlow<ImmutableList<Song>>(persistentListOf())
-    val yourMixSongs: StateFlow<ImmutableList<Song>> = _yourMixSongs.asStateFlow()
 
-    /**
-     * Initialize with coroutine scope from ViewModel.
-     */
     fun initialize(coroutineScope: CoroutineScope) {
         scope = coroutineScope
     }
 
-    /**
-     * Remove a song from the daily mix.
-     */
-    fun removeFromDailyMix(songId: String) {
-        _dailyMixSongs.update { currentList ->
-            currentList.filterNot { it.id == songId }.toImmutableList()
-        }
-    }
-
-    /**
-     * Update the daily mix with new songs.
-     * Uses getAllSongsOnce() to load songs on-demand instead of keeping a permanent subscription.
-     */
     fun updateDailyMix(favoriteSongIdsFlow: kotlinx.coroutines.flow.Flow<Set<String>>) {
         updateJob?.cancel()
         updateJob = scope?.launch(Dispatchers.IO) {
@@ -74,12 +43,10 @@ class DailyMixStateHolder @Inject constructor(
             if (allSongs.isNotEmpty()) {
                 val favoriteIds = favoriteSongIdsFlow.first()
 
-                // Generate daily mix
                 val mix = dailyMixManager.generateDailyMix(allSongs, favoriteIds)
                 _dailyMixSongs.value = mix.toImmutableList()
                 userPreferencesRepository.saveDailyMixSongIds(mix.map { it.id })
 
-                // Generate your mix
                 val yourMix = dailyMixManager.generateYourMix(allSongs, favoriteIds)
                 _yourMixSongs.value = yourMix.toImmutableList()
                 userPreferencesRepository.saveYourMixSongIds(yourMix.map { it.id })
@@ -89,12 +56,7 @@ class DailyMixStateHolder @Inject constructor(
         }
     }
 
-    /**
-     * Load persisted daily mix from storage using direct DB queries by IDs
-     * instead of combining with the full allSongs flow.
-     */
     fun loadPersistedDailyMix() {
-        // Load Daily Mix
         scope?.launch {
             val dailyMixIds = userPreferencesRepository.dailyMixSongIdsFlow.first()
             if (dailyMixIds.isNotEmpty() && _dailyMixSongs.value.isEmpty()) {
@@ -102,7 +64,6 @@ class DailyMixStateHolder @Inject constructor(
                     musicRepository.getSongsByIds(dailyMixIds).first()
                 }
                 if (songs.isNotEmpty()) {
-                    // Maintain persisted order
                     val songMap = songs.associateBy { it.id }
                     val orderedSongs = dailyMixIds.mapNotNull { songMap[it] }
                     _dailyMixSongs.value = orderedSongs.toImmutableList()
@@ -110,7 +71,6 @@ class DailyMixStateHolder @Inject constructor(
             }
         }
 
-        // Load Your Mix
         scope?.launch {
             val yourMixIds = userPreferencesRepository.yourMixSongIdsFlow.first()
             if (yourMixIds.isNotEmpty() && _yourMixSongs.value.isEmpty()) {
@@ -126,9 +86,6 @@ class DailyMixStateHolder @Inject constructor(
         }
     }
 
-    /**
-     * Force update the daily mix regardless of day.
-     */
     fun forceUpdate(favoriteSongIdsFlow: kotlinx.coroutines.flow.Flow<Set<String>>) {
         scope?.launch {
             updateDailyMix(favoriteSongIdsFlow)
@@ -136,9 +93,6 @@ class DailyMixStateHolder @Inject constructor(
         }
     }
 
-    /**
-     * Check if daily mix needs updating (new day) and update if so.
-     */
     fun checkAndUpdateIfNeeded(favoriteSongIdsFlow: kotlinx.coroutines.flow.Flow<Set<String>>) {
         scope?.launch {
             val lastUpdate = userPreferencesRepository.lastDailyMixUpdateFlow.first()

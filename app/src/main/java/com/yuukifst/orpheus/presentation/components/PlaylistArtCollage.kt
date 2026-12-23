@@ -24,7 +24,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.dp
 import coil.size.Size
-import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Song
 import kotlin.math.floor
 import kotlin.math.sqrt
@@ -117,9 +116,7 @@ fun PlaylistArtCollage(
                         modifier = Modifier.fillMaxSize()
                     ) { measurables, constraints ->
                         val separation = 2.dp.toPx()
-                        // Recalculate itemSize based on the total width required for the triangle base
                         val itemSize = floor((constraints.maxWidth * 2f / (2f + sqrt(3f))) - separation).toInt()
-
 
                         val placeables = measurables.map {
                             it.measure(
@@ -130,9 +127,7 @@ fun PlaylistArtCollage(
                             )
                         }
 
-                        // The side length of the triangle formed by the centers
                         val L = itemSize + separation
-                        // The height of the triangle formed by the centers
                         val h = L * sqrt(3f) / 2f
 
                         val collageHeight = h + itemSize
@@ -141,19 +136,15 @@ fun PlaylistArtCollage(
                         val offsetX = ((constraints.maxWidth - collageWidth) / 2f).toInt()
                         val offsetY = ((constraints.maxHeight - collageHeight) / 2f).toInt()
 
-
                         layout(constraints.maxWidth, constraints.maxHeight) {
-                            // Place top circle
                             placeables[0].placeRelative(
                                 x = (offsetX + (collageWidth - itemSize) / 2f).toInt(),
                                 y = offsetY
                             )
-                            // Place bottom-left circle
                             placeables[1].placeRelative(
                                 x = offsetX,
                                 y = (offsetY + h).toInt()
                             )
-                            // Place bottom-right circle
                             placeables[2].placeRelative(
                                 x = (offsetX + L).toInt(),
                                 y = (offsetY + h).toInt()

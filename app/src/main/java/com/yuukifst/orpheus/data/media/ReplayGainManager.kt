@@ -8,21 +8,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.pow
 
-/**
- * Reads ReplayGain metadata from audio files and computes volume multipliers.
- *
- * Supports standard tags:
- * - REPLAYGAIN_TRACK_GAIN (e.g. "-6.54 dB")
- * - REPLAYGAIN_ALBUM_GAIN (e.g. "-8.20 dB")
- *
- * The gain is converted to a linear volume multiplier: 10^(gainDb / 20)
- * and clamped to [0.0, 1.0] to avoid clipping.
- */
 @Singleton
 class ReplayGainManager @Inject constructor() {
-
-    // LRU cache: filePath -> ReplayGainValues
-    // Avoids re-reading tags on repeat, resume, or rapid track changes.
     private val cache = object : LinkedHashMap<String, ReplayGainValues?>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: Map.Entry<String, ReplayGainValues?>) = size > 200
     }
@@ -30,11 +17,10 @@ class ReplayGainManager @Inject constructor() {
     companion object {
         private const val TAG = "ReplayGainManager"
 
-        // Standard ReplayGain tag keys (TagLib uses uppercase property map keys)
         private val TRACK_GAIN_KEYS = listOf(
             "REPLAYGAIN_TRACK_GAIN",
-            "REPLAYGAIN_TRACK_GAIN_DB",  // Some taggers use this variant
-            "R128_TRACK_GAIN"            // Opus R128 normalization
+            "REPLAYGAIN_TRACK_GAIN_DB",
+            "R128_TRACK_GAIN"
         )
 
         private val ALBUM_GAIN_KEYS = listOf(
@@ -43,8 +29,6 @@ class ReplayGainManager @Inject constructor() {
             "R128_ALBUM_GAIN"
         )
 
-        // Pre-amp to apply when no ReplayGain tag is found (dB)
-        // 0.0 means no change
         const val DEFAULT_PRE_AMP_DB = 0.0f
     }
 
@@ -53,14 +37,6 @@ class ReplayGainManager @Inject constructor() {
         val albumGainDb: Float? = null
     )
 
-    /**
-     * Reads ReplayGain tags from the audio file at the given path.
-     * Returns null if the file can't be read or no RG tags are found.
-     */
-    /**
-     * Returns the cached ReplayGain values for the given path without triggering an IO read.
-     * Returns null if the file has not been read yet.
-     */
     fun getCachedReplayGain(filePath: String): ReplayGainValues? {
         if (filePath.isBlank()) return null
         return synchronized(cache) { cache[filePath] }
@@ -69,7 +45,6 @@ class ReplayGainManager @Inject constructor() {
     fun readReplayGain(filePath: String): ReplayGainValues? {
         if (filePath.isBlank()) return null
 
-        // Return cached value if available — avoids expensive JNI tag read on repeat/resume
         synchronized(cache) { cache[filePath] }?.let {
             Timber.tag(TAG).d("Cache hit for ${File(filePath).name}")
             return it
@@ -105,21 +80,12 @@ class ReplayGainManager @Inject constructor() {
         }
     }
 
-    /**
-     * Converts a dB gain value to a linear volume multiplier, clamped to [0, 1].
-     * Negative gain values reduce volume (which is the common case for loud tracks).
-     * Positive gain values would increase volume but we cap at 1.0 to prevent clipping.
-     */
     fun gainDbToVolume(gainDb: Float, preAmpDb: Float = DEFAULT_PRE_AMP_DB): Float {
         val totalGainDb = gainDb + preAmpDb
         val linear = 10f.pow(totalGainDb / 20f)
-        return linear.coerceIn(0f, 2f)  // allow up to +6 dB boost for quiet tracks
+        return linear.coerceIn(0f, 2f)
     }
 
-    /**
-     * Returns the volume multiplier for a track given its ReplayGain values and the selected mode.
-     * Falls back to: track -> album -> 1.0 (no adjustment)
-     */
     fun getVolumeMultiplier(
         values: ReplayGainValues?,
         useAlbumGain: Boolean = false,
@@ -148,13 +114,9 @@ class ReplayGainManager @Inject constructor() {
         return null
     }
 
-    /**
-     * Parses a ReplayGain string like "-6.54 dB" or "+3.21 dB" into a Float.
-     * Handles variants with or without "dB" suffix and various whitespace.
-     */
     private fun parseGainString(raw: String): Float? {
         val cleaned = raw.trim()
-            .replace(Regex("[dD][bB]"), "")  // Remove "dB" suffix
+            .replace(Regex("[dD][bB]"), "")
             .trim()
         return cleaned.toFloatOrNull()
     }

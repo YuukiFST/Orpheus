@@ -34,7 +34,6 @@ class StatsViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val engagementDao: EngagementDao,
 ) : ViewModel() {
-
     data class StatsUiState(
         val selectedRange: StatsTimeRange = StatsTimeRange.WEEK,
         val isLoading: Boolean = true,
@@ -47,16 +46,12 @@ class StatsViewModel @Inject constructor(
     val uiState: StateFlow<StatsUiState> = _uiState.asStateFlow()
 
     private val _weeklyOverview = MutableStateFlow<PlaybackStatsSummary?>(null)
-    val weeklyOverview: StateFlow<PlaybackStatsSummary?> = _weeklyOverview.asStateFlow()
 
     private val _homeOverview = MutableStateFlow<PlaybackStatsSummary?>(null)
-    val homeOverview: StateFlow<PlaybackStatsSummary?> = _homeOverview.asStateFlow()
 
     private val _topPlayedFilter = MutableStateFlow(TopPlayedFilter.ALL)
-    val topPlayedFilter: StateFlow<TopPlayedFilter> = _topPlayedFilter.asStateFlow()
 
     private val _topPlayed = MutableStateFlow<List<TopPlayedEntry>>(emptyList())
-    val topPlayed: StateFlow<List<TopPlayedEntry>> = _topPlayed.asStateFlow()
 
     @Volatile
     private var cachedSongs: List<Song>? = null
@@ -76,28 +71,6 @@ class StatsViewModel @Inject constructor(
         )
         refreshHomeOverview()
         refreshTopPlayed()
-    }
-
-    fun setTopPlayedFilter(filter: TopPlayedFilter) {
-        if (filter == _topPlayedFilter.value) return
-        _topPlayedFilter.value = filter
-        updateTopPlayedRanking()
-    }
-
-    fun topPlayedSongsForPlayback(): List<Song> {
-        val songsById = cachedTopPlayedSongsById ?: return emptyList()
-        return _topPlayed.value.mapNotNull { songsById[it.songId] }
-    }
-
-    fun onRangeSelected(range: StatsTimeRange) {
-        if (range == _uiState.value.selectedRange && !_uiState.value.isLoading) {
-            return
-        }
-        refreshRange(
-            range = range,
-            showLoading = true,
-            updateWeeklyOverview = range == StatsTimeRange.WEEK
-        )
     }
 
     fun refreshWeeklyOverview() {
@@ -190,10 +163,6 @@ class StatsViewModel @Inject constructor(
                     refreshTopPlayed()
                 }
         }
-    }
-
-    fun requestStatsRefresh() {
-        playbackStatsRepository.requestRefresh()
     }
 
     fun forceRegenerateStats() {

@@ -27,10 +27,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/**
- * Minimal fork of the archived Snapper library to keep the wheel-picker behaviour working
- * without depending on the external artifact.
- */
 @RequiresOptIn(message = "Snapper is experimental. The API may change in the future.")
 @Retention(AnnotationRetention.BINARY)
 annotation class ExperimentalSnapperApi
@@ -74,7 +70,6 @@ class LazyListSnapperLayoutInfo internal constructor(
     private val lazyListState: LazyListState,
     private val snapOffsetForItem: (layoutInfo: SnapperLayoutInfo, item: SnapperLayoutItemInfo) -> Int,
 ) : SnapperLayoutInfo() {
-
     override val startScrollOffset: Int = 0
 
     override val endScrollOffset: Int
@@ -207,7 +202,6 @@ class SnapperFlingBehavior internal constructor(
     private val springAnimationSpec: AnimationSpec<Float>,
     private val snapIndex: (SnapperLayoutInfo, startIndex: Int, targetIndex: Int) -> Int,
 ) : FlingBehavior {
-
     var animationTarget: Int? by mutableStateOf(null)
         private set
 
@@ -395,6 +389,3 @@ class SnapperFlingBehavior internal constructor(
     }
 }
 
-private object SnapperLog {
-    inline fun d(message: () -> String) { /* no-op */ }
-}

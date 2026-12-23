@@ -5,7 +5,6 @@ import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
-import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
 
 import androidx.compose.animation.core.Animatable
@@ -47,7 +46,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,7 +93,6 @@ import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.SongInfoBottomSheet
 import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
-import com.yuukifst.orpheus.presentation.components.subcomps.EnhancedSongListItem
 import com.yuukifst.orpheus.presentation.navigation.Screen
 import com.yuukifst.orpheus.presentation.viewmodel.AlbumDetailViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
@@ -119,9 +116,6 @@ fun AlbumDetailScreen(
     playlistViewModel: PlaylistViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // Only the "is a song loaded" transition matters at screen level — per-song playback
-    // highlighting is isolated inside LibraryPlaybackAwareSongItem so the song list does
-    // not recompose wholesale on every playback-state change.
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val isMiniPlayerVisible by remember {
         derivedStateOf { stablePlayerState.currentSong != null }
@@ -162,7 +156,6 @@ fun AlbumDetailScreen(
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes
     ) {
-
         val fabBottomPadding by animateDpAsState(
             targetValue = if (isMiniPlayerVisible) MiniPlayerHeight + 16.dp else 16.dp,
             label = "fabPadding"
@@ -328,7 +321,7 @@ fun AlbumDetailScreen(
                             top = minTopBarHeight + 8.dp,
                             start = 16.dp,
                             end = if (showScrollBar) 24.dp else 16.dp,
-                            bottom = fabBottomPadding + 80.dp // To account for FAB
+                            bottom = fabBottomPadding + 80.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -350,8 +343,6 @@ fun AlbumDetailScreen(
                                 key = { _, song -> "album_song_${song.id}" },
                                 contentType = { _, _ -> "album_song" }
                             ) { index, song ->
-                                // Per-item playback observation (see LibraryPlaybackAwareSongItem):
-                                // keeps a track change from recomposing every visible row.
                                 LibraryPlaybackAwareSongItem(
                                     enterIndex = index,
                                     song = song,
@@ -660,7 +651,6 @@ private fun CollapsingAlbumTopBar(
             alpha = 0.4f
         )
 
-    // Animation Values
     val fabScale = 1f - collapseFraction
     val backgroundAlpha = collapseFraction
     val headerContentAlpha = 1f - (collapseFraction * 2).coerceAtMost(1f)
@@ -691,7 +681,6 @@ private fun CollapsingAlbumTopBar(
         lerpColor(expandedStatusBarFallback, surfaceColor, solidAlpha)
     }
 
-    // Title animation
     val titleScale = lerp(1f, 0.75f, collapseFraction)
     val titlePaddingStart = lerp(24.dp, 58.dp, collapseFraction)
     val titleMaxLines = if (collapseFraction < 0.5f) 2 else 1
@@ -741,7 +730,6 @@ private fun CollapsingAlbumTopBar(
                     .align(Alignment.TopCenter)
             )
 
-            // Top bar content (buttons, title, etc.)
             Box(
                 modifier = Modifier
                     .fillMaxSize()

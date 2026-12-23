@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -77,8 +76,6 @@ import kotlinx.coroutines.flow.map
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.collections.immutable.ImmutableList
 
-// Shared placeholder for loading skeletons: allocating a fresh MutableStateFlow inline in
-// composition would create a new object on every recomposition of every skeleton row.
 private val EmptyColorSchemePairFlow: StateFlow<ColorSchemePair?> = MutableStateFlow(null)
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -148,8 +145,6 @@ fun LibraryAlbumsTab(
         pendingAlbumSortScrollReset = false
     }
 
-    // P2-3: Debounce 150ms to avoid firing on every scroll frame.
-    // Reduced prefetchCount from 10 to 4 to lower memory/IO pressure.
     LaunchedEffect(albums, gridState, listState, isListView) {
         if (isListView) {
             snapshotFlow { listState.layoutInfo }
@@ -663,7 +658,6 @@ fun LibraryPlaylistsTab(
     selectedPlaylistIds: Set<String> = emptySet(),
     onPlaylistLongPress: (com.yuukifst.orpheus.data.model.Playlist) -> Unit = {},
     onPlaylistSelectionToggle: (com.yuukifst.orpheus.data.model.Playlist) -> Unit = {},
-    onPlaylistOptionsClick: () -> Unit = {},
     isReorderModeEnabled: Boolean = false,
     onReorderPersist: (List<String>) -> Unit = {},
 ) {

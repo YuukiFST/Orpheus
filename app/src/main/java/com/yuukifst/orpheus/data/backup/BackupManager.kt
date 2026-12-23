@@ -39,9 +39,6 @@ class BackupManager @Inject constructor(
     private val backupHistoryRepository: BackupHistoryRepository,
     private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>
 ) {
-    /**
-     * Exports selected modules to a .pxpl file at the given URI.
-     */
     suspend fun export(
         uri: Uri,
         sections: Set<BackupSection>,
@@ -55,7 +52,6 @@ class BackupManager @Inject constructor(
             reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
                 "Preparing backup", "Building your selected backup sections.")
 
-            // Collect module payloads and handler-provided entry counts
             val modulePayloads = mutableMapOf<String, String>()
             val moduleEntryCounts = mutableMapOf<String, Int>()
             selectedSections.forEach { section ->
@@ -67,7 +63,6 @@ class BackupManager @Inject constructor(
                 moduleEntryCounts[section.key] = handler.countEntries()
             }
 
-            // Build manifest
             val packageInfo = try {
                 context.packageManager.getPackageInfo(context.packageName, 0)
             } catch (_: Exception) { null }
@@ -99,12 +94,8 @@ class BackupManager @Inject constructor(
         }
     }
 
-    /**
-     * Inspects a backup file and returns a RestorePlan (without actually restoring).
-     */
     suspend fun inspectBackup(uri: Uri): Result<RestorePlan> = withContext(Dispatchers.IO) {
         runCatching {
-            // Validate file first
             val fileValidation = validationPipeline.validateFile(uri)
             val warnings = mutableListOf<String>()
             if (fileValidation is BackupValidationResult.Invalid && fileValidation.fatalErrors.isNotEmpty()) {
@@ -114,10 +105,8 @@ class BackupManager @Inject constructor(
                 warnings.addAll(fileValidation.warnings.map { it.message })
             }
 
-            // Build restore plan
             val plan = restorePlanner.buildRestorePlan(uri).getOrThrow()
 
-            // Validate manifest
             val manifestValidation = validationPipeline.validateManifest(plan.manifest)
             warnings.addAll(plan.warnings)
             if (manifestValidation is BackupValidationResult.Invalid) {
@@ -176,17 +165,11 @@ class BackupManager @Inject constructor(
         }
     }
 
-    /**
-     * Executes a restore according to the given plan.
-     */
     suspend fun restore(
         uri: Uri,
         plan: RestorePlan,
         onProgress: (BackupTransferProgressUpdate) -> Unit
     ): RestoreResult = withContext(Dispatchers.IO) {
-        // Re-run the file-level safety checks (zip-bomb, path traversal, size limits) here
-        // rather than trusting that the caller went through inspectBackup() first — restore()
-        // is public API and must not be a validation bypass.
         val fileValidation = validationPipeline.validateFile(uri)
         if (fileValidation is BackupValidationResult.Invalid && fileValidation.fatalErrors.isNotEmpty()) {
             return@withContext RestoreResult.TotalFailure(
@@ -196,7 +179,6 @@ class BackupManager @Inject constructor(
 
         val result = restoreExecutor.execute(uri, plan, onProgress)
 
-        // Add to backup history on successful inspection/restore
         if (result is RestoreResult.Success) {
             try {
                 val docFile = androidx.documentfile.provider.DocumentFile.fromSingleUri(context, uri)
@@ -212,7 +194,6 @@ class BackupManager @Inject constructor(
                     )
                 )
             } catch (_: Exception) {
-                // Non-critical; don't fail restore because of history persistence
             }
         }
 

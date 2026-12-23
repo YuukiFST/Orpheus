@@ -2,10 +2,6 @@ package com.yuukifst.orpheus.data.network.lyrics
 
 import com.google.gson.annotations.SerializedName
 
-/**
- * Represents the response from the LRCLIB API.
- * Contains the song's lyrics in both plain and synced formats.
- */
 data class LrcLibResponse(
     @SerializedName("id") val id: Int,
     @SerializedName("name") val name: String,

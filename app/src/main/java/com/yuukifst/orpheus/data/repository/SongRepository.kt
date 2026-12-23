@@ -6,9 +6,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 
 interface SongRepository {
-    fun getSongs(): Flow<List<Song>>
-    fun getSongsByAlbum(albumId: Long): Flow<List<Song>>
-    fun getSongsByArtist(artistId: Long): Flow<List<Song>>
     suspend fun searchSongs(query: String): List<Song>
     fun getSongById(songId: Long): Flow<Song?>
     fun getPaginatedSongs(sortOption: com.yuukifst.orpheus.data.model.SortOption, storageFilter: com.yuukifst.orpheus.data.model.StorageFilter): Flow<PagingData<Song>>

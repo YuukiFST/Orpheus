@@ -1,7 +1,6 @@
 package com.yuukifst.orpheus.presentation.viewmodel
 
 import androidx.media3.session.MediaController
-import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.utils.MediaItemBuilder
 import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
@@ -23,8 +22,6 @@ class QueueUndoStateHolder @Inject constructor() {
     ) {
         val controller = mediaController ?: return
         
-        // Find index in CONTROLLER to ensure we remove the correct item,
-        // even if the UI state is slightly out of sync with the player.
         var indexToRemove = -1
         for (i in 0 until controller.mediaItemCount) {
             if (controller.getMediaItemAt(i).mediaId == songId) {

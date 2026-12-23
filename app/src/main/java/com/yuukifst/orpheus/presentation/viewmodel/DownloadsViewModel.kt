@@ -36,11 +36,9 @@ class DownloadsViewModel @Inject constructor(
     private val downloadQueue: YouTubeDownloadQueue,
     private val playbackController: YouTubePlaybackController,
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(DownloadsUiState())
     val uiState: StateFlow<DownloadsUiState> = _uiState.asStateFlow()
 
-    /** Null until the database answers, so the screen never shows "No downloads yet" before it knows. */
     val downloads: StateFlow<List<YouTubeTrack>?> = downloadDao.observeAll()
         .map { entities -> entities.map { it.toYouTubeTrack() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -83,7 +81,6 @@ class DownloadsViewModel @Inject constructor(
 
     fun moveToBottom(videoId: String) = downloadQueue.move(videoId, beforeVideoId = null)
 
-    /** Removes [videoId] from the queue, cancelling it when it is the one downloading. */
     fun removeFromQueue(videoId: String) = downloadQueue.remove(videoId)
 
     fun retry(videoId: String) = downloadQueue.retry(videoId)

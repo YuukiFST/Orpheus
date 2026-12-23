@@ -13,9 +13,6 @@ import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import com.google.common.collect.ImmutableList
 
-/**
- * Wraps Media3's default provider and marks playback notifications as local-only.
- */
 @androidx.annotation.OptIn(UnstableApi::class)
 class LocalOnlyMediaNotificationProvider(
     private val context: Context,
@@ -23,7 +20,6 @@ class LocalOnlyMediaNotificationProvider(
     private val delegate: DefaultMediaNotificationProvider =
         DefaultMediaNotificationProvider.Builder(context).build(),
 ) : MediaNotification.Provider {
-
     private var smallIconResId: Int = 0
 
     private val pauseAndHidePendingIntent: PendingIntent by lazy {
@@ -35,8 +31,6 @@ class LocalOnlyMediaNotificationProvider(
             )
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        // deleteIntent must use getService: getForegroundService fails on some OEMs
-        // when the shade dismisses while the app process is background-cached.
         PendingIntent.getService(
             context,
             REQUEST_CODE_PAUSE_AND_HIDE,
@@ -57,7 +51,6 @@ class LocalOnlyMediaNotificationProvider(
         callback: MediaNotification.Provider.Callback,
     ): MediaNotification {
         if (shouldSuppress()) {
-            // Park already removed FGS; suppress prevents re-promote until play.
             val channelId = getNotificationChannelInfo().id
             val suppressed = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(smallIconResId)

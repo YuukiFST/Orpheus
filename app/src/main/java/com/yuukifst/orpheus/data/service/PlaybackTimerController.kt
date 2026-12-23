@@ -10,18 +10,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import timber.log.Timber
 
-/** Schedules and cancels the OS alarm backing the duration sleep timer. */
 interface SleepTimerAlarmScheduler {
     fun schedule(triggerAtMillis: Long)
     fun cancel()
 }
 
-/**
- * [SleepTimerAlarmScheduler] backed by [AlarmManager], falling back to inexact alarms when
- * exact-alarm permission is unavailable or denied.
- */
 class AlarmManagerSleepTimerScheduler(private val context: Context) : SleepTimerAlarmScheduler {
-
     private val alarmManager by lazy {
         context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     }
@@ -78,22 +72,11 @@ class AlarmManagerSleepTimerScheduler(private val context: Context) : SleepTimer
     }
 }
 
-/**
- * Owns the playback-stopping timers extracted from [MusicService]:
- *
- * - the duration sleep timer (an [SleepTimerAlarmScheduler]-backed alarm that pauses playback),
- * - the end-of-track sleep timer (pause when the current song finishes), and
- * - counted play (repeat the current song N times, then pause).
- *
- * The service forwards player callbacks via [handleMediaItemTransition] and
- * [onDurationSleepTimerExpired]; everything else is driven through the public setters.
- */
 class PlaybackTimerController(
     private val playerProvider: () -> Player,
     private val alarmScheduler: SleepTimerAlarmScheduler,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-
     private var endOfTrackTimerSongId: String? = null
 
     private var countedPlayActive = false
@@ -135,21 +118,15 @@ class PlaybackTimerController(
         Timber.tag(TAG).d("Sleep timers cancelled")
     }
 
-    /** The scheduled duration alarm fired: stop playback. */
     fun onDurationSleepTimerExpired() {
         alarmScheduler.cancel()
         playerProvider().pause()
     }
 
-    /** Clears the end-of-track timer without touching the duration alarm (e.g. STATE_ENDED). */
     fun clearEndOfTrackTimer() {
         endOfTrackTimerSongId = null
     }
 
-    /**
-     * End-of-track handling: pause at the start of the next item when the tracked song
-     * finished naturally; drop the timer when the user manually changes songs.
-     */
     fun handleMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val eotTargetSongId = endOfTrackTimerSongId
         if (eotTargetSongId.isNullOrBlank()) return
@@ -179,18 +156,16 @@ class PlaybackTimerController(
         val player = playerProvider()
         val currentItem = player.currentMediaItem ?: return
 
-        stopCountedPlay() // reset previous
+        stopCountedPlay()
 
         countedPlayTarget = count
         countedPlayCount = 1
         countedOriginalId = currentItem.mediaId
         countedPlayActive = true
 
-        // Force repeat-one
         player.repeatMode = Player.REPEAT_MODE_ONE
 
         val listener = object : Player.Listener {
-
             override fun onPositionDiscontinuity(
                 oldPosition: Player.PositionInfo,
                 newPosition: Player.PositionInfo,
@@ -212,15 +187,12 @@ class PlaybackTimerController(
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (!countedPlayActive) return
 
-                // If user manually changes the song -> cancel
                 if (mediaItem?.mediaId != countedOriginalId) {
                     stopCountedPlay()
                 }
             }
 
             override fun onRepeatModeChanged(repeatMode: Int) {
-                // User explicitly changed repeat mode while counted play is active:
-                // cancel counted play and accept the new mode instead of fighting back.
                 if (countedPlayActive && repeatMode != Player.REPEAT_MODE_ONE) {
                     stopCountedPlay(restoreRepeatMode = false)
                 }
@@ -244,13 +216,11 @@ class PlaybackTimerController(
         }
         countedPlayListener = null
 
-        // Restore normal repeat mode (OFF) only when not triggered by a user repeat-mode change
         if (restoreRepeatMode) {
             playerProvider().repeatMode = Player.REPEAT_MODE_OFF
         }
     }
 
-    /** Cancels every timer; call from the service's teardown path. */
     fun release() {
         alarmScheduler.cancel()
         stopCountedPlay()

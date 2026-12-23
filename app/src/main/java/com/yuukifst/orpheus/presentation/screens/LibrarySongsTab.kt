@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +51,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.components.subcomps.EnhancedSongListItem
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.LoadState
 import com.yuukifst.orpheus.R
@@ -61,20 +58,18 @@ import com.yuukifst.orpheus.presentation.components.ExpressiveScrollBar
 import com.yuukifst.orpheus.presentation.components.songFastScrollLabel
 import androidx.compose.ui.text.style.TextOverflow
 
-
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LibrarySongsTab(
-    songs: LazyPagingItems<Song>, // Changed from ImmutableList<Song>
-    isLoading: Boolean, // Kept for initial load or other states, though Paging has its own
+    songs: LazyPagingItems<Song>,
+    isLoading: Boolean,
     playerViewModel: PlayerViewModel,
     bottomBarHeight: Dp,
     onMoreOptionsClick: (Song) -> Unit,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
-    sortOption: SortOption, // Added sortOption parameter
-    // Multi-selection parameters
+    sortOption: SortOption,
     isSelectionMode: Boolean = false,
     selectedSongIds: Set<String> = emptySet(),
     onSongLongPress: (Song) -> Unit = {},
@@ -108,7 +103,6 @@ fun LibrarySongsTab(
     }.collectAsStateWithLifecycle(initialValue = null)
 
     
-    // Calculate current song index for button visibility
     val currentSongListIndex = remember(songs.itemSnapshotList, currentSongId) {
         if (currentSongId == null) -1
         else {
@@ -122,7 +116,6 @@ fun LibrarySongsTab(
         }
     }
 
-    // Scroll Handler from ViewModel
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(playerViewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -139,7 +132,6 @@ fun LibrarySongsTab(
         }
     }
 
-    // New action just triggers the ViewModel request
     val locateCurrentSongAction: (() -> Unit)? = remember(currentSongId) {
         if (currentSongId == null) {
             null
@@ -163,7 +155,6 @@ fun LibrarySongsTab(
         listState.scrollToItem(0)
     }
 
-    // Apply a second reset after paging finishes refresh, to avoid key-anchor jumps.
     LaunchedEffect(songs.loadState.refresh, pendingSongSortScrollReset) {
         if (!pendingSongSortScrollReset) return@LaunchedEffect
         if (songs.loadState.refresh is LoadState.Loading) {
@@ -175,35 +166,24 @@ fun LibrarySongsTab(
         pendingSongSortScrollReset = false
     }
     
-    // Visibility Logic:
-    // If the song is NOT in the current snapshot (index == -1), we assume it's unloaded, so SHOW the button.
-    // If the song IS in the snapshot (index != -1), we check if it's visible on screen.
-    // - If visible -> Hide button
-    // - If not visible -> Show button
 
     LaunchedEffect(currentSongListIndex, songs.itemCount, isLoading, listState, currentSongId) {
-        // If list is empty or loading, hide button
         if (songs.itemCount == 0 || isLoading) {
             visibilityCallback(false)
             return@LaunchedEffect
         }
         
-        // If song is not loaded in current Paging snapshot, we ALWAYS show the button
-        // because we don't know if it's visible or not, so we assume it's reachable via the button (which triggers DB lookup)
         if (currentSongListIndex == -1) {
-             // Only show if we actually have a current song
              visibilityCallback(currentSongId != null)
              return@LaunchedEffect
         }
 
-        // If song IS loaded, check visibility using layout info
         snapshotFlow {
             val layoutInfo = listState.layoutInfo
             val visibleItems = layoutInfo.visibleItemsInfo
             if (visibleItems.isEmpty()) {
                 false
             } else {
-                // Consider it visible if it's within the range of visible indices
                 currentSongListIndex in visibleItems.first().index..visibleItems.last().index
             }
         }
@@ -220,7 +200,6 @@ fun LibrarySongsTab(
         }
     }
 
-    // Handle different loading states
     val refreshState = songs.loadState.refresh
     val reachedEndOfPagination = songs.loadState.append.endOfPaginationReached
     val shouldShowInitialLoading = songs.itemCount == 0 && (
@@ -253,7 +232,6 @@ fun LibrarySongsTab(
             }
         }
         shouldShowInitialLoading -> {
-            // Initial loading - show skeleton placeholders
             LazyColumn(
                 modifier = Modifier
                     .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
@@ -265,7 +243,7 @@ fun LibrarySongsTab(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
             ) {
-                items(12, key = { "skeleton_song_$it" }) { index -> // Show 12 skeleton items
+                items(12, key = { "skeleton_song_$it" }) { index ->
                     EnhancedSongListItem(
                         enterIndex = index,
                         song = Song.emptySong(),
@@ -287,7 +265,6 @@ fun LibrarySongsTab(
             )
         }
         else -> {
-            // Songs loaded
             Box(modifier = Modifier.fillMaxSize()) {
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
@@ -313,7 +290,6 @@ fun LibrarySongsTab(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
                         ) {
-
                             items(
                                 count = songs.itemCount,
                                 key = { index -> songs.peek(index)?.id ?: index },
@@ -328,7 +304,6 @@ fun LibrarySongsTab(
                                         { songFromListItem -> onMoreOptionsClick(songFromListItem) }
                                     }
                                     
-                                    // In selection mode, click toggles selection instead of playing
                                     val rememberedOnClick: () -> Unit = remember(song, isSelectionMode) {
                                         if (isSelectionMode) {
                                             { onSongSelectionToggle(song) }
@@ -353,7 +328,6 @@ fun LibrarySongsTab(
                                         onClick = rememberedOnClick
                                     )
                                 } else {
-                                     // Placeholder
                                      EnhancedSongListItem(
                                         enterIndex = index,
                                         song = Song.emptySong(),
@@ -367,7 +341,6 @@ fun LibrarySongsTab(
                             }
                         }
                         
-                        // ScrollBar Overlay
                         val bottomPadding = if (hasCurrentSong)
                             bottomBarHeight + MiniPlayerHeight + 16.dp 
                         else 

@@ -8,13 +8,11 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -27,9 +25,6 @@ fun Modifier.terminalBorder(
     if (!LocalTerminalChrome.current) return this
     return border(width = width, color = color, shape = TerminalCornerShape)
 }
-
-@Composable
-fun Modifier.terminalDivider(): Modifier = terminalBorder(width = 1.dp)
 
 fun Modifier.phosphorGlow(
     color: Color = Color.Unspecified,

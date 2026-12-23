@@ -24,17 +24,13 @@ class DailyMixManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val engagementDao: EngagementDao
 ) {
-
     private val gson = Gson()
     private val legacyScoresFile = File(context.filesDir, "song_scores.json")
     private val fileLock = Any()
     private val statsType = object : TypeToken<MutableMap<String, SongEngagementStats>>() {}.type
 
-    // Migration is lazy: it runs inside the first caller that needs migrated data,
-    // on that caller's scope, instead of a fire-and-forget launch at construction.
     private val migrationMutex = Mutex()
 
-    // Flag to track if we've migrated legacy data
     @Volatile
     private var legacyMigrationComplete = false
 
@@ -53,19 +49,12 @@ class DailyMixManager @Inject constructor(
         }
     }
 
-    /**
-     * Migrates engagements from legacy JSON file to Room database.
-     * Runs once, lazily, inside the first caller that needs engagement data.
-     * Suspend fun running on the caller's coroutine, so no runBlocking needed.
-     * The synchronized block only guards the file read (no suspension points inside).
-     */
     private suspend fun migrateLegacyDataIfNeeded() {
         if (legacyMigrationComplete || !legacyScoresFile.exists()) {
             legacyMigrationComplete = true
             return
         }
 
-        // Read legacy data within the lock (only file I/O —  no suspend calls allowed inside synchronized)
         val entitiesToInsert: List<SongEngagementEntity>? = synchronized(fileLock) {
             if (legacyMigrationComplete) return@synchronized null
 
@@ -87,13 +76,11 @@ class DailyMixManager @Inject constructor(
             }
         }
 
-        // Perform the suspend DB call outside the synchronized block
         if (entitiesToInsert != null) {
             try {
                 engagementDao.upsertEngagements(entitiesToInsert)
                 Timber.tag(TAG).i("Migrated ${entitiesToInsert.size} engagement records from JSON to Room")
 
-                // Rename legacy file as backup instead of deleting
                 val backupFile = File(context.filesDir, "song_scores.json.bak")
                 legacyScoresFile.renameTo(backupFile)
             } catch (e: Exception) {
@@ -104,11 +91,6 @@ class DailyMixManager @Inject constructor(
         legacyMigrationComplete = true
     }
 
-    /**
-     * Reads engagements from Room database.
-     * Awaits migration completion before querying, ensuring data consistency
-     * without blocking any thread at startup.
-     */
     private suspend fun readEngagements(): Map<String, SongEngagementStats> {
         ensureLegacyDataMigrated()
         return engagementDao.getAllEngagements().associate { entity ->
@@ -120,9 +102,6 @@ class DailyMixManager @Inject constructor(
         }
     }
 
-    /**
-     * Legacy method to read from JSON file during migration.
-     */
     private fun readLegacyEngagementsLocked(): MutableMap<String, SongEngagementStats> {
         if (!legacyScoresFile.exists()) {
             return mutableMapOf()
@@ -238,10 +217,6 @@ class DailyMixManager @Inject constructor(
         )
     }
 
-    /**
-     * Records a song play using Room's atomic upsert operation.
-     * More efficient than JSON read-modify-write.
-     */
     suspend fun recordPlay(
         songId: String,
         songDurationMs: Long = 0L,
@@ -252,24 +227,6 @@ class DailyMixManager @Inject constructor(
             durationMs = songDurationMs.coerceAtLeast(0L),
             timestamp = timestamp.coerceAtLeast(0L)
         )
-    }
-
-    suspend fun incrementScore(songId: String) {
-        recordPlay(songId)
-    }
-
-    suspend fun getScore(songId: String): Int {
-        return engagementDao.getPlayCount(songId) ?: 0
-    }
-
-    suspend fun getEngagementStats(songId: String): SongEngagementStats? {
-        return engagementDao.getEngagement(songId)?.let { entity ->
-            SongEngagementStats(
-                playCount = entity.playCount,
-                totalPlayDurationMs = entity.totalPlayDurationMs,
-                lastPlayedTimestamp = entity.lastPlayedTimestamp
-            )
-        }
     }
 
     suspend fun getAllEngagementStats(): Map<String, SongEngagementStats> {
@@ -332,7 +289,7 @@ class DailyMixManager @Inject constructor(
             val noveltyScore = computeNoveltyScore(song.dateAdded, now)
             val favoriteScore = if (favoriteSongIds.contains(song.id)) 1.0 else 0.0
             val baselineScore = if (stats == null) 0.1 else 0.0
-            val noise = random.nextDouble() * 0.005 // Significantly reduced noise
+            val noise = random.nextDouble() * 0.005
 
             val finalScore = (preferenceScore * 0.45) +
                 (affinityScore * 0.25) +

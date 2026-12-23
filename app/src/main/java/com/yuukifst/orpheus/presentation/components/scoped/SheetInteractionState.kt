@@ -103,7 +103,6 @@ internal fun rememberSheetInteractionState(
             collapsedYProvider = { collapsedYState.value },
             miniHeightPxProvider = { miniHeightState.value },
             currentSheetStateProvider = { currentSheetState.value },
-            visualOvershootScaleY = visualOvershootScaleY,
             onDraggingChange = { onDraggingChangeState.value(it) },
             onDraggingPlayerAreaChange = { onDraggingPlayerAreaChangeState.value(it) },
             onAnimateSheet = { targetExpanded, animationSpec, initialVelocity ->

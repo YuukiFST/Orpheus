@@ -1,10 +1,7 @@
 package com.yuukifst.orpheus.presentation.components.player
 
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -157,21 +154,6 @@ fun AnimatedPlaybackControls(
                 targetValue = weightFor(PlaybackButtonType.PLAY_PAUSE),
                 animationSpec = pressAnimationSpec,
                 label = "playWeight"
-            )
-            // Bounded tween instead of a spring with StiffnessMedium. The old spring
-            // took ~600 ms to settle and read playCorner in the composition phase,
-            // recomposing AnimatedPlaybackControls every frame for the entire settle.
-            // A 220 ms tween (matching the icon morph's visual beat) keeps the
-            // recomposition window small enough that it doesn't overlap with a
-            // subsequent sheet-collapse gesture. The icon morph itself animates in
-            // the draw phase only, so it doesn't contribute recompositions.
-            val playCorner by animateDpAsState(
-                targetValue = if (!playPauseVisualState) playPauseCornerPlaying else playPauseCornerPaused,
-                animationSpec = tween(
-                    durationMillis = OrpheusMotion.DurationFast,
-                    easing = OrpheusMotion.EaseSmoothOut,
-                ),
-                label = "playCorner"
             )
             val playShape = TerminalCornerShape
             Box(

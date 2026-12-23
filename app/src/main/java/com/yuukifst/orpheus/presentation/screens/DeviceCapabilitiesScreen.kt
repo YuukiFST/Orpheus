@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -51,7 +50,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -90,7 +88,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.FormatSupportInfo
 import com.yuukifst.orpheus.presentation.viewmodel.LocalMusicStorageSummary
 import com.yuukifst.orpheus.presentation.viewmodel.MemorySummary
 import com.yuukifst.orpheus.presentation.viewmodel.PlaybackCompatibilitySummary
-import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
@@ -101,8 +98,7 @@ import kotlinx.collections.immutable.toImmutableList
 @Composable
 fun DeviceCapabilitiesScreen(
     navController: NavController,
-    viewModel: DeviceCapabilitiesViewModel = hiltViewModel(),
-    playerViewModel: PlayerViewModel
+    viewModel: DeviceCapabilitiesViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -216,7 +212,6 @@ private fun DeviceCapabilitiesContent(
     ) {
         item {
             PlaybackReadinessCard(
-                deviceInfo = state.deviceInfo,
                 audioCapabilities = state.audioCapabilities,
                 storageSummary = state.storageSummary,
                 playbackCompatibility = state.playbackCompatibility
@@ -262,7 +257,6 @@ private fun DeviceCapabilitiesContent(
 
 @Composable
 private fun PlaybackReadinessCard(
-    deviceInfo: Map<String, String>,
     audioCapabilities: AudioCapabilities?,
     storageSummary: LocalMusicStorageSummary?,
     playbackCompatibility: PlaybackCompatibilitySummary?,

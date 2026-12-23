@@ -5,7 +5,6 @@ import com.yuukifst.orpheus.data.backup.format.BackupReader
 import com.yuukifst.orpheus.data.backup.model.BackupSection
 import com.yuukifst.orpheus.data.backup.model.ModuleRestoreDetail
 import com.yuukifst.orpheus.data.backup.model.RestorePlan
-import com.yuukifst.orpheus.data.backup.module.BackupModuleHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -13,13 +12,8 @@ import javax.inject.Singleton
 
 @Singleton
 class RestorePlanner @Inject constructor(
-    private val backupReader: BackupReader,
-    private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>
+    private val backupReader: BackupReader
 ) {
-    /**
-     * Reads the backup manifest and builds a RestorePlan showing what modules
-     * are available, their sizes, and what will be overwritten.
-     */
     suspend fun buildRestorePlan(uri: Uri): Result<RestorePlan> = withContext(Dispatchers.IO) {
         runCatching {
             val manifest = backupReader.readManifest(uri).getOrThrow()
@@ -34,7 +28,6 @@ class RestorePlanner @Inject constructor(
                 moduleDetails[section] = ModuleRestoreDetail(
                     entryCount = info?.entryCount ?: 0,
                     sizeBytes = info?.sizeBytes ?: 0,
-                    // Playlists merge/create with optional per-conflict replace; other modules still replace.
                     willOverwrite = section != BackupSection.PLAYLISTS
                 )
             }

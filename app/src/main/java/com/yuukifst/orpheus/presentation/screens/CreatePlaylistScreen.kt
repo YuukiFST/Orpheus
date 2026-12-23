@@ -10,8 +10,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -24,7 +22,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +41,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -53,13 +49,9 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.AudioFile
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
@@ -68,21 +60,16 @@ import androidx.compose.material.icons.rounded.MicExternalOn
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumExtendedFloatingActionButton
@@ -93,17 +80,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -116,36 +97,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import coil.ImageLoader
-import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.yuukifst.orpheus.data.model.PlaylistShapeType
 import com.yuukifst.orpheus.data.model.SmartPlaylistRule
-import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.model.StorageFilter
 import com.yuukifst.orpheus.presentation.components.ImageCropView
 import com.yuukifst.orpheus.presentation.components.SongPickerSelectionPane
@@ -154,7 +125,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusShapes
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.utils.resolvePlaylistCoverContentColor
@@ -293,44 +263,35 @@ private fun CreatePlaylistContent(
 ) {
     val context = LocalContext.current
 
-    // Shared State
     var playlistName by remember { mutableStateOf("") }
     
-    // Step 1: Info State
-    var currentStep by remember { mutableStateOf(0) } // 0: Info, 1: Songs
-    var selectedTab by remember { mutableStateOf(0) } // 0: Default, 1: Image, 2: Icon
+    var currentStep by remember { mutableStateOf(0) }
+    var selectedTab by remember { mutableStateOf(0) }
     var creationMode by remember { mutableStateOf(PlaylistCreationMode.MANUAL) }
     var selectedSmartRule by remember { mutableStateOf(SmartPlaylistRule.TOP_PLAYED) }
     
-    // Songs State
     val selectedSongIds = remember { mutableStateMapOf<String, Boolean>() }
     
-    // Image State
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var showCropUi by remember { mutableStateOf(false) }
-    // Lifted Bitmap State for Preview Consistency
     var imageBitmap by remember(selectedImageUri) { mutableStateOf<ImageBitmap?>(null) }
 
-    // Crop State
     var cropScale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
     var cropOffset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
 
-    // Custom Color/Icon State
     val defaultColor = MaterialTheme.colorScheme.primaryContainer.toArgb()
     var selectedColor by remember { mutableStateOf<Int?>(defaultColor) }
     var selectedIconName by remember { mutableStateOf<String?>("MusicNote") }
 
-    // Shape State
     var selectedShapeType by remember { mutableStateOf(PlaylistShapeType.Circle) }
     
-    // SmoothRect Params
-    var smoothRectCornerRadius by remember { androidx.compose.runtime.mutableFloatStateOf(20f) } // 0-50
-    var smoothRectSmoothness by remember { androidx.compose.runtime.mutableFloatStateOf(60f) } // 0-100
+    var smoothRectCornerRadius by remember { androidx.compose.runtime.mutableFloatStateOf(20f) }
+    var smoothRectSmoothness by remember { androidx.compose.runtime.mutableFloatStateOf(60f) }
     
-    var starCurve by remember { androidx.compose.runtime.mutableDoubleStateOf(0.15) } // 0.0 - 0.5
-    var starRotation by remember { androidx.compose.runtime.mutableFloatStateOf(0f) } // 0 - 360
-    var starScale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) } // 0.5 - 1.5
-    var starSides by remember { androidx.compose.runtime.mutableIntStateOf(5) } // 3 - 20
+    var starCurve by remember { androidx.compose.runtime.mutableDoubleStateOf(0.15) }
+    var starRotation by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var starScale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    var starSides by remember { androidx.compose.runtime.mutableIntStateOf(5) }
 
     LaunchedEffect(selectedImageUri) {
          if (selectedImageUri != null) {
@@ -363,7 +324,6 @@ private fun CreatePlaylistContent(
         }
     }
     
-    // Back Handler for navigation flow
     BackHandler(enabled = showCropUi || (currentStep == 1 && creationMode == PlaylistCreationMode.MANUAL)) {
         when {
             showCropUi -> showCropUi = false
@@ -523,7 +483,7 @@ private fun CreatePlaylistContent(
                     shape = TerminalCornerShape,
                     modifier = Modifier
                         .padding(bottom = 8.dp, end = 8.dp)
-                        .height(56.dp), // Standard height, feels substantial
+                        .height(56.dp),
                     containerColor = if (currentStep == 0 && playlistName.isBlank()) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = if (currentStep == 0 && playlistName.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f) else MaterialTheme.colorScheme.onTertiaryContainer,
                 )
@@ -560,7 +520,6 @@ private fun CreatePlaylistContent(
                         tabs.forEachIndexed { index, (filter, labelRes) ->
                             TabAnimation(
                                 index = index,
-                                title = stringResource(labelRes),
                                 selectedIndex = selectedTabIndex,
                                 onClick = { playerViewModel.setPlaylistPickerStorageFilter(filter) },
                                 transformOrigin = if (index == 0) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
@@ -664,7 +623,6 @@ private fun CreatePlaylistContent(
                      onNameChange = { playlistName = it },
                      selectedTab = selectedTab,
                      onTabChange = { selectedTab = it },
-                     selectedImageUri = selectedImageUri,
                      showCropUi = showCropUi,
                      onShowCropUiChange = { showCropUi = it },
                      cropScale = cropScale,
@@ -727,20 +685,12 @@ fun EditPlaylistContent(
 ) {
     val context = LocalContext.current
     
-    // Initial State Setup
     var playlistName by remember { mutableStateOf(initialName) }
     
-    // Determine initial tab
-    // 0=Default, 1=Image, 2=Icon
-    // Logic: If imageUri present -> Image. If Color/Icon present -> Icon. Else Default.
-    // NOTE: existing playlist usually has one of these.
     var selectedTab by remember { 
         mutableStateOf(
             when {
-                // If it's a file path or content URI
                 initialImageUri != null -> 1 
-                // If it has specific color/icon (and not just defaults potentially, though defaults are allowed)
-                // We check if image is null. If image is null, do we have custom icon?
                 initialColor != null || initialIconName != null -> 2
                 else -> 0
             }
@@ -751,8 +701,6 @@ fun EditPlaylistContent(
     var showCropUi by remember { mutableStateOf(false) }
     var imageBitmap by remember(selectedImageUri) { mutableStateOf<ImageBitmap?>(null) }
     
-    // Crop: We don't store crop params in DB currently for playlist updates properly unless we re-save image.
-    // But assuming we start with scale 1f if editing.
     var cropScale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
     var cropOffset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
 
@@ -762,7 +710,6 @@ fun EditPlaylistContent(
 
     var selectedShapeType by remember { mutableStateOf(initialShapeType ?: PlaylistShapeType.Circle) }
     
-    // Shape Params
     var smoothRectCornerRadius by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail1 ?: 20f) }
     var smoothRectSmoothness by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail2 ?: 60f) }
     
@@ -771,10 +718,8 @@ fun EditPlaylistContent(
     var starScale by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail3 ?: 1f) }
     var starSides by remember { androidx.compose.runtime.mutableIntStateOf(initialShapeDetail4?.toInt() ?: 5) }
 
-    // Constants needed for Form
-    val searchQuery = "" // Not used in Edit
+    val searchQuery = ""
 
-    // Image Loader
     LaunchedEffect(selectedImageUri) {
          if (selectedImageUri != null) {
              val loader = ImageLoader(context)
@@ -802,7 +747,7 @@ fun EditPlaylistContent(
             cropScale = 1f
             cropOffset = androidx.compose.ui.geometry.Offset.Zero
             showCropUi = true
-            selectedTab = 1 // Force switch to image tab
+            selectedTab = 1
         }
     }
 
@@ -898,7 +843,6 @@ fun EditPlaylistContent(
              onNameChange = { playlistName = it },
              selectedTab = selectedTab,
              onTabChange = { selectedTab = it },
-             selectedImageUri = selectedImageUri,
              showCropUi = showCropUi,
              onShowCropUiChange = { showCropUi = it },
              cropScale = cropScale,
@@ -943,7 +887,6 @@ private fun PlaylistFormContent(
     onNameChange: (String) -> Unit,
     selectedTab: Int,
     onTabChange: (Int) -> Unit,
-    selectedImageUri: Uri?,
     showCropUi: Boolean,
     onShowCropUiChange: (Boolean) -> Unit,
     cropScale: Float,
@@ -978,7 +921,6 @@ private fun PlaylistFormContent(
     onImageUriChange: (Uri?) -> Unit
 ) {
     if (showCropUi) {
-         // Fullscreen Crop UI overrides normal content
          Box(
              modifier = modifier
                  .fillMaxSize()
@@ -1051,7 +993,6 @@ private fun PlaylistFormContent(
         .fillMaxSize()
         .imePadding()) {
         
-         // PREVIEW SECTION
         AnimatedContent(
              targetState = selectedTab,
              transitionSpec = {
@@ -1069,7 +1010,7 @@ private fun PlaylistFormContent(
                 contentAlignment = Alignment.Center
             ) {
                 when (targetTab) {
-                    0 -> { // Default
+                    0 -> {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
                                 modifier = Modifier
@@ -1093,8 +1034,7 @@ private fun PlaylistFormContent(
                             )
                         }
                     }
-                    1 -> { // Image
-                         // Image Preview
+                    1 -> {
                          if (imageBitmap != null) {
                              Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                  Box(
@@ -1163,7 +1103,7 @@ private fun PlaylistFormContent(
                              }
                          }
                     }
-                    2 -> { // Icon / Custom Shape
+                    2 -> {
                          AnimatedContent(
                              targetState = selectedShapeType,
                              transitionSpec = {
@@ -1218,7 +1158,6 @@ private fun PlaylistFormContent(
             }
         }
 
-        // CONTROL SECTION
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1238,7 +1177,6 @@ private fun PlaylistFormContent(
                     .fillMaxWidth()
                     .padding(horizontal = 22.dp),
                 singleLine = true,
-                // The create action lives elsewhere on the screen; Done just closes the keyboard.
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Done
@@ -1331,7 +1269,6 @@ private fun PlaylistFormContent(
                      modifier = Modifier.padding(top = 14.dp),
                      verticalArrangement = Arrangement.spacedBy(16.dp)
                  ) {
-                     // Colors
                      Text(
                          modifier = Modifier.padding(start = 22.dp),
                          text = stringResource(R.string.presentation_batch_f_background_color),
@@ -1388,7 +1325,6 @@ private fun PlaylistFormContent(
                      
                      Spacer(Modifier.height(8.dp))
 
-                     // Icons
                      Text(
                          modifier = Modifier.padding(start = 22.dp),
                          text = stringResource(R.string.presentation_batch_f_icon_symbol),
@@ -1429,7 +1365,6 @@ private fun PlaylistFormContent(
 
                      Spacer(Modifier.height(16.dp))
 
-                     // Shapes
                      Text(
                          modifier = Modifier.padding(start = 22.dp),
                          text = stringResource(R.string.presentation_batch_f_shape_style),
@@ -1479,7 +1414,6 @@ private fun PlaylistFormContent(
                          }
                      }
                      
-                     // Params
                      AnimatedVisibility(visible = selectedShapeType == PlaylistShapeType.SmoothRect) {
                          Column(
                              modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp),
@@ -1534,12 +1468,12 @@ fun ExpressiveButtonGroup(
     Row(
         modifier = modifier
             .clip(TerminalCornerShape)
-            .background(Color.Transparent, TerminalCornerShape), // Optional container background
-        horizontalArrangement = Arrangement.spacedBy(4.dp) // Gap between buttons
+            .background(Color.Transparent, TerminalCornerShape),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items.forEachIndexed { index, title ->
             val isSelected = selectedIndex == index
-            val shape = if (isSelected) TerminalCornerShape else TerminalCornerShape // Pill vs RoundedRect
+            val shape = if (isSelected) TerminalCornerShape else TerminalCornerShape
             val containerColor by animateColorAsState(
                 if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
                 label = "ButtonColor"
@@ -1552,7 +1486,7 @@ fun ExpressiveButtonGroup(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp) // Taller button
+                    .height(48.dp)
                     .clip(shape)
                     .background(containerColor)
                     .clickable { onItemClick(index) },
@@ -1618,7 +1552,6 @@ fun ShapeParameterCard(
                 )
             }
             
-            // Custom Thick Slider
             ThickSlider(
                 value = value,
                 onValueChange = onValueChange,
@@ -1669,4 +1602,3 @@ fun getThemeContentColor(colorArgb: Int, scheme: androidx.compose.material3.Colo
     return resolvePlaylistCoverContentColor(colorArgb, scheme)
 }
 
-// End of file

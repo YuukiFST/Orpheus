@@ -6,13 +6,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 
-/**
- * [SheetState] for a modal bottom sheet host, hidden initially.
- *
- * Replacement for the deprecated `rememberModalBottomSheetState`; unlike the deprecated
- * function, the partially expanded state is controlled solely by [skipPartiallyExpanded]
- * (no automatic exclusion based on sheet height).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberModalSheetState(

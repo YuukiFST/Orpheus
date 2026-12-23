@@ -1,13 +1,6 @@
 <resources>
     <string name="app_name">Orpheus</string>
-    <string name="app_name_change_title">App Name Change</string>
-    <string name="app_name_change_message">This app is now Orpheus. Keep playing!</string>
-    <string name="do_not_show_again">Do not show again</string>
     <string name="dismiss">Dismiss</string>
-    <string name="all_files_access_title">Special Permission Required</string>
-    <string name="all_files_access_description">To edit song metadata (.mp3 files), Orpheus needs special access to all files. This allows us to modify track tags directly. Please grant this permission on the next screen to enable metadata editing.</string>
-    <string name="grant_permission_button">Grant Permission</string>
-    <string name="error">Error</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="import_file">Import</string>
@@ -27,7 +20,6 @@
     <string name="lyrics_server_error">Server error (code %d). Try again in a few minutes.</string>
     <string name="lyrics_remote_disabled">Online lyrics are disabled in settings.</string>
     <string name="found_n_matches_format">Found %d match(es)</string>
-    <string name="searched_for_x_format">Searched for \"%s\"</string>
     <string name="searching_lyrics">Searching for lyrics…</string>
     <string name="lyrics_already_available">Lyrics already available. Online fetch skipped.</string>
     <string name="lyrics_embedded_already_available">Embedded lyrics already found. Online fetch skipped.</string>
@@ -59,8 +51,6 @@
     <string name="unknown_artist">Unknown artist</string>
     <string name="unknown_album">Unknown album</string>
     <string name="artist_picker_title">Pick an Artist</string>
-    <string name="artist_picker_count_single">1 artist</string>
-    <string name="artist_picker_count_multiple">%1$d artists</string>
     <string name="artist_picker_primary_label">Primary artist</string>
     <string name="artist_picker_shortcut_label">Artist page</string>
     <string name="external_queue_label">Quick play</string>
@@ -97,7 +87,6 @@
     <string name="widget_bar_4x1_desc">Compact player bar</string>
     <string name="widget_control_4x2_desc">Full controls with shuffle and repeat</string>
     <string name="widget_grid_2x2_desc">Minimalist square player</string>
-    <string name="service_processing_action">Processing playback action…</string>
 
     <!-- Playlist bulk actions -->
     <string name="playlist_none_to_share">No playlists to share</string>

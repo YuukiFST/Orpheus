@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,8 +44,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-// In a new file or alongside PlayerInternalNavigationItemsRow.kt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -58,7 +54,6 @@ fun RowScope.CustomNavigationBarItem(
     selectedIcon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    compactMode: Boolean = false,
     label: @Composable (() -> Unit)? = null,
     contentDescription: String? = null,
     alwaysShowLabel: Boolean = true,
@@ -72,7 +67,6 @@ fun RowScope.CustomNavigationBarItem(
     val showTerminalChrome = LocalTerminalChrome.current
     val pressIndication = if (showTerminalChrome) null else remember { ripple(bounded = true) }
 
-    // Animated colors - only recompose when 'selected' changes
     val iconColor by animateColorAsState(
         targetValue = if (selected) selectedIconColor else unselectedIconColor,
         animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
@@ -85,7 +79,6 @@ fun RowScope.CustomNavigationBarItem(
         label = "textColor"
     )
 
-    // Determine whether to show the label
     val showLabel = label != null && (alwaysShowLabel || selected)
     val indicatorWidth = 64.dp
     val indicatorHeight = 32.dp
@@ -95,7 +88,6 @@ fun RowScope.CustomNavigationBarItem(
     val indicatorShape = TerminalCornerShape
     val iconShape = TerminalCornerShape
 
-    // Main layout
     Column(
         modifier = modifier
             .weight(1f)
@@ -117,13 +109,11 @@ fun RowScope.CustomNavigationBarItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Container for the icon with indicator
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(indicatorWidth, indicatorHeight)
         ) {
-            // Background indicator (pill shape for Material 3 Expressive)
             androidx.compose.animation.AnimatedVisibility(
                 visible = selected,
                 enter = fadeIn(animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)) +
@@ -152,20 +142,16 @@ fun RowScope.CustomNavigationBarItem(
                 )
             }
 
-            // Clickable area of the icon (smaller than the container)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(iconWidth, iconHeight)
                     .clip(iconShape)
-
             ) {
-                // Icon
                 CompositionLocalProvider(LocalContentColor provides iconColor) {
                     Box(
                         modifier = Modifier.clearAndSetSemantics {
                             if (showLabel) {
-                                // Semantics are handled at the top level
                             }
                         }
                     ) {
@@ -175,7 +161,6 @@ fun RowScope.CustomNavigationBarItem(
             }
         }
 
-        // Label with animation
         androidx.compose.animation.AnimatedVisibility(
             visible = showLabel,
             enter = fadeIn(animationSpec = tween(OrpheusMotion.DurationFast, delayMillis = OrpheusMotion.DurationMicro)),
