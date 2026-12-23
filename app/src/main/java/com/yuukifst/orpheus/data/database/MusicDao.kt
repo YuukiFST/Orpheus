@@ -167,6 +167,13 @@ interface MusicDao {
         }
     }
 
+    @Transaction
+    suspend fun insertMusicData(songs: List<SongEntity>, albums: List<AlbumEntity>, artists: List<ArtistEntity>) {
+        insertArtists(artists)
+        insertAlbums(albums)
+        insertSongs(songs)
+    }
+
     @Query("DELETE FROM songs WHERE source_type = 0")
     suspend fun clearLocalSongs()
 
