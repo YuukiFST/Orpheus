@@ -186,9 +186,6 @@ class SetupViewModel @Inject constructor(
 
     fun loadMusicDirectories() {
         viewModelScope.launch {
-            if (!userPreferencesRepository.initialSetupDoneFlow.first()) {
-            }
-
             userPreferencesRepository.blockedDirectoriesFlow.first().let { blocked ->
                 _uiState.update { it.copy(blockedDirectories = blocked) }
             }

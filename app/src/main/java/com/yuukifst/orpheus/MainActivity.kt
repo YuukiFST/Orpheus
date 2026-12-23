@@ -325,7 +325,6 @@ class MainActivity : ComponentActivity() {
             }
 
             intent.getBooleanExtra("ACTION_SHOW_PLAYER", false) -> {
-                playerViewModel.showPlayer()
             }
 
             intent.action == android.content.Intent.ACTION_VIEW && intent.data != null -> {

@@ -710,17 +710,13 @@ class SongMetadataEditor(
         replayGainAlbumUpdate: ReplayGainUpdate = ReplayGainUpdate.Keep,
         coverArtUpdate: CoverArtUpdate? = null
     ): Boolean {
-        when (val flacResult = isProblematicFlacFile(filePath)) {
-            is FlacAnalysisResult.Problematic -> {
-                Timber.tag(TAG)
-                    .w("TAGLIB: Skipping file modification for high-resolution FLAC (${flacResult.sampleRate}Hz, ${flacResult.bitsPerSample}bit)")
-                Timber.tag(TAG)
-                    .w("TAGLIB: High-res FLAC files may not work correctly with TagLib. Will update MediaStore only.")
-                return true
-            }
-            else -> {  }
+        val flacResult = isProblematicFlacFile(filePath)
+        if (flacResult is FlacAnalysisResult.Problematic) {
+            Timber.tag(TAG)
+                .w("TAGLIB: Skipping file modification for high-resolution FLAC (${flacResult.sampleRate}Hz, ${flacResult.bitsPerSample}bit)")
+            return true
         }
-        
+
         return try {
             val audioFile = File(filePath)
             if (!audioFile.exists()) {

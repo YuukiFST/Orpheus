@@ -793,7 +793,6 @@ class PlayerViewModel @Inject constructor(
         }
         fullQueuePlaybackJob = null
         if (earlyStarted) {
-            incrementSongScore()
             playSongs(
                 songsToPlay = fullQueue.takeIf { songs -> songs.any { it.id == song.id } } ?: listOf(song),
                 startSong = song,
@@ -806,7 +805,6 @@ class PlayerViewModel @Inject constructor(
             song = song,
             contextSongs = fullQueue.ifEmpty { listOf(song) },
             queueName = queueName,
-            isVoluntaryPlay = true,
             cancelPendingQueueBuild = false
         )
     }
@@ -817,7 +815,6 @@ class PlayerViewModel @Inject constructor(
         queueName: String,
         requestToken: Long,
     ) {
-        incrementSongScore()
         val previousQueueName = _playerUiState.value.currentQueueSourceName
         reconcileRepeatModeForQueueChange(queueName, previousQueueName)
         throwIfFullQueuePlaybackRequestIsStale(requestToken)
@@ -1486,9 +1483,6 @@ class PlayerViewModel @Inject constructor(
 
     private var transitionSchedulerJob: Job? = null
 
-    private fun incrementSongScore() {
-    }
-
     fun updatePredictiveBackCollapseFraction(fraction: Float) {
         _predictiveBackCollapseFraction.value = fraction.coerceIn(0f, 1f)
     }
@@ -1878,7 +1872,6 @@ class PlayerViewModel @Inject constructor(
         song: Song,
         contextSongs: List<Song>,
         queueName: String = "Current Context",
-        isVoluntaryPlay: Boolean = true,
         cancelPendingQueueBuild: Boolean = true,
         playlistId: String? = null,
         indexInQueue: Int? = null
@@ -1929,14 +1922,10 @@ class PlayerViewModel @Inject constructor(
         ) {
             cancelPendingDirectPlaybackBuild()
             playLoadedControllerItem(controller, reusableTargetIndex)
-            if (isVoluntaryPlay) {
-                incrementSongScore()
-                if (playlistId != null && queueName != "None") {
-                    appShortcutManager.updateLastPlaylistShortcut(playlistId, queueName)
-                }
+            if (playlistId != null && queueName != "None") {
+                appShortcutManager.updateLastPlaylistShortcut(playlistId, queueName)
             }
         } else {
-            if (isVoluntaryPlay) incrementSongScore()
             viewModelScope.launch {
                 if (needsPlaySongsPrep(playbackContext)) {
                     playSongs(playbackContext, song, queueName, playlistId)
@@ -2848,7 +2837,6 @@ class PlayerViewModel @Inject constructor(
                 if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED ||
                     reason == Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE) {
                     updateCurrentPlaybackQueueFromPlayer(mediaController)
-                    dualPlayerEngine.triggerAdjacentPreResolution()
                 }
             }
         }
@@ -2979,12 +2967,6 @@ class PlayerViewModel @Inject constructor(
                 null,
                 previousQueueName,
             )
-            showPlayer()
-        }
-    }
-
-    fun showPlayer() {
-        if (stablePlayerState.value.currentSong != null) {
         }
     }
 

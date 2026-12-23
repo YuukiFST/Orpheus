@@ -492,9 +492,6 @@ class DualPlayerEngine @Inject constructor(
         }
     }
 
-    fun triggerAdjacentPreResolution() {
-    }
-
     fun getAudioSessionId(): Int = if (::playerA.isInitialized) playerA.audioSessionId else 0
 
     fun hushImmediateAudio() {

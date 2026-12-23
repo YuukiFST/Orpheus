@@ -148,10 +148,7 @@ fun RowScope.CustomNavigationBarItem(
             ) {
                 CompositionLocalProvider(LocalContentColor provides iconColor) {
                     Box(
-                        modifier = Modifier.clearAndSetSemantics {
-                            if (showLabel) {
-                            }
-                        }
+                        modifier = Modifier.clearAndSetSemantics {}
                     ) {
                         if (selected) selectedIcon() else icon()
                     }

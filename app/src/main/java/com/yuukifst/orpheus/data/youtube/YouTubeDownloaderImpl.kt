@@ -99,9 +99,6 @@ class YouTubeDownloaderImpl @Inject constructor(
             ).execute().close()
         }
     }
-
-    companion object {
-    }
 }
 
 internal enum class YouTubeHttpScope {
