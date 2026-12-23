@@ -399,8 +399,6 @@ class PlaylistViewModel @Inject constructor(
                     }
                 }
 
-                if (originalBitmap == null) return@withContext null
-
                 val targetSize = 1024
 
                 val targetBitmap = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)

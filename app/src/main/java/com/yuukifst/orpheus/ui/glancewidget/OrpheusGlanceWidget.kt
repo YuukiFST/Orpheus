@@ -31,6 +31,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
+import androidx.glance.layout.RowScope
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
@@ -141,7 +142,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         isPlaying = isPlaying,
                         context = context
                     )
-                    size.width < THIN_LAYOUT_SIZE.width -> VeryThinWidgetLayout(
+                    size.width < THIN_LAYOUT_SIZE.width -> ThinWidgetLayout(
                         modifier = baseModifier,
                         title = title,
                         artist = artist,
@@ -150,7 +151,8 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         isPlaying = isPlaying,
                         textColor = onBackgroundColor,
                         context = context,
-                        backgroundColor = actualBackgroundColor
+                        backgroundColor = actualBackgroundColor,
+                        artworkGap = 10.dp
                     )
                     else -> ThinWidgetLayout(
                         modifier = baseModifier,
@@ -161,7 +163,8 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         albumArtUri = albumArtUri,
                         isPlaying = isPlaying,
                         textColor = onBackgroundColor,
-                        context = context
+                        context = context,
+                        artworkGap = 14.dp
                     )
                 }
             } else {
@@ -215,80 +218,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     }
 
     @Composable
-    fun VeryThinWidgetLayout(
-        modifier: GlanceModifier,
-        title: String,
-        backgroundColor: ColorProvider,
-        artist: String,
-        albumArtBitmapData: ByteArray?,
-        albumArtUri: String?,
-        isPlaying: Boolean,
-        textColor: ColorProvider,
-        context: Context
-    ) {
-        val secondaryColor = GlanceTheme.colors.secondaryContainer
-        val onSecondaryColor = GlanceTheme.colors.onSecondaryContainer
-        val primaryContainerColor = GlanceTheme.colors.primaryContainer
-        val onPrimaryContainerColor = GlanceTheme.colors.onPrimaryContainer
-        val size = LocalSize.current
-        val albumArtSize = size.height - 32.dp
-
-        Box(
-            modifier = modifier
-                .background(backgroundColor)
-                .cornerRadius(0.dp)
-                .padding(16.dp)
-        ) {
-            Row(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .cornerRadius(0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalAlignment = Alignment.Horizontal.CenterHorizontally
-            ) {
-                AlbumArtImageGlance(
-                    modifier = GlanceModifier
-                        .size(albumArtSize),
-                    bitmapData = albumArtBitmapData,
-                    albumArtUri = albumArtUri,
-                    context = context,
-                    cornerRadius = 0.dp
-                )
-                Spacer(GlanceModifier.width(10.dp))
-                Column(modifier = GlanceModifier.defaultWeight()) {
-                    Text(text = title, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor), maxLines = 1)
-                    if (artist.isNotEmpty() && artist != context.getString(R.string.widget_tap_to_open)) {
-                        Text(text = artist, style = TextStyle(fontSize = 14.sp, color = textColor), maxLines = 1)
-                    }
-                }
-                Spacer(GlanceModifier.width(8.dp))
-                PlayPauseButtonGlance(
-                    modifier = GlanceModifier
-                        .defaultWeight()
-                        .size(48.dp, 48.dp)
-                        .fillMaxHeight(),
-                    backgroundColor = primaryContainerColor,
-                    iconColor = onPrimaryContainerColor,
-                    isPlaying = isPlaying,
-                    iconSize = 26.dp,
-                    cornerRadius = 0.dp
-                )
-                Spacer(GlanceModifier.width(10.dp))
-                NextButtonGlance(
-                    modifier = GlanceModifier
-                        .defaultWeight()
-                        .size(48.dp, 48.dp)
-                        .fillMaxHeight(),
-                    iconColor = onSecondaryColor,
-                    iconSize = 26.dp,
-                    backgroundColor = secondaryColor,
-                    cornerRadius = 0.dp
-                )
-            }
-        }
-    }
-
-    @Composable
     fun ThinWidgetLayout(
         modifier: GlanceModifier,
         backgroundColor: ColorProvider,
@@ -298,7 +227,8 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         albumArtUri: String?,
         isPlaying: Boolean,
         textColor: ColorProvider,
-        context: Context
+        context: Context,
+        artworkGap: Dp
     ) {
         val secondaryColor = GlanceTheme.colors.secondaryContainer
         val onSecondaryColor = GlanceTheme.colors.onSecondaryContainer
@@ -326,10 +256,9 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         .size(albumArtSize),
                     bitmapData = albumArtBitmapData,
                     albumArtUri = albumArtUri,
-                    context = context,
-                    cornerRadius = 0.dp
+                    context = context
                 )
-                Spacer(GlanceModifier.width(14.dp))
+                Spacer(GlanceModifier.width(artworkGap))
                 Column(modifier = GlanceModifier.defaultWeight()) {
                     Text(text = title, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor), maxLines = 1)
                     if (artist.isNotEmpty() && artist != context.getString(R.string.widget_tap_to_open)) {
@@ -345,8 +274,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     backgroundColor = primaryContainerColor,
                     iconColor = onPrimaryContainerColor,
                     isPlaying = isPlaying,
-                    iconSize = 26.dp,
-                    cornerRadius = 0.dp
+                    iconSize = 26.dp
                 )
                 Spacer(GlanceModifier.width(10.dp))
                 NextButtonGlance(
@@ -356,8 +284,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         .fillMaxHeight(),
                     iconColor = onSecondaryColor,
                     iconSize = 26.dp,
-                    backgroundColor = secondaryColor,
-                    cornerRadius = 0.dp
+                    backgroundColor = secondaryColor
                 )
             }
         }
@@ -395,8 +322,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     ,
                     bitmapData = albumArtBitmapData,
                     albumArtUri = albumArtUri,
-                    context = context,
-                    cornerRadius = 0.dp
+                    context = context
                 )
                 Spacer(GlanceModifier.height(14.dp))
                 Column(
@@ -411,8 +337,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         backgroundColor = primaryContainerColor,
                         iconColor = onPrimaryContainerColor,
                         isPlaying = isPlaying,
-                        iconSize = 26.dp,
-                        cornerRadius = 0.dp
+                        iconSize = 26.dp
                     )
                     Spacer(GlanceModifier.height(10.dp))
                     NextButtonGlance(
@@ -421,8 +346,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                             .fillMaxWidth(),
                         iconColor = onSecondaryColor,
                         iconSize = 26.dp,
-                        backgroundColor = secondaryColor,
-                        cornerRadius = 0.dp
+                        backgroundColor = secondaryColor
                     )
                 }
             }
@@ -461,8 +385,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         .height(48.dp),
                     bitmapData = albumArtBitmapData,
                     albumArtUri = albumArtUri,
-                    context = context,
-                    cornerRadius = 0.dp
+                    context = context
                 )
                 Spacer(GlanceModifier.height(14.dp))
                 Column(
@@ -476,8 +399,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                             .fillMaxWidth(),
                         iconColor = onSecondaryColor,
                         iconSize = 26.dp,
-                        backgroundColor = secondaryColor,
-                        cornerRadius = 0.dp
+                        backgroundColor = secondaryColor
                     )
                     Spacer(GlanceModifier.height(10.dp))
                     PlayPauseButtonGlance(
@@ -487,8 +409,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         backgroundColor = primaryContainerColor,
                         iconColor = onPrimaryContainerColor,
                         isPlaying = isPlaying,
-                        iconSize = 26.dp,
-                        cornerRadius = 0.dp
+                        iconSize = 26.dp
                     )
                     Spacer(GlanceModifier.height(10.dp))
                     NextButtonGlance(
@@ -497,8 +418,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                             .fillMaxWidth(),
                         iconColor = onSecondaryColor,
                         iconSize = 26.dp,
-                        backgroundColor = secondaryColor,
-                        cornerRadius = 0.dp
+                        backgroundColor = secondaryColor
                     )
                 }
             }
@@ -526,8 +446,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                 backgroundColor = primaryContainerColor,
                 iconColor = onPrimaryContainerColor,
                 isPlaying = isPlaying,
-                iconSize = 36.dp,
-                cornerRadius = 0.dp
+                iconSize = 36.dp
             )
         }
     }
@@ -562,8 +481,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     bitmapData = albumArtBitmapData,
                     albumArtUri = albumArtUri,
                     size = 58.dp,
-                    context = context,
-                    cornerRadius = 0.dp
+                    context = context
                 )
                 Spacer(GlanceModifier.width(14.dp))
                 PlayPauseButtonGlance(
@@ -573,8 +491,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     backgroundColor = primaryContainerColor,
                     iconColor = onPrimaryContainerColor,
                     isPlaying = isPlaying,
-                    iconSize = 26.dp,
-                    cornerRadius = 0.dp
+                    iconSize = 26.dp
                 )
             }
         }
@@ -593,8 +510,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         val onSecondaryColor = GlanceTheme.colors.onSecondaryContainer
         val primaryContainerColor = GlanceTheme.colors.primaryContainer
         val onPrimaryContainerColor = GlanceTheme.colors.onPrimaryContainer
-        val buttonCornerRadius = 0.dp
-        val playButtonCornerRadius = 0.dp
 
         Box(
             modifier = modifier
@@ -618,8 +533,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.defaultWeight(),
                         bitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
-                        context = context,
-                        cornerRadius = 0.dp
+                        context = context
                     )
                 }
                 Spacer(GlanceModifier.height(8.dp))
@@ -629,7 +543,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         .fillMaxWidth()
                         .height(50.dp),
                     isPlaying = isPlaying,
-                    cornerRadius = playButtonCornerRadius,
                     iconSize = 26.dp,
                     backgroundColor = primaryContainerColor,
                     iconColor = onPrimaryContainerColor
@@ -647,7 +560,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                             .defaultWeight()
                             .fillMaxHeight(),
                         iconSize = 26.dp,
-                        cornerRadius = buttonCornerRadius,
                         backgroundColor = secondaryColor,
                         iconColor = onSecondaryColor
                     )
@@ -657,7 +569,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                             .defaultWeight()
                             .fillMaxHeight(),
                         iconSize = 26.dp,
-                        cornerRadius = buttonCornerRadius,
                         backgroundColor = secondaryColor,
                         iconColor = onSecondaryColor
                     )
@@ -678,13 +589,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         textColor: ColorProvider,
         context: Context
     ) {
-        val secondaryColor = GlanceTheme.colors.secondaryContainer
-        val onSecondaryColor = GlanceTheme.colors.onSecondaryContainer
-        val primaryContainerColor = GlanceTheme.colors.primaryContainer
-        val onPrimaryContainerColor = GlanceTheme.colors.onPrimaryContainer
-        val buttonCornerRadius = 0.dp
-        val playButtonCornerRadius = 0.dp
-
         Box(
             modifier = modifier
                 .background(backgroundColor)
@@ -703,8 +607,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         bitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
                         size = 80.dp,
-                        context = context,
-                        cornerRadius = 0.dp
+                        context = context
                     )
                     Spacer(GlanceModifier.width(12.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
@@ -734,33 +637,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         .fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PreviousButtonGlance(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxHeight(),
-                        iconColor = onSecondaryColor,
-                        backgroundColor = secondaryColor,
-                        cornerRadius = buttonCornerRadius
-                    )
-                    Spacer(GlanceModifier.width(8.dp))
-                    PlayPauseButtonGlance(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxHeight(),
-                        isPlaying = isPlaying,
-                        iconColor = onPrimaryContainerColor,
-                        backgroundColor = primaryContainerColor,
-                        cornerRadius = playButtonCornerRadius
-                    )
-                    Spacer(GlanceModifier.width(8.dp))
-                    NextButtonGlance(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxHeight(),
-                        iconColor = onSecondaryColor,
-                        backgroundColor = secondaryColor,
-                        cornerRadius = buttonCornerRadius
-                    )
+                    TransportButtons(isPlaying = isPlaying, gap = 8.dp)
                 }
             }
         }
@@ -791,8 +668,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         bitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
                         size = 64.dp,
-                        context = context,
-                        cornerRadius = 0.dp
+                        context = context
                     )
                     Spacer(GlanceModifier.width(12.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
@@ -820,40 +696,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         .fillMaxHeight(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val secondaryColor = GlanceTheme.colors.secondaryContainer
-                    val onSecondaryColor = GlanceTheme.colors.onSecondaryContainer
-                    val primaryContainerColor = GlanceTheme.colors.primaryContainer
-                    val onPrimaryContainerColor = GlanceTheme.colors.onPrimaryContainer
-                    val buttonCornerRadius = 0.dp
-                    val playButtonCornerRadius = 0.dp
-
-                    PreviousButtonGlance(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxHeight(),
-                        iconColor = onSecondaryColor,
-                        backgroundColor = secondaryColor,
-                        cornerRadius = buttonCornerRadius
-                    )
-                    Spacer(GlanceModifier.width(8.dp))
-                    PlayPauseButtonGlance(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxHeight(),
-                        isPlaying = isPlaying,
-                        iconColor = onPrimaryContainerColor,
-                        backgroundColor = primaryContainerColor,
-                        cornerRadius = playButtonCornerRadius
-                    )
-                    Spacer(GlanceModifier.width(8.dp))
-                    NextButtonGlance(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxHeight(),
-                        iconColor = onSecondaryColor,
-                        backgroundColor = secondaryColor,
-                        cornerRadius = buttonCornerRadius
-                    )
+                    TransportButtons(isPlaying = isPlaying, gap = 8.dp)
                 }
             }
         }
@@ -868,8 +711,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         context: Context,
         queue: List<QueueItem>
     ) {
-        val playButtonCornerRadius = 0.dp
-
         Box(
             modifier = modifier
                 .background(backgroundColor)
@@ -885,8 +726,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         bitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
                         size = 68.dp,
-                        context = context,
-                        cornerRadius = 0.dp
+                        context = context
                     )
                     Spacer(GlanceModifier.width(16.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
@@ -917,7 +757,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                     val onSecondaryColor = GlanceTheme.colors.onSecondaryContainer
                     val primaryContainerColor = GlanceTheme.colors.primaryContainer
                     val onPrimaryContainerColor = GlanceTheme.colors.onPrimaryContainer
-                    val buttonCornerRadius = 0.dp
 
                     PreviousButtonGlance(
                         modifier = GlanceModifier
@@ -925,8 +764,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                             .fillMaxHeight(),
                         iconColor = onSecondaryColor,
                         backgroundColor = secondaryColor,
-                        iconSize = 28.dp,
-                        cornerRadius = buttonCornerRadius
+                        iconSize = 28.dp
                     )
                     Spacer(GlanceModifier.width(10.dp))
                     PlayPauseButtonGlance(
@@ -936,8 +774,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         isPlaying = isPlaying,
                         iconColor = onPrimaryContainerColor,
                         backgroundColor = primaryContainerColor,
-                        iconSize = 30.dp,
-                        cornerRadius = playButtonCornerRadius
+                        iconSize = 30.dp
                     )
                     Spacer(GlanceModifier.width(10.dp))
                     NextButtonGlance(
@@ -946,8 +783,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                             .fillMaxHeight(),
                         iconColor = onSecondaryColor,
                         backgroundColor = secondaryColor,
-                        iconSize = 28.dp,
-                        cornerRadius = buttonCornerRadius
+                        iconSize = 28.dp
                     )
                 }
 
@@ -973,7 +809,6 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                 ) {
                     val items = queue.take(4)
                     val itemSize = 58.dp
-                    val cornerRadius = 0.dp
 
                     for (i in 0 until 4) {
                         Box(
@@ -994,13 +829,11 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                                     bitmapData = null,
                                     albumArtUri = queueItem.albumArtUri,
                                     size = itemSize,
-                                    context = context,
-                                    cornerRadius = cornerRadius
+                                    context = context
                                 )
                             } else {
                                 EndOfQueuePlaceholder(
-                                    size = itemSize,
-                                    cornerRadius = cornerRadius
+                                    size = itemSize
                                 )
                             }
                         }
@@ -1015,13 +848,35 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     }
 
     @Composable
+    private fun RowScope.TransportButtons(isPlaying: Boolean, gap: Dp) {
+        val buttonModifier = GlanceModifier.defaultWeight().fillMaxHeight()
+        PreviousButtonGlance(
+            modifier = buttonModifier,
+            iconColor = GlanceTheme.colors.onSecondaryContainer,
+            backgroundColor = GlanceTheme.colors.secondaryContainer
+        )
+        Spacer(GlanceModifier.width(gap))
+        PlayPauseButtonGlance(
+            modifier = buttonModifier,
+            isPlaying = isPlaying,
+            iconColor = GlanceTheme.colors.onPrimaryContainer,
+            backgroundColor = GlanceTheme.colors.primaryContainer
+        )
+        Spacer(GlanceModifier.width(gap))
+        NextButtonGlance(
+            modifier = buttonModifier,
+            iconColor = GlanceTheme.colors.onSecondaryContainer,
+            backgroundColor = GlanceTheme.colors.secondaryContainer
+        )
+    }
+
+    @Composable
     fun AlbumArtImageGlance(
         bitmapData: ByteArray?,
         albumArtUri: String? = null,
         size: Dp? = null,
         context: Context,
-        modifier: GlanceModifier = GlanceModifier,
-        cornerRadius: Dp = 0.dp
+        modifier: GlanceModifier = GlanceModifier
     ) {
         val TAG_AAIG = "AlbumArtImageGlance"
         Timber.tag(TAG_AAIG)
@@ -1118,7 +973,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                 Image(
                     provider = imageProvider,
                     contentDescription = context.getString(R.string.widget_album_art),
-                    modifier = GlanceModifier.fillMaxSize().cornerRadius(cornerRadius),
+                    modifier = GlanceModifier.fillMaxSize().cornerRadius(0.dp),
                     contentScale = ContentScale.Crop
                 )
             } else {
@@ -1135,7 +990,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                 Box(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .cornerRadius(cornerRadius)
+                        .cornerRadius(0.dp)
                         .background(GlanceTheme.colors.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1181,15 +1036,14 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         isPlaying: Boolean,
         iconColor: ColorProvider = GlanceTheme.colors.onSurfaceVariant,
         backgroundColor: ColorProvider = GlanceTheme.colors.surfaceVariant,
-        iconSize: Dp = 24.dp,
-        cornerRadius: Dp = 0.dp
+        iconSize: Dp = 24.dp
     ) {
         val context = LocalContext.current
         val params = actionParametersOf(PlayerActions.key to PlayerActions.PLAY_PAUSE)
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(cornerRadius)
+                .cornerRadius(0.dp)
                 .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
             contentAlignment = Alignment.Center
         ) {
@@ -1207,15 +1061,14 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         modifier: GlanceModifier = GlanceModifier,
         iconColor: ColorProvider = GlanceTheme.colors.onSurfaceVariant,
         backgroundColor: ColorProvider = GlanceTheme.colors.surfaceVariant,
-        iconSize: Dp = 24.dp,
-        cornerRadius: Dp = 0.dp
+        iconSize: Dp = 24.dp
     ) {
         val context = LocalContext.current
         val params = actionParametersOf(PlayerActions.key to PlayerActions.NEXT)
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(cornerRadius)
+                .cornerRadius(0.dp)
                 .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
             contentAlignment = Alignment.Center
         ) {
@@ -1233,15 +1086,14 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
         modifier: GlanceModifier = GlanceModifier,
         iconColor: ColorProvider = GlanceTheme.colors.onSurfaceVariant,
         backgroundColor: ColorProvider = GlanceTheme.colors.surfaceVariant,
-        iconSize: Dp = 24.dp,
-        cornerRadius: Dp = 0.dp
+        iconSize: Dp = 24.dp
     ) {
         val context = LocalContext.current
         val params = actionParametersOf(PlayerActions.key to PlayerActions.PREVIOUS)
         Box(
             modifier = modifier
                 .background(backgroundColor)
-                .cornerRadius(cornerRadius)
+                .cornerRadius(0.dp)
                 .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
             contentAlignment = Alignment.Center
         ) {
@@ -1257,14 +1109,13 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     @Composable
     fun EndOfQueuePlaceholder(
         modifier: GlanceModifier = GlanceModifier,
-        size: Dp,
-        cornerRadius: Dp
+        size: Dp
     ) {
         Box(
             modifier = modifier
                 .size(size)
                 .background(GlanceTheme.colors.surfaceVariant)
-                .cornerRadius(cornerRadius)
+                .cornerRadius(0.dp)
         ) {
         }
     }

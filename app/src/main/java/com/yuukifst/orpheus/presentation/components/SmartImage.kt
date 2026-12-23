@@ -123,7 +123,7 @@ fun SmartImage(
         ) {
             val state = painter.state
             LaunchedEffect(state) {
-                onState?.invoke(state)
+                onState(state)
             }
 
             when (state) {

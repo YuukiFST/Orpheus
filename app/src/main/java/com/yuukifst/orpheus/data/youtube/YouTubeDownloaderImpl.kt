@@ -45,7 +45,7 @@ class YouTubeDownloaderImpl @Inject constructor(
                 throw ReCaptchaException("HTTP 429", request.url())
             }
 
-            val body = httpResponse.body?.string().orEmpty()
+            val body = httpResponse.body.string()
             val responseHeaders = mutableMapOf<String, List<String>>()
             httpResponse.headers.forEach { (name, value) ->
                 responseHeaders[name] = (responseHeaders[name] ?: emptyList()) + value

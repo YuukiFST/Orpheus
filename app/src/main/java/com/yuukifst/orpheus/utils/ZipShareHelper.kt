@@ -75,8 +75,6 @@ object ZipShareHelper {
                     } catch (e: Exception) {
                         Timber.w(e, "Failed to add song to ZIP: ${song.title}")
                     }
-                    
-                    null
                 }
             }
             

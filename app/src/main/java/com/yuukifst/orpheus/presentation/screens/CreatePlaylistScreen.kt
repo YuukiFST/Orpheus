@@ -852,22 +852,17 @@ private fun PlaylistFormContent(
                                      .then(scaleMod)
                                      .then(shapeMod)
                                      .clip(currentShape)
-                                     .background(form.selectedColor?.let { Color(it) }
-                                         ?: MaterialTheme.colorScheme.primaryContainer),
+                                     .background(Color(form.selectedColor)),
                                  contentAlignment = Alignment.Center
                              ) {
-                                 if (form.selectedIconName != null) {
-                                     val icon = getIconByName(form.selectedIconName) ?: Icons.Rounded.MusicNote
-                                     Icon(
-                                         imageVector = icon,
-                                         contentDescription = null,
-                                         modifier = Modifier
-                                             .size(80.dp)
-                                             .then(iconMod),
-                                         tint = form.selectedColor?.let { getThemeContentColor(it, MaterialTheme.colorScheme) } 
-                                               ?: MaterialTheme.colorScheme.onPrimaryContainer
-                                     )
-                                 }
+                                 Icon(
+                                     imageVector = getIconByName(form.selectedIconName) ?: Icons.Rounded.MusicNote,
+                                     contentDescription = null,
+                                     modifier = Modifier
+                                         .size(80.dp)
+                                         .then(iconMod),
+                                     tint = getThemeContentColor(form.selectedColor, MaterialTheme.colorScheme)
+                                 )
                              }
                          }
                     }
