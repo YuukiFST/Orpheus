@@ -6,9 +6,7 @@ import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
 import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -45,20 +43,16 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -67,7 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusDarkTheme
 import com.yuukifst.orpheus.ui.theme.OrpheusStatusBarStyle
@@ -94,7 +87,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.AlbumDetailViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
 import com.yuukifst.orpheus.utils.formatSongCount
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.persistentListOf
@@ -143,7 +135,6 @@ fun AlbumDetailScreen(
     }
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
 
     MaterialTheme(
         colorScheme = albumColorScheme,
@@ -205,7 +196,6 @@ fun AlbumDetailScreen(
                 val minTopBarHeight = 64.dp + statusBarHeight
                 val maxTopBarHeight = 300.dp
 
-                val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
                 val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
                 val headerImageRequestSize = remember(
                     configuration.screenWidthDp,
@@ -218,76 +208,8 @@ fun AlbumDetailScreen(
                     )
                 }
 
-                val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-                val collapseFraction by remember(minTopBarHeightPx, maxTopBarHeightPx) {
-                    derivedStateOf {
-                        1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(
-                            0f,
-                            1f
-                        )
-                    }
-                }
-
-                val nestedScrollConnection = remember {
-                    object : NestedScrollConnection {
-                        override fun onPreScroll(
-                            available: Offset,
-                            source: NestedScrollSource
-                        ): Offset {
-                            val delta = available.y
-                            val isScrollingDown = delta < 0
-
-                            if (!isScrollingDown && (lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0)) {
-                                return Offset.Zero
-                            }
-
-                            val previousHeight = topBarHeight.value
-                            val newHeight =
-                                (previousHeight + delta).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                            val consumed = newHeight - previousHeight
-
-                            if (consumed.roundToInt() != 0) {
-                                coroutineScope.launch {
-                                    topBarHeight.snapTo(newHeight)
-                                }
-                            }
-
-                            val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
-                            return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
-                        }
-
-                        override suspend fun onPostFling(
-                            consumed: Velocity,
-                            available: Velocity
-                        ): Velocity {
-                            return super.onPostFling(consumed, available)
-                        }
-                    }
-                }
-
-                LaunchedEffect(lazyListState.isScrollInProgress) {
-                    if (!lazyListState.isScrollInProgress) {
-                        val shouldExpand =
-                            topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
-                        val canExpand =
-                            lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
-
-                        val targetValue = if (shouldExpand && canExpand) {
-                            maxTopBarHeightPx
-                        } else {
-                            minTopBarHeightPx
-                        }
-
-                        if (topBarHeight.value != targetValue) {
-                            coroutineScope.launch {
-                                topBarHeight.animateTo(
-                                    targetValue,
-                                    spring(stiffness = Spring.StiffnessMedium)
-                                )
-                            }
-                        }
-                    }
-                }
+                val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 300.dp)
+                val collapseFraction by header::collapseFraction
 
                 Box(
                     modifier = Modifier
@@ -295,9 +217,9 @@ fun AlbumDetailScreen(
                         .background(
                             color = MaterialTheme.colorScheme.surface
                         )
-                        .nestedScroll(nestedScrollConnection)
+                        .nestedScroll(header.nestedScrollConnection)
                 ) {
-                    val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
+                    val currentTopBarHeightDp = header.height
                     val showScrollBar =
                         collapseFraction > 0.95f &&
                             (lazyListState.canScrollForward || lazyListState.canScrollBackward)
@@ -308,7 +230,7 @@ fun AlbumDetailScreen(
                             .fillMaxSize()
                             .offset {
                                 val extraHeight =
-                                    (topBarHeight.value - minTopBarHeightPx).roundToInt()
+                                    header.expandedOffsetPx
                                 IntOffset(0, extraHeight)
                             },
                         contentPadding = PaddingValues(

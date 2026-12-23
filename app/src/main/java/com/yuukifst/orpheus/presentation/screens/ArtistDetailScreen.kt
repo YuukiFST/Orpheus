@@ -11,10 +11,8 @@ import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
+import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -43,22 +41,18 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusDarkTheme
 import com.yuukifst.orpheus.ui.theme.OrpheusStatusBarStyle
@@ -132,7 +126,6 @@ fun ArtistDetailScreen(
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val isDarkTheme = LocalOrpheusDarkTheme.current
     val baseColorScheme = MaterialTheme.colorScheme
 
@@ -156,7 +149,6 @@ fun ArtistDetailScreen(
     val minTopBarHeight = 64.dp + statusBarHeight
     val maxTopBarHeight = 300.dp
 
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
     val headerImageRequestSize = remember(
         configuration.screenWidthDp,
@@ -169,61 +161,8 @@ fun ArtistDetailScreen(
         )
     }
 
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    val collapseFraction by remember(minTopBarHeightPx, maxTopBarHeightPx) {
-        derivedStateOf {
-            1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
-        }
-    }
-
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                val isScrollingDown = delta < 0
-
-                if (!isScrollingDown && (lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0)) {
-                    return Offset.Zero
-                }
-
-                val previousHeight = topBarHeight.value
-                val newHeight = (previousHeight + delta).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = newHeight - previousHeight
-
-                if (consumed.roundToInt() != 0) {
-                    coroutineScope.launch {
-                        topBarHeight.snapTo(newHeight)
-                    }
-                }
-
-                val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
-                return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                return super.onPostFling(consumed, available)
-            }
-        }
-    }
-
-    LaunchedEffect(lazyListState.isScrollInProgress) {
-        if (!lazyListState.isScrollInProgress) {
-            val shouldExpand = topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
-            val canExpand = lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
-
-            val targetValue = if (shouldExpand && canExpand) {
-                maxTopBarHeightPx
-            } else {
-                minTopBarHeightPx
-            }
-
-            if (topBarHeight.value != targetValue) {
-                coroutineScope.launch {
-                    topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium))
-                }
-            }
-        }
-    }
+    val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 300.dp)
+    val collapseFraction by header::collapseFraction
 
     MaterialTheme(
         colorScheme = artistColorScheme,
@@ -234,7 +173,7 @@ fun ArtistDetailScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surface
     ) {
-        Box(modifier = Modifier.nestedScroll(nestedScrollConnection)) {
+        Box(modifier = Modifier.nestedScroll(header.nestedScrollConnection)) {
             val waitingForArtist = uiState.isLoading && uiState.artist == null
             val showSpinner = rememberDelayedLoading(waitingForArtist)
             when {
@@ -272,7 +211,7 @@ fun ArtistDetailScreen(
                 uiState.artist != null -> {
                     val artist = uiState.artist!!
                     val songs = uiState.songs
-                    val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
+                    val currentTopBarHeightDp = header.height
 
                     val albumSections = uiState.albumSections
                     val expandedSections = remember { mutableStateMapOf<String, Boolean>() }
@@ -301,7 +240,7 @@ fun ArtistDetailScreen(
                             .fillMaxSize()
                             .offset {
                                 val extraHeight =
-                                    (topBarHeight.value - minTopBarHeightPx).roundToInt()
+                                    header.expandedOffsetPx
                                 IntOffset(0, extraHeight)
                             },
                         contentPadding = PaddingValues(
