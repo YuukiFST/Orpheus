@@ -147,11 +147,6 @@ fun LyricsMoreBottomSheet(
                     )
                 }
 
-                val resetShape = if (lyrics != null) {
-                    TerminalCornerShape
-                } else {
-                    TerminalCornerShape
-                }
 
                 ListItem(
                     content = { Text(stringResource(R.string.reset_imported_lyrics)) },
@@ -163,7 +158,7 @@ fun LyricsMoreBottomSheet(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(resetShape)
+                        .clip(TerminalCornerShape)
                         .background(itemBackgroundColor)
                         .clickable {
                             showResetDialog = true

@@ -258,7 +258,6 @@ private fun EditSongContent(
         disabledIndicatorColor = Color.Transparent,
     )
 
-    val textFieldShape = TerminalCornerShape
 
     val scrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
         exitDirection = FloatingToolbarExitDirection.Bottom
@@ -357,7 +356,7 @@ private fun EditSongContent(
                     )
                     OutlinedTextField(
                         value = title,
-                        shape = textFieldShape,
+                        shape = TerminalCornerShape,
                         colors = textFieldColors,
                         onValueChange = { title = it },
                         placeholder = { Text(stringResource(R.string.song_field_title)) },
@@ -386,7 +385,7 @@ private fun EditSongContent(
                     OutlinedTextField(
                         value = artist,
                         colors = textFieldColors,
-                        shape = textFieldShape,
+                        shape = TerminalCornerShape,
                         onValueChange = { artist = it },
                         placeholder = { Text(stringResource(R.string.song_field_artist)) },
                         leadingIcon = { Icon(Icons.Rounded.Person, tint = MaterialTheme.colorScheme.primary, contentDescription = null) },
@@ -414,7 +413,7 @@ private fun EditSongContent(
                     OutlinedTextField(
                         value = album,
                         colors = textFieldColors,
-                        shape = textFieldShape,
+                        shape = TerminalCornerShape,
                         onValueChange = { album = it },
                         placeholder = { Text(stringResource(R.string.song_field_album)) },
                         leadingIcon = { Icon(Icons.Rounded.Album, tint = MaterialTheme.colorScheme.tertiary, contentDescription = null) },
@@ -442,7 +441,7 @@ private fun EditSongContent(
                     OutlinedTextField(
                         value = albumArtist,
                         colors = textFieldColors,
-                        shape = textFieldShape,
+                        shape = TerminalCornerShape,
                         onValueChange = { albumArtist = it },
                         placeholder = { Text(stringResource(R.string.song_field_album_artist)) },
                         leadingIcon = { Icon(Icons.Rounded.Person, tint = MaterialTheme.colorScheme.secondary, contentDescription = null) },
@@ -470,7 +469,7 @@ private fun EditSongContent(
                     OutlinedTextField(
                         value = genre,
                         colors = textFieldColors,
-                        shape = textFieldShape,
+                        shape = TerminalCornerShape,
                         onValueChange = { genre = it },
                         placeholder = { Text(stringResource(R.string.song_field_genre)) },
                         leadingIcon = { Icon(Icons.Rounded.Category, tint = MaterialTheme.colorScheme.secondary, contentDescription = null) },
@@ -498,7 +497,7 @@ private fun EditSongContent(
                     OutlinedTextField(
                         value = composer,
                         colors = textFieldColors,
-                        shape = textFieldShape,
+                        shape = TerminalCornerShape,
                         onValueChange = { composer = it },
                         placeholder = { Text(stringResource(R.string.song_field_composer)) },
                         leadingIcon = { Icon(Icons.Rounded.MusicNote, tint = MaterialTheme.colorScheme.tertiary, contentDescription = null) },
@@ -525,7 +524,7 @@ private fun EditSongContent(
                     )
                     OutlinedTextField(
                         value = trackNumber,
-                        shape = textFieldShape,
+                        shape = TerminalCornerShape,
                         colors = textFieldColors,
                         onValueChange = { trackNumber = it },
                         placeholder = { Text(stringResource(R.string.song_field_track_number)) },
@@ -550,7 +549,7 @@ private fun EditSongContent(
                     )
                     OutlinedTextField(
                         value = discNumber,
-                        shape = textFieldShape,
+                        shape = TerminalCornerShape,
                         colors = textFieldColors,
                         onValueChange = { discNumber = it },
                         placeholder = { Text(stringResource(R.string.song_field_disc_number)) },
@@ -575,7 +574,7 @@ private fun EditSongContent(
                     )
                     OutlinedTextField(
                         value = replayGainTrackGainDb,
-                        shape = textFieldShape,
+                        shape = TerminalCornerShape,
                         colors = textFieldColors,
                         onValueChange = { replayGainTrackGainDb = it },
                         placeholder = { Text(stringResource(R.string.placeholder_replaygain_track_example)) },
@@ -606,7 +605,7 @@ private fun EditSongContent(
                     )
                     OutlinedTextField(
                         value = replayGainAlbumGainDb,
-                        shape = textFieldShape,
+                        shape = TerminalCornerShape,
                         colors = textFieldColors,
                         onValueChange = { replayGainAlbumGainDb = it },
                         placeholder = { Text(stringResource(R.string.placeholder_replaygain_album_example)) },
@@ -642,7 +641,7 @@ private fun EditSongContent(
                         OutlinedTextField(
                             value = lyrics,
                             colors = textFieldColors,
-                            shape = textFieldShape,
+                            shape = TerminalCornerShape,
                             onValueChange = { lyrics = it },
                             placeholder = { Text(stringResource(R.string.lyrics)) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Notes, tint = MaterialTheme.colorScheme.primary, contentDescription = null) },

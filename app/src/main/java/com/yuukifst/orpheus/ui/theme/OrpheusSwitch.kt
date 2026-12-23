@@ -57,7 +57,6 @@ fun OrpheusSwitch(
     val trackHeight = 28.dp
     val thumbSize = 22.dp
     val thumbPadding = 3.dp
-    val thumbShape = TerminalCornerShape
 
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) trackWidth - thumbSize - thumbPadding else thumbPadding,
@@ -77,10 +76,10 @@ fun OrpheusSwitch(
     Box(
         modifier = modifier
             .size(trackWidth, trackHeight)
-            .clip(thumbShape)
+            .clip(TerminalCornerShape)
             .background(trackColor)
             .then(
-                if (showTerminalChrome) Modifier.border(1.dp, borderColor, thumbShape)
+                if (showTerminalChrome) Modifier.border(1.dp, borderColor, TerminalCornerShape)
                 else Modifier
             )
             .semantics {
@@ -99,10 +98,10 @@ fun OrpheusSwitch(
             modifier = Modifier
                 .offset(x = thumbOffset)
                 .size(thumbSize)
-                .clip(thumbShape)
+                .clip(TerminalCornerShape)
                 .background(thumbColor)
                 .then(
-                    if (showTerminalChrome) Modifier.border(1.dp, borderColor, thumbShape)
+                    if (showTerminalChrome) Modifier.border(1.dp, borderColor, TerminalCornerShape)
                     else Modifier
                 ),
             contentAlignment = Alignment.Center,

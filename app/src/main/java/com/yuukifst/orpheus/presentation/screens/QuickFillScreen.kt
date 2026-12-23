@@ -171,7 +171,6 @@ fun QuickFillContent(
                             isLoading = false,
                             selectedSongIds = selectedSongIds,
                             modifier = Modifier.weight(1f),
-                            albumShape = TerminalCornerShape,
                             contentPadding = PaddingValues(bottom = 100.dp)
                         )
                     }

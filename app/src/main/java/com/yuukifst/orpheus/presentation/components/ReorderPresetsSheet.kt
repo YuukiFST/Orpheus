@@ -269,7 +269,6 @@ fun ReorderPresetsSheet(
                                 items(localItems, key = { it.preset.name }) { item ->
                                     ReorderableItem(reorderableState, key = item.preset.name) { isDragging ->
                                         val elevation = if (isDragging) 8.dp else 0.dp
-                                        val itemShape = TerminalCornerShape
 
                                         val bgColor by animateColorAsState(
                                             targetValue = when {
@@ -291,12 +290,12 @@ fun ReorderPresetsSheet(
                                         Surface(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(itemShape)
+                                                .clip(TerminalCornerShape)
                                                 .clickable { togglePin(item) },
                                             shadowElevation = elevation,
                                             tonalElevation = if (item.isPinned) 1.dp else 0.dp,
                                             color = bgColor,
-                                            shape = itemShape
+                                            shape = TerminalCornerShape
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),

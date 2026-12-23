@@ -1762,7 +1762,6 @@ fun SetupBottomBar(
     isNextButtonEnabled: Boolean,
     isFinishButtonEnabled: Boolean
 ) {
-    val shape = TerminalCornerShape
     val iconDistancePx = with(LocalDensity.current) { OrpheusMotion.DistanceBase.roundToPx() }
     val setupNavIconTransition: AnimatedContentTransitionScope<Int>.() -> ContentTransform = {
         if (targetState > initialState) {
@@ -1783,7 +1782,7 @@ fun SetupBottomBar(
     Surface(
         modifier = Modifier
             .navigationBarsPadding()
-            .shadow(elevation = 8.dp, shape = shape, clip = true)
+            .shadow(elevation = 8.dp, shape = TerminalCornerShape, clip = true)
             .setupOutline(),
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = TerminalCornerShape

@@ -1,7 +1,6 @@
 package com.yuukifst.orpheus.presentation.screens
 
 import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
-import androidx.compose.ui.graphics.Shape
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 
@@ -216,7 +215,6 @@ fun AboutScreen(
             ) { index, link ->
                 AboutLinkCard(
                     link = link,
-                    shape = expressiveListShape(index = index, count = projectLinks.size),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -239,7 +237,6 @@ fun AboutScreen(
             ) { index, contributor ->
                 ContributorCard(
                     contributor = contributor,
-                    shape = expressiveListShape(index = index, count = AboutMaintainers.size),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -270,12 +267,11 @@ private fun AboutHeroCard(
     onVersionLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val heroShape = TerminalCornerShape
     val haptic = LocalHapticFeedback.current
 
     Surface(
         modifier = modifier,
-        shape = heroShape,
+        shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 2.dp,
     ) {
@@ -427,13 +423,12 @@ private fun AboutSectionHeader(
 @Composable
 private fun AboutLinkCard(
     link: ProjectLink,
-    shape: Shape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier
-            .clip(shape)
+            .clip(TerminalCornerShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = LocalIndication.current,
@@ -441,7 +436,7 @@ private fun AboutLinkCard(
                 onClickLabel = stringResource(R.string.cd_about_open_link, link.title),
                 onClick = onClick,
             ),
-        shape = shape,
+        shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 2.dp,
     ) {
@@ -502,7 +497,6 @@ private fun AboutLinkCard(
 @Composable
 private fun ContributorCard(
     contributor: Contributor,
-    shape: Shape,
     modifier: Modifier = Modifier,
     onCardClick: (() -> Unit)? = null,
 ) {
@@ -519,9 +513,9 @@ private fun ContributorCard(
 
     Surface(
         modifier = modifier
-            .clip(shape)
+            .clip(TerminalCornerShape)
             .then(clickableModifier),
-        shape = shape,
+        shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 2.dp,
     ) {
@@ -712,15 +706,6 @@ private fun SocialIconButton(
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
         )
-    }
-}
-
-private fun expressiveListShape(index: Int, count: Int): Shape {
-    return when {
-        count <= 1 -> TerminalCornerShape
-        index == 0 -> TerminalCornerShape
-        index == count - 1 -> TerminalCornerShape
-        else -> TerminalCornerShape
     }
 }
 

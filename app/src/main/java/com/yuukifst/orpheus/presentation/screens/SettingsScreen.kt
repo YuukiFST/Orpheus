@@ -95,14 +95,6 @@ fun SettingsScreen(
                     }
 
                     val totalItems = mainCategories.size + 3
-                    fun shapeFor(index: Int) =
-                        when {
-                            totalItems == 1 -> TerminalCornerShape
-                            index == 0 -> TerminalCornerShape
-                            index == totalItems - 1 -> TerminalCornerShape
-                            else -> TerminalCornerShape
-                        }
-
                     var itemIndex = 0
 
                     mainCategories.forEach { category ->
@@ -117,8 +109,7 @@ fun SettingsScreen(
                                 } else {
                                     navController.navigateSafely(Screen.SettingsCategory.createRoute(category.id))
                                 }
-                            },
-                            shape = shapeFor(itemIndex)
+                            }
                         )
                         if (itemIndex < totalItems - 1) {
                             Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
@@ -133,8 +124,7 @@ fun SettingsScreen(
                             uiState.appThemeMode,
                             mono
                         ),
-                        onClick = { navController.navigateSafely(Screen.DeviceCapabilities.route) },
-                        shape = shapeFor(itemIndex)
+                        onClick = { navController.navigateSafely(Screen.DeviceCapabilities.route) }
                     )
                     if (itemIndex < totalItems - 1) {
                         Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
@@ -150,8 +140,7 @@ fun SettingsScreen(
                         } else {
                             mono
                         },
-                        onClick = { navController.navigateSafely(Screen.Accounts.route) },
-                        shape = shapeFor(itemIndex)
+                        onClick = { navController.navigateSafely(Screen.Accounts.route) }
                     )
                     if (itemIndex < totalItems - 1) {
                         Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
@@ -165,8 +154,7 @@ fun SettingsScreen(
                             uiState.appThemeMode,
                             mono
                         ),
-                        onClick = { navController.navigateSafely("about") },
-                        shape = shapeFor(itemIndex)
+                        onClick = { navController.navigateSafely("about") }
                     )
                 }
 
@@ -188,10 +176,9 @@ fun ExpressiveNavigationItem(
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     colors: Pair<Color, Color>,
-    onClick: () -> Unit,
-    shape: androidx.compose.ui.graphics.Shape? = null
+    onClick: () -> Unit
 ) {
-    val itemShape = shape ?: TerminalCornerShape
+    val itemShape = TerminalCornerShape ?: TerminalCornerShape
     Surface(
         onClick = onClick,
         shape = itemShape,
@@ -251,10 +238,9 @@ fun ExpressiveNavigationItem(
 fun ExpressiveCategoryItem(
     category: SettingsCategory,
     onClick: () -> Unit,
-    shape: androidx.compose.ui.graphics.Shape? = null,
     customColors: Pair<Color, Color>? = null
 ) {
-    val itemShape = shape ?: TerminalCornerShape
+    val itemShape = TerminalCornerShape ?: TerminalCornerShape
     Surface(
         onClick = onClick,
         shape = itemShape,

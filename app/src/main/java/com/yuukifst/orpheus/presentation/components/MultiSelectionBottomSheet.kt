@@ -3,7 +3,6 @@ package com.yuukifst.orpheus.presentation.components
 import android.app.Activity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateDpAsState
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -93,13 +92,7 @@ fun MultiSelectionBottomSheet(
         }
     }
     
-    val evenCornerRadius = 26.dp
-    val buttonShape = TerminalCornerShape
 
-    val favoriteButtonCornerRadius by animateDpAsState(
-        targetValue = if (allAreLiked) evenCornerRadius else 60.dp,
-        animationSpec = OrpheusMotion.openDpTween(), label = "FavoriteCornerAnimation"
-    )
     val favoriteButtonContainerColor by animateColorAsState(
         targetValue = if (allAreLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         animationSpec = OrpheusMotion.openColorTween(), label = "FavoriteContainerColorAnimation"
@@ -109,9 +102,6 @@ fun MultiSelectionBottomSheet(
         animationSpec = OrpheusMotion.openColorTween(), label = "FavoriteContentColorAnimation"
     )
 
-    val favoriteButtonShape = remember(favoriteButtonCornerRadius) {
-        TerminalCornerShape
-    }
     
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -218,7 +208,7 @@ fun MultiSelectionBottomSheet(
                                     onDismiss()
                                 },
                                 elevation = FloatingActionButtonDefaults.elevation(0.dp),
-                                shape = buttonShape,
+                                shape = TerminalCornerShape,
                                 icon = {
                                     Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.cd_play_all))
                                 },
@@ -238,7 +228,7 @@ fun MultiSelectionBottomSheet(
                                     onToggleLikeAll(!allAreLiked)
                                     onDismiss()
                                 },
-                                shape = favoriteButtonShape,
+                                shape = TerminalCornerShape,
                                 colors = IconButtonDefaults.filledIconButtonColors(
                                     containerColor = favoriteButtonContainerColor,
                                     contentColor = favoriteButtonContentColor

@@ -149,7 +149,6 @@ fun AlbumCarouselSection(
         RoundedHorizontalMultiBrowseCarousel(
             state = carouselState,
             modifier = Modifier.fillMaxSize(),
-            itemCornerRadius = corner,
             suppressNoPeekSettleCorrection = requestedTargetIndex != null || programmaticScrollInProgress,
             carouselStyle = if (carouselState.pagerState.pageCount == 1) CarouselStyle.NO_PEEK else carouselStyle,
             carouselWidth = availableWidth,

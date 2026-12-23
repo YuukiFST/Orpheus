@@ -119,7 +119,6 @@ fun RoundedHorizontalMultiBrowseCarousel(
         state = state.pagerState,
         pagerSnapDistance = PagerSnapDistance.atMost(1)
     ),
-    itemCornerRadius: Dp = 16.dp,
     suppressNoPeekSettleCorrection: Boolean = false,
     carouselStyle: String,
     carouselWidth: Dp,
@@ -210,7 +209,6 @@ fun RoundedHorizontalMultiBrowseCarousel(
         modifier = modifier,
         itemSpacing = 8.dp,
         flingBehavior = flingBehavior,
-        itemCornerRadius = itemCornerRadius,
         carouselStyle = carouselStyle,
         itemKey = itemKey,
         content = content
@@ -228,7 +226,6 @@ private fun RoundedCarousel(
     modifier: Modifier = Modifier,
     itemSpacing: Dp = 0.dp,
     flingBehavior: TargetedFlingBehavior,
-    itemCornerRadius: Dp,
     carouselStyle: String,
     itemKey: ((itemIndex: Int) -> Any)? = null,
     content: @Composable (itemIndex: Int) -> Unit,
@@ -257,11 +254,8 @@ private fun RoundedCarousel(
     ) { page ->
         val carouselItemInfo = remember { CarouselItemDrawInfo() }
 
-        val cachedShape = remember(itemCornerRadius) {
-            TerminalCornerShape
-        }
 
-        val clipShape = remember(cachedShape) {
+        val clipShape = remember(TerminalCornerShape) {
             object : Shape {
                 override fun createOutline(
                     size: Size,
@@ -272,7 +266,7 @@ private fun RoundedCarousel(
                     val rect = carouselItemInfo.maskRect.intersect(layerBounds).inflate(0.5f)
 
                     val localSize = Size(rect.width, rect.height)
-                    val baseOutline = cachedShape.createOutline(localSize, layoutDirection, density)
+                    val baseOutline = TerminalCornerShape.createOutline(localSize, layoutDirection, density)
 
                     val path = Path().apply {
                         addOutline(baseOutline)

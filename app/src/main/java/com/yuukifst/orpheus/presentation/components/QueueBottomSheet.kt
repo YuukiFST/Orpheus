@@ -228,7 +228,6 @@ fun QueueBottomSheet(
     onQueueRelease: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sheetShape = TerminalCornerShape
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     var showTimerOptions by rememberSaveable { mutableStateOf(false) }
@@ -526,22 +525,6 @@ fun QueueBottomSheet(
         }
     }
 
-    val useLightweightQueueListShape by remember {
-        derivedStateOf {
-            listState.isScrollInProgress ||
-                draggingSheetFromList ||
-                isReordering ||
-                reorderHandleInUse
-        }
-    }
-    val queueListShape = remember(useLightweightQueueListShape) {
-        if (useLightweightQueueListShape) {
-            TerminalCornerShape
-        } else {
-            TerminalCornerShape
-        }
-    }
-
     fun finalizeListDrag(velocity: Float = 0f) {
         if (draggingSheetFromList) {
             updatedOnQueueRelease(listDragAccumulated, velocity)
@@ -655,7 +638,7 @@ fun QueueBottomSheet(
 
     Surface(
         modifier = modifier,
-        shape = sheetShape,
+        shape = TerminalCornerShape,
         tonalElevation = 10.dp,
         color = colors.surfaceContainer,
     ) {
@@ -710,10 +693,10 @@ fun QueueBottomSheet(
                             state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(shape = queueListShape)
+                                .clip(shape = TerminalCornerShape)
                                 .background(
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    shape = queueListShape
+                                    shape = TerminalCornerShape
                                 )
                                 .then(
                                     if (isReordering || reorderHandleInUse) {
@@ -1382,10 +1365,6 @@ fun SaveQueueAsPlaylistSheet(
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
-    val animatedAlbumCornerRadius = 60.dp
-    val albumShape = remember(animatedAlbumCornerRadius) {
-        TerminalCornerShape
-    }
 
     var playlistName by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(defaultName, selection = TextRange(defaultName.length)))
@@ -1709,8 +1688,7 @@ fun SaveQueueAsPlaylistSheet(
                         items(filteredSongs, key = { it.id }) { song ->
                             SongPickerRow(
                                 song = song,
-                                selectedSongIds = selectedSongIds,
-                                albumShape = albumShape
+                                selectedSongIds = selectedSongIds
                             )
                         }
                     }
@@ -1737,10 +1715,6 @@ fun QueuePlaylistSongItem(
     onDismissSong: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
-
-    val itemShape = TerminalCornerShape
-
-    val albumShape = TerminalCornerShape
 
     val elevation by animateDpAsState(
         targetValue = if (isDragging) 4.dp else 1.dp,
@@ -1842,13 +1816,13 @@ fun QueuePlaylistSongItem(
                     if (h != surfaceHeightPx) surfaceHeightPx = h
                 }
                 .padding(horizontal = 12.dp)
-                .clip(itemShape)
+                .clip(TerminalCornerShape)
                 .clickable(
                     enabled = currentOffsetPx == 0f
                 ) {
                     onClick()
                 },
-            shape = itemShape,
+            shape = TerminalCornerShape,
             color = backgroundColor,
             tonalElevation = elevation,
             shadowElevation = elevation
@@ -1889,11 +1863,11 @@ fun QueuePlaylistSongItem(
 
                     SmartImage(
                         model = song.albumArtUriString,
-                        shape = albumShape,
+                        shape = TerminalCornerShape,
                         contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
                         modifier = Modifier
                             .size(42.dp)
-                            .clip(albumShape),
+                            .clip(TerminalCornerShape),
                         contentScale = ContentScale.Crop,
                         targetSize = SmartImageCompactListTargetSize
                     )

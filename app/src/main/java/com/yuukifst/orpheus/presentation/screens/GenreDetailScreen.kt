@@ -590,9 +590,6 @@ fun GenreArtistHeader(
     artistName: String,
     artistImageUrl: String?
 ) {
-    val headerShape = remember {
-        TerminalCornerShape
-    }
 
     val context = LocalContext.current
     val imageRequest = remember(artistImageUrl) {
@@ -606,7 +603,7 @@ fun GenreArtistHeader(
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f),
-        shape = headerShape,
+        shape = TerminalCornerShape,
         modifier = Modifier.fillMaxWidth()
     ) {
         Surface(
@@ -746,14 +743,6 @@ fun GenreSongItemWrapper(
     val isLastAlbumInSection = item.isLastAlbumInSection
     val useArtistStyle = item.useArtistStyle
 
-    val songItemShape = remember(isFirstInAlbum, isLastInAlbum) {
-        when {
-            isFirstInAlbum && isLastInAlbum -> TerminalCornerShape
-            isFirstInAlbum -> TerminalCornerShape
-            isLastInAlbum -> TerminalCornerShape
-            else -> TerminalCornerShape
-        }
-    }
     
     val containerShape = remember(isLastInAlbum, isLastAlbumInSection) {
         if (isLastInAlbum && isLastAlbumInSection) {
@@ -782,7 +771,7 @@ fun GenreSongItemWrapper(
                  isPlaying = isPlaying,
                  isCurrentSong = isCurrent,
                  showAlbumArt = false,
-                 customShape = songItemShape,
+                 customShape = TerminalCornerShape,
                  onClick = { onSongClick(song) },
                  onMoreOptionsClick = onMoreOptionsClick
              )

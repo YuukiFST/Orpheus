@@ -869,8 +869,7 @@ private fun CustomVerticalSlider(
         }
     }
     
-    val starShape = remember { TerminalCornerShape }
-    val finalShape = thumbShape ?: starShape
+    val finalShape = thumbShape ?: TerminalCornerShape
     
     val thumbPath = remember(thumbSizePx, finalShape) {
         val outline = finalShape.createOutline(

@@ -51,7 +51,6 @@ import androidx.media3.common.util.UnstableApi
 import coil.size.Size
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.data.preferences.sanitizeNavBarCornerRadius
 import com.yuukifst.orpheus.presentation.components.OptimizedAlbumArt
 import com.yuukifst.orpheus.presentation.components.WavySliderExpressive
 import com.yuukifst.orpheus.presentation.components.player.AnimatedPlaybackControls
@@ -70,16 +69,10 @@ fun ExternalPlayerOverlay(
 ) {
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val playbackPosition by playerViewModel.currentPlaybackPosition.collectAsStateWithLifecycle()
-    val navBarCornerRadiusRaw by playerViewModel.navBarCornerRadius.collectAsStateWithLifecycle()
-    val navBarCornerRadius = sanitizeNavBarCornerRadius(navBarCornerRadiusRaw)
     val currentSong = stablePlayerState.currentSong
 
     var sheetVisible by remember { mutableStateOf(true) }
     var awaitingSong by remember { mutableStateOf(true) }
-
-    val sheetShape = remember(navBarCornerRadius) {
-        TerminalCornerShape
-    }
 
     val controlAnimationSpec = remember {
         spring<Float>(
@@ -132,7 +125,7 @@ fun ExternalPlayerOverlay(
             Surface(
                 tonalElevation = 12.dp,
                 shadowElevation = 20.dp,
-                shape = sheetShape,
+                shape = TerminalCornerShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier

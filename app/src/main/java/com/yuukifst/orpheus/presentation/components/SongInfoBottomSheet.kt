@@ -10,7 +10,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateDpAsState
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
@@ -55,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -201,23 +199,10 @@ fun SongInfoBottomSheet(
         }
     }
 
-    val evenCornerRadiusElems = 26.dp
-
-    val albumArtShape = remember(evenCornerRadiusElems) {
-        TerminalCornerShape
-    }
-    val playButtonShape = remember(evenCornerRadiusElems) {
-        TerminalCornerShape
-    }
-
     val sheetState = rememberModalSheetState(
         confirmValueChange = { true }
     )
 
-    val favoriteButtonCornerRadius by animateDpAsState(
-        targetValue = if (isFavorite) evenCornerRadiusElems else 60.dp,
-        animationSpec = OrpheusMotion.openDpTween(), label = "FavoriteCornerAnimation"
-    )
     val favoriteButtonContainerColor by animateColorAsState(
         targetValue = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         animationSpec = OrpheusMotion.openColorTween(), label = "FavoriteContainerColorAnimation"
@@ -226,15 +211,6 @@ fun SongInfoBottomSheet(
         targetValue = if (isFavorite) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = OrpheusMotion.openColorTween(), label = "FavoriteContentColorAnimation"
     )
-    val favoriteButtonShape = remember(favoriteButtonCornerRadius) {
-        TerminalCornerShape
-    }
-    val infoSegmentContainerShape = remember {
-        TerminalCornerShape
-    }
-    val infoSegmentItemShape = remember {
-        TerminalCornerShape
-    }
 
     val audioMetaLabel = remember(audioMeta) {
         val meta = audioMeta ?: return@remember null
@@ -295,7 +271,7 @@ fun SongInfoBottomSheet(
                             SmartImage(
                                 model = song.albumArtUriString,
                                 contentDescription = stringResource(R.string.widget_album_art),
-                                shape = albumArtShape,
+                                shape = TerminalCornerShape,
                                 modifier = Modifier.size(80.dp),
                                 contentScale = ContentScale.Crop
                             )
@@ -372,7 +348,7 @@ fun SongInfoBottomSheet(
                                                         .fillMaxHeight(),
                                                     onClick = onPlaySong,
                                                     elevation = FloatingActionButtonDefaults.elevation(0.dp),
-                                                    shape = playButtonShape,
+                                                    shape = TerminalCornerShape,
                                                     icon = {
                                                         Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.cd_play_song_action))
                                                     },
@@ -389,7 +365,7 @@ fun SongInfoBottomSheet(
                                                         .weight(0.25f)
                                                         .fillMaxHeight(),
                                                     onClick = onToggleFavorite,
-                                                    shape = favoriteButtonShape,
+                                                    shape = TerminalCornerShape,
                                                     colors = IconButtonDefaults.filledIconButtonColors(
                                                         containerColor = favoriteButtonContainerColor,
                                                         contentColor = favoriteButtonContentColor
@@ -591,14 +567,13 @@ fun SongInfoBottomSheet(
                                             Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clip(infoSegmentContainerShape),
+                                                    .clip(TerminalCornerShape),
                                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
                                                 SongInfoSegmentedListItem(
                                                     headline = stringResource(R.string.song_info_label_duration),
                                                     supporting = formatDuration(song.duration),
                                                     icon = Icons.Rounded.Schedule,
-                                                    shape = infoSegmentItemShape,
                                                 )
 
                                                 if (!song.genre.isNullOrEmpty()) {
@@ -606,7 +581,6 @@ fun SongInfoBottomSheet(
                                                         headline = stringResource(R.string.song_field_genre),
                                                         supporting = song.genre,
                                                         icon = Icons.Rounded.MusicNote,
-                                                        shape = infoSegmentItemShape,
                                                         onClick = onNavigateToGenre,
                                                     )
                                                 }
@@ -615,7 +589,6 @@ fun SongInfoBottomSheet(
                                                     headline = stringResource(R.string.song_field_album),
                                                     supporting = song.album,
                                                     icon = Icons.Rounded.Album,
-                                                    shape = infoSegmentItemShape,
                                                     onClick = onNavigateToAlbum,
                                                 )
 
@@ -623,7 +596,6 @@ fun SongInfoBottomSheet(
                                                     headline = stringResource(R.string.song_field_artist),
                                                     supporting = song.displayArtist,
                                                     icon = Icons.Rounded.Person,
-                                                    shape = infoSegmentItemShape,
                                                     onClick = {
                                                         if (song.artists.size > 1) {
                                                             showArtistPicker = true
@@ -638,7 +610,6 @@ fun SongInfoBottomSheet(
                                                         headline = stringResource(R.string.song_info_label_song_metadata),
                                                         supporting = audioMetaLabel,
                                                         icon = Icons.Rounded.Info,
-                                                        shape = infoSegmentItemShape,
                                                     )
                                                 }
 
@@ -646,7 +617,6 @@ fun SongInfoBottomSheet(
                                                     headline = songLocationInfo.label,
                                                     supporting = songLocationInfo.value,
                                                     icon = if (songLocationInfo.isCloud) Icons.Rounded.Cloud else Icons.Rounded.AudioFile,
-                                                    shape = infoSegmentItemShape,
                                                 )
                                             }
                                         }
@@ -1038,12 +1008,11 @@ private fun SongInfoSegmentedListItem(
     headline: String,
     supporting: String,
     icon: ImageVector,
-    shape: Shape,
     onClick: (() -> Unit)? = null,
 ) {
     val modifier = Modifier
         .fillMaxWidth()
-        .clip(shape)
+        .clip(TerminalCornerShape)
         .let { baseModifier ->
             if (onClick != null) {
                 baseModifier.clickable(onClickLabel = headline, role = Role.Button, onClick = onClick)
@@ -1054,7 +1023,7 @@ private fun SongInfoSegmentedListItem(
 
     Surface(
         modifier = modifier,
-        shape = shape,
+        shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         ListItem(

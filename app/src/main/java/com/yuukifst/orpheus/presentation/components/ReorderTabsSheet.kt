@@ -224,12 +224,11 @@ fun FloatingToolBar(
     onReset: () -> Unit,
     onClick: () -> Unit,
 ){
-    val backgroundShape = TerminalCornerShape
     Box(
         modifier = Modifier
             .padding(8.dp)
             .background(
-                shape = backgroundShape,
+                shape = TerminalCornerShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh
             )
     ){

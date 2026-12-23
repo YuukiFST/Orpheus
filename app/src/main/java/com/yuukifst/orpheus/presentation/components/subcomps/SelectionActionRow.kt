@@ -48,11 +48,8 @@ fun SelectionActionRow(
     onDeselect: () -> Unit,
     onOptionsClick: () -> Unit
 ) {
-    val leftSegmentShape = TerminalCornerShape
     
-    val rightSegmentShape = TerminalCornerShape
     
-    val optionsShape = TerminalCornerShape
     
     Row(
         modifier = Modifier
@@ -67,7 +64,7 @@ fun SelectionActionRow(
         ) {
             OrpheusFilledTonalButton(
                 onClick = onSelectAll,
-                shape = leftSegmentShape,
+                shape = TerminalCornerShape,
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -90,7 +87,7 @@ fun SelectionActionRow(
             
             OrpheusFilledTonalButton(
                 onClick = onDeselect,
-                shape = rightSegmentShape,
+                shape = TerminalCornerShape,
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.secondary,
                     contentColor = MaterialTheme.colorScheme.onSecondary
@@ -115,7 +112,7 @@ fun SelectionActionRow(
         
         OrpheusFilledTonalButton(
             onClick = onOptionsClick,
-            shape = optionsShape,
+            shape = TerminalCornerShape,
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -137,7 +134,6 @@ fun SelectionCountPill(
     selectedCount: Int,
     modifier: Modifier = Modifier
 ) {
-    val pillShape = TerminalCornerShape
     
     AnimatedVisibility(
         visible = selectedCount > 0,
@@ -155,7 +151,7 @@ fun SelectionCountPill(
         modifier = modifier
     ) {
         Surface(
-            shape = pillShape,
+            shape = TerminalCornerShape,
             color = MaterialTheme.colorScheme.primaryContainer,
             shadowElevation = 6.dp,
             tonalElevation = 2.dp,

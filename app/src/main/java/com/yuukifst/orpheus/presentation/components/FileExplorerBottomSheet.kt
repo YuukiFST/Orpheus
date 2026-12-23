@@ -500,7 +500,6 @@ private fun FileExplorerItem(
     onNavigate: () -> Unit,
     onToggleAllowed: () -> Unit
 ) {
-    val shape = TerminalCornerShape
 
     val containerColor = if (isBlocked) {
         MaterialTheme.colorScheme.errorContainer
@@ -523,7 +522,7 @@ private fun FileExplorerItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(TerminalCornerShape)
             .background(containerColor)
             .clickable(enabled = true) { onNavigate() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -533,7 +532,7 @@ private fun FileExplorerItem(
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .clip(shape)
+                .clip(TerminalCornerShape)
                 .background(containerColor),
             contentAlignment = Alignment.Center
         ) {

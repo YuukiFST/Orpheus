@@ -44,14 +44,13 @@ fun PlaylistCreationTypeDialog(
 ) {
     if (!visible) return
 
-    val dialogShape = TerminalCornerShape
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = true)
     ) {
         Surface(
-            shape = dialogShape,
+            shape = TerminalCornerShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp
         ) {

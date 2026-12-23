@@ -239,11 +239,6 @@ fun SongPickerSelectionPane(
             .map<List<Song>, List<Song>?> { it }
     }.collectAsStateWithLifecycle(initialValue = searchResultsInitialValue)
 
-    val animatedAlbumCornerRadius = 60.dp
-    val albumShape = remember(animatedAlbumCornerRadius) {
-        TerminalCornerShape
-    }
-
     Column(
         modifier = modifier.fillMaxSize()
     ) {
@@ -308,7 +303,6 @@ fun SongPickerSelectionPane(
                     filteredSongs = displayed,
                     isLoading = searchResults == null,
                     selectedSongIds = selectedSongIds,
-                    albumShape = albumShape,
                     searchQuery = searchQuery,
                     modifier = Modifier.weight(1f),
                     contentPadding = contentPadding
@@ -318,7 +312,6 @@ fun SongPickerSelectionPane(
                 SongPickerPagingList(
                     pagedSongs = pagedFavoriteSongs,
                     selectedSongIds = selectedSongIds,
-                    albumShape = albumShape,
                     tabId = LibraryTabId.LIKED,
                     storageFilter = storageFilter,
                     modifier = Modifier.weight(1f),
@@ -329,7 +322,6 @@ fun SongPickerSelectionPane(
                 SongPickerPagingList(
                     pagedSongs = pagedSongs,
                     selectedSongIds = selectedSongIds,
-                    albumShape = albumShape,
                     tabId = LibraryTabId.SONGS,
                     storageFilter = storageFilter,
                     modifier = Modifier.weight(1f),
@@ -386,7 +378,6 @@ private fun SongPickerSearchField(
 fun SongPickerPagingList(
     pagedSongs: LazyPagingItems<Song>,
     selectedSongIds: MutableMap<String, Boolean>,
-    albumShape: androidx.compose.ui.graphics.Shape,
     tabId: LibraryTabId,
     storageFilter: StorageFilter,
     modifier: Modifier = Modifier,
@@ -460,8 +451,7 @@ fun SongPickerPagingList(
                         if (song != null) {
                             SongPickerRow(
                                 song = song,
-                                selectedSongIds = selectedSongIds,
-                                albumShape = albumShape
+                                selectedSongIds = selectedSongIds
                             )
                         } else {
                             SongPickerPlaceholderRow()
@@ -514,8 +504,7 @@ fun SongPickerPagingList(
 @Composable
 internal fun SongPickerRow(
     song: Song,
-    selectedSongIds: MutableMap<String, Boolean>,
-    albumShape: androidx.compose.ui.graphics.Shape
+    selectedSongIds: MutableMap<String, Boolean>
 ) {
     Row(
         Modifier
@@ -549,7 +538,7 @@ internal fun SongPickerRow(
             SmartImage(
                 model = song.albumArtUriString,
                 contentDescription = song.title,
-                shape = albumShape,
+                shape = TerminalCornerShape,
                 targetSize = Size(168, 168),
                 modifier = Modifier.fillMaxSize()
             )
@@ -695,7 +684,6 @@ fun SongPickerList(
     filteredSongs: ImmutableList<Song>,
     isLoading: Boolean,
     selectedSongIds: MutableMap<String, Boolean>,
-    albumShape: androidx.compose.ui.graphics.Shape,
     searchQuery: String = "",
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(bottom = 100.dp, top = 20.dp)
@@ -774,8 +762,7 @@ fun SongPickerList(
                 items(filteredSongs, key = { it.id }) { song ->
                     SongPickerRow(
                         song = song,
-                        selectedSongIds = selectedSongIds,
-                        albumShape = albumShape
+                        selectedSongIds = selectedSongIds
                     )
                 }
             }

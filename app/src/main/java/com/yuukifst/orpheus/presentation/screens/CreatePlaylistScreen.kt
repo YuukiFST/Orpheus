@@ -105,7 +105,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -835,12 +834,6 @@ private fun PlaylistFormContent(
                              },
                              label = "shape_transition"
                          ) { currentShapeType ->
-                             val currentShape: Shape = when(currentShapeType) {
-                                 PlaylistShapeType.Circle -> TerminalCornerShape
-                                 PlaylistShapeType.SmoothRect -> TerminalCornerShape
-                                 PlaylistShapeType.RotatedPill -> TerminalCornerShape
-                                 PlaylistShapeType.Star -> TerminalCornerShape
-                             }
                              
                              val shapeMod = if(currentShapeType == PlaylistShapeType.RotatedPill) Modifier.graphicsLayer(rotationZ = 45f) else Modifier
                              val iconMod = if(currentShapeType == PlaylistShapeType.RotatedPill) Modifier.graphicsLayer(rotationZ = -45f) else Modifier
@@ -851,7 +844,7 @@ private fun PlaylistFormContent(
                                      .size(180.dp)
                                      .then(scaleMod)
                                      .then(shapeMod)
-                                     .clip(currentShape)
+                                     .clip(TerminalCornerShape)
                                      .background(Color(form.selectedColor)),
                                  contentAlignment = Alignment.Center
                              ) {
@@ -1092,12 +1085,6 @@ private fun PlaylistFormContent(
                          item {
                              PlaylistShapeType.entries.forEach { shapeType ->
                                  val isSelected = form.selectedShapeType == shapeType
-                                 val previewShape = when(shapeType) {
-                                     PlaylistShapeType.Circle -> TerminalCornerShape
-                                     PlaylistShapeType.SmoothRect -> TerminalCornerShape
-                                     PlaylistShapeType.RotatedPill -> TerminalCornerShape
-                                     PlaylistShapeType.Star -> TerminalCornerShape
-                                 }
 
                                  val rotationM = if(shapeType == PlaylistShapeType.RotatedPill) Modifier.graphicsLayer(rotationZ = 45f) else Modifier
 
@@ -1115,7 +1102,7 @@ private fun PlaylistFormContent(
                                              modifier = Modifier
                                                  .size(50.dp)
                                                  .then(rotationM)
-                                                 .clip(previewShape)
+                                                 .clip(TerminalCornerShape)
                                                  .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant),
                                              contentAlignment = Alignment.Center
                                          ) {}
@@ -1185,7 +1172,6 @@ fun ExpressiveButtonGroup(
     ) {
         items.forEachIndexed { index, title ->
             val isSelected = selectedIndex == index
-            val shape = if (isSelected) TerminalCornerShape else TerminalCornerShape
             val containerColor by animateColorAsState(
                 if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
                 label = "ButtonColor"
@@ -1199,7 +1185,7 @@ fun ExpressiveButtonGroup(
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
-                    .clip(shape)
+                    .clip(TerminalCornerShape)
                     .background(containerColor)
                     .clickable { onItemClick(index) },
                 contentAlignment = Alignment.Center

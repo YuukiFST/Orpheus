@@ -359,7 +359,6 @@ private fun ExpressiveMorphingToggle(
     onOptionSelected: (TransitionMode) -> Unit
 ) {
     val selectedIndex = if (selectedOption == TransitionMode.OVERLAP) 1 else 0
-    val shape = TerminalCornerShape
     val crossfadeLabel = stringResource(R.string.presentation_batch_d_transition_mode_crossfade)
     val noneLabel = stringResource(R.string.presentation_batch_d_transition_mode_none)
 
@@ -367,7 +366,7 @@ private fun ExpressiveMorphingToggle(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
-            .clip(shape)
+            .clip(TerminalCornerShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(4.dp)
     ) {

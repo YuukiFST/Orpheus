@@ -637,7 +637,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         .fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TransportButtons(isPlaying = isPlaying, gap = 8.dp)
+                    TransportButtons(isPlaying = isPlaying)
                 }
             }
         }
@@ -696,7 +696,7 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
                         .fillMaxHeight(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TransportButtons(isPlaying = isPlaying, gap = 8.dp)
+                    TransportButtons(isPlaying = isPlaying)
                 }
             }
         }
@@ -848,21 +848,21 @@ class OrpheusGlanceWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun RowScope.TransportButtons(isPlaying: Boolean, gap: Dp) {
+    private fun RowScope.TransportButtons(isPlaying: Boolean) {
         val buttonModifier = GlanceModifier.defaultWeight().fillMaxHeight()
         PreviousButtonGlance(
             modifier = buttonModifier,
             iconColor = GlanceTheme.colors.onSecondaryContainer,
             backgroundColor = GlanceTheme.colors.secondaryContainer
         )
-        Spacer(GlanceModifier.width(gap))
+        Spacer(GlanceModifier.width(8.dp))
         PlayPauseButtonGlance(
             modifier = buttonModifier,
             isPlaying = isPlaying,
             iconColor = GlanceTheme.colors.onPrimaryContainer,
             backgroundColor = GlanceTheme.colors.primaryContainer
         )
-        Spacer(GlanceModifier.width(gap))
+        Spacer(GlanceModifier.width(8.dp))
         NextButtonGlance(
             modifier = buttonModifier,
             iconColor = GlanceTheme.colors.onSecondaryContainer,

@@ -59,7 +59,6 @@ internal fun MiniPlayerContentInternal(
     canScroll: Boolean = true
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    val controlsEnabled = true
 
     val previousInteraction = remember { MutableInteractionSource() }
     val playPauseInteraction = remember { MutableInteractionSource() }
@@ -125,7 +124,7 @@ internal fun MiniPlayerContentInternal(
                 .clickable(
                     interactionSource = previousInteraction,
                     indication = miniPlayerIndication,
-                    enabled = controlsEnabled
+                    enabled = true
                 ) {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onPrevious()
@@ -150,7 +149,7 @@ internal fun MiniPlayerContentInternal(
                 .clickable(
                     interactionSource = playPauseInteraction,
                     indication = miniPlayerIndication,
-                    enabled = controlsEnabled
+                    enabled = true
                 ) {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onPlayPause()
@@ -174,7 +173,7 @@ internal fun MiniPlayerContentInternal(
                 .clickable(
                     interactionSource = nextInteraction,
                     indication = miniPlayerIndication,
-                    enabled = controlsEnabled
+                    enabled = true
                 ) { onNext() },
             contentAlignment = Alignment.Center
         ) {

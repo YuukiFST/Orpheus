@@ -1981,7 +1981,6 @@ private fun LibraryTabGridItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = TerminalCornerShape
     val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
     val iconContainer = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
     val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
@@ -1989,9 +1988,9 @@ private fun LibraryTabGridItem(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(TerminalCornerShape)
             .clickable(onClick = onClick),
-        shape = shape,
+        shape = TerminalCornerShape,
         color = containerColor,
         tonalElevation = if (isSelected) 6.dp else 2.dp
     ) {
@@ -2552,7 +2551,6 @@ fun AlbumGridItemRedesigned(
 
     val gradientBaseColor = itemDesignColorScheme.primaryContainer
     val onGradientColor = itemDesignColorScheme.onPrimaryContainer
-    val cardShape = TerminalCornerShape
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.985f else 1f,
         animationSpec = tween(
@@ -2573,13 +2571,13 @@ fun AlbumGridItemRedesigned(
     if (isLoading) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = cardShape,
+            shape = TerminalCornerShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
         ) {
             Column(
                 modifier = Modifier.background(
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = cardShape
+                    shape = TerminalCornerShape
                 )
             ) {
                 ShimmerBox(
@@ -2627,13 +2625,13 @@ fun AlbumGridItemRedesigned(
                         Modifier.border(
                             width = selectionBorderWidth,
                             color = MaterialTheme.colorScheme.primary,
-                            shape = cardShape
+                            shape = TerminalCornerShape
                         )
                     } else {
                         Modifier
                     }
                 )
-                .clip(cardShape)
+                .clip(TerminalCornerShape)
                 .combinedClickable(
                     onClick = {
                         if (isSelectionMode) {
@@ -2644,14 +2642,14 @@ fun AlbumGridItemRedesigned(
                     },
                     onLongClick = onLongPress
                 ),
-            shape = cardShape,
+            shape = TerminalCornerShape,
             colors = CardDefaults.cardColors(containerColor = itemDesignColorScheme.surfaceVariant.copy(alpha = 0.3f))
         ) {
             Box {
                 Column(
                     modifier = Modifier.background(
                         color = gradientBaseColor,
-                        shape = cardShape
+                        shape = TerminalCornerShape
                     )
                 ) {
                     Box(contentAlignment = Alignment.BottomStart) {
@@ -2829,7 +2827,6 @@ fun AlbumListItem(
 
     val gradientBaseColor = itemDesignColorScheme.primaryContainer
     val onGradientColor = itemDesignColorScheme.onPrimaryContainer
-    val cardShape = TerminalCornerShape
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.99f else 1f,
         animationSpec = tween(durationMillis = OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut),
@@ -2846,7 +2843,7 @@ fun AlbumListItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(80.dp),
-            shape = cardShape,
+            shape = TerminalCornerShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
         ) {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -2888,13 +2885,13 @@ fun AlbumListItem(
                         Modifier.border(
                             width = selectionBorderWidth,
                             color = MaterialTheme.colorScheme.primary,
-                            shape = cardShape
+                            shape = TerminalCornerShape
                         )
                     } else {
                         Modifier
                     }
                 )
-                .clip(cardShape)
+                .clip(TerminalCornerShape)
                 .combinedClickable(
                     onClick = {
                         if (isSelectionMode) {
@@ -2905,7 +2902,7 @@ fun AlbumListItem(
                     },
                     onLongClick = onLongPress
                 ),
-            shape = cardShape,
+            shape = TerminalCornerShape,
             colors = CardDefaults.cardColors(containerColor = itemDesignColorScheme.surfaceVariant.copy(alpha = 0.3f))
         ) {
             Box(modifier = Modifier.fillMaxSize()) {

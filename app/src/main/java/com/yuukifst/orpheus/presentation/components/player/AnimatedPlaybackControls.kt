@@ -147,12 +147,11 @@ fun AnimatedPlaybackControls(
                 animationSpec = pressAnimationSpec,
                 label = "playWeight"
             )
-            val playShape = TerminalCornerShape
             Box(
                 modifier = Modifier
                     .weight(playWeight)
                     .fillMaxHeight()
-                    .clip(playShape)
+                    .clip(TerminalCornerShape)
                     .background(colorPlayPause)
                     .clickable(role = Role.Button) {
                         lastClicked = PlaybackButtonType.PLAY_PAUSE

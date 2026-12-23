@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -118,10 +117,6 @@ internal fun PlayerArtistPickerBottomSheet(
                     PlayerArtistShortcutCard(
                         artist = item.artist,
                         isPrimary = item.isPrimary,
-                        shape = artistShortcutShape(
-                            index = index,
-                            count = shortcutItems.size
-                        ),
                         onClick = { onArtistClick(item.artist) }
                     )
                 }
@@ -136,7 +131,6 @@ internal fun PlayerArtistPickerBottomSheet(
 private fun PlayerArtistShortcutCard(
     artist: Artist,
     isPrimary: Boolean,
-    shape: RoundedCornerShape,
     onClick: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -172,7 +166,7 @@ private fun PlayerArtistShortcutCard(
         onClick = onClick,
         color = containerColor,
         contentColor = contentColor,
-        shape = shape,
+        shape = TerminalCornerShape,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -251,14 +245,3 @@ private fun PlayerArtistShortcutCard(
     }
 }
 
-private fun artistShortcutShape(
-    index: Int,
-    count: Int
-): RoundedCornerShape {
-    return when {
-        count <= 1 -> TerminalCornerShape
-        index == 0 -> TerminalCornerShape
-        index == count - 1 -> TerminalCornerShape
-        else -> TerminalCornerShape
-    }
-}

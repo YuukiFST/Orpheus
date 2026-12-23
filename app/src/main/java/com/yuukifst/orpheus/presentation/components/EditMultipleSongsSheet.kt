@@ -172,7 +172,6 @@ private fun EditMultipleSongsContent(
         disabledIndicatorColor = Color.Transparent,
     )
 
-    val textFieldShape = TerminalCornerShape
 
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
@@ -288,8 +287,7 @@ private fun EditMultipleSongsContent(
                             artistField.value ?: "",
                         icon = Icons.Rounded.Person,
                         tint = MaterialTheme.colorScheme.primary,
-                        textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape
+                        textFieldColors = textFieldColors
                     )
                 }
 
@@ -304,8 +302,7 @@ private fun EditMultipleSongsContent(
                             albumField.value ?: "",
                         icon = Icons.Rounded.Album,
                         tint = MaterialTheme.colorScheme.tertiary,
-                        textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape
+                        textFieldColors = textFieldColors
                     )
                 }
 
@@ -320,8 +317,7 @@ private fun EditMultipleSongsContent(
                             albumArtistField.value ?: "",
                         icon = Icons.Rounded.Person,
                         tint = MaterialTheme.colorScheme.secondary,
-                        textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape
+                        textFieldColors = textFieldColors
                     )
                 }
 
@@ -336,8 +332,7 @@ private fun EditMultipleSongsContent(
                             genreField.value ?: "",
                         icon = Icons.Rounded.Category,
                         tint = MaterialTheme.colorScheme.secondary,
-                        textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape
+                        textFieldColors = textFieldColors
                     )
                 }
 
@@ -349,8 +344,7 @@ private fun EditMultipleSongsContent(
                         placeholder = stringResource(R.string.batch_edit_optional),
                         icon = Icons.Rounded.MusicNote,
                         tint = MaterialTheme.colorScheme.tertiary,
-                        textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape
+                        textFieldColors = textFieldColors
                     )
                 }
 
@@ -363,7 +357,6 @@ private fun EditMultipleSongsContent(
                         icon = Icons.Rounded.RepeatOne,
                         tint = MaterialTheme.colorScheme.primary,
                         textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape,
                         keyboardType = KeyboardType.Decimal
                     )
                 }
@@ -377,7 +370,6 @@ private fun EditMultipleSongsContent(
                         icon = Icons.Rounded.Repeat,
                         tint = MaterialTheme.colorScheme.tertiary,
                         textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape,
                         keyboardType = KeyboardType.Decimal
                     )
                 }
@@ -450,7 +442,6 @@ private fun BatchEditField(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tint: Color,
     textFieldColors: TextFieldColors,
-    textFieldShape: androidx.compose.ui.graphics.Shape,
     keyboardType: KeyboardType = KeyboardType.Text
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -462,7 +453,7 @@ private fun BatchEditField(
         )
         OutlinedTextField(
             value = value,
-            shape = textFieldShape,
+            shape = TerminalCornerShape,
             colors = textFieldColors,
             onValueChange = onValueChange,
             placeholder = { Text(placeholder) },

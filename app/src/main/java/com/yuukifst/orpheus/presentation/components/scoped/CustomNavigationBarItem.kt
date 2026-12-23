@@ -83,8 +83,6 @@ fun RowScope.CustomNavigationBarItem(
     val iconWidth = 48.dp
     val iconHeight = 24.dp
     val indicatorPadding = 4.dp
-    val indicatorShape = TerminalCornerShape
-    val iconShape = TerminalCornerShape
 
     Column(
         modifier = modifier
@@ -135,7 +133,7 @@ fun RowScope.CustomNavigationBarItem(
                         )
                         .background(
                             color = indicatorColor.copy(alpha = 0.12f),
-                            shape = indicatorShape
+                            shape = TerminalCornerShape
                         )
                 )
             }
@@ -144,7 +142,7 @@ fun RowScope.CustomNavigationBarItem(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(iconWidth, iconHeight)
-                    .clip(iconShape)
+                    .clip(TerminalCornerShape)
             ) {
                 CompositionLocalProvider(LocalContentColor provides iconColor) {
                     Box(

@@ -1836,7 +1836,6 @@ private fun LyricsTrackInfo(
 ) {
     if (song == null) return
 
-    val albumShape = TerminalCornerShape
 
     
     
@@ -1862,7 +1861,7 @@ private fun LyricsTrackInfo(
     ) {
         SmartImage(
             model = song.albumArtUriString ?: R.drawable.rounded_album_24,
-            shape = albumShape,
+            shape = TerminalCornerShape,
             contentDescription = stringResource(R.string.cd_cover_art),
             modifier = Modifier
                 .size(66.dp)
@@ -1870,7 +1869,7 @@ private fun LyricsTrackInfo(
                 .graphicsLayer {
                     rotationZ = currentRotation.value % 360f
                 }
-                .clip(albumShape),
+                .clip(TerminalCornerShape),
             contentScale = ContentScale.Crop
         )
 

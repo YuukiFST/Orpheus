@@ -431,21 +431,16 @@ private fun CollapsibleAlbumSectionHeader(
     }
 
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f)
-    val shape = if (isExpanded) {
-        TerminalCornerShape
-    } else {
-        TerminalCornerShape
-    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(containerColor, shape)
+            .background(containerColor, TerminalCornerShape)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(shape)
+                .clip(TerminalCornerShape)
                 .clickable(onClick = onToggleExpanded)
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -515,12 +510,6 @@ private fun ArtistAlbumSectionSongItem(
 ) {
     val isLastSong = songIndex == songCount - 1
 
-    val songItemShape = when {
-        songCount == 1 -> TerminalCornerShape
-        songIndex == 0 -> TerminalCornerShape
-        isLastSong -> TerminalCornerShape
-        else -> TerminalCornerShape
-    }
 
     val containerShape = if (isLastSong) {
         TerminalCornerShape
@@ -546,7 +535,7 @@ private fun ArtistAlbumSectionSongItem(
                 isCurrentSong = isCurrentSong,
                 isPlaying = isPlaying,
                 showAlbumArt = false,
-                customShape = songItemShape,
+                customShape = TerminalCornerShape,
                 onMoreOptionsClick = { onMoreOptionsClick() },
                 onClick = onSongClick
             )
