@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Downloads screen -->
     <string name="downloads_title">Downloads</string>
     <string name="downloads_empty">No downloads yet</string>
     <string name="downloads_section_downloading">Downloading</string>
@@ -28,7 +27,6 @@
     <string name="downloads_snackbar_deleted">Download deleted</string>
     <string name="downloads_snackbar_renamed">Download renamed</string>
 
-    <!-- Download queue feedback on YouTube search -->
     <string name="downloads_action_download">Download</string>
     <string name="downloads_snackbar_added">Added to download queue</string>
     <string name="downloads_snackbar_added_next">Will download next</string>

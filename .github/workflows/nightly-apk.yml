@@ -2,7 +2,6 @@ name: Build Nightly APK
 
 on:
   schedule:
-    # Runs at 02:17 America/Buenos_Aires.
     - cron: '17 5 * * *'
   workflow_dispatch:
 
@@ -96,11 +95,6 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # The keystore password must never be hardcoded here: this file is public and the
-      # cached .jks is restorable by fork-PR workflow runs, so a literal password hands
-      # out the CI signing identity. Use the CI_KEYSTORE_PASSWORD repo secret for a
-      # stable cached keystore; without the secret, fall back to an uncached throwaway
-      # keystore with a random one-off password (signature varies per run).
       - name: Resolve CI keystore password
         env:
           CI_KEYSTORE_PASSWORD: ${{ secrets.CI_KEYSTORE_PASSWORD }}

@@ -2,7 +2,6 @@ package com.yuukifst.orpheus.data.backup.validation
 
 import android.content.Context
 import android.net.Uri
-import androidx.documentfile.provider.DocumentFile
 import com.yuukifst.orpheus.data.backup.format.BackupReader
 import com.yuukifst.orpheus.data.backup.format.BackupFormatDetector
 import com.yuukifst.orpheus.data.backup.model.BackupManifest
@@ -28,9 +27,8 @@ class BackupFileValidator @Inject constructor(
 
     fun validate(uri: Uri): BackupValidationResult {
         val errors = mutableListOf<ValidationError>()
-        val docFile = DocumentFile.fromSingleUri(context, uri)
-        val fileName = docFile?.name
-        val fileSize = docFile?.length()?.takeIf { it > 0L }
+        val (fileName, size) = context.queryUriMetadata(uri)
+        val fileSize = size.takeIf { it > 0L }
 
         val format = try {
             context.contentResolver.openInputStream(uri)?.use { input ->

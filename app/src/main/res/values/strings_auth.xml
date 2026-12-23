@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Shared login / streaming auth -->
     <string name="auth_cd_back">Back</string>
 
-    <!-- Navidrome / Subsonic -->
     <string name="cd_navidrome_logo">Navidrome</string>
-
-    <!-- Jellyfin -->
-
 
 </resources>

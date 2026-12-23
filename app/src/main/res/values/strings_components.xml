@@ -13,7 +13,6 @@
     <string name="widget_tap_to_play">Tap to play</string>
     <string name="cd_repeat">Repeat</string>
 
-    <!-- Lyrics more bottom sheet -->
     <string name="lyrics_more_appearance">Appearance</string>
     <string name="lyrics_more_alignment">Alignment</string>
     <string name="lyrics_more_controls">Controls</string>
@@ -29,9 +28,6 @@
     <string name="cd_lyrics_align_center">Align lyrics center</string>
     <string name="cd_lyrics_align_right">Align lyrics right</string>
 
-    <!-- No internet -->
-
-    <!-- Equalizer preset dialogs -->
     <string name="equalizer_save_custom_preset_title">Save custom preset</string>
     <string name="equalizer_save_custom_preset_body">Enter a name for your custom equalizer preset.</string>
     <string name="equalizer_preset_name_label">Preset name</string>
@@ -48,7 +44,6 @@
     <string name="song_field_genre">Genre</string>
     <string name="song_field_composer">Composer</string>
 
-    <!-- Edit song metadata sheet -->
     <string name="edit_song_info_dialog_title">Editing song metadata</string>
     <string name="edit_song_info_dialog_body">Editing a song\'s metadata can affect how it\'s displayed and organized in your library. Changes are permanent and may not be reversible.</string>
     <string name="edit_song_got_it">Got it</string>
@@ -73,7 +68,6 @@
     <string name="edit_song_apply_cover_art">Apply cover art</string>
     <string name="edit_song_unable_to_load_image">Unable to load the selected image</string>
 
-    <!-- Song info bottom sheet -->
     <string name="song_info_share_chooser_title">Share song file via</string>
     <string name="cd_play_song_action">Play song</string>
     <string name="cd_share_song_file">Share song file</string>
@@ -86,7 +80,6 @@
     <string name="youtube_channel_blocked">%1$s blocked. Unblock it in Settings.</string>
     <string name="listen_later_playlist_name">Listen later</string>
     <string name="action_queue_next">Next</string>
-    <string name="song_info_set_as_short">Set as</string>
     <string name="song_info_choose_tone">Set as sound</string>
     <string name="cd_choose_song_tone">Choose how to use this song as a system sound</string>
     <string name="song_info_tone_picker_title">Use this song as</string>
@@ -119,7 +112,6 @@
     <string name="song_info_tab_info_badge">INFO</string>
     <string name="cd_details_tab">Details</string>
 
-    <!-- Multi-selection bottom sheet -->
     <string name="multi_selection_songs_count_upper">%1$d SONGS</string>
     <string name="multi_selection_selected">selected</string>
     <string name="cd_play_all">Play all</string>
@@ -131,7 +123,6 @@
     <string name="cd_delete_all_songs">Delete all</string>
     <string name="action_delete_all">Delete all</string>
 
-    <string name="playlist_dismissed_message">Playlist dismissed</string>
     <string name="action_undo">Undo</string>
     <string name="create_playlist_dialog_title">New playlist</string>
     <string name="create_playlist_name_label">Playlist name</string>

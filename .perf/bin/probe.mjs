@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-// Sample memory and CPU of a process tree (the root plus every descendant, so
-// Electron and browser helpers count) and print one JSON line for ratchet.mjs:
-//   {"rss_mb_peak":..,"rss_mb_mean":..,"private_mb_peak":..,"private_mb_mean":..,
-//    "cpu_pct_mean":..,"cpu_pct_peak":..,"cpu_us":..,"cpu_resolution_us":..,
-//    "threads_peak":..,"handles_peak":..,"window_us":..,"samples":..}
-// cpu_pct is one core = 100, so a busy 4-core app can read 400. cpu_us is the CPU
-// time the tree consumed inside the sampled window, read from the kernel's own
-// counters, which advance in steps of cpu_resolution_us per running thread.
-// private_mb is memory no other process shares; it is left out when the OS
-// refuses to report it for any process of the tree.
-//
-//   node probe.mjs [--settle 5] [--duration 10] [--interval 1] -- <app command>
-//   node probe.mjs --pid <pid> [--duration 10] [--interval 1]
-//   node probe.mjs [--settle 5] --scenario "<driver command>" -- <app command>
-//
-// --scenario runs a command that drives the app (scroll, type) and samples from
-// its start to its exit instead of for --duration; scenario_us is its wall time.
-// A launched app is killed with its tree after sampling; an attached --pid is left
-// running. Windows and Linux only (/proc and Win32_Process).
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -66,7 +47,6 @@ function getconf(name, fallback) {
   return res.status === 0 && value > 0 ? value : fallback;
 }
 
-// Linux: /proc/<pid>/stat; comm may hold spaces and parens, so split after the last ")".
 function linuxPrivateBytes(pid) {
   try {
     const rollup = fs.readFileSync(`/proc/${pid}/smaps_rollup`, "utf8");
@@ -74,7 +54,7 @@ function linuxPrivateBytes(pid) {
     for (const line of rollup.matchAll(/^Private_(?:Clean|Dirty):\s+(\d+) kB$/gm)) kb += Number(line[1]);
     return kb * 1024;
   } catch {
-    return null; // another user's process, or it exited
+    return null;
   }
 }
 
@@ -97,7 +77,7 @@ function linuxSampler() {
       try {
         stat = fs.readFileSync(`/proc/${entry}/stat`, "utf8");
       } catch {
-        continue; // exited between readdir and read
+        continue;
       }
       const f = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
       procs.push({ pid: Number(entry), ppid: Number(f[1]), cpuSec: (Number(f[11]) + Number(f[12])) / ticksPerSec, rssBytes: Number(f[21]) * pageBytes, threads: Number(f[17]) });
@@ -108,8 +88,6 @@ function linuxSampler() {
   return sample;
 }
 
-// Windows: one long-lived PowerShell answers each sample request on stdin, since a
-// fresh PowerShell per sample costs about a second of startup.
 function windowsSampler() {
   const script = `
 $ErrorActionPreference = 'Stop'
@@ -144,7 +122,6 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       ps.stdin.write("\n");
     });
   sample.close = () => ps.stdin.end();
-  // Windows charges CPU time to a thread once per clock interrupt, 15.625 ms apart.
   sample.cpuResolutionUs = 15625;
   return sample;
 }
@@ -155,7 +132,6 @@ function killTree(child) {
     try {
       process.kill(-child.pid, "SIGKILL");
     } catch {
-      // already gone
     }
   }
 }
@@ -170,17 +146,15 @@ async function main() {
   if (opts.command) {
     child = spawn(opts.command, { shell: true, stdio: "ignore", detached: process.platform !== "win32" });
     rootPid = child.pid;
-    child.unref(); // probe exits after sampling even if the kill below misses the app
+    child.unref();
     await sleep(opts.settle * 1000);
   }
 
-  await sample(rootPid); // the first CIM query loads modules and runs slow; keep it off the clock
+  await sample(rootPid);
   const points = [];
   const count = Math.max(2, Math.round(opts.duration / opts.interval) + 1);
   const total = (tree, field) => tree.reduce((sum, p) => sum + p[field], 0);
   const takePoint = async () => {
-    // A CIM query takes a few hundred ms; the midpoint is the best estimate of
-    // when its CPU counters were read.
     const asked = performance.now();
     const tree = await sample(rootPid);
     const answered = performance.now();
@@ -222,8 +196,6 @@ async function main() {
     if (child) killTree(child);
   }
 
-  // A helper process exiting between samples drops its CPU time from the sum, so a
-  // negative interval reads as idle rather than as negative load.
   const cpuPct = points.slice(1).map((p, i) => Math.max(0, (p.cpuSec - points[i].cpuSec) / (p.t - points[i].t)) * 100);
   const mb = (bytes) => Number((bytes / 2 ** 20).toFixed(1));
   const peak = (field) => Math.max(...points.map((p) => p[field]));

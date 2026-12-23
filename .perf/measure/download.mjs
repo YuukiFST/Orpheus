@@ -1,6 +1,3 @@
-// Builds the JVM download bench (incremental) and runs one measured download of the fixture.
-// Prints the bench's JSON line last: {"extract_us":..,"transfer_us":..,"bytes":..}.
-// JAVA_HOME defaults to the JDK 17 this machine's baselines were taken with.
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

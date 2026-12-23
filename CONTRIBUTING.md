@@ -34,9 +34,7 @@ These are easy to get wrong and will come up in review:
 - **Slice `PlayerUiState`, never collect the whole thing.** It updates on every
   position tick, so collecting all ~30 fields in a screen causes recomposition
   storms. Map to a small slice + `distinctUntilChanged()`. The reference pattern
-  is `PlayerUiSheetSliceV2` in `UnifiedPlayerSheetV2`. See
-  [app/performance_analysis.md](app/performance_analysis.md) before touching list
-  rendering, animations, or `PlayerUiState`.
+  is `PlayerUiSheetSliceV2` in `UnifiedPlayerSheetV2`.
 - **Prefer `ImmutableList<T>` over `List<T>` in `@Composable` params** for
   strong-skipping (`kotlinx.collections.immutable`). But `.toImmutableList()` is
   `O(n)` — don't call it on every recomposition. New widely-used domain models go

@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Navigation / misc -->
     <string name="easter_egg_thank_you">Thank you for using Orpheus!</string>
 
-    <!-- Word delimiter config -->
     <string name="word_delimiter_section_title">Current Word Delimiters</string>
     <string name="word_delimiter_section_subtitle">These keywords split artist names when surrounded by spaces. Matched case-insensitively. Tap to remove.</string>
     <string name="word_delimiter_empty">No word delimiters configured</string>
@@ -19,7 +17,6 @@
     <string name="word_delimiter_toast_reset">Word delimiters reset to defaults</string>
     <string name="action_reset">Reset</string>
 
-    <!-- Delimiter config (path separators) -->
     <string name="delimiter_section_title">Current Delimiters</string>
     <string name="delimiter_section_subtitle">Tap a delimiter to remove it. At least one delimiter is required.</string>
     <string name="delimiter_add_title">Add New Delimiter</string>
@@ -35,9 +32,6 @@
     <string name="delimiter_label_space">Space</string>
     <string name="cd_add_path_delimiter">Add delimiter</string>
 
-    <!-- Accounts -->
-
-    <!-- Setup (subset; more keys follow in same file) -->
     <string name="setup_welcome_prefix">Welcome to </string>
     <string name="setup_beta_symbol">β</string>
     <string name="setup_beta_label">Beta</string>
@@ -75,7 +69,6 @@
     <string name="toast_grant_all_permissions">Please grant all required permissions.</string>
     <string name="toast_grant_storage_first">Grant storage permissions first</string>
 
-    <!-- Content descriptions -->
     <string name="cd_expand_menu">Expand menu</string>
     <string name="cd_next_step">Next</string>
     <string name="cd_previous_step">Back</string>
@@ -85,7 +78,6 @@
     <string name="cd_add_word_delimiter">Add word delimiter</string>
     <string name="cd_reset_defaults">Reset defaults</string>
 
-    <!-- Setup (additional literals) -->
     <string name="setup_excluded_folders_title">Excluded folders</string>
     <string name="setup_excluded_folders_description">All folders are scanned by default. Pick any locations you want to ignore when building your library.</string>
     <string name="setup_choose_folders_ignore">Choose folders to ignore</string>
@@ -121,11 +113,9 @@
     <string name="setup_nav_floating_pill_description">Floating pill with rounded corners</string>
     <string name="setup_nav_full_width_description">Standard full-width bar</string>
 
-    <!-- Delete song (Material dialog from ViewModel) -->
     <string name="dialog_delete_song_title">Delete song?</string>
     <string name="dialog_delete_song_message">\"%1$s\" by %2$s\n\nThis song will be permanently deleted from your device and cannot be recovered.</string>
 
-    <!-- Home / detail shared -->
     <string name="cd_shuffle_play">Shuffle Play</string>
     <string name="cd_album_art_for_title">Album art for %1$s</string>
     <string name="cd_options">Options</string>
@@ -134,9 +124,7 @@
     <string name="cd_play_album">Play album</string>
     <string name="cd_shuffle_play_album">Shuffle play album</string>
     <string name="album_cover_for">Cover of %1$s</string>
-    <string name="album_detail_meta_line">%1$s · %2$s</string>
 
-    <!-- Crash report dialog -->
     <string name="crash_report_title">Orpheus closed unexpectedly</string>
     <string name="crash_report_subtitle">Share this report in a GitHub issue at github.com/YuukiFST/Orpheus/issues so it can be fixed.</string>
     <string name="crash_report_date_line">Date: %1$s</string>
@@ -148,7 +136,6 @@
     <string name="action_copy">Copy</string>
     <string name="action_share">Share</string>
 
-    <!-- Search screen -->
     <string name="cd_clear_search_query">Clear search</string>
     <string name="clear_all">Clear all</string>
     <string name="cd_delete_search_history_item">Delete search history item</string>
@@ -156,13 +143,9 @@
     <string name="search_try_different_or_filters">Try a different search term or check your filters.</string>
     <string name="search_no_results_found">No results found.</string>
 
-    <!-- Genre browse -->
-
-    <!-- About -->
     <string name="about_app_name">Orpheus</string>
     <string name="about_tagline">Local-first music, self-hosted streaming, and Material 3 craft in one FOSS player.</string>
     <string name="about_version_format">Version v%1$s</string>
-    <string name="about_contributions_format">%1$d contrib.</string>
     <string name="screen_about">About</string>
     <string name="about_maintainer_title">Maintainers</string>
     <string name="about_maintainer_subtitle">Author and maintainer of Orpheus.</string>
@@ -179,7 +162,6 @@
     <string name="cd_contributor_avatar">Avatar of %1$s</string>
     <string name="cd_contributor_icon">Icon of %1$s</string>
 
-    <!-- Streaming / cloud dashboards -->
     <string name="toast_playlist_created">Playlist created successfully</string>
     <string name="toast_added_to_queue">Added to queue</string>
     <string name="toast_playing_next">Playing next</string>

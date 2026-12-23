@@ -1,5 +1,6 @@
 package com.yuukifst.orpheus.data.backup
 
+import com.yuukifst.orpheus.data.backup.validation.queryUriMetadata
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -176,15 +177,15 @@ class BackupManager @Inject constructor(
 
         if (result is RestoreResult.Success) {
             try {
-                val docFile = androidx.documentfile.provider.DocumentFile.fromSingleUri(context, uri)
+                val file = context.queryUriMetadata(uri)
                 backupHistoryRepository.addEntry(
                     BackupHistoryEntry(
                         uri = uri.toString(),
-                        displayName = docFile?.name ?: "backup.pxpl",
+                        displayName = file.name ?: "backup.pxpl",
                         createdAt = plan.manifest.createdAt,
                         schemaVersion = plan.manifest.schemaVersion,
                         modules = plan.manifest.modules.keys,
-                        sizeBytes = docFile?.length() ?: 0,
+                        sizeBytes = file.size,
                         appVersion = plan.manifest.appVersion
                     )
                 )
