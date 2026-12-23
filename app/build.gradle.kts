@@ -148,9 +148,6 @@ android {
     }
 }
 
-composeCompiler {
-}
-
 baselineProfile {
     automaticGenerationDuringBuild = false
     saveInSrc = true
