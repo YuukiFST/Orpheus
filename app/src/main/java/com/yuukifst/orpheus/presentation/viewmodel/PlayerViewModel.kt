@@ -51,7 +51,6 @@ import com.yuukifst.orpheus.data.model.toLibraryTabIdOrNull
 import com.yuukifst.orpheus.data.provider.SharedArtworkContentProvider
 import com.yuukifst.orpheus.data.preferences.CarouselStyle
 import com.yuukifst.orpheus.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS_DP
-import com.yuukifst.orpheus.data.preferences.LibraryNavigationMode
 import com.yuukifst.orpheus.data.preferences.NavBarStyle
 import com.yuukifst.orpheus.data.preferences.FullPlayerLoadingTweaks
 import com.yuukifst.orpheus.data.preferences.AlbumArtPaletteStyle
@@ -129,6 +128,7 @@ private const val MAX_ALBUM_BATCH_SELECTION = 6
 private const val SONG_ID_QUERY_CHUNK_SIZE = 900
 private const val EXTERNAL_SONG_ID_PREFIX = "external:"
 private const val LARGE_PLAYBACK_QUEUE_COPY_THRESHOLD = 500
+private const val LIBRARY_ON_DEMAND_LOAD_TIMEOUT_MS = 3_000L
 private val LOCAL_PLAYBACK_SCHEMES = setOf("content", "file", "android.resource")
 
 private fun List<Song>.toPlaybackQueue(): ImmutableList<Song> = when (this) {
@@ -479,7 +479,7 @@ class PlayerViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = LibraryNavigationMode.TAB_ROW
+            initialValue = userPreferencesRepository.readLibraryNavigationModeSync()
         )
 
     val carouselStyle: StateFlow<String> = userPreferencesRepository.carouselStyleFlow
@@ -1446,7 +1446,10 @@ class PlayerViewModel @Inject constructor(
 
     fun shuffleRandomAlbum() {
         viewModelScope.launch {
-            val allAlbums = libraryStateHolder.albums.value
+            libraryStateHolder.startObservingLibraryData()
+            val allAlbums = withTimeoutOrNull(LIBRARY_ON_DEMAND_LOAD_TIMEOUT_MS) {
+                libraryStateHolder.albums.first { it.isNotEmpty() }
+            } ?: libraryStateHolder.albums.value
             if (allAlbums.isNotEmpty()) {
                 val randomAlbum = allAlbums.random()
                 val albumSongs = musicRepository.getSongsForAlbum(randomAlbum.id).first()
@@ -1459,7 +1462,10 @@ class PlayerViewModel @Inject constructor(
 
     fun shuffleRandomArtist() {
         viewModelScope.launch {
-            val allArtists = libraryStateHolder.artists.value
+            libraryStateHolder.startObservingLibraryData()
+            val allArtists = withTimeoutOrNull(LIBRARY_ON_DEMAND_LOAD_TIMEOUT_MS) {
+                libraryStateHolder.artists.first { it.isNotEmpty() }
+            } ?: libraryStateHolder.artists.value
             if (allArtists.isNotEmpty()) {
                 val randomArtist = allArtists.random()
                 val artistSongs = musicRepository.getSongsForArtist(randomArtist.id).first()
@@ -1478,14 +1484,6 @@ class PlayerViewModel @Inject constructor(
 
     fun resetPredictiveBackState() {
         _predictiveBackCollapseFraction.value = 0f
-    }
-
-    private fun resolveSortOption(
-        optionKey: String?,
-        allowed: Collection<SortOption>,
-        fallback: SortOption
-    ): SortOption {
-        return SortOption.fromStorageKey(optionKey, allowed, fallback)
     }
 
     private data class FolderSourceState(
@@ -1618,50 +1616,6 @@ class PlayerViewModel @Inject constructor(
             }
 
             viewModelScope.launch {
-                val initialSongSort = resolveSortOption(
-                    userPreferencesRepository.songsSortOptionFlow.first(),
-                    SortOption.SONGS,
-                    SortOption.SongTitleAZ
-                )
-                val initialAlbumSort = resolveSortOption(
-                    userPreferencesRepository.albumsSortOptionFlow.first(),
-                    SortOption.ALBUMS,
-                    SortOption.AlbumTitleAZ
-                )
-                val initialArtistSort = resolveSortOption(
-                    userPreferencesRepository.artistsSortOptionFlow.first(),
-                    SortOption.ARTISTS,
-                    SortOption.ArtistNameAZ
-                )
-                val initialFolderSort = resolveSortOption(
-                    userPreferencesRepository.foldersSortOptionFlow.first(),
-                    SortOption.FOLDERS,
-                    SortOption.FolderNameAZ
-                )
-                val initialLikedSort = resolveSortOption(
-                    userPreferencesRepository.likedSongsSortOptionFlow.first(),
-                    SortOption.LIKED,
-                    SortOption.LikedSongDateLiked
-                )
-
-                _playerUiState.update {
-                    it.copy(
-                        currentSongSortOption = initialSongSort,
-                        currentAlbumSortOption = initialAlbumSort,
-                        currentArtistSortOption = initialArtistSort,
-                        currentFolderSortOption = initialFolderSort,
-                        currentFavoriteSortOption = initialLikedSort
-                    )
-                }
-
-                sortSongs(initialSongSort, persist = false)
-                sortAlbums(initialAlbumSort, persist = false)
-                sortArtists(initialArtistSort, persist = false)
-                sortFolders(initialFolderSort, persist = false)
-                sortFavoriteSongs(initialLikedSort, persist = false)
-            }
-
-            viewModelScope.launch {
                 val isPersistent = userPreferencesRepository.persistentShuffleEnabledFlow.first()
                 if (isPersistent) {
                     val savedShuffle = userPreferencesRepository.isShuffleOnFlow.first()
@@ -1678,13 +1632,6 @@ class PlayerViewModel @Inject constructor(
                         Timber.tag("PlayerViewModel").i("Sync completed. Calling resetAndLoadInitialData from isSyncingStateFlow observer.")
                         resetAndLoadInitialData("isSyncingStateFlow observer")
                     }
-                }
-            }
-
-            viewModelScope.launch {
-                if (!isSyncingStateFlow.value && !_isInitialDataLoaded.value && libraryStateHolder.allSongs.value.isEmpty()) {
-                    Timber.tag("PlayerViewModel").i("Initial check: Sync not active and initial data not loaded. Calling resetAndLoadInitialData.")
-                    resetAndLoadInitialData("Initial Check")
                 }
             }
 
@@ -1802,7 +1749,7 @@ class PlayerViewModel @Inject constructor(
         try {
             viewModelScope.launch {
                 if (!isSyncingStateFlow.value && !_isInitialDataLoaded.value && libraryStateHolder.allSongs.value.isEmpty()) {
-                    resetAndLoadInitialData("preloadThemesAndInitialData")
+                    libraryStateHolder.startObservingLibraryDataAfterFirstSongsPage()
                 }
             }
         } finally {
@@ -4223,7 +4170,7 @@ class PlayerViewModel @Inject constructor(
             currentLibraryTabId = _currentLibraryTabId,
             saveLastTabIndex = { index -> userPreferencesRepository.saveLastLibraryTabIndex(index) },
             scope = viewModelScope,
-            loadSongs = { loadSongsIfNeeded() },
+            loadSongs = { libraryStateHolder.startObservingLibraryDataAfterFirstSongsPage() },
             loadAlbums = { loadAlbumsIfNeeded() },
             loadArtists = { loadArtistsIfNeeded() },
             loadFolders = { loadFoldersFromRepository() }

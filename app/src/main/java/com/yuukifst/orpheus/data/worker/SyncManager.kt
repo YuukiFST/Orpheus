@@ -19,8 +19,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
@@ -64,7 +66,8 @@ class SyncManager @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val mediaStoreObserver: MediaStoreObserver
 ) {
-    private val workManager = WorkManager.getInstance(context)
+    // Lazy and first touched off the main thread: WorkManager init must stay out of the first composition.
+    private val workManager by lazy { WorkManager.getInstance(context) }
     private val sharingScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var mediaStoreAutoSyncJob: Job? = null
     private val autoSyncLock = Any()
@@ -74,7 +77,7 @@ class SyncManager @Inject constructor(
     private var currentSyncWorkId: UUID? = null
 
     val isSyncing: Flow<Boolean> =
-        workManager.getWorkInfosForUniqueWorkFlow(SyncWorker.WORK_NAME)
+        workInfosForSyncWork()
             .map { workInfos ->
                 val isRunning = workInfos.any { it.state == WorkInfo.State.RUNNING }
                 val isFreshlyEnqueued = workInfos.any {
@@ -90,7 +93,7 @@ class SyncManager @Inject constructor(
             )
 
     val syncFailed: Flow<Unit> =
-        workManager.getWorkInfosForUniqueWorkFlow(SyncWorker.WORK_NAME)
+        workInfosForSyncWork()
             .map { workInfos ->
                 latestForegroundSyncWork(workInfos)?.state == WorkInfo.State.FAILED
             }
@@ -103,13 +106,16 @@ class SyncManager @Inject constructor(
                 replay = 0
             )
 
+    private fun workInfosForSyncWork(): Flow<List<WorkInfo>> =
+        flow { emitAll(workManager.getWorkInfosForUniqueWorkFlow(SyncWorker.WORK_NAME)) }
+
     private val started = AtomicBoolean(false)
 
     fun start() {
         if (!started.compareAndSet(false, true)) return
         observeStorageChanges()
         observeAppForeground()
-        schedulePeriodicMaintenance()
+        sharingScope.launch { schedulePeriodicMaintenance() }
     }
 
     private fun schedulePeriodicMaintenance() {
@@ -121,7 +127,7 @@ class SyncManager @Inject constructor(
     }
 
     val syncProgress: Flow<SyncProgress> =
-        workManager.getWorkInfosForUniqueWorkFlow(SyncWorker.WORK_NAME)
+        workInfosForSyncWork()
             .map { workInfos ->
                 val runningWork = workInfos.firstOrNull { it.state == WorkInfo.State.RUNNING }
                 val succeededWork = workInfos.firstOrNull { it.state == WorkInfo.State.SUCCEEDED }

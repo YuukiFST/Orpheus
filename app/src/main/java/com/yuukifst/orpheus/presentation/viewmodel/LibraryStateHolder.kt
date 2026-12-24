@@ -18,21 +18,28 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import androidx.paging.cachedIn
+import androidx.paging.map as mapPagingData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val FIRST_SONGS_PAGE_FALLBACK_MS = 1_000L
 
 private data class GenreSeed(
     val id: String,
@@ -73,6 +80,15 @@ class LibraryStateHolder @Inject constructor(
     private val _currentStorageFilter = MutableStateFlow(com.yuukifst.orpheus.data.model.StorageFilter.ALL)
     val currentStorageFilter = _currentStorageFilter.asStateFlow()
 
+    private val sortOptionsLoaded = MutableStateFlow(false)
+    private val firstSongsPageShown = MutableStateFlow(false)
+
+    // Paging would otherwise query the default sort/filter first, then again once the saved ones load.
+    private fun <T> Flow<T>.afterSortOptionsLoaded(): Flow<T> = flow {
+        sortOptionsLoaded.first { it }
+        emitAll(this@afterSortOptionsLoaded)
+    }
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val effectiveStorageFilter: kotlinx.coroutines.flow.Flow<com.yuukifst.orpheus.data.model.StorageFilter> =
         kotlinx.coroutines.flow.combine(
@@ -91,8 +107,13 @@ class LibraryStateHolder @Inject constructor(
     val songsPagingFlow: kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Song>> =
         kotlinx.coroutines.flow.combine(_currentSongSortOption, effectiveStorageFilter) { sort, filter ->
             sort to filter
-        }.flatMapLatest { (sortOption, filter) ->
-            musicRepository.getPaginatedSongs(sortOption, filter)
+        }.afterSortOptionsLoaded().flatMapLatest { (sortOption, filter) ->
+            musicRepository.getPaginatedSongs(sortOption, filter).map { pagingData ->
+                pagingData.mapPagingData { song ->
+                    if (!firstSongsPageShown.value) firstSongsPageShown.value = true
+                    song
+                }
+            }
         }
         .flowOn(Dispatchers.IO)
         .cachedIn(pagingScope)
@@ -123,7 +144,7 @@ class LibraryStateHolder @Inject constructor(
             userPreferencesRepository.minTracksPerAlbumFlow
         ) { sort, filter, minTracks ->
             Triple(sort, filter, minTracks)
-        }.flatMapLatest { (sortOption, filter, minTracks) ->
+        }.afterSortOptionsLoaded().flatMapLatest { (sortOption, filter, minTracks) ->
             musicRepository.getPaginatedAlbums(sortOption, filter, minTracks)
         }
         .flowOn(Dispatchers.IO)
@@ -133,7 +154,7 @@ class LibraryStateHolder @Inject constructor(
     val artistsPagingFlow: kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<Artist>> =
         kotlinx.coroutines.flow.combine(_currentArtistSortOption, effectiveStorageFilter) { sort, filter ->
             sort to filter
-        }.flatMapLatest { (sortOption, filter) ->
+        }.afterSortOptionsLoaded().flatMapLatest { (sortOption, filter) ->
             musicRepository.getPaginatedArtists(sortOption, filter)
         }
         .flowOn(Dispatchers.IO)
@@ -197,19 +218,23 @@ class LibraryStateHolder @Inject constructor(
     fun initialize(scope: CoroutineScope) {
         this.scope = scope
         scope.launch {
-            val songSortKey = userPreferencesRepository.songsSortOptionFlow.first()
-            _currentSongSortOption.value = SortOption.SONGS.find { it.storageKey == songSortKey } ?: SortOption.SongDefaultOrder
+            try {
+                val songSortKey = userPreferencesRepository.songsSortOptionFlow.first()
+                _currentSongSortOption.value = SortOption.SONGS.find { it.storageKey == songSortKey } ?: SortOption.SongDefaultOrder
 
-            val albumSortKey = userPreferencesRepository.albumsSortOptionFlow.first()
-            _currentAlbumSortOption.value = SortOption.ALBUMS.find { it.storageKey == albumSortKey } ?: SortOption.AlbumTitleAZ
+                val albumSortKey = userPreferencesRepository.albumsSortOptionFlow.first()
+                _currentAlbumSortOption.value = SortOption.ALBUMS.find { it.storageKey == albumSortKey } ?: SortOption.AlbumTitleAZ
 
-            val artistSortKey = userPreferencesRepository.artistsSortOptionFlow.first()
-            _currentArtistSortOption.value = SortOption.ARTISTS.find { it.storageKey == artistSortKey } ?: SortOption.ArtistNameAZ
+                val artistSortKey = userPreferencesRepository.artistsSortOptionFlow.first()
+                _currentArtistSortOption.value = SortOption.ARTISTS.find { it.storageKey == artistSortKey } ?: SortOption.ArtistNameAZ
 
-            val folderSortKey = userPreferencesRepository.foldersSortOptionFlow.first()
-            _currentFolderSortOption.value = SortOption.FOLDERS.find { it.storageKey == folderSortKey } ?: SortOption.FolderNameAZ
+                val folderSortKey = userPreferencesRepository.foldersSortOptionFlow.first()
+                _currentFolderSortOption.value = SortOption.FOLDERS.find { it.storageKey == folderSortKey } ?: SortOption.FolderNameAZ
 
-            _currentStorageFilter.value = userPreferencesRepository.lastStorageFilterFlow.first()
+                _currentStorageFilter.value = userPreferencesRepository.lastStorageFilterFlow.first()
+            } finally {
+                sortOptionsLoaded.value = true
+            }
         }
 
         scope.launch {
@@ -266,6 +291,7 @@ class LibraryStateHolder @Inject constructor(
 
         albumsJob = scope?.launch {
             _isLoadingCategories.value = true
+            sortOptionsLoaded.first { it }
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
             kotlinx.coroutines.flow.combine(
                 effectiveStorageFilter,
@@ -285,6 +311,7 @@ class LibraryStateHolder @Inject constructor(
 
         artistsJob = scope?.launch {
             _isLoadingCategories.value = true
+            sortOptionsLoaded.first { it }
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
             effectiveStorageFilter.flatMapLatest { filter ->
                 musicRepository.getArtists(filter)
@@ -298,6 +325,7 @@ class LibraryStateHolder @Inject constructor(
         }
 
         foldersJob = scope?.launch {
+            sortOptionsLoaded.first { it }
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
             effectiveStorageFilter.flatMapLatest { filter ->
                 musicRepository.getMusicFolders(effectiveFoldersStorageFilter())
@@ -307,6 +335,14 @@ class LibraryStateHolder @Inject constructor(
                 }
                 _musicFolders.value = sortedFolders
             }
+        }
+    }
+
+    /** Starts the full-library load once the first songs page reached the UI, or after a bounded wait. */
+    fun startObservingLibraryDataAfterFirstSongsPage() {
+        scope?.launch {
+            withTimeoutOrNull(FIRST_SONGS_PAGE_FALLBACK_MS) { firstSongsPageShown.first { it } }
+            startObservingLibraryData()
         }
     }
 
