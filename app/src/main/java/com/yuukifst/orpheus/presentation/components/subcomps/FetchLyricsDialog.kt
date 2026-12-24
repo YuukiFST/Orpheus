@@ -1,13 +1,9 @@
 package com.yuukifst.orpheus.presentation.components.subcomps
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,22 +15,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,8 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,6 +43,12 @@ import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.repository.LyricsSearchResult
 import com.yuukifst.orpheus.presentation.viewmodel.LyricsSearchUiState
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.utils.ProviderText
 import kotlinx.collections.immutable.ImmutableList
 
@@ -77,16 +72,12 @@ fun FetchLyricsDialog(
     ) {
         Surface(
             modifier = Modifier
-                .padding(24.dp)
+                .padding(OrpheusSpacing.lg)
                 .fillMaxWidth(),
-            shape = TerminalCornerShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp
+            shape = OrpheusButtonShape,
+            color = MaterialTheme.colorScheme.surfaceContainer
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            Column(modifier = Modifier.padding(OrpheusSpacing.lg)) {
                 when (uiState) {
                     LyricsSearchUiState.Idle -> {
                         IdleContent(
@@ -132,6 +123,55 @@ fun FetchLyricsDialog(
 }
 
 @Composable
+private fun DialogTitle(title: String, detail: String?) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
+    )
+    if (detail != null) {
+        Text(
+            text = detail,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = OrpheusSpacing.xxs)
+        )
+    }
+}
+
+/** The closing actions of a dialog, right-aligned: [secondary] as text, [primary] in the accent. */
+@Composable
+private fun DialogActions(
+    secondaryLabel: String,
+    onSecondary: () -> Unit,
+    primary: @Composable () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = OrpheusSpacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OrpheusTextButton(onClick = onSecondary) {
+            Text(secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        primary()
+    }
+}
+
+@Composable
+private fun SearchButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    OrpheusButton(onClick = onClick, modifier = modifier, enabled = enabled, elevation = null) {
+        Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
+        Text(stringResource(R.string.search), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
 private fun IdleContent(
     currentSong: Song?,
     forcePickResults: Boolean,
@@ -140,129 +180,61 @@ private fun IdleContent(
     onImport: () -> Unit,
     onCancel: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .size(72.dp)
-            .clip(TerminalCornerShape)
-            .background(MaterialTheme.colorScheme.secondaryContainer),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.MusicNote,
-            contentDescription = null,
-            modifier = Modifier.size(40.dp),
-            tint = MaterialTheme.colorScheme.onSecondaryContainer
-        )
-    }
-
-    Spacer(modifier = Modifier.height(20.dp))
-
     if (currentSong != null) {
-        Text(
-            text = currentSong.title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = currentSong.displayArtist,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center
-        )
+        DialogTitle(title = currentSong.title, detail = currentSong.displayArtist)
     } else {
-        Text(
-            text = stringResource(R.string.lyrics_not_found),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center
-        )
+        DialogTitle(title = stringResource(R.string.lyrics_not_found), detail = null)
     }
-
-    Spacer(modifier = Modifier.height(12.dp))
 
     Text(
         text = stringResource(R.string.search_lyrics_online_prompt),
         style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = OrpheusSpacing.md)
     )
 
-    Spacer(modifier = Modifier.height(32.dp))
-
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = TerminalCornerShape,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
-        )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = OrpheusSpacing.sm)
+            .clip(OrpheusButtonShape)
+            .clickable(role = Role.Switch) { onToggleForcePickResults(!forcePickResults) }
+            .padding(vertical = OrpheusSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.fetch_lyrics_show_options_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Text(
-                    text = stringResource(R.string.fetch_lyrics_show_options_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
-                )
-            }
-            OrpheusSwitch(
-                checked = forcePickResults,
-                onCheckedChange = onToggleForcePickResults,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary
-                )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.fetch_lyrics_show_options_title),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.fetch_lyrics_show_options_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        OrpheusSwitch(
+            checked = forcePickResults,
+            onCheckedChange = onToggleForcePickResults
+        )
     }
 
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(OrpheusSpacing.lg))
+    SearchButton(onClick = onSearch, modifier = Modifier.fillMaxWidth())
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = OrpheusSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        OrpheusButton(
-            onClick = onSearch,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = TerminalCornerShape
-        ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.search), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        OrpheusTextButton(onClick = onImport) {
+            Text(stringResource(R.string.import_file), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-
-        OrpheusButton(
-            onClick = onImport,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = TerminalCornerShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary
-            )
-        ) {
-            Icon(Icons.Rounded.CloudUpload, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.import_file))
-        }
-
-        OrpheusTextButton(
-            onClick = onCancel,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = TerminalCornerShape
-        ) {
+        Spacer(modifier = Modifier.weight(1f))
+        OrpheusTextButton(onClick = onCancel) {
             Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -270,146 +242,107 @@ private fun IdleContent(
 
 @Composable
 private fun LoadingContent() {
-    Column(
-        modifier = Modifier.padding(vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = OrpheusSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)
     ) {
-        CircularWavyProgressIndicator(
-            modifier = Modifier.size(56.dp)
+        CircularProgressIndicator(
+            modifier = Modifier.size(24.dp),
+            strokeWidth = 2.dp
         )
-        Spacer(modifier = Modifier.height(24.dp))
         Text(
             text = stringResource(R.string.searching_lyrics),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
 
 @Composable
-private fun PickResultContent(
+private fun ColumnScope.PickResultContent(
     results: ImmutableList<LyricsSearchResult>,
     onPickResult: (LyricsSearchResult) -> Unit,
     onCancel: () -> Unit
 ) {
-    Text(
-        text = stringResource(R.string.found_n_matches_format).format(results.size),
-        style = MaterialTheme.typography.headlineSmall,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
-    )
-
-    Spacer(modifier = Modifier.height(24.dp))
+    DialogTitle(title = stringResource(R.string.found_n_matches_format).format(results.size), detail = null)
 
     LazyColumn(
-        modifier = Modifier.heightIn(max = 350.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(bottom = 8.dp)
+        modifier = Modifier
+            .padding(top = OrpheusSpacing.sm)
+            .heightIn(max = 350.dp)
     ) {
         items(results, key = { it.record.id }) { result ->
-            ResultItemCard(result = result, onClick = { onPickResult(result) })
+            ResultItemRow(result = result, onClick = { onPickResult(result) })
         }
 
-        item {
+        item(key = "provider") {
             ProviderText(
                 providerText = stringResource(R.string.lyrics_provided_by),
                 uri = stringResource(R.string.lrclib_uri),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth().padding(top = OrpheusSpacing.md)
             )
         }
     }
 
-    Spacer(modifier = Modifier.height(16.dp))
-
-    OrpheusTextButton(
-        onClick = onCancel,
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = OrpheusSpacing.md),
+        horizontalArrangement = Arrangement.End
     ) {
-        Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        OrpheusTextButton(onClick = onCancel) {
+            Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
 @Composable
-private fun ResultItemCard(
+private fun ResultItemRow(
     result: LyricsSearchResult,
     onClick: () -> Unit
 ) {
     val hasSyncedLyrics = !result.record.syncedLyrics.isNullOrEmpty()
 
-    Surface(
-        onClick = onClick,
-        shape = TerminalCornerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(OrpheusButtonShape)
+            .clickable(onClick = onClick)
+            .padding(vertical = OrpheusSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(TerminalCornerShape)
-                    .background(
-                        if (hasSyncedLyrics) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = if (hasSyncedLyrics) MaterialTheme.colorScheme.onPrimaryContainer
-                           else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = result.record.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f, fill = false),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (hasSyncedLyrics) {
-                        Surface(
-                            shape = TerminalCornerShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ) {
-                            Text(
-                                text = stringResource(R.string.lyrics_synced_badge),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-                Text(
-                    text = stringResource(
-                        R.string.presentation_batch_g_list_song_artist_album,
-                        result.record.artistName,
-                        result.record.albumName
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = result.record.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(
+                    R.string.presentation_batch_g_list_song_artist_album,
+                    result.record.artistName,
+                    result.record.albumName
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (hasSyncedLyrics) {
+            Text(
+                text = stringResource(R.string.lyrics_synced_badge),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
@@ -431,107 +364,59 @@ fun NotFoundContent(
     var title by rememberSaveable { mutableStateOf(initialTitle) }
     var artist by rememberSaveable { mutableStateOf(normalizedArtist) }
 
-    Box(
-        modifier = Modifier
-            .size(72.dp)
-            .clip(TerminalCornerShape)
-            .background(MaterialTheme.colorScheme.secondaryContainer),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.SearchOff,
-            contentDescription = null,
-            modifier = Modifier.size(36.dp),
-            tint = MaterialTheme.colorScheme.onSecondaryContainer
-        )
-    }
-
-    Spacer(Modifier.height(16.dp))
-
-    Text(
-        text = stringResource(R.string.lyrics_not_found),
-        style = MaterialTheme.typography.headlineSmall
+    DialogTitle(
+        title = stringResource(R.string.lyrics_not_found),
+        detail = stringResource(R.string.lyrics_custom_search_hint)
     )
 
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(OrpheusSpacing.md))
 
-    Text(
-        text = stringResource(R.string.lyrics_custom_search_hint),
-        style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+    LyricsSearchField(
+        value = title,
+        onValueChange = { title = it },
+        label = stringResource(R.string.song_field_title)
     )
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(OrpheusSpacing.xs))
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+    LyricsSearchField(
+        value = artist,
+        onValueChange = { artist = it },
+        label = stringResource(R.string.song_field_artist_optional)
+    )
+
+    DialogActions(
+        secondaryLabel = stringResource(R.string.cancel),
+        onSecondary = onCancel
     ) {
-        Text(
-            text = stringResource(R.string.song_field_title),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge
-        )
-        OutlinedTextField(
-            value = title,
-            onValueChange = { title = it },
-            placeholder = { Text(stringResource(R.string.song_field_title)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+        SearchButton(
+            onClick = { onManualSearch(title, artist.takeIf { it.isNotBlank() }) },
+            enabled = title.isNotBlank()
         )
     }
+}
 
-    Spacer(Modifier.height(8.dp))
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.song_field_artist_optional),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge
+@Composable
+private fun LyricsSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        shape = OrpheusSearchBarShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent
         )
-        OutlinedTextField(
-            value = artist,
-            onValueChange = { artist = it },
-            placeholder = { Text(stringResource(R.string.song_field_artist_optional)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
-    }
-
-    Spacer(Modifier.height(24.dp))
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        OrpheusButton(
-            onClick = {
-                onManualSearch(
-                    title,
-                    artist.takeIf { it.isNotBlank() }
-                )
-            },
-            enabled = title.isNotBlank(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = TerminalCornerShape
-        ) {
-            Icon(Icons.Rounded.Search, null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.search))
-        }
-
-        OrpheusTextButton(
-            onClick = onCancel,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = TerminalCornerShape
-        ) {
-            Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
+    )
 }
 
 @Composable
@@ -540,54 +425,17 @@ private fun ErrorContent(
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .size(72.dp)
-            .clip(TerminalCornerShape)
-            .background(MaterialTheme.colorScheme.errorContainer),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.ErrorOutline,
-            contentDescription = null,
-            modifier = Modifier.size(36.dp),
-            tint = MaterialTheme.colorScheme.onErrorContainer
-        )
-    }
-
-    Spacer(modifier = Modifier.height(24.dp))
-
-    Text(
-        text = stringResource(R.string.ui_polish_4_lyrics_fetch_failed_title),
-        style = MaterialTheme.typography.headlineSmall,
-        textAlign = TextAlign.Center
+    DialogTitle(
+        title = stringResource(R.string.ui_polish_4_lyrics_fetch_failed_title),
+        detail = message.ifBlank { stringResource(R.string.failed_to_fetch_lyrics_from_remote) }
     )
 
-    Spacer(modifier = Modifier.height(8.dp))
-
-    Text(
-        text = message.ifBlank { stringResource(R.string.failed_to_fetch_lyrics_from_remote) },
-        style = MaterialTheme.typography.bodyLarge,
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-
-    Spacer(modifier = Modifier.height(32.dp))
-
-    OrpheusButton(
-        onClick = onRetry,
-        modifier = Modifier.fillMaxWidth().height(50.dp),
-        shape = TerminalCornerShape
+    DialogActions(
+        secondaryLabel = stringResource(R.string.ui_polish_4_close),
+        onSecondary = onDismiss
     ) {
-        Text(stringResource(R.string.ui_polish_4_try_again), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-
-    Spacer(modifier = Modifier.height(8.dp))
-
-    OrpheusTextButton(
-        onClick = onDismiss,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(stringResource(R.string.ui_polish_4_close), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        OrpheusButton(onClick = onRetry, elevation = null) {
+            Text(stringResource(R.string.ui_polish_4_try_again), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

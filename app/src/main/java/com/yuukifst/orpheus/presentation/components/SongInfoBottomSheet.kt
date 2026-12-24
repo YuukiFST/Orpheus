@@ -1,6 +1,5 @@
 package com.yuukifst.orpheus.presentation.components
 
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -8,81 +7,86 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.pager.HorizontalPager
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material3.*
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.data.model.Song
-import com.yuukifst.orpheus.presentation.components.subcomps.AutoSizingTextToFill
-import com.yuukifst.orpheus.utils.formatDuration
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.media.CoverArtUpdate
+import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SongInfoBottomSheetViewModel.ToneTarget
-import kotlinx.coroutines.launch
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
-
-import androidx.compose.ui.graphics.TransformOrigin
-import com.yuukifst.orpheus.presentation.screens.TabAnimation
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.utils.AudioMetaUtils
+import com.yuukifst.orpheus.utils.formatDuration
 import com.yuukifst.orpheus.utils.isYouTubeMediaId
-import androidx.compose.ui.res.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @Suppress("UNUSED_PARAMETER")
 fun SongInfoBottomSheet(
@@ -203,15 +207,6 @@ fun SongInfoBottomSheet(
         confirmValueChange = { true }
     )
 
-    val favoriteButtonContainerColor by animateColorAsState(
-        targetValue = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        animationSpec = OrpheusMotion.openColorTween(), label = "FavoriteContainerColorAnimation"
-    )
-    val favoriteButtonContentColor by animateColorAsState(
-        targetValue = if (isFavorite) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = OrpheusMotion.openColorTween(), label = "FavoriteContentColorAnimation"
-    )
-
     val audioMetaLabel = remember(audioMeta) {
         val meta = audioMeta ?: return@remember null
         val formatLabel = AudioMetaUtils.mimeTypeToFormat(meta.mimeType)
@@ -229,14 +224,43 @@ fun SongInfoBottomSheet(
     val songLocationInfo = remember(song.path, song.contentUriString) {
         songInfoViewModel.getSongLocationInfo(song)
     }
+    val isEditable = remember(song) { songInfoViewModel.isSongEditable(song) }
 
     LaunchedEffect(song.id) {
         songInfoViewModel.loadAudioMeta(song)
         songInfoViewModel.loadArtistsForSong(song)
     }
 
-    val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { 2 })
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun shareSong() {
+        try {
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "audio/*"
+                putExtra(Intent.EXTRA_STREAM, song.contentUriString.toUri())
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(
+                Intent.createChooser(shareIntent, context.getString(R.string.song_info_share_chooser_title))
+            )
+        } catch (e: Exception) {
+            OrpheusToast.show(context, context.getString(R.string.error_share_song_format, e.localizedMessage ?: ""), long = true)
+        }
+    }
+
+    fun removeOrDelete() {
+        if (isYouTube) {
+            removeFromListTrigger()
+            onDismiss()
+        } else {
+            (context as? Activity)?.let { activity ->
+                onDeleteFromDevice(activity, song) { result ->
+                    if (result) {
+                        removeFromListTrigger()
+                        onDismiss()
+                    }
+                }
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = {
@@ -245,451 +269,202 @@ fun SongInfoBottomSheet(
             }
         },
         sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        CompositionLocalProvider(
-            LocalOverscrollFactory provides null
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(bottom = OrpheusSpacing.md),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth()
+            item(key = "header", contentType = "header") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.xxs),
+                    horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(80.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SmartImage(
-                                model = song.albumArtUriString,
-                                contentDescription = stringResource(R.string.widget_album_art),
-                                shape = TerminalCornerShape,
-                                modifier = Modifier.size(80.dp),
-                                contentScale = ContentScale.Crop
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                AutoSizingTextToFill(
-                                    modifier = Modifier.padding(end = 4.dp),
-                                    fontWeight = FontWeight.Normal,
-                                    text = song.title
-                                )
-                            }
-                            val isEditable = remember(song) { songInfoViewModel.isSongEditable(song) }
-                            if (isEditable) {
-                                FilledTonalIconButton(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .padding(vertical = 6.dp),
-                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceBright,
-                                        contentColor = MaterialTheme.colorScheme.onSurface
-                                    ),
-                                    onClick = { showEditSheet = true },
-                                ) {
-                                    Icon(
-                                        modifier = Modifier.padding(horizontal = 8.dp),
-                                        imageVector = Icons.Rounded.Edit,
-                                        contentDescription = stringResource(R.string.cd_edit_song_metadata)
-                                    )
-                                }
-                            }
-                        }
+                    SmartImage(
+                        model = song.albumArtUriString,
+                        contentDescription = stringResource(R.string.widget_album_art),
+                        shape = TerminalCornerShape,
+                        modifier = Modifier.size(64.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = song.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = song.displayArtist,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateContentSize(
-                                animationSpec = OrpheusMotion.openSizeTween(),
-                                alignment = Alignment.TopCenter
+                    if (isEditable) {
+                        IconButton(onClick = { showEditSheet = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = stringResource(R.string.cd_edit_song_metadata),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                    ) {
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier
-                                .wrapContentHeight()
-                                .fillMaxWidth(),
-                            verticalAlignment = Alignment.Top
-                        ) { page ->
-                            when (page) {
-                                0 -> {
-                                    LazyColumn(
-                                        modifier = Modifier
-                                            .fillMaxWidth(),
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        item {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(IntrinsicSize.Min),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                            ) {
-                                                MediumExtendedFloatingActionButton(
-                                                    modifier = Modifier
-                                                        .weight(0.5f)
-                                                        .fillMaxHeight(),
-                                                    onClick = onPlaySong,
-                                                    elevation = FloatingActionButtonDefaults.elevation(0.dp),
-                                                    shape = TerminalCornerShape,
-                                                    icon = {
-                                                        Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.cd_play_song_action))
-                                                    },
-                                                    text = {
-                                                        Text(
-                                                            modifier = Modifier.padding(end = 10.dp),
-                                                            text = stringResource(R.string.play_playback)
-                                                        )
-                                                    }
-                                                )
-
-                                                OrpheusFilledIconButton(
-                                                    modifier = Modifier
-                                                        .weight(0.25f)
-                                                        .fillMaxHeight(),
-                                                    onClick = onToggleFavorite,
-                                                    shape = TerminalCornerShape,
-                                                    colors = IconButtonDefaults.filledIconButtonColors(
-                                                        containerColor = favoriteButtonContainerColor,
-                                                        contentColor = favoriteButtonContentColor
-                                                    )
-                                                ) {
-                                                    Icon(
-                                                        modifier = Modifier.size(FloatingActionButtonDefaults.LargeIconSize),
-                                                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                                        contentDescription = stringResource(
-                                                            if (isFavorite) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites
-                                                        )
-                                                    )
-                                                }
-
-                                                FilledTonalIconButton(
-                                                    modifier = Modifier
-                                                        .weight(0.25f)
-                                                        .fillMaxHeight(),
-                                                    onClick = {
-                                                        try {
-                                                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                                                type = "audio/*"
-                                                                putExtra(Intent.EXTRA_STREAM, song.contentUriString.toUri())
-                                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                            }
-                                                            context.startActivity(
-                                                                Intent.createChooser(
-                                                                    shareIntent,
-                                                                    context.getString(R.string.song_info_share_chooser_title)
-                                                                )
-                                                            )
-                                                        } catch (e: Exception) {
-                                                            OrpheusToast.show(context, context.getString(R.string.error_share_song_format, e.localizedMessage ?: ""), long = true)
-                                                        }
-                                                    },
-                                                    shape = TerminalCornerShape
-                                                ) {
-                                                    Icon(
-                                                        modifier = Modifier.size(FloatingActionButtonDefaults.LargeIconSize),
-                                                        imageVector = Icons.Rounded.Share,
-                                                        contentDescription = stringResource(R.string.cd_share_song_file)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        item {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(IntrinsicSize.Min),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                            ) {
-                                                OrpheusFilledTonalButton(
-                                                    modifier = Modifier
-                                                        .weight(0.6f)
-                                                        .heightIn(min = 66.dp),
-                                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                                    ),
-                                                    contentPadding = PaddingValues(horizontal = 0.dp),
-                                                    shape = TerminalCornerShape,
-                                                    onClick = onAddToQueue
-                                                ) {
-                                                    Icon(
-                                                        Icons.AutoMirrored.Rounded.QueueMusic,
-                                                        contentDescription = stringResource(R.string.cd_add_to_queue)
-                                                    )
-                                                    Spacer(Modifier.width(14.dp))
-                                                    Text(stringResource(R.string.action_add_to_queue))
-                                                }
-                                                OrpheusFilledTonalButton(
-                                                    modifier = Modifier
-                                                        .weight(0.4f)
-                                                        .heightIn(min = 66.dp),
-                                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                                        containerColor = MaterialTheme.colorScheme.tertiary,
-                                                        contentColor = MaterialTheme.colorScheme.onTertiary
-                                                    ),
-                                                    contentPadding = PaddingValues(horizontal = 0.dp),
-                                                    shape = TerminalCornerShape,
-                                                    onClick = onAddNextToQueue
-                                                ) {
-                                                    Icon(
-                                                        Icons.AutoMirrored.Filled.QueueMusic,
-                                                        contentDescription = stringResource(R.string.cd_play_next_in_queue)
-                                                    )
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Text(stringResource(R.string.action_queue_next))
-                                                }
-                                            }
-                                        }
-
-                                        item {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(IntrinsicSize.Min),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                            ) {
-                                                OrpheusFilledTonalButton(
-                                                    modifier = Modifier
-                                                        .weight(0.5f)
-                                                        .heightIn(min = 66.dp),
-                                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                                    ),
-                                                    shape = TerminalCornerShape,
-                                                    onClick = onAddToPlayList
-                                                ) {
-                                                    Icon(
-                                                        Icons.AutoMirrored.Rounded.PlaylistAdd,
-                                                        contentDescription = stringResource(R.string.cd_add_to_playlist)
-                                                    )
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Text(stringResource(R.string.shortcut_playlist_short))
-                                                }
-
-                                                if (!isYouTube || showRemoveFromPlaylist) {
-                                                    OrpheusFilledTonalButton(
-                                                        modifier = Modifier
-                                                            .weight(0.5f)
-                                                            .heightIn(min = 66.dp),
-                                                        colors = ButtonDefaults.filledTonalButtonColors(
-                                                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                                                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                                        ),
-                                                        shape = TerminalCornerShape,
-                                                        onClick = {
-                                                            if (isYouTube) {
-                                                                removeFromListTrigger()
-                                                                onDismiss()
-                                                            } else {
-                                                                (context as? Activity)?.let { activity ->
-                                                                    onDeleteFromDevice(activity, song) { result ->
-                                                                        if (result) {
-                                                                            removeFromListTrigger()
-                                                                            onDismiss()
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    ) {
-                                                        Icon(
-                                                            if (isYouTube) {
-                                                                Icons.Default.RemoveCircleOutline
-                                                            } else {
-                                                                Icons.Default.DeleteForever
-                                                            },
-                                                            contentDescription = stringResource(
-                                                                if (isYouTube) {
-                                                                    R.string.presentation_batch_e_cd_remove_from_playlist
-                                                                } else {
-                                                                    R.string.delete_action
-                                                                }
-                                                            )
-                                                        )
-                                                        Spacer(Modifier.width(8.dp))
-                                                        Text(
-                                                            stringResource(
-                                                                if (isYouTube) {
-                                                                    R.string.presentation_batch_e_cd_remove_from_playlist
-                                                                } else {
-                                                                    R.string.delete_action
-                                                                }
-                                                            )
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        item {
-                                            RingtoneActionButton(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .heightIn(min = 66.dp),
-                                                onClick = { showTonePickerDialog = true },
-                                            )
-                                        }
-
-                                        item {
-                                            Spacer(Modifier.height(80.dp))
-                                        }
-                                    }
-                                }
-                                1 -> {
-                                    LazyColumn(
-                                        modifier = Modifier
-                                            .fillMaxWidth(),
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        item {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(TerminalCornerShape),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                SongInfoSegmentedListItem(
-                                                    headline = stringResource(R.string.song_info_label_duration),
-                                                    supporting = formatDuration(song.duration),
-                                                    icon = Icons.Rounded.Schedule,
-                                                )
-
-                                                if (!song.genre.isNullOrEmpty()) {
-                                                    SongInfoSegmentedListItem(
-                                                        headline = stringResource(R.string.song_field_genre),
-                                                        supporting = song.genre,
-                                                        icon = Icons.Rounded.MusicNote,
-                                                        onClick = onNavigateToGenre,
-                                                    )
-                                                }
-
-                                                SongInfoSegmentedListItem(
-                                                    headline = stringResource(R.string.song_field_album),
-                                                    supporting = song.album,
-                                                    icon = Icons.Rounded.Album,
-                                                    onClick = onNavigateToAlbum,
-                                                )
-
-                                                SongInfoSegmentedListItem(
-                                                    headline = stringResource(R.string.song_field_artist),
-                                                    supporting = song.displayArtist,
-                                                    icon = Icons.Rounded.Person,
-                                                    onClick = {
-                                                        if (song.artists.size > 1) {
-                                                            showArtistPicker = true
-                                                        } else {
-                                                            onNavigateToArtist()
-                                                        }
-                                                    },
-                                                )
-
-                                                if (!audioMetaLabel.isNullOrEmpty()) {
-                                                    SongInfoSegmentedListItem(
-                                                        headline = stringResource(R.string.song_info_label_song_metadata),
-                                                        supporting = audioMetaLabel,
-                                                        icon = Icons.Rounded.Info,
-                                                    )
-                                                }
-
-                                                SongInfoSegmentedListItem(
-                                                    headline = songLocationInfo.label,
-                                                    supporting = songLocationInfo.value,
-                                                    icon = if (songLocationInfo.isCloud) Icons.Rounded.Cloud else Icons.Rounded.AudioFile,
-                                                )
-                                            }
-                                        }
-                                        item {
-                                            Spacer(Modifier.height(80.dp))
-                                        }
-                                    }
-                                }
-                            }
                         }
                     }
                 }
+            }
 
-                PrimaryTabRow(
-                    selectedTabIndex = pagerState.currentPage,
+            item(key = "play", contentType = "play") {
+                Row(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .clip(TerminalCornerShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .padding(5.dp),
-                    containerColor = Color.Transparent,
-                    divider = {},
-                    indicator = {}
+                        .padding(horizontal = OrpheusSpacing.md)
+                        .padding(top = OrpheusSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TabAnimation(
-                        index = 0,
-                        selectedIndex = pagerState.currentPage,
-                        onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(0)
-                            }
-                        },
-                        transformOrigin = TransformOrigin(0f, 0.5f)
+                    OrpheusButton(
+                        onClick = onPlaySong,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                        elevation = null
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Rounded.Menu,
-                                contentDescription = stringResource(R.string.cd_options),
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                stringResource(R.string.song_info_tab_options_badge),
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
+                        Icon(
+                            Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(OrpheusSpacing.xs))
+                        Text(stringResource(R.string.play_playback))
                     }
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = stringResource(
+                                if (isFavorite) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites
+                            ),
+                            tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
 
-                    TabAnimation(
-                        index = 1,
-                        selectedIndex = pagerState.currentPage,
+            item(key = "actions", contentType = "actions") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = OrpheusSpacing.xs, vertical = OrpheusSpacing.xs)
+                ) {
+                    QuickAction(
+                        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic),
+                        label = stringResource(R.string.action_add_to_queue),
+                        onClick = onAddToQueue
+                    )
+                    QuickAction(
+                        icon = rememberVectorPainter(Icons.AutoMirrored.Filled.QueueMusic),
+                        label = stringResource(R.string.action_queue_next),
+                        onClick = onAddNextToQueue
+                    )
+                    QuickAction(
+                        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
+                        label = stringResource(R.string.shortcut_playlist_short),
+                        onClick = onAddToPlayList
+                    )
+                    QuickAction(
+                        icon = rememberVectorPainter(Icons.Rounded.Share),
+                        label = stringResource(R.string.action_share),
+                        onClick = ::shareSong
+                    )
+                    QuickAction(
+                        icon = painterResource(R.drawable.rounded_notifications_active_24),
+                        label = stringResource(R.string.song_info_choose_tone),
+                        onClick = { showTonePickerDialog = true }
+                    )
+                }
+            }
+
+            item(key = "details", contentType = "details") {
+                Column(modifier = Modifier.padding(top = OrpheusSpacing.xs)) {
+                    SongInfoDetailRow(
+                        headline = stringResource(R.string.song_info_label_duration),
+                        supporting = formatDuration(song.duration),
+                        icon = Icons.Rounded.Schedule,
+                    )
+                    if (!song.genre.isNullOrEmpty()) {
+                        SongInfoDetailRow(
+                            headline = stringResource(R.string.song_field_genre),
+                            supporting = song.genre,
+                            icon = Icons.Rounded.MusicNote,
+                            onClick = onNavigateToGenre,
+                        )
+                    }
+                    SongInfoDetailRow(
+                        headline = stringResource(R.string.song_field_album),
+                        supporting = song.album,
+                        icon = Icons.Rounded.Album,
+                        onClick = onNavigateToAlbum,
+                    )
+                    SongInfoDetailRow(
+                        headline = stringResource(R.string.song_field_artist),
+                        supporting = song.displayArtist,
+                        icon = Icons.Rounded.Person,
                         onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(1)
+                            if (song.artists.size > 1) {
+                                showArtistPicker = true
+                            } else {
+                                onNavigateToArtist()
                             }
                         },
-                        transformOrigin = TransformOrigin(1f, 0.5f)
+                    )
+                    if (!audioMetaLabel.isNullOrEmpty()) {
+                        SongInfoDetailRow(
+                            headline = stringResource(R.string.song_info_label_song_metadata),
+                            supporting = audioMetaLabel,
+                            icon = Icons.Rounded.Info,
+                        )
+                    }
+                    SongInfoDetailRow(
+                        headline = songLocationInfo.label,
+                        supporting = songLocationInfo.value,
+                        icon = if (songLocationInfo.isCloud) Icons.Rounded.Cloud else Icons.Rounded.AudioFile,
+                    )
+                }
+            }
+
+            if (!isYouTube || showRemoveFromPlaylist) {
+                item(key = "remove", contentType = "remove") {
+                    val removeLabel = stringResource(
+                        if (isYouTube) R.string.presentation_batch_e_cd_remove_from_playlist else R.string.delete_action
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .clickable(role = Role.Button, onClick = ::removeOrDelete)
+                            .padding(horizontal = OrpheusSpacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Rounded.Info,
-                                contentDescription = stringResource(R.string.cd_details_tab),
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                stringResource(R.string.song_info_tab_info_badge),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        Icon(
+                            imageVector = if (isYouTube) Icons.Default.RemoveCircleOutline else Icons.Default.DeleteForever,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                        Text(
+                            text = removeLabel,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             }
@@ -756,6 +531,40 @@ fun SongInfoBottomSheet(
     }
 }
 
+/** One of the even row of quick actions: an icon over its label, no box. */
+@Composable
+private fun RowScope.QuickAction(
+    icon: Painter,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 64.dp)
+            .clip(OrpheusButtonShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = OrpheusSpacing.xs, horizontal = OrpheusSpacing.xxs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs, Alignment.CenterVertically)
+    ) {
+        Icon(
+            painter = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ToneTargetPickerDialog(
@@ -764,51 +573,37 @@ private fun ToneTargetPickerDialog(
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = TerminalCornerShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
+            shape = OrpheusButtonShape,
+            color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ToneDialogIcon(target = null)
-                    Text(
-                        text = stringResource(R.string.song_info_tone_picker_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+            Column(modifier = Modifier.padding(vertical = OrpheusSpacing.lg)) {
+                Text(
+                    text = stringResource(R.string.song_info_tone_picker_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = OrpheusSpacing.lg)
+                )
+                Spacer(Modifier.height(OrpheusSpacing.xs))
                 Text(
                     text = stringResource(R.string.song_info_tone_picker_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = OrpheusSpacing.lg)
                 )
-
-                Column(
-                    modifier = Modifier.clip(TerminalCornerShape),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    ToneTarget.values().forEach { target ->
-                        ToneTargetOption(
-                            target = target,
-                            onClick = { onTargetSelected(target) },
-                        )
-                    }
+                Spacer(Modifier.height(OrpheusSpacing.sm))
+                ToneTarget.values().forEach { target ->
+                    ToneTargetOption(
+                        target = target,
+                        onClick = { onTargetSelected(target) },
+                    )
                 }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
+                Spacer(Modifier.height(OrpheusSpacing.xs))
+                OrpheusTextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(end = OrpheusSpacing.md)
                 ) {
-                    OrpheusTextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.cancel))
-                    }
+                    Text(stringResource(R.string.cancel))
                 }
             }
         }
@@ -820,31 +615,33 @@ private fun ToneTargetOption(
     target: ToneTarget,
     onClick: () -> Unit,
 ) {
-    ListItem(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape = TerminalCornerShape)
-            .clickable(onClick = onClick),
-        colors = ListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        ),
-        leadingContent = {
-            ToneDialogIcon(
-                target = target,
-                modifier = Modifier.size(42.dp),
-                iconModifier = Modifier.size(22.dp),
-            )
-        },
-        content = {
+            .heightIn(min = 64.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = OrpheusSpacing.lg, vertical = OrpheusSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = target.iconPainter(),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(target.titleResId),
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
-        },
-        supportingContent = {
-            Text(stringResource(target.subtitleResId))
-        },
-    )
+            Text(
+                text = stringResource(target.subtitleResId),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -857,26 +654,17 @@ private fun ToneConfirmationDialog(
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = TerminalCornerShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
+            shape = OrpheusButtonShape,
+            color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                modifier = Modifier.padding(OrpheusSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ToneDialogIcon(target = target)
-                    Text(
-                        text = stringResource(R.string.song_info_tone_confirm_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.song_info_tone_confirm_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
                 Text(
                     text = stringResource(
                         R.string.song_info_tone_confirm_body,
@@ -886,16 +674,17 @@ private fun ToneConfirmationDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = OrpheusSpacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OrpheusTextButton(onClick = onDismiss) {
                         Text(stringResource(R.string.cancel))
                     }
-                    OrpheusFilledTonalButton(onClick = onConfirm) {
+                    OrpheusButton(onClick = onConfirm, elevation = null) {
                         Text(stringResource(R.string.song_info_tone_confirm_action))
                     }
                 }
@@ -905,81 +694,14 @@ private fun ToneConfirmationDialog(
 }
 
 @Composable
-private fun ToneDialogIcon(
-    target: ToneTarget?,
-    modifier: Modifier = Modifier.size(56.dp),
-    iconModifier: Modifier = Modifier.size(28.dp),
-) {
-    Box(
-        modifier = modifier
-            .clip(TerminalCornerShape)
-            .background(MaterialTheme.colorScheme.secondaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        when (target) {
-            ToneTarget.Ringtone -> Icon(
-                imageVector = Icons.Rounded.MusicNote,
-                contentDescription = null,
-                modifier = iconModifier,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            ToneTarget.Notification -> Icon(
-                painter = painterResource(R.drawable.rounded_notifications_active_24),
-                contentDescription = null,
-                modifier = iconModifier,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            ToneTarget.Alarm -> Icon(
-                painter = painterResource(R.drawable.rounded_alarm_24),
-                contentDescription = null,
-                modifier = iconModifier,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            null -> Icon(
-                painter = painterResource(R.drawable.rounded_notifications_active_24),
-                contentDescription = null,
-                modifier = iconModifier,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-        }
-    }
+private fun ToneTarget.iconPainter(): Painter = when (this) {
+    ToneTarget.Ringtone -> rememberVectorPainter(Icons.Rounded.MusicNote)
+    ToneTarget.Notification -> painterResource(R.drawable.rounded_notifications_active_24)
+    ToneTarget.Alarm -> painterResource(R.drawable.rounded_alarm_24)
 }
 
 private fun showYouTubeTonePreparingToast(context: Context) {
     OrpheusToast.show(context, context.getString(R.string.song_info_ringtone_downloading))
-}
-
-@Composable
-private fun RingtoneActionButton(
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    val colors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    )
-
-    OrpheusFilledTonalButton(
-        modifier = modifier,
-        colors = colors,
-        contentPadding = PaddingValues(horizontal = 18.dp),
-        shape = TerminalCornerShape,
-        onClick = onClick,
-    ) {
-        Icon(
-            modifier = Modifier.size(24.dp),
-            painter = painterResource(R.drawable.rounded_notifications_active_24),
-            contentDescription = stringResource(R.string.cd_choose_song_tone),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = stringResource(
-                R.string.song_info_choose_tone
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 private val ToneTarget.titleResId: Int
@@ -1003,41 +725,47 @@ private val ToneTarget.confirmLabelResId: Int
         ToneTarget.Alarm -> R.string.song_info_tone_alarm_label
     }
 
+/** A plain detail row: icon, quiet label over the value; tappable when it leads somewhere. */
 @Composable
-private fun SongInfoSegmentedListItem(
+private fun SongInfoDetailRow(
     headline: String,
     supporting: String,
     icon: ImageVector,
     onClick: (() -> Unit)? = null,
 ) {
-    val modifier = Modifier
-        .fillMaxWidth()
-        .clip(TerminalCornerShape)
-        .let { baseModifier ->
-            if (onClick != null) {
-                baseModifier.clickable(onClickLabel = headline, role = Role.Button, onClick = onClick)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .let { base ->
+                if (onClick != null) {
+                    base.clickable(onClickLabel = headline, role = Role.Button, onClick = onClick)
+                } else {
+                    base
+                }
+            }
+            .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = headline,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (onClick == null) {
+                SelectionContainer {
+                    Text(supporting, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
             } else {
-                baseModifier
+                Text(supporting, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             }
         }
-
-    Surface(
-        modifier = modifier,
-        shape = TerminalCornerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            content = { Text(headline) },
-            supportingContent = {
-                if (onClick == null) SelectionContainer { Text(supporting) } else Text(supporting)
-            },
-            leadingContent = {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                )
-            }
-        )
     }
 }

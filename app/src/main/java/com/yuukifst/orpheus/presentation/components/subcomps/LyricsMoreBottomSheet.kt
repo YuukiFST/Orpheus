@@ -1,61 +1,53 @@
 package com.yuukifst.orpheus.presentation.components.subcomps
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
-import androidx.compose.material.icons.rounded.Abc
 import androidx.compose.material.icons.rounded.FormatAlignCenter
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.BrightnessHigh
-import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
-import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Lyrics
 import com.yuukifst.orpheus.presentation.components.ToggleSegmentButton
 import com.yuukifst.orpheus.presentation.components.player.BottomToggleRow
-import androidx.compose.ui.text.style.TextOverflow
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LyricsMoreBottomSheet(
     onDismissRequest: () -> Unit,
@@ -85,416 +77,197 @@ fun LyricsMoreBottomSheet(
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: () -> Unit,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     onAccentColor: Color = MaterialTheme.colorScheme.onPrimary
 ) {
     val navigationBarsPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var showResetDialog by remember { mutableStateOf(false) }
+    val quietColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val switchColors = SwitchDefaults.colors(
+        checkedThumbColor = onAccentColor,
+        checkedTrackColor = accentColor,
+        uncheckedThumbColor = quietColor,
+        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         containerColor = containerColor,
         contentColor = contentColor,
-        shape = TerminalCornerShape,
+        shape = OrpheusButtonShape.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize),
         contentWindowInsets = { WindowInsets(top = 0, bottom = 0) }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp + navigationBarsPadding)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(bottom = OrpheusSpacing.md + navigationBarsPadding)
+                .verticalScroll(rememberScrollState())
         ) {
-            val itemBackgroundColor = contentColor.copy(alpha = 0.08f)
+            Text(
+                text = stringResource(R.string.lyrics),
+                style = MaterialTheme.typography.titleLarge,
+                color = contentColor,
+                modifier = Modifier.padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs)
+            )
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    modifier = Modifier
-                        .padding(start = 6.dp, bottom = 6.dp),
-                    text = stringResource(R.string.lyrics),
-                    color = accentColor,
-                    style = MaterialTheme.typography.bodyLargeEmphasized
+            if (lyrics != null) {
+                LyricsOptionRow(
+                    text = stringResource(R.string.save_lyrics_dialog_title).substringBefore("?"),
+                    onClick = {
+                        onDismissRequest()
+                        onSaveLyricsAsLrc()
+                    }
                 )
-                if (lyrics != null) {
-                    ListItem(
-                        content = { Text(stringResource(R.string.save_lyrics_dialog_title).substringBefore("?")) },
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(R.drawable.outline_save_24),
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(TerminalCornerShape)
-                            .background(itemBackgroundColor)
-                            .clickable {
-                                onDismissRequest()
-                                onSaveLyricsAsLrc()
-                            },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent,
-                            headlineColor = contentColor,
-                            leadingIconColor = contentColor
-                        )
+            }
+
+            LyricsOptionRow(
+                text = stringResource(R.string.reset_imported_lyrics),
+                onClick = { showResetDialog = true }
+            )
+
+            if (showSyncedLyrics) {
+                LyricsOptionRow(
+                    text = if (isSyncControlsVisible) {
+                        stringResource(R.string.lyrics_more_hide_sync_controls)
+                    } else {
+                        stringResource(R.string.lyrics_more_adjust_sync)
+                    },
+                    onClick = {
+                        onDismissRequest()
+                        onToggleSyncControls()
+                    }
+                )
+            }
+
+            if (hasRomanizedLyrics) {
+                LyricsOptionRow(
+                    text = stringResource(R.string.lyrics_more_show_romanization),
+                    onClick = { onShowRomanizationChange(!showRomanization) }
+                ) {
+                    OrpheusSwitch(checked = showRomanization, onCheckedChange = onShowRomanizationChange, colors = switchColors)
+                }
+            }
+
+            if (hasTranslatedLyrics) {
+                LyricsOptionRow(
+                    text = stringResource(R.string.lyrics_more_show_translations),
+                    onClick = { onShowTranslationChange(!showTranslation) }
+                ) {
+                    OrpheusSwitch(checked = showTranslation, onCheckedChange = onShowTranslationChange, colors = switchColors)
+                }
+            }
+
+            if (showSyncedLyrics && immersiveLyricsEnabled) {
+                LyricsOptionRow(
+                    text = stringResource(R.string.lyrics_more_disable_immersive_once),
+                    onClick = { onSetImmersiveTemporarilyDisabled(!isImmersiveTemporarilyDisabled) }
+                ) {
+                    OrpheusSwitch(
+                        checked = isImmersiveTemporarilyDisabled,
+                        onCheckedChange = onSetImmersiveTemporarilyDisabled,
+                        colors = switchColors
                     )
                 }
-
-                ListItem(
-                    content = { Text(stringResource(R.string.reset_imported_lyrics)) },
-                    leadingContent = {
-                        Icon(
-                            painter = painterResource(R.drawable.outline_restart_alt_24),
-                            contentDescription = null
-                        )
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(TerminalCornerShape)
-                        .background(itemBackgroundColor)
-                        .clickable {
-                            showResetDialog = true
-                        },
-                    colors = ListItemDefaults.colors(
-                        containerColor = Color.Transparent,
-                        headlineColor = contentColor,
-                        leadingIconColor = contentColor
-                    )
-                )
             }
 
-            if (showResetDialog) {
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = { showResetDialog = false },
-                    title = { Text(stringResource(R.string.lyrics_more_dialog_reset_title)) },
-                    text = { Text(stringResource(R.string.lyrics_more_dialog_reset_message)) },
-                    confirmButton = {
-                        OrpheusTextButton(
-                            onClick = {
-                                showResetDialog = false
-                                onDismissRequest()
-                                onResetImportedLyrics()
-                            }
-                        ) {
-                            Text(stringResource(R.string.ui_polish_4_reset_lyrics), color = MaterialTheme.colorScheme.error, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    },
-                    dismissButton = {
-                        OrpheusTextButton(
-                            onClick = { showResetDialog = false }
-                        ) {
-                            Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.fillMaxWidth()
+            LyricsOptionRow(
+                text = stringResource(R.string.lyrics_more_keep_screen_on),
+                onClick = { onKeepScreenOnChange(!keepScreenOn) }
             ) {
-                Text(
-                    modifier = Modifier
-                        .padding(start = 6.dp, bottom = 6.dp),
-                    text = stringResource(R.string.lyrics_more_appearance),
-                    color = accentColor,
-                    style = MaterialTheme.typography.bodyLargeEmphasized
-                 )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(TerminalCornerShape)
-                        .background(itemBackgroundColor)
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.lyrics_more_alignment),
-                        color = contentColor,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
+                OrpheusSwitch(checked = keepScreenOn, onCheckedChange = onKeepScreenOnChange, colors = switchColors)
+            }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+            LyricsOptionRow(text = stringResource(R.string.lyrics_more_alignment), onClick = null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)) {
+                    listOf(
+                        Triple("left", Icons.AutoMirrored.Rounded.FormatAlignLeft, R.string.cd_lyrics_align_left),
+                        Triple("center", Icons.Rounded.FormatAlignCenter, R.string.cd_lyrics_align_center),
+                        Triple("right", Icons.AutoMirrored.Rounded.FormatAlignRight, R.string.cd_lyrics_align_right),
+                    ).forEach { (alignment, icon, label) ->
                         ToggleSegmentButton(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            active = lyricsAlignment == "left",
+                            modifier = Modifier.size(width = 48.dp, height = 44.dp),
+                            active = lyricsAlignment == alignment,
                             activeColor = accentColor,
-                            inactiveColor = containerColor,
+                            inactiveColor = Color.Transparent,
                             activeContentColor = onAccentColor,
-                            inactiveContentColor = contentColor.copy(alpha = 0.78f),
-                            activeCornerRadius = 50.dp,
-                            onClick = { onLyricsAlignmentChange("left") },
-                            imageVector = Icons.AutoMirrored.Rounded.FormatAlignLeft,
-                            contentDesc = stringResource(R.string.cd_lyrics_align_left)
-                        )
-
-                        ToggleSegmentButton(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            active = lyricsAlignment == "center",
-                            activeColor = accentColor,
-                            inactiveColor = containerColor,
-                            activeContentColor = onAccentColor,
-                            inactiveContentColor = contentColor.copy(alpha = 0.78f),
-                            activeCornerRadius = 50.dp,
-                            onClick = { onLyricsAlignmentChange("center") },
-                            imageVector = Icons.Rounded.FormatAlignCenter,
-                            contentDesc = stringResource(R.string.cd_lyrics_align_center)
-                        )
-
-                        ToggleSegmentButton(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            active = lyricsAlignment == "right",
-                            activeColor = accentColor,
-                            inactiveColor = containerColor,
-                            activeContentColor = onAccentColor,
-                            inactiveContentColor = contentColor.copy(alpha = 0.78f),
-                            activeCornerRadius = 50.dp,
-                            onClick = { onLyricsAlignmentChange("right") },
-                            imageVector = Icons.AutoMirrored.Rounded.FormatAlignRight,
-                            contentDesc = stringResource(R.string.cd_lyrics_align_right)
+                            inactiveContentColor = quietColor,
+                            onClick = { onLyricsAlignmentChange(alignment) },
+                            imageVector = icon,
+                            contentDesc = stringResource(label)
                         )
                     }
                 }
             }
 
-            val isSyncVisible = showSyncedLyrics
-            val isRomanizationVisible = hasRomanizedLyrics
-            val isTranslationVisible = hasTranslatedLyrics
-            val isImmersiveVisible = showSyncedLyrics && immersiveLyricsEnabled
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    modifier = Modifier
-                        .padding(start = 6.dp, bottom = 6.dp),
-                    text = stringResource(R.string.lyrics_more_controls),
-                    color = accentColor,
-                    style = MaterialTheme.typography.bodyLargeEmphasized
-                )
-
-                if (isSyncVisible) {
-                    ListItem(
-                        content = {
-                            Text(
-                                if (isSyncControlsVisible) {
-                                    stringResource(R.string.lyrics_more_hide_sync_controls)
-                                } else {
-                                    stringResource(R.string.lyrics_more_adjust_sync)
-                                }
-                            )
-                        },
-                        leadingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.Tune,
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(
-                                TerminalCornerShape
-                            )
-                            .background(itemBackgroundColor)
-                            .clickable {
-                                onDismissRequest()
-                                onToggleSyncControls()
-                            },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent,
-                            headlineColor = contentColor,
-                            leadingIconColor = contentColor
-                        )
-                    )
-                }
-
-                if (isRomanizationVisible) {
-                    ListItem(
-                        content = { Text(stringResource(R.string.lyrics_more_show_romanization)) },
-                        leadingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.Abc,
-                                contentDescription = null
-                            )
-                        },
-                        trailingContent = {
-                            OrpheusSwitch(
-                                checked = showRomanization,
-                                onCheckedChange = onShowRomanizationChange,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = onAccentColor,
-                                    checkedTrackColor = accentColor,
-                                    uncheckedThumbColor = contentColor,
-                                    uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                )
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(
-                                TerminalCornerShape
-                            )
-                            .background(itemBackgroundColor)
-                            .clickable { onShowRomanizationChange(!showRomanization) },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent,
-                            headlineColor = contentColor,
-                            leadingIconColor = contentColor
-                        )
-                    )
-                }
-
-                if (isTranslationVisible) {
-                    ListItem(
-                        content = { Text(stringResource(R.string.lyrics_more_show_translations)) },
-                        leadingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.Translate,
-                                contentDescription = null
-                            )
-                        },
-                        trailingContent = {
-                            OrpheusSwitch(
-                                checked = showTranslation,
-                                onCheckedChange = onShowTranslationChange,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = onAccentColor,
-                                    checkedTrackColor = accentColor,
-                                    uncheckedThumbColor = contentColor,
-                                    uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                )
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(
-                                TerminalCornerShape
-                            )
-                            .background(itemBackgroundColor)
-                            .clickable { onShowTranslationChange(!showTranslation) },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent,
-                            headlineColor = contentColor,
-                            leadingIconColor = contentColor
-                        )
-                    )
-                }
-
-                if (isImmersiveVisible) {
-                    ListItem(
-                        content = { Text(stringResource(R.string.lyrics_more_disable_immersive_once)) },
-                        leadingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.VisibilityOff,
-                                contentDescription = null
-                            )
-                        },
-                        trailingContent = {
-                            OrpheusSwitch(
-                                modifier = Modifier,
-                                checked = isImmersiveTemporarilyDisabled,
-                                onCheckedChange = {
-                                    onSetImmersiveTemporarilyDisabled(it)
-                                },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = onAccentColor,
-                                    checkedTrackColor = accentColor,
-                                    uncheckedThumbColor = contentColor,
-                                    uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                )
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(
-                                TerminalCornerShape
-                            )
-                            .background(itemBackgroundColor),
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent,
-                            headlineColor = contentColor,
-                            leadingIconColor = contentColor
-                        )
-                    )
-                }
-
-                ListItem(
-                    content = { Text(stringResource(R.string.lyrics_more_keep_screen_on)) },
-                    leadingContent = {
-                        Icon(
-                            imageVector = Icons.Rounded.BrightnessHigh,
-                            contentDescription = null
-                        )
-                    },
-                    trailingContent = {
-                        OrpheusSwitch(
-                            checked = keepScreenOn,
-                            onCheckedChange = onKeepScreenOnChange,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = onAccentColor,
-                                checkedTrackColor = accentColor,
-                                uncheckedThumbColor = contentColor,
-                                uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                            )
-                        )
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(
-                            TerminalCornerShape
-                        )
-                        .background(itemBackgroundColor)
-                        .clickable { onKeepScreenOnChange(!keepScreenOn) },
-                    colors = ListItemDefaults.colors(
-                        containerColor = Color.Transparent,
-                        headlineColor = contentColor,
-                        leadingIconColor = contentColor
-                    )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Box(
+            BottomToggleRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(TerminalCornerShape)
-                    .padding(vertical = 0.dp, horizontal = 0.dp)
-            ) {
-                 BottomToggleRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(74.dp)
-                        .padding(horizontal = 20.dp),
-                    isShuffleEnabled = isShuffleEnabled,
-                    repeatMode = repeatMode,
-                    isFavoriteProvider = isFavoriteProvider,
-                    onShuffleToggle = onShuffleToggle,
-                    onRepeatToggle = onRepeatToggle,
-                    onFavoriteToggle = onFavoriteToggle
-                )
-            }
+                    .padding(top = OrpheusSpacing.xs)
+                    .height(56.dp)
+                    .padding(horizontal = OrpheusSpacing.md),
+                isShuffleEnabled = isShuffleEnabled,
+                repeatMode = repeatMode,
+                isFavoriteProvider = isFavoriteProvider,
+                onShuffleToggle = onShuffleToggle,
+                onRepeatToggle = onRepeatToggle,
+                onFavoriteToggle = onFavoriteToggle
+            )
         }
+    }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text(stringResource(R.string.lyrics_more_dialog_reset_title)) },
+            text = { Text(stringResource(R.string.lyrics_more_dialog_reset_message)) },
+            confirmButton = {
+                OrpheusTextButton(
+                    onClick = {
+                        showResetDialog = false
+                        onDismissRequest()
+                        onResetImportedLyrics()
+                    }
+                ) {
+                    Text(stringResource(R.string.ui_polish_4_reset_lyrics), color = MaterialTheme.colorScheme.error, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            },
+            dismissButton = {
+                OrpheusTextButton(onClick = { showResetDialog = false }) {
+                    Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            titleContentColor = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+/** A plain option row on the sheet: its text at the 16 dp edge and an optional control at the right. */
+@Composable
+private fun LyricsOptionRow(
+    text: String,
+    onClick: (() -> Unit)?,
+    trailing: (@Composable RowScope.() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = OrpheusSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        trailing?.invoke(this)
     }
 }

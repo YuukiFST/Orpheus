@@ -1,46 +1,35 @@
 package com.yuukifst.orpheus.presentation.components.subcomps
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.SelectAll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-
-private val buttonHeight = 44.dp
-private val segmentGap = 3.dp
 
 @Composable
 fun SelectionActionRow(
@@ -51,77 +40,51 @@ fun SelectionActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.Absolute.SpaceBetween,
+            .heightIn(min = 44.dp)
+            .padding(start = OrpheusSpacing.xxs, end = OrpheusSpacing.xxs),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(segmentGap),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OrpheusFilledTonalButton(
-                onClick = onSelectAll,
-                shape = TerminalCornerShape,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                ),
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.height(buttonHeight)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.SelectAll,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.presentation_batch_g_selection_all),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-
-            OrpheusFilledTonalButton(
-                onClick = onDeselect,
-                shape = TerminalCornerShape,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                ),
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.height(buttonHeight)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Deselect,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.presentation_batch_g_selection_deselect),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-
-        OrpheusFilledTonalButton(
+        SelectionTextAction(
+            icon = Icons.Rounded.SelectAll,
+            text = stringResource(R.string.presentation_batch_g_selection_all),
+            onClick = onSelectAll
+        )
+        SelectionTextAction(
+            icon = Icons.Rounded.Deselect,
+            text = stringResource(R.string.presentation_batch_g_selection_deselect),
+            onClick = onDeselect
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        IconButton(
             onClick = onOptionsClick,
-            shape = TerminalCornerShape,
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ),
-            contentPadding = PaddingValues(horizontal = 2.dp),
-            modifier = Modifier.height(buttonHeight).width(36.dp)
+            modifier = Modifier.size(44.dp)
         ) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
                 contentDescription = stringResource(R.string.presentation_batch_g_selection_cd_more),
-                modifier = Modifier.size(20.dp)
+                tint = MaterialTheme.colorScheme.onSurface
             )
         }
+    }
+}
+
+@Composable
+private fun SelectionTextAction(icon: ImageVector, text: String, onClick: () -> Unit) {
+    OrpheusTextButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 44.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1
+        )
     }
 }
 
@@ -132,44 +95,21 @@ fun SelectionCountPill(
 ) {
     AnimatedVisibility(
         visible = selectedCount > 0,
-        enter = slideInVertically(
-            initialOffsetY = { -it },
-            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
-        ) + fadeIn(OrpheusMotion.openTween()) + scaleIn(
-            initialScale = OrpheusMotion.ContentSwapScale,
-            animationSpec = OrpheusMotion.openTween(),
-        ),
-        exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(OrpheusMotion.closeTween()) + scaleOut(
-            targetScale = OrpheusMotion.ContentSwapScale,
-            animationSpec = OrpheusMotion.closeTween(),
-        ),
+        enter = fadeIn(OrpheusMotion.openTween()),
+        exit = fadeOut(OrpheusMotion.closeTween()),
         modifier = modifier
     ) {
         Surface(
             shape = TerminalCornerShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            shadowElevation = 6.dp,
-            tonalElevation = 2.dp,
-            modifier = Modifier.padding(8.dp)
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(OrpheusSpacing.xs)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = selectedCount.toString(),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
+            Text(
+                text = selectedCount.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = OrpheusSpacing.sm, vertical = 6.dp)
+            )
         }
     }
 }

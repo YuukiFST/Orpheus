@@ -42,10 +42,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -77,7 +76,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
@@ -112,13 +110,14 @@ import com.yuukifst.orpheus.ui.theme.OrpheusTheme
 import com.yuukifst.orpheus.ui.theme.AppThemeScheme
 import com.yuukifst.orpheus.ui.theme.asCoverColors
 import com.yuukifst.orpheus.ui.theme.resolveAppTheme
-import com.yuukifst.orpheus.ui.theme.TerminalPanel
-import com.yuukifst.orpheus.ui.theme.TerminalPromptLabel
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
 import com.yuukifst.orpheus.utils.CrashHandler
 import com.yuukifst.orpheus.utils.LogUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -129,6 +128,7 @@ import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.NoOpHapticFeedback
 import com.yuukifst.orpheus.utils.CrashLogData
 import javax.annotation.concurrent.Immutable
+
 
 @Immutable
 data class BottomNavItem(
@@ -392,28 +392,22 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(android.content.Intent.EXTRA_STREAM)
     }
 
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    /** The page shown while the app reads whether setup is done: usually a few frames, so a spinner only after 300 ms. */
     @Composable
     private fun SetupGateLoadingScreen() {
+        val showSpinner = rememberDelayedLoading(loading = true)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(32.dp),
+                .background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.Center
         ) {
-            TerminalPanel {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularWavyProgressIndicator()
-                    Spacer(modifier = Modifier.height(20.dp))
-                    TerminalPromptLabel(text = "preparing_setup")
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Preparing setup…",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
+            if (showSpinner) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(32.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    strokeWidth = 3.dp
+                )
             }
         }
     }
@@ -652,8 +646,6 @@ class MainActivity : ComponentActivity() {
                                 currentSongId = currentSongId,
                                 dismissJustCommitted = dismissJustCommitted,
                             )
-                        val navBarElevation = 3.dp
-
                         val animatedNavBarCornerRadius = animateDpAsState(
                             targetValue = navBarCornerRadius.dp,
                             animationSpec = tween(OrpheusMotion.DurationFast),
@@ -668,14 +660,8 @@ class MainActivity : ComponentActivity() {
 
                         var componentHeightPx by remember { mutableStateOf(0) }
                         val density = LocalDensity.current
-                        val shadowOverflowPx = remember(navBarElevation, density) {
-                            with(density) { (navBarElevation * 8).toPx() }
-                        }
                         val bottomBarPaddingPx = remember(bottomBarPadding, density) {
                             with(density) { bottomBarPadding.toPx() }
-                        }
-                        val navBarElevationPx = remember(navBarElevation, density) {
-                            with(density) { navBarElevation.toPx() }
                         }
                         val navBarShapeCache = remember { NavBarShapeCache() }
 
@@ -699,38 +685,25 @@ class MainActivity : ComponentActivity() {
                                         }
                                         val routeHide = (1f - navBarVisibilityProgressState.value).coerceIn(0f, 1f)
                                         val hideFraction = maxOf(expansionHide, routeHide)
-                                        translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
+                                        translationY = (componentHeightPx + bottomBarPaddingPx) * hideFraction
                                         alpha = 1f
                                     }
                                     .height(navBarHeight)
                                     .padding(horizontal = horizontalPadding)
                                     .graphicsLayer {
-                                        val fraction = playerViewModel.playerContentExpansionFraction.value
-                                        val topDp = when {
-                                            navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
-                                            navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(navBarCornerRadius.dp, 0.dp, fraction)
-                                            showPlayerContentArea -> if (fraction < 0.2f) {
-                                                lerp(navBarCornerRadius.dp, 0.dp, (fraction / 0.2f).coerceIn(0f, 1f))
-                                            } else {
-                                                0.dp
-                                            }
-                                            else -> navBarCornerRadius.dp
-                                        }
-                                        val bottomDp = when (navBarStyle) {
-                                            NavBarStyle.FULL_WIDTH -> 0.dp
-                                            else -> animatedNavBarCornerRadius.value
-                                        }
+                                        // The full-width dock is square; the floating bar keeps the user's radius.
+                                        if (navBarStyle == NavBarStyle.FULL_WIDTH) return@graphicsLayer
+                                        val topDp = animatedDefaultTopCornerRadius.value
+                                        val bottomDp = animatedNavBarCornerRadius.value
                                         shape = navBarShapeCache.get(this, topDp.toPx(), bottomDp.toPx(), useSmoothCorners)
                                         clip = true
-                                        shadowElevation = navBarElevationPx
                                     },
-                                color = NavigationBarDefaults.containerColor
+                                color = MaterialTheme.colorScheme.surfaceContainer
                             ) {
                                 PlayerInternalNavigationBar(
                                     navController = navController,
                                     navItems = commonNavItems,
                                     currentRoute = currentRoute,
-                                    navBarStyle = navBarStyle,
                                     compactMode = navBarCompactMode,
                                     bottomBarPadding = bottomBarPadding,
                                     modifier = Modifier.fillMaxSize()
@@ -820,7 +793,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
     private fun LoadingOverlay(syncProgress: SyncProgress) {
         val animatedProgress by androidx.compose.animation.core.animateFloatAsState(
@@ -839,39 +811,43 @@ class MainActivity : ComponentActivity() {
                 .clickable(enabled = false, onClick = {}),
             contentAlignment = Alignment.Center
         ) {
-            TerminalPanel(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp)
+                    .padding(horizontal = OrpheusSpacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularWavyProgressIndicator()
-                    Spacer(modifier = Modifier.height(16.dp))
-                    TerminalPromptLabel(text = "sync_library")
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.sync_preparing_library),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
+                Text(
+                    text = stringResource(R.string.sync_preparing_library),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(OrpheusSpacing.md))
                 if (syncProgress.hasProgress) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    androidx.compose.material3.LinearWavyProgressIndicator(
+                    androidx.compose.material3.LinearProgressIndicator(
                         progress = { animatedProgress },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        drawStopIndicator = {}
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
                     Text(
                         text = stringResource(
                             R.string.sync_scanned_count,
                             syncProgress.currentCount,
                             syncProgress.totalCount
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
+                } else {
+                    androidx.compose.material3.LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    )
                 }
             }
         }

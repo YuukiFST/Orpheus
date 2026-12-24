@@ -14,10 +14,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,7 +22,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,16 +37,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,14 +55,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,7 +68,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.drag
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -89,7 +75,25 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
-import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
+import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
+import com.yuukifst.orpheus.ui.theme.FittedTitle
+import com.yuukifst.orpheus.ui.theme.LocalOrpheusShapes
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
@@ -105,7 +109,6 @@ import com.yuukifst.orpheus.data.preferences.AlbumArtQuality
 import com.yuukifst.orpheus.data.preferences.CarouselStyle
 import com.yuukifst.orpheus.data.preferences.FullPlayerLoadingTweaks
 import com.yuukifst.orpheus.presentation.components.AlbumCarouselSection
-import com.yuukifst.orpheus.presentation.components.AutoScrollingTextOnDemand
 import com.yuukifst.orpheus.presentation.components.LocalMaterialTheme
 import com.yuukifst.orpheus.presentation.components.LyricsSheet
 import com.yuukifst.orpheus.presentation.components.scoped.rememberSmoothProgress
@@ -126,12 +129,10 @@ import timber.log.Timber
 import java.util.Locale
 import kotlin.math.roundToLong
 import com.yuukifst.orpheus.presentation.components.OrpheusSeekBar
-import com.yuukifst.orpheus.presentation.components.ToggleSegmentButton
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import com.yuukifst.orpheus.presentation.components.rememberModalSheetState
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
 private const val PREVIOUS_TRACK_RESTART_THRESHOLD_MS = 10_000L
 private const val SKIP_COMMAND_GUARD_MS = 96L
@@ -279,18 +280,8 @@ fun FullPlayerContent(
 
     val totalDurationValue = totalDurationProvider()
 
-    val playerOnBaseColor = LocalMaterialTheme.current.onPrimaryContainer
-    val playerAccentColor = LocalMaterialTheme.current.primary
-    val playerOnAccentColor = LocalMaterialTheme.current.onPrimary
-    val transportPlayPauseColors = expressivePlayPauseButtonColors(LocalMaterialTheme.current)
-    val transportSkipButtonColors = TransportButtonColors(
-        container = playerAccentColor,
-        content = playerOnAccentColor
-    )
-    val progressActiveColor = playerOnBaseColor
-
-    val placeholderColor = playerOnBaseColor.copy(alpha = 0.1f)
-    val placeholderOnColor = playerOnBaseColor.copy(alpha = 0.2f)
+    val playerColors = LocalMaterialTheme.current
+    val placeholderColor = playerColors.onSurface.copy(alpha = 0.08f)
 
     val isLandscape =
         LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -455,6 +446,8 @@ fun FullPlayerContent(
         Unit
     }
 
+    val bleedsArtwork = carouselStyle == CarouselStyle.NO_PEEK
+
     val albumCoverSection: @Composable (Modifier) -> Unit = { modifier ->
         FullPlayerAlbumCoverSection(
             song = song,
@@ -468,7 +461,6 @@ fun FullPlayerContent(
             isPlayingProvider = isPlayingProvider,
             playWhenReadyProvider = playWhenReadyProvider,
             placeholderColor = placeholderColor,
-            placeholderOnColor = placeholderOnColor,
             albumArtQuality = albumArtQuality,
             requestedScrollIndex = pendingCarouselIndex,
             playerViewModel = playerViewModel,
@@ -477,6 +469,15 @@ fun FullPlayerContent(
                 playerViewModel.triggerAlbumNavigationFromPlayer(albumSong.albumId)
             },
             modifier = modifier
+        )
+    }
+
+    val heroSection: @Composable (fadeToEnd: Boolean) -> Unit = { fadeToEnd ->
+        FullPlayerHero(
+            bleeds = bleedsArtwork,
+            pageColor = playerColors.surface,
+            fadeToEnd = fadeToEnd,
+            albumCoverSection = albumCoverSection
         )
     }
 
@@ -494,39 +495,38 @@ fun FullPlayerContent(
             expansionFractionProvider = expansionFractionProvider,
             isPlayingProvider = isPlayingProvider,
             currentSheetState = currentSheetState,
-            progressActiveColor = progressActiveColor,
-            playerOnBaseColor = playerOnBaseColor,
+            activeColor = playerColors.primary,
+            restColor = playerColors.outline,
+            timeColor = playerColors.onSurfaceVariant,
             allowRealtimeUpdates = allowRealtimeUpdates,
             isSheetDragGestureActive = isSheetDragGestureActive,
             loadingTweaks = loadingTweaks
         )
     }
 
-    val controlsSection: @Composable () -> Unit = {
+    val controlsSection: @Composable (playButtonSize: Dp) -> Unit = { playButtonSize ->
         FullPlayerControlsSection(
             loadingTweaks = loadingTweaks,
             isSheetDragGestureActive = isSheetDragGestureActive,
             expansionFractionProvider = expansionFractionProvider,
             currentSheetState = currentSheetState,
             placeholderColor = placeholderColor,
-            placeholderOnColor = placeholderOnColor,
+            playButtonSize = playButtonSize,
             isPlayingProvider = isPlayingProvider,
             onPrevious = onPreviousWithOptimisticCarousel,
             onPlayPause = onPlayPause,
             onNext = onNextWithOptimisticCarousel,
-            transportPlayPauseColors = transportPlayPauseColors,
-            transportSkipColors = transportSkipButtonColors,
             isShuffleEnabledProvider = isShuffleEnabledProvider,
             shuffleTransitionInProgress = shuffleTransitionInProgress,
             repeatModeProvider = repeatModeProvider,
-            isFavoriteProvider = isFavoriteProvider,
             onShuffleToggle = onShuffleToggle,
             onRepeatToggle = onRepeatToggle,
-            onFavoriteToggle = onFavoriteToggle
+            onLyricsClick = onLyricsClick,
+            onQueueClick = onSongMetadataQueueClick
         )
     }
 
-    val portraitSongMetadataSection: @Composable () -> Unit = {
+    val songMetadataSection: @Composable (titleMaxSize: TextUnit) -> Unit = { titleMaxSize ->
         FullPlayerSongMetadataSection(
             song = song,
             currentSongArtists = currentSongArtists,
@@ -535,225 +535,104 @@ fun FullPlayerContent(
             expansionFractionProvider = expansionFractionProvider,
             currentSheetState = currentSheetState,
             placeholderColor = placeholderColor,
-            placeholderOnColor = placeholderOnColor,
-            isLandscape = false,
-            onLyricsClick = onLyricsClick,
-            playerOnBaseColor = playerOnBaseColor,
+            titleMaxSize = titleMaxSize,
             playerViewModel = playerViewModel,
-            gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
-            chipColor = playerOnAccentColor.copy(alpha = 0.8f),
-            chipContentColor = playerAccentColor,
-            onQueueClick = onSongMetadataQueueClick,
-            onArtistClick = onSongMetadataArtistClick,
-            isPlayingProvider = isPlayingProvider
+            isFavoriteProvider = isFavoriteProvider,
+            onFavoriteToggle = onFavoriteToggle,
+            onArtistClick = onSongMetadataArtistClick
         )
     }
 
-    val landscapeSongMetadataSection: @Composable () -> Unit = {
-        FullPlayerSongMetadataSection(
-            song = song,
-            currentSongArtists = currentSongArtists,
-            loadingTweaks = loadingTweaks,
-            isSheetDragGestureActive = isSheetDragGestureActive,
+    val topRow: @Composable (Modifier) -> Unit = { modifier ->
+        FullPlayerTopRow(
+            isStreaming = song.contentUriString.startsWith("http"),
+            iconColor = playerColors.onSurface,
             expansionFractionProvider = expansionFractionProvider,
-            currentSheetState = currentSheetState,
-            placeholderColor = placeholderColor,
-            placeholderOnColor = placeholderOnColor,
-            isLandscape = true,
-            onLyricsClick = onLyricsClick,
-            playerOnBaseColor = playerOnBaseColor,
-            playerViewModel = playerViewModel,
-            gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
-            chipColor = playerOnAccentColor.copy(alpha = 0.8f),
-            chipContentColor = playerAccentColor,
-            onQueueClick = onSongMetadataQueueClick,
-            onArtistClick = onSongMetadataArtistClick,
-            isPlayingProvider = isPlayingProvider
+            onCollapse = onCollapse,
+            modifier = modifier
         )
     }
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        modifier = Modifier.pointerInput(currentSheetState, queueGestureBottomExclusionPx) {
-            val queueDragActivationThresholdPx = 4.dp.toPx()
-            val quickFlickVelocityThreshold = -520f
+    var contentVisible by remember(isLandscape) { mutableStateOf(false) }
+    LaunchedEffect(isLandscape) { contentVisible = true }
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (contentVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = OrpheusMotion.DurationMedium, easing = OrpheusMotion.EaseSmoothOut),
+        label = "orientationAlpha"
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(currentSheetState, queueGestureBottomExclusionPx) {
+                val queueDragActivationThresholdPx = 4.dp.toPx()
+                val quickFlickVelocityThreshold = -520f
 
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                val isFullyExpanded = currentSheetState == PlayerSheetState.EXPANDED && expansionFractionProvider() >= 0.99f
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val isFullyExpanded = currentSheetState == PlayerSheetState.EXPANDED && expansionFractionProvider() >= 0.99f
 
-                if (!isFullyExpanded) {
-                    return@awaitEachGesture
-                }
-
-                val bottomGestureBoundaryY =
-                    (size.height.toFloat() - queueGestureBottomExclusionPx).coerceAtLeast(0f)
-                if (down.position.y >= bottomGestureBoundaryY) {
-                    return@awaitEachGesture
-                }
-
-                var dragConsumedByQueue = false
-                val velocityTracker = VelocityTracker()
-                var totalDrag = 0f
-                velocityTracker.addPosition(down.uptimeMillis, down.position)
-
-                drag(down.id) { change ->
-                    val dragAmount = change.positionChange().y
-                    totalDrag += dragAmount
-                    velocityTracker.addPosition(change.uptimeMillis, change.position)
-                    val isDraggingUp = totalDrag < -queueDragActivationThresholdPx
-
-                    if (isDraggingUp && !dragConsumedByQueue) {
-                        dragConsumedByQueue = true
-                        onQueueDragStart()
+                    if (!isFullyExpanded) {
+                        return@awaitEachGesture
                     }
 
+                    val bottomGestureBoundaryY =
+                        (size.height.toFloat() - queueGestureBottomExclusionPx).coerceAtLeast(0f)
+                    if (down.position.y >= bottomGestureBoundaryY) {
+                        return@awaitEachGesture
+                    }
+
+                    var dragConsumedByQueue = false
+                    val velocityTracker = VelocityTracker()
+                    var totalDrag = 0f
+                    velocityTracker.addPosition(down.uptimeMillis, down.position)
+
+                    drag(down.id) { change ->
+                        val dragAmount = change.positionChange().y
+                        totalDrag += dragAmount
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                        val isDraggingUp = totalDrag < -queueDragActivationThresholdPx
+
+                        if (isDraggingUp && !dragConsumedByQueue) {
+                            dragConsumedByQueue = true
+                            onQueueDragStart()
+                        }
+
+                        if (dragConsumedByQueue) {
+                            change.consume()
+                            onQueueDrag(dragAmount)
+                        }
+                    }
+
+                    val velocity = velocityTracker.calculateVelocity().y
                     if (dragConsumedByQueue) {
-                        change.consume()
-                        onQueueDrag(dragAmount)
+                        onQueueRelease(totalDrag, velocity)
+                    } else if (
+                        totalDrag < -(queueDragActivationThresholdPx * 2f) &&
+                        velocity < quickFlickVelocityThreshold
+                    ) {
+                        onQueueRelease(totalDrag, velocity)
                     }
                 }
-
-                val velocity = velocityTracker.calculateVelocity().y
-                if (dragConsumedByQueue) {
-                    onQueueRelease(totalDrag, velocity)
-                } else if (
-                    totalDrag < -(queueDragActivationThresholdPx * 2f) &&
-                    velocity < quickFlickVelocityThreshold
-                ) {
-                    onQueueRelease(totalDrag, velocity)
-                }
             }
-        },
-        topBar = {
-            AnimatedVisibility(
-                visible = !isLandscape,
-                enter = fadeIn(animationSpec = tween(OrpheusMotion.DurationMedium, easing = OrpheusMotion.EaseSmoothOut)) +
-                        slideInVertically(
-                            initialOffsetY = { -it / 2 },
-                            animationSpec = tween(OrpheusMotion.DurationMedium, easing = OrpheusMotion.EaseSmoothOut)
-                        ),
-                exit = fadeOut(animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)) +
-                       slideOutVertically(
-                           targetOffsetY = { -it / 2 },
-                           animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)
-                       )
-            ) {
-                TopAppBar(
-                    modifier = Modifier.graphicsLayer {
-                        val fraction = expansionFractionProvider()
-                        val startThreshold = 0f
-                        val endThreshold = 1f
-                        alpha = ((fraction - startThreshold) / (endThreshold - startThreshold)).coerceIn(0f, 1f)
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        titleContentColor = LocalMaterialTheme.current.onPrimaryContainer,
-                    ),
-                    title = {
-                        AnimatedVisibility(visible = true) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    modifier = Modifier.padding(start = 18.dp),
-                                    text = stringResource(R.string.setcat_now_playing),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.labelLargeEmphasized,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-
-                                if (currentSong != null && currentSong.contentUriString.startsWith("http")) {
-                                    Icon(
-                                        imageVector = androidx.compose.material.icons.Icons.Rounded.Cloud,
-                                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
-                                        tint = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.6f),
-                                        modifier = Modifier.padding(start = OrpheusSpacing.xs).size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    navigationIcon = {
-                        Box(
-                            modifier = Modifier
-                                .width(56.dp)
-                                .height(42.dp),
-                            contentAlignment = Alignment.CenterEnd
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(TerminalCornerShape)
-                                    .background(playerOnAccentColor.copy(alpha = 0.7f))
-                                    .clickable(role = Role.Button, onClick = onCollapse),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
-                                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
-                                    tint = playerAccentColor
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        Row(
-                            modifier = Modifier
-                                .padding(end = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(TerminalCornerShape)
-                                    .background(playerOnAccentColor.copy(alpha = 0.7f))
-                                    .clickable(role = Role.Button) {
-                                        onShowQueueClicked()
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.rounded_queue_music_24),
-                                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                                    tint = playerAccentColor
-                                )
-                            }
-                        }
-                    }
-                )
-            }
-        }
-    ) { paddingValues ->
-        var contentVisible by remember(isLandscape) { mutableStateOf(false) }
-        LaunchedEffect(isLandscape) { contentVisible = true }
-        val contentAlpha by animateFloatAsState(
-            targetValue = if (contentVisible) 1f else 0f,
-            animationSpec = tween(durationMillis = OrpheusMotion.DurationMedium, easing = OrpheusMotion.EaseSmoothOut),
-            label = "orientationAlpha"
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = contentAlpha }
-        ) {
-            if (isLandscape) {
-                FullPlayerLandscapeContent(
-                    paddingValues = paddingValues,
-                    albumCoverSection = albumCoverSection,
-                    songMetadataSection = landscapeSongMetadataSection,
-                    playerProgressSection = playerProgressSection,
-                    controlsSection = controlsSection
-                )
-            } else {
-                FullPlayerPortraitContent(
-                    paddingValues = paddingValues,
-                    albumCoverSection = albumCoverSection,
-                    songMetadataSection = portraitSongMetadataSection,
-                    playerProgressSection = playerProgressSection,
-                    controlsSection = controlsSection
-                )
-            }
+            .graphicsLayer { alpha = contentAlpha }
+    ) {
+        if (isLandscape) {
+            FullPlayerLandscapeContent(
+                hero = { heroSection(true) },
+                topRow = { topRow(Modifier) },
+                songMetadataSection = { songMetadataSection(40.sp) },
+                playerProgressSection = playerProgressSection,
+                controlsSection = { controlsSection(64.dp) }
+            )
+        } else {
+            FullPlayerPortraitContent(
+                hero = { heroSection(false) },
+                heroOverlap = if (bleedsArtwork) 32.dp else 0.dp,
+                songMetadataSection = { songMetadataSection(54.sp) },
+                playerProgressSection = playerProgressSection,
+                controlsSection = { controlsSection(76.dp) }
+            )
+            topRow(Modifier.align(Alignment.TopCenter))
         }
     }
     AnimatedVisibility(
@@ -782,7 +661,7 @@ fun FullPlayerContent(
             onDismissLyricsSearch = { playerViewModel.resetLyricsSearchState() },
             lyricsSyncOffset = lyricsSyncOffset,
             onLyricsSyncOffsetChange = { currentSong?.id?.let { songId -> playerViewModel.setLyricsSyncOffset(songId, it) } },
-            lyricsTextStyle = MaterialTheme.typography.titleLarge,
+            lyricsTextStyle = MaterialTheme.typography.headlineSmall,
             colorScheme = LocalMaterialTheme.current,
             onBackClick = { showLyricsSheet = false },
             onSaveLyricsToFile = playerViewModel::saveLyricsToFile,
@@ -834,7 +713,6 @@ private fun FullPlayerAlbumCoverSection(
     isPlayingProvider: () -> Boolean,
     playWhenReadyProvider: () -> Boolean,
     placeholderColor: Color,
-    placeholderOnColor: Color,
     albumArtQuality: AlbumArtQuality,
     requestedScrollIndex: Int?,
     playerViewModel: PlayerViewModel,
@@ -843,7 +721,9 @@ private fun FullPlayerAlbumCoverSection(
     modifier: Modifier = Modifier
 ) {
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delayAlbumCarousel
-    val shouldApplyPausedScale = !isPlayingProvider() && !playWhenReadyProvider()
+    val bleeds = carouselStyle == CarouselStyle.NO_PEEK
+    // A framed cover steps back while paused; one that bleeds to the edges would show its margins.
+    val shouldApplyPausedScale = !bleeds && !isPlayingProvider() && !playWhenReadyProvider()
     val albumArtScale by animateFloatAsState(
         targetValue = if (shouldApplyPausedScale) 0.95f else 1f,
         animationSpec = tween(durationMillis = OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut),
@@ -851,15 +731,14 @@ private fun FullPlayerAlbumCoverSection(
     )
 
     BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = OrpheusSpacing.xs)
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
     ) {
+        val availableHeight = if (constraints.hasBoundedHeight) maxHeight else maxWidth
         val carouselHeight = when (carouselStyle) {
-            CarouselStyle.NO_PEEK -> maxWidth
-            CarouselStyle.ONE_PEEK -> maxWidth * 0.8f
-            CarouselStyle.TWO_PEEK -> maxWidth * 0.6f
-            else -> maxWidth * 0.8f
+            CarouselStyle.NO_PEEK -> availableHeight
+            CarouselStyle.TWO_PEEK -> minOf(maxWidth * 0.6f, availableHeight)
+            else -> minOf(maxWidth * 0.8f, availableHeight)
         }
 
         DelayedContent(
@@ -875,27 +754,22 @@ private fun FullPlayerAlbumCoverSection(
             delayAppearThreshold = loadingTweaks.contentAppearThresholdPercent / 100f,
             delayCloseThreshold = 1f - (loadingTweaks.contentCloseThresholdPercent / 100f),
             placeholder = {
-                if (loadingTweaks.transparentPlaceholders) {
-                    Box(
-                        Modifier
-                            .height(carouselHeight)
-                            .fillMaxWidth()
-                            .graphicsLayer {
-                                scaleX = albumArtScale
-                                scaleY = albumArtScale
-                            }
-                    )
-                } else {
-                    AlbumPlaceholder(
-                        height = carouselHeight,
-                        color = placeholderColor,
-                        onColor = placeholderOnColor,
-                        modifier = Modifier.graphicsLayer {
+                Box(
+                    Modifier
+                        .height(carouselHeight)
+                        .fillMaxWidth()
+                        .graphicsLayer {
                             scaleX = albumArtScale
                             scaleY = albumArtScale
                         }
-                    )
-                }
+                        .then(
+                            if (loadingTweaks.transparentPlaceholders) {
+                                Modifier
+                            } else {
+                                Modifier.background(placeholderColor, if (bleeds) RectangleShape else TerminalCornerShape)
+                            }
+                        )
+                )
             }
         ) {
             AlbumCarouselSection(
@@ -924,6 +798,99 @@ private fun FullPlayerAlbumCoverSection(
     }
 }
 
+/**
+ * The artwork at the top of the player. A bleeding cover runs under the status bar, with a short scrim
+ * behind the top icons and a fade into the page at its lower (or, in landscape, its inner) edge.
+ * A framed cover sits below the top row instead.
+ */
+@Composable
+private fun FullPlayerHero(
+    bleeds: Boolean,
+    pageColor: Color,
+    fadeToEnd: Boolean,
+    albumCoverSection: @Composable (Modifier) -> Unit,
+) {
+    if (!bleeds) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = PlayerTopRowHeight, start = OrpheusSpacing.md, end = OrpheusSpacing.md),
+            contentAlignment = Alignment.Center
+        ) {
+            albumCoverSection(Modifier)
+        }
+        return
+    }
+    val scrimHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + PlayerTopRowHeight + OrpheusSpacing.lg
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val clearPage = pageColor.copy(alpha = 0f)
+                val scrimPx = scrimHeight.toPx()
+                val scrim = Brush.verticalGradient(
+                    0f to pageColor.copy(alpha = 0.72f),
+                    1f to clearPage,
+                    endY = scrimPx
+                )
+                val fade = if (fadeToEnd) {
+                    Brush.horizontalGradient(0.62f to clearPage, 1f to pageColor)
+                } else {
+                    Brush.verticalGradient(0.62f to clearPage, 1f to pageColor)
+                }
+                onDrawWithContent {
+                    drawContent()
+                    drawRect(scrim, size = Size(size.width, scrimPx))
+                    drawRect(fade)
+                }
+            }
+    ) {
+        albumCoverSection(Modifier.fillMaxSize())
+    }
+}
+
+private val PlayerTopRowHeight = 56.dp
+
+/** Collapse at the start; at the end, the cloud mark when the song streams. */
+@Composable
+private fun FullPlayerTopRow(
+    isStreaming: Boolean,
+    iconColor: Color,
+    expansionFractionProvider: () -> Float,
+    onCollapse: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .height(PlayerTopRowHeight)
+            .padding(horizontal = OrpheusSpacing.xxs)
+            .graphicsLayer { alpha = expansionFractionProvider().coerceIn(0f, 1f) },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onCollapse) {
+            Icon(
+                painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
+                contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
+                tint = iconColor
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        if (isStreaming) {
+            Icon(
+                imageVector = androidx.compose.material.icons.Icons.Rounded.Cloud,
+                contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
+                tint = iconColor,
+                modifier = Modifier
+                    .padding(end = OrpheusSpacing.sm)
+                    .size(20.dp)
+            )
+        }
+    }
+}
+
 @Composable
 private fun FullPlayerControlsSection(
     loadingTweaks: FullPlayerLoadingTweaks,
@@ -931,25 +898,22 @@ private fun FullPlayerControlsSection(
     expansionFractionProvider: () -> Float,
     currentSheetState: PlayerSheetState,
     placeholderColor: Color,
-    placeholderOnColor: Color,
+    playButtonSize: Dp,
     isPlayingProvider: () -> Boolean,
     onPrevious: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
-    transportPlayPauseColors: TransportButtonColors,
-    transportSkipColors: TransportButtonColors,
     isShuffleEnabledProvider: () -> Boolean,
     shuffleTransitionInProgress: Boolean,
     repeatModeProvider: () -> Int,
-    isFavoriteProvider: () -> Boolean,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit
+    onLyricsClick: () -> Unit,
+    onQueueClick: () -> Unit
 ) {
-    val stableControlAnimationSpec = remember {
-        tween<Float>(durationMillis = OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut)
-    }
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delayControls
+    val sectionHeight = playButtonSize + OrpheusSpacing.md + 48.dp
+    val colors = LocalMaterialTheme.current
 
     DelayedContent(
         shouldDelay = shouldDelay,
@@ -957,58 +921,78 @@ private fun FullPlayerControlsSection(
         applyPlaceholderDelayOnClose = loadingTweaks.applyPlaceholdersOnClose,
         switchOnDragRelease = loadingTweaks.switchOnDragRelease,
         isSheetDragGestureActive = isSheetDragGestureActive,
-        sharedBoundsModifier = Modifier.fillMaxWidth().height(182.dp),
+        sharedBoundsModifier = Modifier.fillMaxWidth().heightIn(min = sectionHeight),
         expansionFractionProvider = expansionFractionProvider,
         isExpandedOverride = currentSheetState == PlayerSheetState.EXPANDED,
         normalStartThreshold = 0.42f,
         delayAppearThreshold = loadingTweaks.contentAppearThresholdPercent / 100f,
         delayCloseThreshold = 1f - (loadingTweaks.contentCloseThresholdPercent / 100f),
         placeholder = {
-            if (loadingTweaks.transparentPlaceholders) {
-                Box(Modifier.fillMaxWidth().height(182.dp))
-            } else {
-                ControlsPlaceholder(placeholderColor, placeholderOnColor)
+            Box(Modifier.fillMaxWidth().height(sectionHeight), contentAlignment = Alignment.TopCenter) {
+                if (!loadingTweaks.transparentPlaceholders) {
+                    Box(
+                        Modifier
+                            .size(playButtonSize)
+                            .background(placeholderColor, LocalOrpheusShapes.current.smoothPill)
+                    )
+                }
             }
         }
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedPlaybackControls(
-                modifier = Modifier
-                    .padding(horizontal = OrpheusSpacing.sm, vertical = OrpheusSpacing.xs),
                 isPlayingProvider = isPlayingProvider,
                 onPrevious = onPrevious,
                 onPlayPause = onPlayPause,
                 onNext = onNext,
-                height = 80.dp,
-                pressAnimationSpec = stableControlAnimationSpec,
-                colorOtherButtons = transportSkipColors.container,
-                colorPlayPause = transportPlayPauseColors.container,
-                tintPlayPauseIcon = transportPlayPauseColors.content,
-                tintOtherIcons = transportSkipColors.content,
-                colorPreviousButton = transportSkipColors.container,
-                colorNextButton = transportSkipColors.container,
-                tintPreviousIcon = transportSkipColors.content,
-                tintNextIcon = transportSkipColors.content
+                playButtonColor = colors.primary,
+                playIconColor = colors.onPrimary,
+                skipIconColor = colors.onSurface,
+                playButtonSize = playButtonSize
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(OrpheusSpacing.md))
 
-            BottomToggleRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 66.dp, max = 86.dp)
-                    .padding(horizontal = 26.dp, vertical = 0.dp)
-                    .padding(bottom = 6.dp),
-                isShuffleEnabled = isShuffleEnabledProvider(),
-                isShuffleTransitionInProgress = shuffleTransitionInProgress,
-                repeatMode = repeatModeProvider(),
-                isFavoriteProvider = isFavoriteProvider,
-                onShuffleToggle = onShuffleToggle,
-                onRepeatToggle = onRepeatToggle,
-                onFavoriteToggle = onFavoriteToggle
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val repeatMode = repeatModeProvider()
+                PlayerToggleIcon(
+                    iconId = R.drawable.rounded_shuffle_24,
+                    contentDescription = "Shuffle",
+                    active = isShuffleEnabledProvider(),
+                    activeColor = colors.primary,
+                    inactiveColor = colors.onSurfaceVariant,
+                    onClick = onShuffleToggle,
+                    enabled = !shuffleTransitionInProgress
+                )
+                PlayerToggleIcon(
+                    iconId = if (repeatMode == Player.REPEAT_MODE_ONE) R.drawable.rounded_repeat_one_24 else R.drawable.rounded_repeat_24,
+                    contentDescription = "Repeat",
+                    active = repeatMode != Player.REPEAT_MODE_OFF,
+                    activeColor = colors.primary,
+                    inactiveColor = colors.onSurfaceVariant,
+                    onClick = onRepeatToggle
+                )
+                PlayerToggleIcon(
+                    iconId = R.drawable.rounded_lyrics_24,
+                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics),
+                    active = false,
+                    activeColor = colors.primary,
+                    inactiveColor = colors.onSurfaceVariant,
+                    onClick = onLyricsClick
+                )
+                PlayerToggleIcon(
+                    iconId = R.drawable.rounded_queue_music_24,
+                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
+                    active = false,
+                    activeColor = colors.primary,
+                    inactiveColor = colors.onSurfaceVariant,
+                    onClick = onQueueClick
+                )
+            }
         }
     }
 }
@@ -1027,8 +1011,9 @@ private fun FullPlayerProgressSection(
     expansionFractionProvider: () -> Float,
     isPlayingProvider: () -> Boolean,
     currentSheetState: PlayerSheetState,
-    progressActiveColor: Color,
-    playerOnBaseColor: Color,
+    activeColor: Color,
+    restColor: Color,
+    timeColor: Color,
     allowRealtimeUpdates: Boolean,
     isSheetDragGestureActive: Boolean,
     loadingTweaks: FullPlayerLoadingTweaks
@@ -1063,10 +1048,9 @@ private fun FullPlayerProgressSection(
         expansionFractionProvider = expansionFractionProvider,
         isPlayingProvider = isPlayingProvider,
         currentSheetState = currentSheetState,
-        activeTrackColor = progressActiveColor,
-        inactiveTrackColor = playerOnBaseColor.copy(alpha = 0.2f),
-        thumbColor = progressActiveColor,
-        timeTextColor = playerOnBaseColor,
+        activeTrackColor = activeColor,
+        inactiveTrackColor = restColor,
+        timeTextColor = timeColor,
         allowRealtimeUpdates = allowRealtimeUpdates,
         isSheetDragGestureActive = isSheetDragGestureActive,
         loadingTweaks = loadingTweaks
@@ -1128,19 +1112,16 @@ private fun FullPlayerSongMetadataSection(
     expansionFractionProvider: () -> Float,
     currentSheetState: PlayerSheetState,
     placeholderColor: Color,
-    placeholderOnColor: Color,
-    isLandscape: Boolean,
-    onLyricsClick: () -> Unit,
-    playerOnBaseColor: Color,
+    titleMaxSize: TextUnit,
     playerViewModel: PlayerViewModel,
-    gradientEdgeColor: Color,
-    chipColor: Color,
-    chipContentColor: Color,
-    onQueueClick: () -> Unit,
-    onArtistClick: () -> Unit,
-    isPlayingProvider: () -> Boolean = { true }
+    isFavoriteProvider: () -> Boolean,
+    onFavoriteToggle: () -> Unit,
+    onArtistClick: () -> Unit
 ) {
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delaySongMetadata
+    // One title line and the artist row: the placeholder and the title take the same room, so the cover does not jump.
+    val titleLineHeight = with(LocalDensity.current) { (titleMaxSize * 1.08f).toDp() }
+    val sectionHeight = titleLineHeight + 48.dp
 
     DelayedContent(
         shouldDelay = shouldDelay,
@@ -1148,7 +1129,7 @@ private fun FullPlayerSongMetadataSection(
         applyPlaceholderDelayOnClose = loadingTweaks.applyPlaceholdersOnClose,
         switchOnDragRelease = loadingTweaks.switchOnDragRelease,
         isSheetDragGestureActive = isSheetDragGestureActive,
-        sharedBoundsModifier = Modifier.fillMaxWidth().heightIn(min = 70.dp),
+        sharedBoundsModifier = Modifier.fillMaxWidth().heightIn(min = sectionHeight),
         expansionFractionProvider = expansionFractionProvider,
         isExpandedOverride = currentSheetState == PlayerSheetState.EXPANDED,
         normalStartThreshold = 0.20f,
@@ -1156,249 +1137,103 @@ private fun FullPlayerSongMetadataSection(
         delayCloseThreshold = 1f - (loadingTweaks.contentCloseThresholdPercent / 100f),
         placeholder = {
             if (loadingTweaks.transparentPlaceholders) {
-                Box(Modifier.fillMaxWidth().height(70.dp))
+                Box(Modifier.fillMaxWidth().height(sectionHeight))
             } else {
                 MetadataPlaceholder(
-                    expansionFractionProvider = expansionFractionProvider,
-                    color = placeholderColor,
-                    onColor = placeholderOnColor,
-                    showQueueButtons = isLandscape
+                    titleLineHeight = titleLineHeight,
+                    color = placeholderColor
                 )
             }
         }
     ) {
-        SongMetadataDisplaySection(
-            modifier = Modifier
-                .padding(start = 0.dp),
-            onClickLyrics = onLyricsClick,
+        PlayerSongInfo(
             song = song,
-            currentSongArtists = currentSongArtists,
-            expansionFractionProvider = expansionFractionProvider,
-            textColor = playerOnBaseColor,
-            artistTextColor = playerOnBaseColor.copy(alpha = 0.7f),
+            artists = currentSongArtists,
+            titleMaxSize = titleMaxSize,
             playerViewModel = playerViewModel,
-            gradientEdgeColor = gradientEdgeColor,
-            chipColor = chipColor,
-            chipContentColor = chipContentColor,
-            showQueueButton = isLandscape,
-            onClickQueue = onQueueClick,
-            onClickArtist = onArtistClick,
-            isPlayingProvider = isPlayingProvider
+            isFavoriteProvider = isFavoriteProvider,
+            onFavoriteToggle = onFavoriteToggle,
+            onClickArtist = onArtistClick
         )
     }
 }
 
+/**
+ * Portrait: the cover takes what the text and controls leave, plus [heroOverlap] under the title,
+ * so on a short screen the artwork gives up height and nothing else moves.
+ */
 @Composable
 private fun FullPlayerPortraitContent(
-    paddingValues: PaddingValues,
-    albumCoverSection: @Composable (Modifier) -> Unit,
+    hero: @Composable () -> Unit,
+    heroOverlap: Dp,
     songMetadataSection: @Composable () -> Unit,
     playerProgressSection: @Composable () -> Unit,
     controlsSection: @Composable () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(paddingValues)
-            .padding(horizontal = OrpheusSpacing.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)
-    ) {
-        albumCoverSection(Modifier)
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)
-        ) {
-            Box(Modifier.align(Alignment.Start)) {
+    Layout(
+        modifier = Modifier.fillMaxSize(),
+        content = {
+            Box { hero() }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.md, bottom = OrpheusSpacing.xs)
+            ) {
                 songMetadataSection()
+                playerProgressSection()
+                Spacer(Modifier.height(OrpheusSpacing.md))
+                controlsSection()
             }
-            playerProgressSection()
         }
-
-        Spacer(Modifier.weight(1f, fill = true))
-
-        controlsSection()
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val content = measurables[1].measure(constraints.copy(minWidth = width, minHeight = 0))
+        val heroHeight = (height - content.height + heroOverlap.roundToPx())
+            .coerceAtMost((width * MaxHeroAspect).toInt())
+            .coerceIn(0, height)
+        val heroPlaceable = measurables[0].measure(Constraints.fixed(width, heroHeight))
+        layout(width, height) {
+            heroPlaceable.place(0, 0)
+            content.place(0, height - content.height)
+        }
     }
 }
+
+/** Taller than square on a long phone, the way the cover bleeds in the approved design. */
+private const val MaxHeroAspect = 1.3f
 
 @Composable
 private fun FullPlayerLandscapeContent(
-    paddingValues: PaddingValues,
-    albumCoverSection: @Composable (Modifier) -> Unit,
+    hero: @Composable () -> Unit,
+    topRow: @Composable () -> Unit,
     songMetadataSection: @Composable () -> Unit,
     playerProgressSection: @Composable () -> Unit,
     controlsSection: @Composable () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(paddingValues)
-            .padding(horizontal = OrpheusSpacing.lg),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        albumCoverSection(
-            Modifier
+    Row(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
                 .fillMaxHeight()
                 .weight(1f)
-        )
-        Spacer(Modifier.width(9.dp))
+        ) {
+            hero()
+            topRow()
+        }
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .weight(1f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)
+                .weight(1f)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom)
+                )
+                .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs)
         ) {
             songMetadataSection()
             playerProgressSection()
-            Spacer(Modifier.weight(1f, fill = true))
+            Spacer(Modifier.weight(1f))
             controlsSection()
-        }
-    }
-}
-
-@androidx.annotation.OptIn(UnstableApi::class)
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
-@Composable
-private fun SongMetadataDisplaySection(
-    song: Song?,
-    currentSongArtists: ImmutableList<Artist>,
-    expansionFractionProvider: () -> Float,
-    textColor: Color,
-    artistTextColor: Color,
-    gradientEdgeColor: Color,
-    playerViewModel: PlayerViewModel,
-    chipColor: Color,
-    chipContentColor: Color,
-    onClickLyrics: () -> Unit,
-    showQueueButton: Boolean,
-    onClickQueue: () -> Unit,
-    onClickArtist: () -> Unit,
-    modifier: Modifier = Modifier,
-    isPlayingProvider: () -> Boolean = { true }
-) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 70.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
-    ) {
-        song?.let { currentSong ->
-            PlayerSongInfo(
-                title = currentSong.title,
-                artist = currentSong.displayArtist,
-                artistId = currentSong.artistId,
-                artists = currentSongArtists,
-                expansionFractionProvider = expansionFractionProvider,
-                textColor = textColor,
-                artistTextColor = artistTextColor,
-                gradientEdgeColor = gradientEdgeColor,
-                playerViewModel = playerViewModel,
-                onClickArtist = onClickArtist,
-                modifier = Modifier
-                    .weight(1f)
-                    .align(Alignment.CenterVertically),
-                isPlayingProvider = isPlayingProvider
-            )
-        }
-
-        val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-        val isBuffering = stablePlayerState.isBuffering
-
-        AnimatedVisibility(
-            visible = isBuffering,
-            enter = scaleIn(
-                initialScale = OrpheusMotion.ContentSwapScale,
-                animationSpec = tween(
-                    durationMillis = OrpheusMotion.DurationSlow,
-                    delayMillis = OrpheusMotion.DurationMicro,
-                    easing = OrpheusMotion.EaseSmoothOut
-                )
-            ) + fadeIn(
-                animationSpec = tween(
-                    durationMillis = OrpheusMotion.DurationFast,
-                    delayMillis = OrpheusMotion.DurationMicro,
-                    easing = OrpheusMotion.EaseSmoothOut
-                )
-            ),
-            exit = scaleOut(
-                targetScale = OrpheusMotion.ContentSwapScale,
-                animationSpec = tween(
-                    durationMillis = OrpheusMotion.DurationFast,
-                    easing = OrpheusMotion.EaseSmoothOut
-                )
-            ) + fadeOut(
-                animationSpec = tween(
-                    durationMillis = OrpheusMotion.DurationQuick
-                )
-            )
-        ) {
-            Surface(
-                shape = TerminalCornerShape,
-                color = chipColor,
-                modifier = Modifier.padding(end = OrpheusSpacing.xs)
-            ) {
-                Box(
-                    modifier = Modifier.padding(10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LoadingIndicator(
-                        modifier = Modifier.size(28.dp),
-                        color = chipContentColor
-                    )
-                }
-            }
-        }
-
-        if (showQueueButton) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OrpheusFilledIconButton(
-                    modifier = Modifier.size(48.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = chipColor,
-                        contentColor = chipContentColor
-                    ),
-                    onClick = onClickLyrics,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_lyrics_24),
-                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics)
-                    )
-                }
-                OrpheusFilledIconButton(
-                    modifier = Modifier.size(48.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = chipColor,
-                        contentColor = chipContentColor
-                    ),
-                    onClick = onClickQueue,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_queue_music_24),
-                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue)
-                    )
-                }
-            }
-        } else {
-            OrpheusFilledIconButton(
-                modifier = Modifier
-                    .size(width = 48.dp, height = 48.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = chipColor,
-                    contentColor = chipContentColor
-                ),
-                onClick = onClickLyrics,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.rounded_lyrics_24),
-                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics)
-                )
-            }
         }
     }
 }
@@ -1438,7 +1273,6 @@ private fun PlayerProgressBarSection(
     currentSheetState: PlayerSheetState,
     activeTrackColor: Color,
     inactiveTrackColor: Color,
-    thumbColor: Color,
     timeTextColor: Color,
     allowRealtimeUpdates: Boolean = true,
     isSheetDragGestureActive: Boolean = false,
@@ -1543,8 +1377,7 @@ private fun PlayerProgressBarSection(
 
     val shouldDelay = loadingTweaks?.let { it.delayAll || it.delayProgressBar } ?: false
 
-    val placeholderColor = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.25f)
-    val placeholderOnColor = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.2f)
+    val placeholderColor = LocalMaterialTheme.current.onSurface.copy(alpha = 0.08f)
 
     DelayedContent(
         shouldDelay = shouldDelay,
@@ -1552,7 +1385,7 @@ private fun PlayerProgressBarSection(
         applyPlaceholderDelayOnClose = loadingTweaks?.applyPlaceholdersOnClose ?: true,
         switchOnDragRelease = loadingTweaks?.switchOnDragRelease ?: false,
         isSheetDragGestureActive = isSheetDragGestureActive,
-        sharedBoundsModifier = Modifier.fillMaxWidth().heightIn(min = 70.dp),
+        sharedBoundsModifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         expansionFractionProvider = expansionFractionProvider,
         isExpandedOverride = currentSheetState == PlayerSheetState.EXPANDED,
         normalStartThreshold = 0.08f,
@@ -1560,21 +1393,13 @@ private fun PlayerProgressBarSection(
         delayCloseThreshold = 1f - ((loadingTweaks?.contentCloseThresholdPercent ?: 0) / 100f),
         placeholder = {
              if (loadingTweaks?.transparentPlaceholders == true) {
-                 Box(Modifier.fillMaxWidth().heightIn(min = 70.dp))
+                 Box(Modifier.fillMaxWidth().height(64.dp))
              } else {
-                 ProgressPlaceholder(
-                     color = placeholderColor,
-                     onColor = placeholderOnColor,
-                     showAudioMetaChip = showAudioFileInfo && !displayAudioMetaLabel.isNullOrBlank()
-                 )
+                 ProgressPlaceholder(color = placeholderColor)
              }
         }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 70.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1592,7 +1417,6 @@ private fun PlayerProgressBarSection(
                         onSeek(targetMs)
                         sliderDragValue = null
                     },
-                    thumbColor = thumbColor,
                     activeTrackColor = activeTrackColor,
                     inactiveTrackColor = inactiveTrackColor,
                     isPlaying = shouldAnimateWavyProgress,
@@ -1606,8 +1430,7 @@ private fun PlayerProgressBarSection(
                 duration = displayDurationValue,
                 isVisible = isVisible,
                 textColor = timeTextColor,
-                audioMetaLabel = displayAudioMetaLabel,
-                horizontalTrackInset = progressSectionHorizontalInset
+                audioMetaLabel = displayAudioMetaLabel
             )
         }
     }
@@ -1618,7 +1441,6 @@ private fun EfficientSlider(
     valueState: androidx.compose.runtime.State<Float>,
     onValueChange: (Float) -> Unit,
     onValueCommit: (Float) -> Unit,
-    thumbColor: Color,
     activeTrackColor: Color,
     inactiveTrackColor: Color,
     isPlaying: Boolean,
@@ -1649,20 +1471,18 @@ private fun EfficientSlider(
         isPlaying = isPlaying,
         isVisible = isVisible,
         trackEdgePadding = trackEdgePadding,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = OrpheusSpacing.xs, horizontal = 0.dp)
+        modifier = Modifier.fillMaxWidth()
     )
 }
 
+/** Position and length under the line, with the audio format kept quiet between them. */
 @Composable
 private fun EfficientTimeLabels(
     positionState: androidx.compose.runtime.State<Long>,
     duration: Long,
     isVisible: Boolean,
     textColor: Color,
-    audioMetaLabel: String?,
-    horizontalTrackInset: Dp
+    audioMetaLabel: String?
 ) {
     val coarsePositionMs by remember(isVisible, positionState) {
         derivedStateOf {
@@ -1676,54 +1496,26 @@ private fun EfficientTimeLabels(
     val durStr = remember(isVisible, duration) {
         if (isVisible) formatDuration(duration.coerceAtLeast(0L)) else "--:--"
     }
+    val timeStyle = MaterialTheme.typography.labelMedium
 
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontalTrackInset)
+            .heightIn(min = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.Center),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                posStr,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = textColor
-            )
-            Text(
-                durStr,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = textColor
-            )
-        }
-
-        if (!audioMetaLabel.isNullOrBlank()) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 58.dp),
-                shape = TerminalCornerShape,
-                color = textColor.copy(alpha = 0.14f),
-                contentColor = textColor.copy(alpha = 0.96f)
-            ) {
-                Text(
-                    text = audioMetaLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                )
-            }
-        }
+        Text(posStr, style = timeStyle, color = textColor)
+        Text(
+            text = audioMetaLabel.orEmpty(),
+            style = MaterialTheme.typography.labelSmall,
+            color = textColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f)
+        )
+        Text(durStr, style = timeStyle, color = textColor)
     }
 }
 
@@ -1885,449 +1677,130 @@ private data class DelayedContentFrame(
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun PlayerSongInfo(
-    title: String,
-    artist: String,
-    artistId: Long,
+    song: Song,
     artists: ImmutableList<Artist>,
-    expansionFractionProvider: () -> Float,
-    textColor: Color,
-    artistTextColor: Color,
-    gradientEdgeColor: Color,
+    titleMaxSize: TextUnit,
     playerViewModel: PlayerViewModel,
-    onClickArtist: () -> Unit,
-    modifier: Modifier = Modifier,
-    isPlayingProvider: () -> Boolean = { true }
+    isFavoriteProvider: () -> Boolean,
+    onFavoriteToggle: () -> Unit,
+    onClickArtist: () -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    var isNavigatingToArtist by remember { mutableStateOf(false) }
-    val resolvedArtistId by remember(artists, artistId) {
-        derivedStateOf { artists.firstOrNull { it.id != 0L && it.id != -1L }?.id ?: artistId }
+    val colors = LocalMaterialTheme.current
+    val resolvedArtistId by remember(artists, song.artistId) {
+        derivedStateOf { artists.firstOrNull { it.id != 0L && it.id != -1L }?.id ?: song.artistId }
     }
-    val baseTitleStyle = MaterialTheme.typography.titleLarge.copy(
-        fontWeight = FontWeight.Bold,
-        color = textColor
-    )
-    val titleStyle = baseTitleStyle
+    val isBuffering by playerViewModel.stablePlayerState.collectSliceAsState { it.isBuffering }
+    val isFavorite = isFavoriteProvider()
 
-    val artistStyle = MaterialTheme.typography.bodyMedium.copy(
-        color = artistTextColor
-    )
-
-    Column(
-        horizontalAlignment = Alignment.Start,
-            modifier = modifier
-                .padding(vertical = OrpheusSpacing.xxs)
-                .fillMaxWidth()
-            .graphicsLayer {
-                val fraction = expansionFractionProvider()
-                alpha = fraction
-                translationY = (1f - fraction) * 24f
-            }
-    ) {
-        AutoScrollingTextOnDemand(
-            text = title,
-            style = titleStyle,
-            gradientEdgeColor = gradientEdgeColor,
-            expansionFractionProvider = expansionFractionProvider,
-            modifier = Modifier.fillMaxWidth(),
-            canScroll = isPlayingProvider()
+    Column(modifier = Modifier.fillMaxWidth()) {
+        FittedTitle(
+            text = song.title,
+            maxSize = titleMaxSize,
+            color = colors.onSurface,
+            modifier = Modifier.fillMaxWidth()
         )
-        Spacer(modifier = Modifier.height(2.dp))
-
-        AutoScrollingTextOnDemand(
-            text = artist,
-            style = artistStyle,
-            gradientEdgeColor = gradientEdgeColor,
-            expansionFractionProvider = expansionFractionProvider,
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .combinedClickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {
-                        if (isNavigatingToArtist) return@combinedClickable
-                        coroutineScope.launch {
-                            isNavigatingToArtist = true
-                            try {
-                                onClickArtist()
-                            } finally {
-                                isNavigatingToArtist = false
-                            }
-                        }
-                    },
-
-                onLongClick = {
-                    if (isNavigatingToArtist) return@combinedClickable
-                    coroutineScope.launch {
-                        isNavigatingToArtist = true
-                        try {
-                            playerViewModel.triggerArtistNavigationFromPlayer(resolvedArtistId)
-                        } finally {
-                            isNavigatingToArtist = false
-                        }
-                    }
-                }
-            ),
-            canScroll = isPlayingProvider()
-        )
-    }
-}
-
-@Composable
-private fun PlaceholderBox(
-    modifier: Modifier,
-    color: Color
-) {
-    Surface(
-        modifier = modifier,
-        shape = TerminalCornerShape,
-        color = color,
-        tonalElevation = 0.dp
-    ) {}
-}
-
-@Composable
-private fun AlbumPlaceholder(
-    height: Dp,
-    color: Color,
-    onColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height),
-        shape = TerminalCornerShape,
-        color = color,
-        tonalElevation = 0.dp
-    ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Icon(
-                modifier = Modifier.size(86.dp),
-                painter = painterResource(R.drawable.orpheus_base_monochrome),
-                contentDescription = null,
-                tint = onColor
+                .heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = song.displayArtist,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onClickArtist,
+                        onLongClick = { playerViewModel.triggerArtistNavigationFromPlayer(resolvedArtistId) }
+                    )
+                    .padding(vertical = OrpheusSpacing.sm)
             )
+            if (isBuffering) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .padding(horizontal = OrpheusSpacing.xs)
+                        .size(18.dp),
+                    color = colors.primary,
+                    strokeWidth = 2.dp
+                )
+            }
+            IconButton(
+                onClick = onFavoriteToggle,
+                modifier = Modifier.offset(x = OrpheusSpacing.sm)
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24
+                    ),
+                    contentDescription = stringResource(R.string.cd_favorite),
+                    tint = if (isFavorite) colors.primary else colors.onSurfaceVariant
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun MetadataPlaceholder(
-    expansionFractionProvider: () -> Float,
-    color: Color,
-    onColor: Color,
-    showQueueButtons: Boolean
+    titleLineHeight: Dp,
+    color: Color
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 70.dp)
-            .graphicsLayer {
-                val expansionFraction = expansionFractionProvider().coerceIn(0f, 1f)
-                alpha = expansionFraction.coerceIn(0f, 1f)
-                translationY = (1f - expansionFraction.coerceIn(0f, 1f)) * 24f
-            },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .align(Alignment.CenterVertically),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            PlaceholderBox(
-                modifier = Modifier
-                    .fillMaxWidth(0.72f)
-                    .height(27.dp),
-                color = color
-            )
-            PlaceholderBox(
-                modifier = Modifier
-                    .fillMaxWidth(0.46f)
-                    .height(17.dp),
-                color = onColor
-            )
-        }
-
-        if (showQueueButtons) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    modifier = Modifier.size(height = 42.dp, width = 50.dp),
-                    shape = TerminalCornerShape,
-                    color = onColor,
-                    tonalElevation = 0.dp
-                ) {}
-                Surface(
-                    modifier = Modifier.size(height = 42.dp, width = 50.dp),
-                    shape = TerminalCornerShape,
-                    color = onColor,
-                    tonalElevation = 0.dp
-                ) {}
-            }
-        } else {
-            PlaceholderBox(
-                modifier = Modifier.size(width = 48.dp, height = 48.dp),
-                color = onColor
-            )
-        }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .padding(vertical = OrpheusSpacing.xs)
+                .fillMaxWidth(0.72f)
+                .height(titleLineHeight - OrpheusSpacing.md)
+                .background(color, TerminalCornerShape)
+        )
+        Box(
+            Modifier
+                .padding(vertical = OrpheusSpacing.md)
+                .fillMaxWidth(0.4f)
+                .height(16.dp)
+                .background(color, TerminalCornerShape)
+        )
     }
 }
 
 @Composable
-private fun ProgressPlaceholder(
-    color: Color,
-    onColor: Color,
-    showAudioMetaChip: Boolean
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 70.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+private fun ProgressPlaceholder(color: Color) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = OrpheusSpacing.xs),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            PlaceholderBox(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp),
-                color = onColor.copy(alpha = 0.15f)
-            )
-            PlaceholderBox(
-                modifier = Modifier
-                    .fillMaxWidth(0.34f)
-                    .height(6.dp)
-                    .graphicsLayer { alpha = 0f },
-                color = color
-            )
-            PlaceholderBox(
-                modifier = Modifier
-                    .padding(start = 92.dp)
-                    .size(14.dp)
-                    .graphicsLayer { alpha = 0f },
-                color = onColor
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 0.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.Center),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PlaceholderBox(
-                    modifier = Modifier
-                        .width(34.dp)
-                        .height(12.dp),
-                    color = onColor
-                )
-                PlaceholderBox(
-                    modifier = Modifier
-                        .width(34.dp)
-                        .height(12.dp),
-                    color = onColor
-                )
-            }
-
-            if (showAudioMetaChip) {
-                PlaceholderBox(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .widthIn(min = 96.dp, max = 180.dp)
-                        .height(18.dp),
-                    color = onColor.copy(alpha = 0.15f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ControlsPlaceholder(color: Color, onColor: Color) {
-    val showTerminalChrome = LocalTerminalChrome.current
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(horizontal = OrpheusSpacing.sm, vertical = OrpheusSpacing.xs)
-                .fillMaxWidth()
-                .height(80.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PlaceholderBox(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    color = onColor
-                )
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    shape = TerminalCornerShape,
-                    color = color,
-                    tonalElevation = 0.dp
-                ) {}
-                PlaceholderBox(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    color = onColor
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 66.dp, max = 86.dp)
-                .padding(horizontal = 26.dp)
-                .padding(bottom = 6.dp)
-                .then(
-                    if (!showTerminalChrome) {
-                        Modifier.background(
-                            color = onColor.copy(alpha = 0.1f),
-                            shape = TerminalCornerShape
-                        )
-                    } else {
-                        Modifier
-                    }
-                ),
+                .height(44.dp),
             contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier
+            Box(
+                Modifier
                     .fillMaxWidth()
-                    .padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(3) {
-                    PlaceholderBox(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                        color = if (showTerminalChrome) onColor else onColor.copy(alpha = 0.1f)
-                    )
-                }
-            }
+                    .height(2.dp)
+                    .background(color)
+            )
         }
-    }
-}
-
-private data class TransportButtonColors(
-    val container: Color,
-    val content: Color
-)
-
-private fun expressivePlayPauseButtonColors(colorScheme: ColorScheme): TransportButtonColors {
-    return TransportButtonColors(
-        container = colorScheme.tertiaryFixedDim,
-        content = colorScheme.onTertiaryFixed
-    )
-}
-
-@Composable
-private fun BottomToggleRow(
-    modifier: Modifier,
-    isShuffleEnabled: Boolean,
-    isShuffleTransitionInProgress: Boolean,
-    repeatMode: Int,
-    isFavoriteProvider: () -> Boolean,
-    onShuffleToggle: () -> Unit,
-    onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit
-) {
-    val isFavorite = isFavoriteProvider()
-    val inactiveBg = LocalMaterialTheme.current.onSurface.copy(alpha = 0.07f)
-    val inactiveContentColor = LocalMaterialTheme.current.onSurface
-
-    Box(
-        modifier = modifier.background(
-            color = LocalMaterialTheme.current.surfaceContainerLowest.copy(alpha = 0.7f),
-            shape = TerminalCornerShape
-        )
-    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(6.dp)
-                .clip(
-                    TerminalCornerShape
-                )
-                .background(Color.Transparent),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .height(20.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val commonModifier = Modifier.weight(1f)
-
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = isShuffleEnabled,
-                enabled = !isShuffleTransitionInProgress,
-                activeColor = LocalMaterialTheme.current.primaryFixed,
-                activeCornerRadius = 0.dp,
-                activeContentColor = LocalMaterialTheme.current.onPrimaryFixed,
-                inactiveColor = inactiveBg,
-                inactiveContentColor = inactiveContentColor,
-                onClick = onShuffleToggle,
-                iconId = R.drawable.rounded_shuffle_24,
-                contentDesc = "Shuffle"
-            )
-            val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
-            val repeatIcon = when (repeatMode) {
-                Player.REPEAT_MODE_ONE -> R.drawable.rounded_repeat_one_24
-                Player.REPEAT_MODE_ALL -> R.drawable.rounded_repeat_24
-                else -> R.drawable.rounded_repeat_24
+            repeat(2) {
+                Box(
+                    Modifier
+                        .width(32.dp)
+                        .height(12.dp)
+                        .background(color, TerminalCornerShape)
+                )
             }
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = repeatActive,
-                activeColor = LocalMaterialTheme.current.secondaryFixed,
-                activeCornerRadius = 0.dp,
-                activeContentColor = LocalMaterialTheme.current.onSecondaryFixed,
-                inactiveColor = inactiveBg,
-                inactiveContentColor = inactiveContentColor,
-                onClick = onRepeatToggle,
-                iconId = repeatIcon,
-                contentDesc = "Repeat"
-            )
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = isFavorite,
-                activeColor = LocalMaterialTheme.current.tertiaryFixed,
-                activeCornerRadius = 0.dp,
-                activeContentColor = LocalMaterialTheme.current.onTertiaryFixed,
-                inactiveColor = inactiveBg,
-                inactiveContentColor = inactiveContentColor,
-                onClick = onFavoriteToggle,
-                iconId = if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24,
-                contentDesc = "Favorite"
-            )
         }
     }
 }

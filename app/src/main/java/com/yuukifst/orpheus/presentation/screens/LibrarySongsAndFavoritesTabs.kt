@@ -2,12 +2,9 @@
 package com.yuukifst.orpheus.presentation.screens
 
 import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
-import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -41,8 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -285,7 +280,7 @@ fun LibraryFavoritesTab(
                 state = songsPullToRefreshState,
                 modifier = Modifier.fillMaxSize(),
                 indicator = {
-                    PullToRefreshDefaults.LoadingIndicator(
+                    PullToRefreshDefaults.Indicator(
                         state = songsPullToRefreshState,
                         isRefreshing = isRefreshing,
                         modifier = Modifier.align(Alignment.TopCenter)
@@ -295,14 +290,9 @@ fun LibraryFavoritesTab(
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
-                            .clip(
-                                TerminalCornerShape
-                            ),
+                            .align(Alignment.TopCenter),
                         state = listState,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp),
+                        contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap),
                         userScrollEnabled = !reorderableState.isAnyItemDragging
                     ) {
                         if (useFullList) {
@@ -340,7 +330,7 @@ fun LibraryFavoritesTab(
                                                                 )
                                                             }
                                                         )
-                                                        .size(40.dp)
+                                                        .size(44.dp)
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Rounded.DragIndicator,
@@ -444,7 +434,7 @@ fun LibraryFavoritesTab(
                     ExpressiveScrollBar(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                            .padding(top = 16.dp, bottom = bottomPadding),
                         listState = listState,
                         dragLabelProvider = favoriteFastScrollLabelProvider
                     )
@@ -469,16 +459,16 @@ private fun LikedFavoriteReorderRow(
     onSongLongPress: (Song) -> Unit,
     onSongSelectionToggle: (Song) -> Unit,
 ) {
-    val scale by animateFloatAsState(
-        if (isDragging) 1.03f else 1f,
-        label = "likedReorderScale"
+    val dragLift by animateFloatAsState(
+        if (isDragging) 1f else 0f,
+        label = "likedReorderLift"
     )
+    val dragColor = MaterialTheme.colorScheme.surfaceContainerHigh
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+            .drawBehind {
+                if (dragLift > 0f) drawRect(dragColor, alpha = dragLift)
             },
         verticalAlignment = Alignment.CenterVertically
     ) {

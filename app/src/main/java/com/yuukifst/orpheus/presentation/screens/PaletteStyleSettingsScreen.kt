@@ -1,21 +1,15 @@
 package com.yuukifst.orpheus.presentation.screens
-import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,26 +19,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,20 +44,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
-import com.yuukifst.orpheus.R
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
+import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.preferences.AlbumArtColorAccuracy
 import com.yuukifst.orpheus.data.preferences.AlbumArtPaletteStyle
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
+import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.presentation.viewmodel.ColorSchemePair
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SettingsViewModel
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusDarkTheme
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.generateColorSchemeFromSeed
 import kotlin.math.roundToInt
 
@@ -159,453 +156,200 @@ fun PaletteStyleSettingsScreen(
         if (isDarkTheme) pair.dark else pair.light
     } ?: styleSchemes[pendingStyle] ?: albumScheme
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val contentBottomPadding = bottomInset + if (isMiniPlayerVisible) MiniPlayerHeight + 12.dp else 16.dp
+    val contentBottomPadding = bottomInset + if (isMiniPlayerVisible) MiniPlayerHeight + OrpheusSpacing.md else OrpheusSpacing.md
 
-    Scaffold(
-        containerColor = previewScheme.background,
-        topBar = {
-            PaletteStyleHeader(
-                scheme = previewScheme,
-                onBackClick = onBackClick,
-                onApplyClick = {
-                    settingsViewModel.setAlbumArtPaletteSettings(
-                        style = pendingStyle,
-                        accuracyLevel = pendingAccuracy
-                    )
-                },
-                applyEnabled = hasPendingChanges
-            )
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            MiniFullPlayerSkeletonPreview(
-                scheme = previewScheme,
+    // The whole screen is drawn in the palette being previewed, so every shared piece below shows it.
+    MaterialTheme(colorScheme = previewScheme) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                PaletteStyleHeader(
+                    onBackClick = onBackClick,
+                    onApplyClick = {
+                        settingsViewModel.setAlbumArtPaletteSettings(
+                            style = pendingStyle,
+                            accuracyLevel = pendingAccuracy
+                        )
+                    },
+                    applyEnabled = hasPendingChanges
+                )
+            }
+        ) { innerPadding ->
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp)
-            )
-
-            Surface(
-                color = previewScheme.surfaceContainer,
-                shape = TerminalCornerShape,
-                modifier = Modifier.fillMaxWidth()
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = OrpheusSpacing.md)
             ) {
-                Column(
+                PlayerPreview(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .fillMaxWidth(0.56f)
+                        .padding(top = OrpheusSpacing.sm)
+                )
+
+                SettingsGroupHeading(stringResource(R.string.presentation_batch_f_palette_style_heading))
+                Text(
+                    text = stringResource(R.string.presentation_batch_f_palette_style_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(top = OrpheusSpacing.md)
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
                 ) {
-                    Text(
-                        text = stringResource(R.string.presentation_batch_f_palette_style_heading),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = previewScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(R.string.presentation_batch_f_palette_style_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = previewScheme.onSurfaceVariant
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        AlbumArtPaletteStyle.entries.forEach { style ->
-                            PaletteSwatchSquare(
-                                scheme = styleSchemes[style] ?: previewScheme,
-                                selected = style == pendingStyle,
-                                onClick = { pendingStyle = style },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = albumArtPaletteStyleLabel(pendingStyle),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = previewScheme.onSurface,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                color = previewScheme.tertiaryContainer,
-                                shape = TerminalCornerShape
-                            )
-                    ) {
-                        Text(
-                            modifier = Modifier
-                                .padding(8.dp)
-                                .padding(start = 4.dp),
-                            text = albumArtPaletteStyleDescription(pendingStyle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = previewScheme.onTertiaryContainer
+                    AlbumArtPaletteStyle.entries.forEach { style ->
+                        PaletteSwatch(
+                            scheme = styleSchemes[style] ?: previewScheme,
+                            label = albumArtPaletteStyleLabel(style),
+                            selected = style == pendingStyle,
+                            onClick = { pendingStyle = style },
+                            modifier = Modifier.weight(1f)
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(2.dp))
-                    PaletteAccuracySlider(
-                        scheme = previewScheme,
-                        value = pendingAccuracy,
-                        hapticsEnabled = uiState.hapticsEnabled,
-                        onValueChange = { pendingAccuracy = it }
-                    )
                 }
-            }
+                Text(
+                    text = albumArtPaletteStyleLabel(pendingStyle),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = OrpheusSpacing.md)
+                )
+                Text(
+                    text = albumArtPaletteStyleDescription(pendingStyle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-            Spacer(modifier = Modifier.height(contentBottomPadding))
+                PaletteAccuracySlider(
+                    value = pendingAccuracy,
+                    hapticsEnabled = uiState.hapticsEnabled,
+                    onValueChange = { pendingAccuracy = it }
+                )
+
+                Spacer(modifier = Modifier.height(contentBottomPadding))
+            }
         }
     }
 }
 
 @Composable
 private fun PaletteStyleHeader(
-    scheme: ColorScheme,
     onBackClick: () -> Unit,
     onApplyClick: () -> Unit,
     applyEnabled: Boolean
 ) {
-    Surface(color = scheme.background) {
-        Row(
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .padding(start = OrpheusSpacing.xs, end = OrpheusSpacing.md, top = OrpheusSpacing.sm, bottom = OrpheusSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBackClick) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.presentation_batch_f_cd_close),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Text(
+            text = stringResource(R.string.presentation_batch_f_colors_title),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.weight(1f).padding(start = OrpheusSpacing.xs)
+        )
+        OrpheusButton(onClick = onApplyClick, enabled = applyEnabled) {
+            Text(stringResource(R.string.presentation_batch_f_apply))
+        }
+    }
+}
+
+/** A still sketch of the player in the previewed palette: artwork, two lines of text, the line and the play button. */
+@Composable
+private fun PlayerPreview(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
+    ) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .aspectRatio(1f)
+                .clip(TerminalCornerShape)
+                .background(colors.surfaceContainerHigh)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.78f)
+                .height(12.dp)
+                .clip(TerminalCornerShape)
+                .background(colors.onSurface.copy(alpha = 0.6f))
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.46f)
+                .height(8.dp)
+                .clip(TerminalCornerShape)
+                .background(colors.onSurfaceVariant.copy(alpha = 0.5f))
+        )
+        Row(modifier = Modifier.fillMaxWidth().height(3.dp)) {
+            Box(modifier = Modifier.weight(0.4f).fillMaxSize().background(colors.primary))
+            Box(modifier = Modifier.weight(0.6f).fillMaxSize().background(colors.surfaceContainerHighest))
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OrpheusFilledIconButton(
-                onClick = onBackClick,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = scheme.surfaceContainerLow,
-                    contentColor = scheme.onSurface
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = stringResource(R.string.presentation_batch_f_cd_close)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Text(
-                text = stringResource(R.string.presentation_batch_f_colors_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = scheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-
-            OrpheusFilledTonalButton(
-                onClick = onApplyClick,
-                enabled = applyEnabled,
-                shape = TerminalCornerShape,
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = scheme.secondaryContainer,
-                    contentColor = scheme.onSecondaryContainer,
-                    disabledContainerColor = scheme.surfaceContainerHigh,
-                    disabledContentColor = scheme.onSurfaceVariant
-                )
-            ) {
-                Text(
-                    text = stringResource(R.string.presentation_batch_f_apply),
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
+            Box(modifier = Modifier.size(16.dp).clip(TerminalCornerShape).background(colors.onSurfaceVariant))
+            Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(colors.primary))
+            Box(modifier = Modifier.size(16.dp).clip(TerminalCornerShape).background(colors.onSurfaceVariant))
         }
     }
 }
 
+/** One palette style as its four main colors; the chosen one is ringed in the accent. */
 @Composable
-private fun MiniFullPlayerSkeletonPreview(
-    scheme: ColorScheme,
-    modifier: Modifier = Modifier
-) {
-    val sizeFactor = 0.7f
-    fun scaled(dp: Dp): Dp = (dp.value * sizeFactor).dp
-    val cardWidthFraction = 0.72f * sizeFactor
-
-    val placeholderColor = scheme.onPrimaryContainer.copy(alpha = 0.1f)
-    val placeholderOnColor = scheme.onPrimaryContainer.copy(alpha = 0.2f)
-    val chipColor = scheme.onPrimary.copy(alpha = 0.8f)
-    val topBarButtonColor = scheme.onPrimary.copy(alpha = 0.7f)
-    val inactiveTrackColor = scheme.onPrimaryContainer.copy(alpha = 0.2f)
-    val toggleRowColor = scheme.surfaceContainerLowest.copy(alpha = 0.7f)
-
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Surface(
-            color = scheme.primaryContainer,
-            shape = TerminalCornerShape,
-            modifier = Modifier.fillMaxWidth(cardWidthFraction)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(scaled(14.dp)),
-                verticalArrangement = Arrangement.spacedBy(scaled(10.dp))
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Absolute.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(scaled(42.dp))
-                            .clip(TerminalCornerShape)
-                            .background(topBarButtonColor)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(scaled(92.dp))
-                            .height(scaled(42.dp))
-                            .clip(TerminalCornerShape)
-                            .background(topBarButtonColor)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(scaled(190.dp))
-                        .clip(TerminalCornerShape)
-                        .background(placeholderColor)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(scaled(8.dp)),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.78f)
-                                .height(scaled(18.dp))
-                                .clip(TerminalCornerShape)
-                                .background(placeholderColor)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.46f)
-                                .height(scaled(12.dp))
-                                .clip(TerminalCornerShape)
-                                .background(placeholderOnColor)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(scaled(12.dp)))
-                    Box(
-                        modifier = Modifier
-                            .size(scaled(40.dp))
-                            .clip(TerminalCornerShape)
-                            .background(chipColor)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(scaled(6.dp))
-                        .clip(TerminalCornerShape)
-                        .background(inactiveTrackColor)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.12f)
-                            .height(scaled(6.dp))
-                            .clip(TerminalCornerShape)
-                            .background(scheme.primary.copy(alpha = 0.35f))
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.12f)
-                            .height(scaled(6.dp))
-                            .clip(TerminalCornerShape)
-                            .background(scheme.primary.copy(alpha = 0.35f))
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .height(scaled(50.dp))
-                            .width(scaled(58.dp))
-                            .clip(TerminalCornerShape)
-                            .background(scheme.onPrimary)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .height(scaled(50.dp))
-                            .width(scaled(58.dp))
-                            .clip(TerminalCornerShape)
-                            .background(scheme.primary)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .height(scaled(50.dp))
-                            .width(scaled(58.dp))
-                            .clip(TerminalCornerShape)
-                            .background(scheme.onPrimary)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(scaled(48.dp))
-                        .padding(horizontal = 16.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(scaled(48.dp))
-                            .clip(TerminalCornerShape)
-                            .background(toggleRowColor)
-                            .padding(
-                                horizontal = scaled(6.dp),
-                                vertical = scaled(6.dp)
-                            )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 0.dp),
-                            horizontalArrangement = Arrangement.spacedBy(scaled(6.dp)),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(scaled(40.dp))
-                                    .clip(TerminalCornerShape)
-                                    .background(scheme.primary)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(scaled(40.dp))
-                                    .clip(TerminalCornerShape)
-                                    .background(scheme.secondary)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(scaled(40.dp))
-                                    .clip(TerminalCornerShape)
-                                    .background(scheme.tertiary)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PaletteSwatchSquare(
-    scheme: ColorScheme,
+private fun PaletteSwatch(
+    scheme: androidx.compose.material3.ColorScheme,
+    label: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val ring = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .clip(TerminalCornerShape)
+            .border(2.dp, ring, TerminalCornerShape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = label }
+            .padding(if (selected) 5.dp else 0.dp)
+            .clip(TerminalCornerShape)
     ) {
-        val outlinePadding by animateDpAsState(
-            targetValue = if (selected) 4.dp else 0.dp,
-            label = "paletteOutlinePadding"
-        )
-        val borderWidth by animateDpAsState(
-            targetValue = if (selected) 2.dp else 0.dp,
-            label = "paletteBorderWidth"
-        )
-
-        Surface(
-            onClick = onClick,
-            color = scheme.surfaceContainerHighest,
-            shape = TerminalCornerShape,
-            border = if (borderWidth > 0.dp) BorderStroke(borderWidth, scheme.primary) else null,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(outlinePadding)
-            ) {
-                Surface(
-                    color = scheme.surface,
-                    shape = TerminalCornerShape,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Row(modifier = Modifier.weight(1f)) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxSize()
-                                    .background(scheme.primary)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxSize()
-                                    .background(scheme.secondary)
-                            )
-                        }
-                        Row(modifier = Modifier.weight(1f)) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxSize()
-                                    .background(scheme.tertiary)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxSize()
-                                    .background(scheme.surfaceContainerHighest)
-                            )
-                        }
-                    }
-                }
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(modifier = Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(1f).fillMaxSize().background(scheme.primary))
+                Box(modifier = Modifier.weight(1f).fillMaxSize().background(scheme.secondary))
+            }
+            Row(modifier = Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(1f).fillMaxSize().background(scheme.tertiary))
+                Box(modifier = Modifier.weight(1f).fillMaxSize().background(scheme.surfaceContainerHighest))
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PaletteAccuracySlider(
-    scheme: ColorScheme,
     value: Int,
     hapticsEnabled: Boolean,
     onValueChange: (Int) -> Unit
@@ -618,55 +362,29 @@ private fun PaletteAccuracySlider(
         lastDispatchedValue = clampedValue
     }
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+    Column {
+        SettingsGroupHeading(stringResource(R.string.presentation_batch_f_color_accuracy_title))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.presentation_batch_f_color_accuracy_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = stringResource(R.string.presentation_batch_f_color_accuracy_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = scheme.onSurface,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = stringResource(R.string.presentation_batch_f_color_accuracy_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Box(
-                modifier = Modifier
-                    .background(
-                        color = scheme.primaryContainer,
-                        shape = TerminalCornerShape
-                    )
-            ) {
-                Text(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    text = accuracySummaryText(clampedValue),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = scheme.onPrimaryContainer,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            )
+            Spacer(modifier = Modifier.width(OrpheusSpacing.md))
+            Text(
+                text = accuracySummaryText(clampedValue),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
         }
 
-        Slider(
+        OrpheusThinSlider(
             value = clampedValue.toFloat(),
             onValueChange = {
                 val nextValue = AlbumArtColorAccuracy.clamp(it.roundToInt())
-                if (nextValue == lastDispatchedValue) return@Slider
+                if (nextValue == lastDispatchedValue) return@OrpheusThinSlider
 
                 if (hapticsEnabled) {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -676,29 +394,22 @@ private fun PaletteAccuracySlider(
             },
             valueRange = AlbumArtColorAccuracy.MIN.toFloat()..AlbumArtColorAccuracy.MAX.toFloat(),
             steps = AlbumArtColorAccuracy.STEPS,
-            colors = SliderDefaults.colors(
-                thumbColor = scheme.primary,
-                activeTrackColor = scheme.primary,
-                inactiveTrackColor = scheme.surfaceContainerHighest,
-                activeTickColor = scheme.primary,
-                inactiveTickColor = scheme.onSurfaceVariant.copy(alpha = 0.22f)
-            )
+            modifier = Modifier.fillMaxWidth()
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = stringResource(R.string.presentation_batch_f_accuracy_current),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = stringResource(R.string.presentation_batch_f_accuracy_more_accurate),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

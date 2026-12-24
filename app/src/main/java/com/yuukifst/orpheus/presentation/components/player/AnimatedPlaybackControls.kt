@@ -1,24 +1,18 @@
 package com.yuukifst.orpheus.presentation.components.player
 
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,32 +27,30 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.presentation.components.LocalMaterialTheme
+import com.yuukifst.orpheus.ui.theme.LocalOrpheusShapes
 import kotlinx.coroutines.delay
 
-private enum class PlaybackButtonType { NONE, PREVIOUS, PLAY_PAUSE, NEXT }
+private enum class PlaybackButtonType { PREVIOUS, PLAY_PAUSE, NEXT }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Previous, play and next on one row: the play button is the accent, the skips are plain icons.
+ * A skip holds the play icon for a moment, so the short pause between songs does not flash it.
+ */
 @Composable
 fun AnimatedPlaybackControls(
     isPlayingProvider: () -> Boolean,
     onPrevious: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    playButtonColor: Color,
+    playIconColor: Color,
+    skipIconColor: Color,
     modifier: Modifier = Modifier,
-    height: Dp = 90.dp,
-    pressAnimationSpec: AnimationSpec<Float>,
-    colorOtherButtons: Color = LocalMaterialTheme.current.secondaryContainer,
-    colorPlayPause: Color = LocalMaterialTheme.current.primary,
-    tintPlayPauseIcon: Color = LocalMaterialTheme.current.onPrimary,
-    tintOtherIcons: Color = LocalMaterialTheme.current.onSecondaryContainer,
-    colorPreviousButton: Color = colorOtherButtons,
-    colorNextButton: Color = colorOtherButtons,
-    tintPreviousIcon: Color = tintOtherIcons,
-    tintNextIcon: Color = tintOtherIcons,
+    playButtonSize: Dp = 76.dp,
 ) {
     val isPlaying = isPlayingProvider()
     var lastClicked by remember { mutableStateOf<PlaybackButtonType?>(null) }
@@ -82,115 +74,80 @@ fun AnimatedPlaybackControls(
             pendingPlayPauseState = true
             return@LaunchedEffect
         }
-
-        val shouldDelay = latestLastClicked != PlaybackButtonType.PLAY_PAUSE
-        if (shouldDelay) {
-            delay(220L)
-        }
-        if (!latestIsPlayingProvider()) {
-            pendingPlayPauseState = false
-        }
+        if (latestLastClicked != PlaybackButtonType.PLAY_PAUSE) delay(220L)
+        if (!latestIsPlayingProvider()) pendingPlayPauseState = false
     }
 
     LaunchedEffect(isPlayPauseLocked, pendingPlayPauseState) {
-        if (!isPlayPauseLocked) {
-            pendingPlayPauseState?.let {
-                playPauseVisualState = it
-                pendingPlayPauseState = null
-            }
+        if (isPlayPauseLocked) return@LaunchedEffect
+        pendingPlayPauseState?.let {
+            playPauseVisualState = it
+            pendingPlayPauseState = null
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
+    val skipSize = playButtonSize * 0.74f
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(playButtonSize * 0.5f,Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            fun weightFor(button: PlaybackButtonType): Float = when (lastClicked) {
-                button -> 1.1f
-                null -> 1f
-                else -> 0.65f
-            }
-
-            val prevWeight by animateFloatAsState(
-                targetValue = weightFor(PlaybackButtonType.PREVIOUS),
-                animationSpec = pressAnimationSpec,
-                label = "prevWeight"
+        SkipButton(size = skipSize, onClick = {
+            lastClicked = PlaybackButtonType.PREVIOUS
+            onPrevious()
+        }) {
+            Icon(
+                imageVector = Icons.Rounded.SkipPrevious,
+                contentDescription = stringResource(R.string.previous_track),
+                tint = skipIconColor,
+                modifier = Modifier.size(skipSize * 0.65f)
             )
-            Box(
-                modifier = Modifier
-                    .weight(prevWeight)
-                    .fillMaxHeight()
-                    .clip(TerminalCornerShape)
-                    .background(colorPreviousButton)
-                    .clickable(role = Role.Button) {
-                        lastClicked = PlaybackButtonType.PREVIOUS
-                        onPrevious()
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.SkipPrevious,
-                    contentDescription = stringResource(R.string.previous_track),
-                    tint = tintPreviousIcon,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-
-            val playWeight by animateFloatAsState(
-                targetValue = weightFor(PlaybackButtonType.PLAY_PAUSE),
-                animationSpec = pressAnimationSpec,
-                label = "playWeight"
-            )
-            Box(
-                modifier = Modifier
-                    .weight(playWeight)
-                    .fillMaxHeight()
-                    .clip(TerminalCornerShape)
-                    .background(colorPlayPause)
-                    .clickable(role = Role.Button) {
-                        lastClicked = PlaybackButtonType.PLAY_PAUSE
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onPlayPause()
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                MorphingPlayPauseIcon(
-                    isPlaying = playPauseVisualState,
-                    tint = tintPlayPauseIcon,
-                    size = 36.dp
-                )
-            }
-
-            val nextWeight by animateFloatAsState(
-                targetValue = weightFor(PlaybackButtonType.NEXT),
-                animationSpec = pressAnimationSpec,
-                label = "nextWeight"
-            )
-            Box(
-                modifier = Modifier
-                    .weight(nextWeight)
-                    .fillMaxHeight()
-                    .clip(TerminalCornerShape)
-                    .background(colorNextButton)
-                    .clickable(role = Role.Button) {
-                        lastClicked = PlaybackButtonType.NEXT
-                        onNext()
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.SkipNext,
-                    contentDescription = stringResource(R.string.next_track),
-                    tint = tintNextIcon,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
         }
+        Box(
+            modifier = Modifier
+                .size(playButtonSize)
+                .clip(LocalOrpheusShapes.current.smoothPill)
+                .background(playButtonColor)
+                .clickable(role = Role.Button) {
+                    lastClicked = PlaybackButtonType.PLAY_PAUSE
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onPlayPause()
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            MorphingPlayPauseIcon(
+                isPlaying = playPauseVisualState,
+                tint = playIconColor,
+                size = playButtonSize * 0.45f
+            )
+        }
+        SkipButton(size = skipSize, onClick = {
+            lastClicked = PlaybackButtonType.NEXT
+            onNext()
+        }) {
+            Icon(
+                imageVector = Icons.Rounded.SkipNext,
+                contentDescription = stringResource(R.string.next_track),
+                tint = skipIconColor,
+                modifier = Modifier.size(skipSize * 0.65f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SkipButton(size: Dp, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = false, radius = size / 2),
+                role = Role.Button,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
     }
 }

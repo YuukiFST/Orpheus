@@ -17,7 +17,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -61,7 +60,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MicExternalOn
 import androidx.compose.material.icons.rounded.MusicNote
@@ -69,26 +67,17 @@ import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumExtendedFloatingActionButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -109,7 +98,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -124,10 +112,19 @@ import com.yuukifst.orpheus.presentation.components.ImageCropView
 import com.yuukifst.orpheus.presentation.components.SongPickerSelectionPane
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.semantics.Role
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-import com.yuukifst.orpheus.ui.theme.LocalOrpheusShapes
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.utils.resolvePlaylistCoverContentColor
 import java.util.Locale
@@ -135,9 +132,7 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yuukifst.orpheus.R
@@ -401,21 +396,12 @@ private fun CreatePlaylistContent(
                                 }
                                 else -> stringResource(R.string.presentation_batch_f_add_songs)
                             },
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 24.sp,
-                                textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
-                            ),
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleLarge
                         )
                     }
                 },
                 navigationIcon = {
-                    OrpheusFilledIconButton(
-                        modifier = Modifier.padding(start = 6.dp),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
+                    IconButton(
                         onClick = {
                             when {
                                 form.showCropUi -> form.showCropUi = false
@@ -435,32 +421,15 @@ private fun CreatePlaylistContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             )
         },
         floatingActionButton = {
             if (!form.showCropUi && !(currentStep == 1 && form.creationMode == PlaylistCreationMode.MANUAL)) {
-                MediumExtendedFloatingActionButton(
-                    text = {
-                        Text(
-                            if (currentStep == 0 && form.creationMode == PlaylistCreationMode.MANUAL) {
-                                stringResource(R.string.presentation_batch_f_next)
-                            } else {
-                                stringResource(R.string.presentation_batch_f_create)
-                            }
-                        )
-                    },
-                    icon = {
-                        Icon(
-                            if (currentStep == 0 && form.creationMode == PlaylistCreationMode.MANUAL) {
-                                Icons.AutoMirrored.Rounded.ArrowForward
-                            } else {
-                                Icons.Rounded.Check
-                            },
-                            contentDescription = null
-                        )
-                    },
+                OrpheusButton(
+                    enabled = !(currentStep == 0 && form.playlistName.isBlank()),
+                    modifier = Modifier.height(48.dp),
                     onClick = {
                         if (currentStep == 0) {
                             if (form.playlistName.isNotBlank()) {
@@ -473,15 +442,27 @@ private fun CreatePlaylistContent(
                         } else {
                             submit(selectedSongIds.filterValues { it }.keys.toList(), null)
                         }
-                    },
-                    expanded = true,
-                    shape = TerminalCornerShape,
-                    modifier = Modifier
-                        .padding(bottom = 8.dp, end = 8.dp)
-                        .height(56.dp),
-                    containerColor = if (currentStep == 0 && form.playlistName.isBlank()) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = if (currentStep == 0 && form.playlistName.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f) else MaterialTheme.colorScheme.onTertiaryContainer,
-                )
+                    }
+                ) {
+                    Text(
+                        if (currentStep == 0 && form.creationMode == PlaylistCreationMode.MANUAL) {
+                            stringResource(R.string.presentation_batch_f_next)
+                        } else {
+                            stringResource(R.string.presentation_batch_f_create)
+                        },
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Spacer(Modifier.width(OrpheusSpacing.xs))
+                    Icon(
+                        if (currentStep == 0 && form.creationMode == PlaylistCreationMode.MANUAL) {
+                            Icons.AutoMirrored.Rounded.ArrowForward
+                        } else {
+                            Icons.Rounded.Check
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         },
         bottomBar = {
@@ -567,20 +548,11 @@ fun EditPlaylistContent(
                 title = {
                     Text(
                         stringResource(R.string.presentation_batch_f_edit_playlist),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 24.sp,
-                            textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
-                        ),
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleLarge
                     )
                 },
                 navigationIcon = {
-                    OrpheusFilledIconButton(
-                        modifier = Modifier.padding(start = 6.dp),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
+                    IconButton(
                         onClick = {
                             if (form.showCropUi) form.showCropUi = false else onDismiss()
                         }
@@ -592,28 +564,24 @@ fun EditPlaylistContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             )
         },
         floatingActionButton = {
             if (!form.showCropUi) {
-                MediumExtendedFloatingActionButton(
-                    text = { Text(stringResource(R.string.presentation_batch_f_save)) },
-                    icon = { Icon(Icons.Rounded.Check, contentDescription = null) },
+                OrpheusButton(
+                    modifier = Modifier.height(48.dp),
                     onClick = {
                         form.withCover { imageUri, color, icon, scale, panX, panY, shape, d1, d2, d3, d4 ->
                             onSave(form.playlistName, imageUri, color, icon, scale, panX, panY, shape, d1, d2, d3, d4)
                         }
-                    },
-                    expanded = true,
-                    shape = TerminalCornerShape,
-                    modifier = Modifier
-                        .padding(bottom = 8.dp, end = 8.dp)
-                        .height(56.dp),
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
+                    }
+                ) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(OrpheusSpacing.xs))
+                    Text(stringResource(R.string.presentation_batch_f_save), style = MaterialTheme.typography.labelLarge)
+                }
             }
         },
         containerColor = MaterialTheme.colorScheme.surface
@@ -640,36 +608,30 @@ private fun PlaylistFormContent(
          Box(
              modifier = modifier
                  .fillMaxSize()
-                 .padding(16.dp)
-                 .clip(TerminalCornerShape)
-                 .background(MaterialTheme.colorScheme.surface)
+                 .padding(OrpheusSpacing.md)
          ) {
              if (imageBitmap != null) {
                  Column(
                      modifier = Modifier.fillMaxSize(),
                      horizontalAlignment = Alignment.CenterHorizontally
                  ) {
-                     Spacer(Modifier.height(32.dp))
                      Text(
                          text = stringResource(R.string.presentation_batch_f_adjust_cover_title),
                          style = MaterialTheme.typography.headlineSmall,
-                         textAlign = TextAlign.Center,
-                         modifier = Modifier.padding(horizontal = 24.dp)
+                         textAlign = TextAlign.Center
                      )
-                     Spacer(Modifier.height(8.dp))
+                     Spacer(Modifier.height(OrpheusSpacing.xs))
                      Text(
                          text = stringResource(R.string.presentation_batch_f_adjust_cover_hint),
                          style = MaterialTheme.typography.bodySmall,
                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                         textAlign = TextAlign.Center,
-                         modifier = Modifier.padding(horizontal = 32.dp)
+                         textAlign = TextAlign.Center
                      )
                      Spacer(Modifier.weight(1f))
                      Box(
                          modifier = Modifier
                              .fillMaxWidth()
                              .aspectRatio(1f)
-                             .padding(16.dp)
                              .clip(TerminalCornerShape)
                      ) {
                          ImageCropView(
@@ -688,14 +650,12 @@ private fun PlaylistFormContent(
                      OrpheusButton(
                         onClick = { form.showCropUi = false },
                         modifier = Modifier
-                            .align(Alignment.End)
-                            .padding(24.dp)
-                            .height(56.dp),
-                        shape = TerminalCornerShape
+                            .fillMaxWidth()
+                            .height(48.dp)
                     ) {
-                        Icon(Icons.Rounded.Check, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.presentation_batch_f_done))
+                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(OrpheusSpacing.xs))
+                        Text(stringResource(R.string.presentation_batch_f_done), style = MaterialTheme.typography.labelLarge)
                     }
                  }
              } else {
@@ -731,16 +691,8 @@ private fun PlaylistFormContent(
                                 modifier = Modifier
                                     .size(180.dp)
                                     .clip(TerminalCornerShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                 Icon(
-                                    Icons.Rounded.GridView,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(80.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                )
-                            }
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            )
                             Spacer(Modifier.height(16.dp))
                             Text(
                                 stringResource(R.string.presentation_batch_f_auto_generated_collage),
@@ -756,7 +708,7 @@ private fun PlaylistFormContent(
                                     modifier = Modifier
                                         .size(180.dp)
                                         .clip(TerminalCornerShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                  ) {
                                      ImageCropView(
                                          imageBitmap = imageBitmap,
@@ -769,26 +721,22 @@ private fun PlaylistFormContent(
                                  }
                                  Spacer(Modifier.height(12.dp))
                                  Row(
-                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                     modifier = Modifier.padding(horizontal = 16.dp)
+                                     horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
+                                     modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
                                  ) {
-                                     OrpheusFilledTonalButton(
+                                     OrpheusTextButton(
                                          onClick = { imagePickerLauncher.launch("image/*") },
-                                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                         modifier = Modifier.height(40.dp).weight(1f)
+                                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                                         modifier = Modifier.height(44.dp)
                                      ) {
                                          Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
                                          Spacer(Modifier.width(8.dp))
                                          Text(stringResource(R.string.presentation_batch_f_change), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                      }
-                                     OrpheusButton(
+                                     OrpheusTextButton(
                                          onClick = { form.selectImage(null) },
-                                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                         modifier = Modifier.height(40.dp).weight(1f),
-                                         colors = ButtonDefaults.buttonColors(
-                                             containerColor = MaterialTheme.colorScheme.error,
-                                             contentColor = MaterialTheme.colorScheme.onError
-                                         )
+                                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                         modifier = Modifier.height(44.dp)
                                      ) {
                                          Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                                          Spacer(Modifier.width(8.dp))
@@ -801,7 +749,7 @@ private fun PlaylistFormContent(
                                 modifier = Modifier
                                     .size(180.dp)
                                     .clip(TerminalCornerShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                     .clickable { imagePickerLauncher.launch("image/*") },
                                 contentAlignment = Alignment.Center
                              ) {
@@ -809,11 +757,11 @@ private fun PlaylistFormContent(
                                      Icon(
                                          Icons.Rounded.AddPhotoAlternate,
                                          contentDescription = stringResource(R.string.presentation_batch_f_cd_add_photo),
-                                         modifier = Modifier.size(56.dp),
-                                         tint = MaterialTheme.colorScheme.primary
+                                         modifier = Modifier.size(32.dp),
+                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                      )
-                                     Spacer(Modifier.height(12.dp))
-                                     Text(stringResource(R.string.presentation_batch_f_pick_image), style = MaterialTheme.typography.titleSmall)
+                                     Spacer(Modifier.height(OrpheusSpacing.xs))
+                                     Text(stringResource(R.string.presentation_batch_f_pick_image), style = MaterialTheme.typography.labelLarge)
                                  }
                              }
                          }
@@ -870,64 +818,58 @@ private fun PlaylistFormContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            OutlinedTextField(
+            TextField(
                 value = form.playlistName,
                 onValueChange = { form.playlistName = it },
                 label = { Text(stringResource(R.string.presentation_batch_f_playlist_name_label)) },
                 placeholder = { Text(stringResource(R.string.presentation_batch_f_playlist_name_placeholder)) },
-                shape = TerminalCornerShape,
+                shape = OrpheusSearchBarShape,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp),
+                    .padding(horizontal = OrpheusSpacing.md),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Done
                 ),
-                colors = OutlinedTextFieldDefaults.colors(
+                colors = TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    focusedBorderColor = Color.Transparent,
-                    unfocusedBorderColor = Color.Transparent
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent
                 )
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             if (showCreationModeSelector) {
-                SingleChoiceSegmentedButtonRow(
+                ChoiceSegments(
+                    items = persistentListOf(
+                        stringResource(R.string.presentation_batch_f_creation_mode_manual),
+                        stringResource(R.string.presentation_batch_f_creation_mode_smart)
+                    ),
+                    selectedIndex = if (form.creationMode == PlaylistCreationMode.SMART) 1 else 0,
+                    onItemClick = {
+                        form.creationMode = if (it == 1) PlaylistCreationMode.SMART else PlaylistCreationMode.MANUAL
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 22.dp)
-                ) {
-                    SegmentedButton(
-                        selected = form.creationMode == PlaylistCreationMode.MANUAL,
-                        onClick = { form.creationMode = PlaylistCreationMode.MANUAL },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                    ) {
-                        Text(stringResource(R.string.presentation_batch_f_creation_mode_manual))
-                    }
-                    SegmentedButton(
-                        selected = form.creationMode == PlaylistCreationMode.SMART,
-                        onClick = { form.creationMode = PlaylistCreationMode.SMART },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                    ) {
-                        Text(stringResource(R.string.presentation_batch_f_creation_mode_smart))
-                    }
-                }
+                        .padding(horizontal = OrpheusSpacing.md)
+                )
             }
 
             AnimatedVisibility(visible = form.creationMode == PlaylistCreationMode.SMART) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 22.dp, vertical = 6.dp),
+                        .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.presentation_batch_f_smart_rule),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -939,8 +881,15 @@ private fun PlaylistFormContent(
                             FilterChip(
                                 selected = form.selectedSmartRule == rule,
                                 onClick = { form.selectedSmartRule = rule },
-                                label = { Text(smartPlaylistRuleTitle(rule)) },
-                                shape = TerminalCornerShape
+                                label = { Text(smartPlaylistRuleTitle(rule), style = MaterialTheme.typography.labelMedium) },
+                                shape = OrpheusButtonShape,
+                                border = null,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    labelColor = MaterialTheme.colorScheme.onSurface,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                )
                             )
                         }
                     }
@@ -958,13 +907,13 @@ private fun PlaylistFormContent(
                 stringResource(R.string.presentation_batch_f_tab_image),
                 stringResource(R.string.presentation_batch_f_tab_icon)
             )
-            ExpressiveButtonGroup(
+            ChoiceSegments(
                 items = tabs,
                 selectedIndex = form.selectedTab,
                 onItemClick = { form.selectedTab = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp)
+                    .padding(horizontal = OrpheusSpacing.md)
             )
 
             AnimatedVisibility(visible = form.selectedTab == 2) {
@@ -973,9 +922,9 @@ private fun PlaylistFormContent(
                      verticalArrangement = Arrangement.spacedBy(16.dp)
                  ) {
                      Text(
-                         modifier = Modifier.padding(start = 22.dp),
+                         modifier = Modifier.padding(start = OrpheusSpacing.md),
                          text = stringResource(R.string.presentation_batch_f_background_color),
-                         style = MaterialTheme.typography.titleSmall,
+                         style = MaterialTheme.typography.labelLarge,
                          color = MaterialTheme.colorScheme.onSurfaceVariant
                      )
 
@@ -992,14 +941,13 @@ private fun PlaylistFormContent(
                          MaterialTheme.colorScheme.inverseSurface.toArgb()
                      ).distinct()
                      val selectedSwatchBorder = MaterialTheme.colorScheme.onSurface
-                     val swatchInnerShape = LocalOrpheusShapes.current.smooth8
 
                      FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp)
+                            .padding(horizontal = OrpheusSpacing.md)
                      ) {
                          colors.forEach { color ->
                              val isSelected = form.selectedColor == color
@@ -1018,7 +966,7 @@ private fun PlaylistFormContent(
                                   Box(
                                      modifier = Modifier
                                          .size(if (isSelected) 42.dp else 48.dp)
-                                        .clip(swatchInnerShape)
+                                        .clip(TerminalCornerShape)
                                         .background(Color(color))
                                          .clickable { form.selectedColor = color }
                                   )
@@ -1029,9 +977,9 @@ private fun PlaylistFormContent(
                      Spacer(Modifier.height(8.dp))
 
                      Text(
-                         modifier = Modifier.padding(start = 22.dp),
+                         modifier = Modifier.padding(start = OrpheusSpacing.md),
                          text = stringResource(R.string.presentation_batch_f_icon_symbol),
-                         style = MaterialTheme.typography.titleSmall,
+                         style = MaterialTheme.typography.labelLarge,
                          color = MaterialTheme.colorScheme.onSurfaceVariant
                      )
 
@@ -1044,7 +992,7 @@ private fun PlaylistFormContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp)
+                            .padding(horizontal = OrpheusSpacing.md)
                      ) {
                          icons.forEach { iconName ->
                              val isSelected = form.selectedIconName == iconName
@@ -1053,14 +1001,14 @@ private fun PlaylistFormContent(
                                  modifier = Modifier
                                      .size(52.dp)
                                      .clip(TerminalCornerShape)
-                                     .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+                                     .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
                                      .clickable { form.selectedIconName = iconName },
                                  contentAlignment = Alignment.Center
                              ) {
                                  Icon(
                                      imageVector = getIconByName(iconName) ?: Icons.Rounded.MusicNote,
                                      contentDescription = null,
-                                     tint = if(isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                     tint = if(isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                  )
                              }
                          }
@@ -1069,9 +1017,9 @@ private fun PlaylistFormContent(
                      Spacer(Modifier.height(16.dp))
 
                      Text(
-                         modifier = Modifier.padding(start = 22.dp),
+                         modifier = Modifier.padding(start = OrpheusSpacing.md),
                          text = stringResource(R.string.presentation_batch_f_shape_style),
-                         style = MaterialTheme.typography.titleSmall,
+                         style = MaterialTheme.typography.labelLarge,
                          color = MaterialTheme.colorScheme.onSurfaceVariant
                      )
 
@@ -1092,7 +1040,7 @@ private fun PlaylistFormContent(
                                          horizontalAlignment = Alignment.CenterHorizontally,
                                          modifier = Modifier
                                              .clip(TerminalCornerShape)
-                                             .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+                                             .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
                                              .clickable { form.selectedShapeType = shapeType }
                                              .padding(12.dp)
                                      ) {
@@ -1101,7 +1049,7 @@ private fun PlaylistFormContent(
                                                  .size(50.dp)
                                                  .then(rotationM)
                                                  .clip(TerminalCornerShape)
-                                                 .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant),
+                                                 .background(if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant),
                                              contentAlignment = Alignment.Center
                                          ) {}
                                      }
@@ -1113,10 +1061,10 @@ private fun PlaylistFormContent(
 
                      AnimatedVisibility(visible = form.selectedShapeType == PlaylistShapeType.SmoothRect) {
                          Column(
-                             modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp),
+                             modifier = Modifier.fillMaxWidth().padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs),
                              verticalArrangement = Arrangement.spacedBy(16.dp)
                          ) {
-                             Text(stringResource(R.string.presentation_batch_f_shape_parameters), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                             Text(stringResource(R.string.presentation_batch_f_shape_parameters), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                              ShapeParameterCard(stringResource(R.string.presentation_batch_f_corner_radius), form.smoothRectCornerRadius, 0f..50f, { form.smoothRectCornerRadius = it }, { it.toInt().toString() })
                              ShapeParameterCard(stringResource(R.string.presentation_batch_f_smoothness), form.smoothRectSmoothness, 0f..100f, { form.smoothRectSmoothness = it }, { "${it.toInt()}%" })
                          }
@@ -1124,10 +1072,10 @@ private fun PlaylistFormContent(
 
                      AnimatedVisibility(visible = form.selectedShapeType == PlaylistShapeType.Star) {
                          Column(
-                             modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp),
+                             modifier = Modifier.fillMaxWidth().padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs),
                              verticalArrangement = Arrangement.spacedBy(16.dp)
                          ) {
-                             Text(stringResource(R.string.presentation_batch_f_shape_parameters), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                             Text(stringResource(R.string.presentation_batch_f_shape_parameters), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                              ShapeParameterCard(stringResource(R.string.presentation_batch_f_sides), form.starSides.toFloat(), 3f..20f, { form.starSides = it.toInt() }, { it.toInt().toString() }, steps = 17)
                              ShapeParameterCard(stringResource(R.string.presentation_batch_f_curve), form.starCurve.toFloat(), 0f..0.5f, { form.starCurve = it.toDouble() }, { String.format(Locale.US, "%.2f", it) })
                              ShapeParameterCard(stringResource(R.string.presentation_batch_f_rotation), form.starRotation, 0f..360f, { form.starRotation = it }, { "${it.toInt()}°" })
@@ -1156,7 +1104,7 @@ fun getIconByName(name: String?): ImageVector? {
 }
 
 @Composable
-fun ExpressiveButtonGroup(
+private fun ChoiceSegments(
     items: ImmutableList<String>,
     selectedIndex: Int,
     onItemClick: (Int) -> Unit,
@@ -1164,46 +1112,31 @@ fun ExpressiveButtonGroup(
 ) {
     Row(
         modifier = modifier
-            .clip(TerminalCornerShape)
-            .background(Color.Transparent, TerminalCornerShape),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .height(48.dp)
+            .clip(OrpheusButtonShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(OrpheusSpacing.xxs)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)
     ) {
         items.forEachIndexed { index, title ->
             val isSelected = selectedIndex == index
-            val containerColor by animateColorAsState(
-                if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                label = "ButtonColor"
-            )
-            val contentColor by animateColorAsState(
-                if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                label = "ContentColor"
-            )
-
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
-                    .clip(TerminalCornerShape)
-                    .background(containerColor)
-                    .clickable { onItemClick(index) },
+                    .fillMaxHeight()
+                    .clip(OrpheusButtonShape)
+                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .selectable(selected = isSelected, role = Role.Tab) { onItemClick(index) },
                 contentAlignment = Alignment.Center
             ) {
-                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                     AnimatedVisibility(visible = isSelected) {
-                         Icon(
-                             Icons.Rounded.Check,
-                             contentDescription = null,
-                             modifier = Modifier.padding(end = 8.dp).size(18.dp),
-                             tint = contentColor
-                         )
-                     }
-                     Text(
-                         text = title,
-                         style = MaterialTheme.typography.labelLarge,
-                         color = contentColor,
-                         fontWeight = if(isSelected) FontWeight.Bold else FontWeight.Medium
-                     )
-                 }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
@@ -1219,42 +1152,33 @@ fun ShapeParameterCard(
     valueDisplay: (Float) -> String,
     steps: Int = 0
 ) {
-    Card(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = TerminalCornerShape
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                     text = title,
-                     style = MaterialTheme.typography.labelMedium,
-                     color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                     text = valueDisplay(value),
-                     style = MaterialTheme.typography.labelLarge,
-                     color = MaterialTheme.colorScheme.onSurface,
-                     fontWeight = FontWeight.Bold
-                )
-            }
-
-            ThickSlider(
-                value = value,
-                onValueChange = onValueChange,
-                valueRange = valueRange,
-                steps = steps
+            Text(
+                 text = title,
+                 style = MaterialTheme.typography.labelMedium,
+                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                 text = valueDisplay(value),
+                 style = MaterialTheme.typography.labelLarge,
+                 color = MaterialTheme.colorScheme.onSurface
             )
         }
+
+        ThickSlider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps
+        )
     }
 }
 

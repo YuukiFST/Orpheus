@@ -1,11 +1,19 @@
 package com.yuukifst.orpheus.presentation.components
 
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,90 +21,68 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.FormatListNumbered
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Notes
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.*
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.graphics.Bitmap
-import android.graphics.ImageDecoder
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.automirrored.rounded.Notes
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yuukifst.orpheus.R
-import java.net.URLEncoder
-import timber.log.Timber
-import com.yuukifst.orpheus.data.model.Song
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import dev.shreyaspatil.capturable.capturable
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.text.font.FontWeight
-import kotlin.math.roundToInt
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.media.AudioMetadataReader
 import com.yuukifst.orpheus.data.media.CoverArtUpdate
+import com.yuukifst.orpheus.data.model.Song
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
+import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import dev.shreyaspatil.capturable.capturable
 import dev.shreyaspatil.capturable.controller.rememberCaptureController
 import java.io.ByteArrayOutputStream
+import java.net.URLEncoder
 import java.util.Locale
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 private fun formatReplayGainForInput(gainDb: Float?): String {
     return gainDb?.let { String.format(Locale.US, "%.2f", it) }.orEmpty()
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EditSongSheet(
     visible: Boolean,
@@ -117,6 +103,22 @@ fun EditSongSheet(
         coverArtUpdate: CoverArtUpdate?
     ) -> Unit
 ) {
+    MetadataEditDialog(visible = visible, onDismiss = onDismiss) {
+        EditSongContent(
+            song = song,
+            onDismiss = onDismiss,
+            onSave = onSave
+        )
+    }
+}
+
+/** The full-screen dialog both metadata editors open in, sliding up a little as it fades in. */
+@Composable
+internal fun MetadataEditDialog(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     val transitionState = remember { MutableTransitionState(false) }
     transitionState.targetState = visible
 
@@ -130,20 +132,201 @@ fun EditSongSheet(
         ) {
             AnimatedVisibility(
                 visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(OrpheusMotion.openTween()),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(OrpheusMotion.closeTween())
+                enter = slideInVertically(initialOffsetY = { it / 12 }) + fadeIn(OrpheusMotion.openTween()),
+                exit = slideOutVertically(targetOffsetY = { it / 12 }) + fadeOut(OrpheusMotion.closeTween())
             ) {
-                EditSongContent(
-                    song = song,
-                    onDismiss = onDismiss,
-                    onSave = onSave
-                )
+                content()
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * The page of a metadata editor: close, title and Save share the top bar so Save stays
+ * reachable while the keyboard is up; the fields scroll below on the 16 dp edge.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MetadataEditScaffold(
+    title: String,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+    extraActions: @Composable RowScope.() -> Unit = {},
+    content: LazyListScope.() -> Unit,
+) {
+    val raised = MaterialTheme.colorScheme.surfaceContainer
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cancel))
+                    }
+                },
+                actions = {
+                    extraActions()
+                    OrpheusButton(
+                        onClick = onSave,
+                        elevation = null,
+                        modifier = Modifier.padding(start = OrpheusSpacing.xxs, end = OrpheusSpacing.md)
+                    ) {
+                        Text(stringResource(R.string.action_save))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = raised,
+                    scrolledContainerColor = raised,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+        },
+        containerColor = raised,
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.statusBars
+    ) { innerPadding ->
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding(),
+            contentPadding = PaddingValues(
+                top = innerPadding.calculateTopPadding() + OrpheusSpacing.xs,
+                bottom = navBarBottom + OrpheusSpacing.lg,
+                start = OrpheusSpacing.md,
+                end = OrpheusSpacing.md
+            ),
+            verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.md),
+            content = content
+        )
+    }
+}
+
+/** A labeled field on `surfaceContainerHigh`; the accent outline shows only while it has focus. */
+@Composable
+internal fun MetadataField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String = label,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(
+        capitalization = KeyboardCapitalization.Words,
+        imeAction = ImeAction.Next
+    ),
+    singleLine: Boolean = true,
+    fieldModifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            modifier = Modifier.padding(start = OrpheusSpacing.xxs),
+            text = label,
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            shape = OrpheusSearchBarShape,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = colors.surfaceContainerHigh,
+                unfocusedContainerColor = colors.surfaceContainerHigh,
+                disabledContainerColor = colors.surfaceContainerHigh,
+                focusedBorderColor = colors.primary,
+                unfocusedBorderColor = Color.Transparent,
+                disabledBorderColor = Color.Transparent,
+                cursorColor = colors.primary,
+                unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                focusedPlaceholderColor = colors.onSurfaceVariant,
+            ),
+            placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            textStyle = MaterialTheme.typography.bodyLarge,
+            modifier = fieldModifier
+                .fillMaxWidth()
+                .semantics { contentDescription = label },
+            singleLine = singleLine,
+            keyboardOptions = keyboardOptions
+        )
+    }
+}
+
+/**
+ * Cover art beside its controls: change (opens the cropper), and either reset an edit
+ * not yet saved or remove the art.
+ */
+@Composable
+internal fun CoverArtEditorRow(
+    heading: String,
+    changeLabel: String,
+    removeLabel: String?,
+    canReset: Boolean,
+    onPickNewArt: () -> Unit,
+    onRemove: () -> Unit,
+    onReset: () -> Unit,
+    artwork: @Composable BoxScope.() -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(CoverArtEditorSize)
+                .clip(TerminalCornerShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+            content = artwork
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = heading,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = OrpheusSpacing.xs)
+            )
+            OrpheusTextButton(onClick = onPickNewArt) {
+                Text(changeLabel, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            when {
+                canReset -> OrpheusTextButton(
+                    onClick = onReset,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                ) {
+                    Text(stringResource(R.string.action_reset), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                removeLabel != null -> OrpheusTextButton(
+                    onClick = onRemove,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(removeLabel, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+private val CoverArtEditorSize: Dp = 112.dp
+
+@Composable
+internal fun CoverArtPlaceholderIcon() {
+    Icon(
+        painter = painterResource(id = R.drawable.rounded_music_note_24),
+        contentDescription = null,
+        modifier = Modifier.size(40.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
 @Composable
 private fun EditSongContent(
     song: Song,
@@ -249,25 +432,13 @@ private fun EditSongContent(
         )
     }
 
-    val textFieldColors = TextFieldDefaults.colors(
-        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        focusedIndicatorColor = Color.Transparent,
-        unfocusedIndicatorColor = Color.Transparent,
-        disabledIndicatorColor = Color.Transparent,
-    )
-
-    val scrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
-        exitDirection = FloatingToolbarExitDirection.Bottom
-    )
-
     if (showInfoDialog) {
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
-            icon = { Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.cd_info_icon)) },
-            title = { Text(stringResource(R.string.edit_song_info_dialog_title)) },
-            text = { Text(stringResource(R.string.edit_song_info_dialog_body)) },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            shape = OrpheusButtonShape,
+            title = { Text(stringResource(R.string.edit_song_info_dialog_title), style = MaterialTheme.typography.titleLarge) },
+            text = { Text(stringResource(R.string.edit_song_info_dialog_body), color = MaterialTheme.colorScheme.onSurfaceVariant) },
             confirmButton = {
                 OrpheusTextButton(onClick = { showInfoDialog = false }) {
                     Text(stringResource(R.string.edit_song_got_it), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -276,589 +447,163 @@ private fun EditSongContent(
         )
     }
 
-    val density = LocalDensity.current
-    val imeInsets = WindowInsets.ime
-    val isKeyboardVisible by remember { derivedStateOf { imeInsets.getBottom(density) > 0 } }
+    val numberNext = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
+    val decimalNext = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        modifier = Modifier.padding(start = 10.dp),
-                        text = stringResource(R.string.edit_song_toolbar_title),
-                        style = MaterialTheme.typography.displaySmall
-                    )
-                },
-                actions = {
-                    FilledTonalIconButton(
-                        modifier = Modifier.padding(end = 10.dp),
-                        onClick = { showInfoDialog = true },
-                        shape = TerminalCornerShape
-                    ) {
-                        Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.cd_show_metadata_info))
-                    }
-                }
+    MetadataEditScaffold(
+        title = stringResource(R.string.edit_song_toolbar_title),
+        onDismiss = onDismiss,
+        onSave = {
+            val resolvedTrackNumber = trackNumber.toIntOrNull() ?: song.trackNumber
+            val resolvedDiscNumber = discNumber.toIntOrNull()
+            onSave(
+                title.trim(),
+                artist.trim(),
+                album.trim(),
+                albumArtist.trim(),
+                composer.trim(),
+                genre.trim(),
+                lyrics,
+                resolvedTrackNumber,
+                resolvedDiscNumber,
+                replayGainTrackGainDb.trim(),
+                replayGainAlbumGainDb.trim(),
+                editedCoverArt
             )
         },
-        containerColor = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets.statusBars
-    ) { innerPadding ->
-        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .imePadding(),
-                contentPadding = PaddingValues(
-                    top = innerPadding.calculateTopPadding() + 8.dp,
-                    bottom = if (isKeyboardVisible) 8.dp else (navBarBottom + 100.dp),
-                    start = 16.dp,
-                    end = 16.dp
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                CoverArtEditorCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    albumArtUri = song.albumArtUriString,
-                    preview = coverArtPreview,
-                    isDeleted = isCoverArtDeleted,
-                    onPickNewArt = {
-                        pickCoverArtLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                    onDelete = {
-                        coverArtPreview = null
-                        isCoverArtDeleted = true
-                        editedCoverArt = CoverArtUpdate(isDeletion = true)
-                    },
-                    onReset = {
-                        coverArtPreview = null
-                        editedCoverArt = null
-                        isCoverArtDeleted = false
-                    }
-                )
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val fieldLabel = stringResource(R.string.song_field_title)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.song_field_title),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    OutlinedTextField(
-                        value = title,
-                        shape = TerminalCornerShape,
-                        colors = textFieldColors,
-                        onValueChange = { title = it },
-                        placeholder = { Text(stringResource(R.string.song_field_title)) },
-                        leadingIcon = { Icon(Icons.Rounded.MusicNote, tint = MaterialTheme.colorScheme.tertiary, contentDescription = null) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = fieldLabel },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val fieldLabel = stringResource(R.string.song_field_artist)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.song_field_artist),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    OutlinedTextField(
-                        value = artist,
-                        colors = textFieldColors,
-                        shape = TerminalCornerShape,
-                        onValueChange = { artist = it },
-                        placeholder = { Text(stringResource(R.string.song_field_artist)) },
-                        leadingIcon = { Icon(Icons.Rounded.Person, tint = MaterialTheme.colorScheme.primary, contentDescription = null) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = fieldLabel },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val fieldLabel = stringResource(R.string.song_field_album)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.song_field_album),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    OutlinedTextField(
-                        value = album,
-                        colors = textFieldColors,
-                        shape = TerminalCornerShape,
-                        onValueChange = { album = it },
-                        placeholder = { Text(stringResource(R.string.song_field_album)) },
-                        leadingIcon = { Icon(Icons.Rounded.Album, tint = MaterialTheme.colorScheme.tertiary, contentDescription = null) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = fieldLabel },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val fieldLabel = stringResource(R.string.song_field_album_artist)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.song_field_album_artist),
-                        color = MaterialTheme.colorScheme.secondary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    OutlinedTextField(
-                        value = albumArtist,
-                        colors = textFieldColors,
-                        shape = TerminalCornerShape,
-                        onValueChange = { albumArtist = it },
-                        placeholder = { Text(stringResource(R.string.song_field_album_artist)) },
-                        leadingIcon = { Icon(Icons.Rounded.Person, tint = MaterialTheme.colorScheme.secondary, contentDescription = null) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = fieldLabel },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val fieldLabel = stringResource(R.string.song_field_genre)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.song_field_genre),
-                        color = MaterialTheme.colorScheme.secondary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    OutlinedTextField(
-                        value = genre,
-                        colors = textFieldColors,
-                        shape = TerminalCornerShape,
-                        onValueChange = { genre = it },
-                        placeholder = { Text(stringResource(R.string.song_field_genre)) },
-                        leadingIcon = { Icon(Icons.Rounded.Category, tint = MaterialTheme.colorScheme.secondary, contentDescription = null) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = fieldLabel },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val fieldLabel = stringResource(R.string.song_field_composer)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.song_field_composer),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    OutlinedTextField(
-                        value = composer,
-                        colors = textFieldColors,
-                        shape = TerminalCornerShape,
-                        onValueChange = { composer = it },
-                        placeholder = { Text(stringResource(R.string.song_field_composer)) },
-                        leadingIcon = { Icon(Icons.Rounded.MusicNote, tint = MaterialTheme.colorScheme.tertiary, contentDescription = null) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = fieldLabel },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val fieldLabel = stringResource(R.string.song_field_track_number)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.song_field_track_number),
-                        color = MaterialTheme.colorScheme.secondary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    OutlinedTextField(
-                        value = trackNumber,
-                        shape = TerminalCornerShape,
-                        colors = textFieldColors,
-                        onValueChange = { trackNumber = it },
-                        placeholder = { Text(stringResource(R.string.song_field_track_number)) },
-                        leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, tint = MaterialTheme.colorScheme.secondary, contentDescription = null) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = fieldLabel },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val fieldLabel = stringResource(R.string.song_field_disc_number)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.song_field_disc_number),
-                        color = MaterialTheme.colorScheme.secondary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    OutlinedTextField(
-                        value = discNumber,
-                        shape = TerminalCornerShape,
-                        colors = textFieldColors,
-                        onValueChange = { discNumber = it },
-                        placeholder = { Text(stringResource(R.string.song_field_disc_number)) },
-                        leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, tint = MaterialTheme.colorScheme.secondary, contentDescription = null) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = fieldLabel },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val fieldLabel = stringResource(R.string.song_field_replaygain_track_db)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.song_field_replaygain_track_db),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    OutlinedTextField(
-                        value = replayGainTrackGainDb,
-                        shape = TerminalCornerShape,
-                        colors = textFieldColors,
-                        onValueChange = { replayGainTrackGainDb = it },
-                        placeholder = { Text(stringResource(R.string.placeholder_replaygain_track_example)) },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Rounded.RepeatOne,
-                                tint = MaterialTheme.colorScheme.primary,
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = fieldLabel },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val fieldLabel = stringResource(R.string.song_field_replaygain_album_db)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = stringResource(R.string.song_field_replaygain_album_db),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    OutlinedTextField(
-                        value = replayGainAlbumGainDb,
-                        shape = TerminalCornerShape,
-                        colors = textFieldColors,
-                        onValueChange = { replayGainAlbumGainDb = it },
-                        placeholder = { Text(stringResource(R.string.placeholder_replaygain_album_example)) },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Rounded.Repeat,
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = fieldLabel },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val lyricsLabel = stringResource(R.string.lyrics)
-                    Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = lyricsLabel,
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = lyrics,
-                            colors = textFieldColors,
-                            shape = TerminalCornerShape,
-                            onValueChange = { lyrics = it },
-                            placeholder = { Text(stringResource(R.string.lyrics)) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Notes, tint = MaterialTheme.colorScheme.primary, contentDescription = null) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 150.dp, max = 320.dp)
-                                .semantics { contentDescription = lyricsLabel }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        FilledTonalIconButton(
-                            onClick = {
-                                val encodedTitle = URLEncoder.encode(title, "UTF-8")
-                                val encodedArtist = URLEncoder.encode(artist, "UTF-8")
-                                val url = "https://lrclib.net/search/$encodedTitle%20$encodedArtist"
-                                val intent = Intent(Intent.ACTION_VIEW).setData(Uri.parse(url))
-                                context.startActivity(intent)
-                            },
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.rounded_search_24),
-                                contentDescription = stringResource(R.string.cd_search_lyrics_lrclib)
-                            )
-                        }
-                    }
-                }
+        extraActions = {
+            IconButton(onClick = { showInfoDialog = true }) {
+                Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.cd_show_metadata_info))
             }
         }
-
-            AnimatedVisibility(
-                visible = !isKeyboardVisible,
-                enter = slideInVertically { it } + fadeIn(),
-                exit = slideOutVertically { it } + fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = innerPadding.calculateBottomPadding() + 24.dp)
-            ) {
-                HorizontalFloatingToolbar(
-                    expandedShadowElevation = 0.dp,
-                    colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                        toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
-                    expanded = true,
-                    scrollBehavior = scrollBehavior,
-                    content = {
-                        OrpheusFilledTonalButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.height(48.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        ) {
-                            Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Spacer(
-                            modifier = Modifier.width(8.dp)
-                        )
-                        OrpheusButton(
-                            onClick = {
-                                val resolvedTrackNumber = trackNumber.toIntOrNull() ?: song.trackNumber
-                                val resolvedDiscNumber = discNumber.toIntOrNull()
-                                onSave(
-                                    title.trim(),
-                                    artist.trim(),
-                                    album.trim(),
-                                    albumArtist.trim(),
-                                    composer.trim(),
-                                    genre.trim(),
-                                    lyrics,
-                                    resolvedTrackNumber,
-                                    resolvedDiscNumber,
-                                    replayGainTrackGainDb.trim(),
-                                    replayGainAlbumGainDb.trim(),
-                                    editedCoverArt
-                                )
-                            },
-                            modifier = Modifier.height(48.dp)
-                        ) {
-                            Text(stringResource(R.string.action_save))
-                        }
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CoverArtEditorCard(
-    modifier: Modifier = Modifier,
-    albumArtUri: String?,
-    preview: ImageBitmap?,
-    isDeleted: Boolean,
-    onPickNewArt: () -> Unit,
-    onDelete: () -> Unit,
-    onReset: () -> Unit,
-) {
-    Surface(
-        modifier = modifier,
-        shape = TerminalCornerShape,
-        tonalElevation = 6.dp,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.edit_song_cover_art_heading),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                val cropSize = minOf(maxWidth, 220.dp)
-                Box(
-                    modifier = Modifier
-                        .size(cropSize)
-                        .clip(TerminalCornerShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                    contentAlignment = Alignment.Center
-                ) {
-                    when {
-                        isDeleted -> {
-                            Icon(
-                                painter = painterResource(id = R.drawable.rounded_music_note_24),
-                                contentDescription = null,
-                                modifier = Modifier.size(72.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        preview != null -> {
-                            Image(
-                                bitmap = preview,
-                                contentDescription = stringResource(R.string.cd_cover_art_preview),
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
-
-                        albumArtUri != null -> {
-                            SmartImage(
-                                model = albumArtUri,
-                                contentDescription = stringResource(R.string.cd_current_song_cover_art),
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                                placeholderResId = R.drawable.rounded_music_note_24,
-                                errorResId = R.drawable.rounded_broken_image_24
-                            )
-                        }
-
-                        else -> {
-                            Icon(
-                                painter = painterResource(id = R.drawable.rounded_music_note_24),
-                                contentDescription = null,
-                                modifier = Modifier.size(72.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color.Transparent,
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.25f),
-                                    )
-                                )
-                            )
+        item(key = "cover") {
+            CoverArtEditorRow(
+                heading = stringResource(R.string.edit_song_cover_art_heading),
+                changeLabel = stringResource(R.string.edit_song_change_cover_art),
+                removeLabel = song.albumArtUriString?.let { stringResource(R.string.edit_song_delete_cover_art) },
+                canReset = coverArtPreview != null || isCoverArtDeleted,
+                onPickNewArt = {
+                    pickCoverArtLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
+                },
+                onRemove = {
+                    coverArtPreview = null
+                    isCoverArtDeleted = true
+                    editedCoverArt = CoverArtUpdate(isDeletion = true)
+                },
+                onReset = {
+                    coverArtPreview = null
+                    editedCoverArt = null
+                    isCoverArtDeleted = false
+                }
+            ) {
+                val preview = coverArtPreview
+                val albumArtUri = song.albumArtUriString
+                when {
+                    isCoverArtDeleted -> CoverArtPlaceholderIcon()
+                    preview != null -> Image(
+                        bitmap = preview,
+                        contentDescription = stringResource(R.string.cd_cover_art_preview),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    albumArtUri != null -> SmartImage(
+                        model = albumArtUri,
+                        contentDescription = stringResource(R.string.cd_current_song_cover_art),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        placeholderResId = R.drawable.rounded_music_note_24,
+                        errorResId = R.drawable.rounded_broken_image_24
+                    )
+                    else -> CoverArtPlaceholderIcon()
                 }
             }
+        }
 
-            Text(
-                text = stringResource(R.string.edit_song_cover_art_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
-            ) {
-                OrpheusFilledTonalButton(onClick = onPickNewArt) {
-                    Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(stringResource(R.string.edit_song_change_cover_art), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-
-                if (preview != null || isDeleted) {
-                    OrpheusTextButton(onClick = onReset) {
-                        Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(stringResource(R.string.action_reset), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                } else if (albumArtUri != null) {
-                    OrpheusFilledTonalButton(
-                        onClick = onDelete,
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    ) {
-                        Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(stringResource(R.string.edit_song_delete_cover_art), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+        item(key = "title") {
+            MetadataField(value = title, onValueChange = { title = it }, label = stringResource(R.string.song_field_title))
+        }
+        item(key = "artist") {
+            MetadataField(value = artist, onValueChange = { artist = it }, label = stringResource(R.string.song_field_artist))
+        }
+        item(key = "album") {
+            MetadataField(value = album, onValueChange = { album = it }, label = stringResource(R.string.song_field_album))
+        }
+        item(key = "albumArtist") {
+            MetadataField(value = albumArtist, onValueChange = { albumArtist = it }, label = stringResource(R.string.song_field_album_artist))
+        }
+        item(key = "genre") {
+            MetadataField(value = genre, onValueChange = { genre = it }, label = stringResource(R.string.song_field_genre))
+        }
+        item(key = "composer") {
+            MetadataField(value = composer, onValueChange = { composer = it }, label = stringResource(R.string.song_field_composer))
+        }
+        item(key = "numbers") {
+            Row(horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)) {
+                MetadataField(
+                    value = trackNumber,
+                    onValueChange = { trackNumber = it },
+                    label = stringResource(R.string.song_field_track_number),
+                    keyboardOptions = numberNext,
+                    modifier = Modifier.weight(1f)
+                )
+                MetadataField(
+                    value = discNumber,
+                    onValueChange = { discNumber = it },
+                    label = stringResource(R.string.song_field_disc_number),
+                    keyboardOptions = numberNext,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        item(key = "replayGain") {
+            Row(horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)) {
+                MetadataField(
+                    value = replayGainTrackGainDb,
+                    onValueChange = { replayGainTrackGainDb = it },
+                    label = stringResource(R.string.song_field_replaygain_track_db),
+                    placeholder = stringResource(R.string.placeholder_replaygain_track_example),
+                    keyboardOptions = decimalNext,
+                    modifier = Modifier.weight(1f)
+                )
+                MetadataField(
+                    value = replayGainAlbumGainDb,
+                    onValueChange = { replayGainAlbumGainDb = it },
+                    label = stringResource(R.string.song_field_replaygain_album_db),
+                    placeholder = stringResource(R.string.placeholder_replaygain_album_example),
+                    keyboardOptions = decimalNext,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        item(key = "lyrics") {
+            Row(verticalAlignment = Alignment.Top) {
+                MetadataField(
+                    value = lyrics,
+                    onValueChange = { lyrics = it },
+                    label = stringResource(R.string.lyrics),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    singleLine = false,
+                    fieldModifier = Modifier.heightIn(min = 150.dp, max = 320.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    modifier = Modifier.padding(top = 22.dp),
+                    onClick = {
+                        val encodedTitle = URLEncoder.encode(title, "UTF-8")
+                        val encodedArtist = URLEncoder.encode(artist, "UTF-8")
+                        val url = "https://lrclib.net/search/$encodedTitle%20$encodedArtist"
+                        val intent = Intent(Intent.ACTION_VIEW).setData(Uri.parse(url))
+                        context.startActivity(intent)
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.rounded_search_24),
+                        contentDescription = stringResource(R.string.cd_search_lyrics_lrclib),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -924,27 +669,22 @@ fun CoverArtCropperDialog(
         }
     ) {
         Surface(
-            shape = TerminalCornerShape,
-            tonalElevation = 6.dp,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+            shape = OrpheusButtonShape,
+            color = MaterialTheme.colorScheme.surfaceContainer
         ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 420.dp)
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                    .padding(OrpheusSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)
             ) {
                 Text(
                     text = stringResource(R.string.edit_song_crop_dialog_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    textAlign = TextAlign.Center
+                    style = MaterialTheme.typography.titleLarge
                 )
 
                 BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     val cropSide = minOf(maxWidth, 320.dp)
                     val density = LocalDensity.current
@@ -958,15 +698,12 @@ fun CoverArtCropperDialog(
                         modifier = Modifier
                             .size(cropSide)
                             .align(Alignment.Center)
-                            .clip(TerminalCornerShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .padding(12.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(TerminalCornerShape)
-                                .background(MaterialTheme.colorScheme.surfaceDim)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                 .clipToBounds()
                         ) {
                             when {
@@ -1042,13 +779,12 @@ fun CoverArtCropperDialog(
                 Text(
                     text = stringResource(R.string.edit_song_crop_dialog_hint),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
+                    horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs, Alignment.End)
                 ) {
                     OrpheusTextButton(
                         enabled = !isSaving,

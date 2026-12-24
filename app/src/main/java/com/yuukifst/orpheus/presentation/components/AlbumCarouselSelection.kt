@@ -143,8 +143,6 @@ fun AlbumCarouselSection(
             }
     }
 
-    val corner = 18.dp
-
     BoxWithConstraints(modifier = modifier) {
         val availableWidth = this.maxWidth
 

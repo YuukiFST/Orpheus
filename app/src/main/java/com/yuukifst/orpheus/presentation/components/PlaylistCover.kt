@@ -12,19 +12,16 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.yuukifst.orpheus.data.model.Playlist
-import com.yuukifst.orpheus.data.model.PlaylistShapeType
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.utils.resolvePlaylistCoverContentColor
 import kotlinx.collections.immutable.ImmutableList
@@ -35,32 +32,10 @@ fun PlaylistCover(
     playlistSongs: ImmutableList<Song>,
     size: Dp = 48.dp
 ) {
-    val shape = remember(playlist.coverShapeType, playlist.coverShapeDetail1, playlist.coverShapeDetail2, playlist.coverShapeDetail3, size) {
-        when (playlist.coverShapeType) {
-            PlaylistShapeType.Circle.name -> TerminalCornerShape
-            PlaylistShapeType.SmoothRect.name -> {
-                val s = (playlist.coverShapeDetail2 ?: 60f).toInt()
-                TerminalCornerShape
-            }
-            PlaylistShapeType.RotatedPill.name -> TerminalCornerShape
-            PlaylistShapeType.Star.name -> TerminalCornerShape
-            else -> TerminalCornerShape
-        }
-    }
-
-    val shapeMod = if (playlist.coverShapeType == PlaylistShapeType.RotatedPill.name) Modifier.graphicsLayer(rotationZ = 45f) else Modifier
-    val iconMod = if (playlist.coverShapeType == PlaylistShapeType.RotatedPill.name) Modifier.graphicsLayer(rotationZ = -45f) else Modifier
-    val scaleMod = if (playlist.coverShapeType == PlaylistShapeType.Star.name) {
-        val s = playlist.coverShapeDetail3 ?: 1f
-        Modifier.graphicsLayer(scaleX = s, scaleY = s)
-    } else Modifier
-
     Box(
         modifier = Modifier
             .size(size)
-            .then(scaleMod)
-            .then(shapeMod)
-            .clip(shape)
+            .clip(TerminalCornerShape)
     ) {
         if (playlist.coverImageUri != null) {
             AsyncImage(
@@ -83,7 +58,7 @@ fun PlaylistCover(
                         playlist.coverColorArgb,
                         MaterialTheme.colorScheme
                     ),
-                    modifier = Modifier.size(size / 2).then(iconMod)
+                    modifier = Modifier.size(size / 2)
                 )
             }
         } else {

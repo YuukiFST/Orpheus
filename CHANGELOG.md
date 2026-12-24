@@ -4,6 +4,15 @@ All notable changes to Orpheus will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Six dark themes, each with its own colors, lettering, corners and progress line: Lyre (the new default), Styx, Ember, Eurydice, Phosphor and Cover, which follows the playing cover. Light and Sakura stay available.
+- Settings, Appearance shows every theme as a tile drawn in its own look.
+
+### Changed
+- Every screen has a new look: covers run edge to edge in the player and on album, artist and playlist pages, titles are large, and lists have no boxes around them.
+- The mini player and the navigation bar are one dock, and the song's progress is a string along its top that vibrates when a song starts.
+- The full-width dock is the default for anyone who never chose a navigation bar style; the floating bar is still in Settings.
+
 ## [1.0.51] - 2026-12-24
 
 ### Fixed

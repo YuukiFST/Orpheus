@@ -1,46 +1,36 @@
 package com.yuukifst.orpheus.presentation.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesomeMotion
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
-import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -48,14 +38,10 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -65,22 +51,28 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Curve
 import com.yuukifst.orpheus.data.model.TransitionMode
 import com.yuukifst.orpheus.data.model.TransitionSettings
+import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
 import com.yuukifst.orpheus.presentation.viewmodel.TransitionViewModel
-import java.util.concurrent.TimeUnit
-import androidx.compose.ui.res.stringResource
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
+import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -121,7 +113,6 @@ fun EditTransitionScreen(
             LargeTopAppBar(
                 title = {
                     Text(
-                        modifier = Modifier.padding(start = 4.dp),
                         text = if (isPlaylistScope) {
                             stringResource(R.string.presentation_batch_d_transition_title_playlist_rules)
                         } else {
@@ -132,29 +123,28 @@ fun EditTransitionScreen(
                     )
                 },
                 navigationIcon = {
-                    OrpheusFilledIconButton(
-                        modifier = Modifier
-                            .padding(start = 10.dp),
-                        onClick = { navController.navigateUp() },
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                    ) {
+                    IconButton(onClick = { navController.navigateUp() }) {
                         Icon(painterResource(R.drawable.rounded_arrow_back_24), contentDescription = stringResource(R.string.auth_cd_back), tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
                 actions = {
-                    FilledTonalIconButton(
-                        modifier = Modifier.padding(end = 10.dp),
+                    OrpheusButton(
+                        modifier = Modifier
+                            .padding(end = OrpheusSpacing.md)
+                            .height(44.dp),
                         onClick = { viewModel.saveSettings() },
                         enabled = !uiState.isLoading,
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer)
-                    ){
-                        Icon(Icons.Rounded.Save, contentDescription = stringResource(R.string.presentation_batch_d_transition_save_cd))
+                        contentPadding = PaddingValues(horizontal = OrpheusSpacing.md)
+                    ) {
+                        Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(OrpheusSpacing.xs))
+                        Text(stringResource(R.string.presentation_batch_d_transition_save_cd), style = MaterialTheme.typography.labelLarge)
                     }
                 },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                    scrolledContainerColor = MaterialTheme.colorScheme.surface
                 )
             )
         }
@@ -169,7 +159,7 @@ fun EditTransitionScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = paddingValues.calculateTopPadding())
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = OrpheusSpacing.md),
                 contentPadding = PaddingValues(bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
@@ -180,9 +170,8 @@ fun EditTransitionScreen(
                         } else {
                             stringResource(R.string.presentation_batch_d_transition_intro_global)
                         },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -195,10 +184,6 @@ fun EditTransitionScreen(
                         onEnableOverride = { viewModel.enablePlaylistOverride() },
                         enabled = isPlaylistScope
                     )
-                }
-
-                item {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 }
 
                 item {
@@ -242,87 +227,58 @@ private fun TransitionSummaryCard(
     onEnableOverride: () -> Unit,
     enabled: Boolean
 ) {
-    ElevatedCard(
-        shape = TerminalCornerShape,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = TerminalCornerShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.AutoAwesomeMotion,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)) {
+        Column {
+            Text(
+                text = stringResource(R.string.presentation_batch_d_transition_active_status),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = when {
+                    !isPlaylistScope -> stringResource(R.string.presentation_batch_d_transition_status_global_default)
+                    followingGlobal -> stringResource(R.string.presentation_batch_d_transition_status_following_global)
+                    hasCustomRule -> stringResource(R.string.presentation_batch_d_transition_status_custom_override)
+                    else -> stringResource(R.string.presentation_batch_d_transition_status_playlist_default)
+                },
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
 
-                Column(modifier = Modifier.weight(1f)) {
+        if (isPlaylistScope) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier
+                    .weight(1f)
+                    .padding(end = OrpheusSpacing.md)) {
+                    Text(stringResource(R.string.presentation_batch_d_transition_custom_override_title), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = stringResource(R.string.presentation_batch_d_transition_active_status),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = when {
-                            !isPlaylistScope -> stringResource(R.string.presentation_batch_d_transition_status_global_default)
-                            followingGlobal -> stringResource(R.string.presentation_batch_d_transition_status_following_global)
-                            hasCustomRule -> stringResource(R.string.presentation_batch_d_transition_status_custom_override)
-                            else -> stringResource(R.string.presentation_batch_d_transition_status_playlist_default)
-                        },
-                        style = MaterialTheme.typography.titleLarge
+                        text = stringResource(R.string.presentation_batch_d_transition_custom_override_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-
-            AnimatedVisibility(visible = isPlaylistScope) {
-                Surface(
-                    shape = TerminalCornerShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                    ) {
-                        Column(modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 16.dp)) {
-                            Text(stringResource(R.string.presentation_batch_d_transition_custom_override_title), style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = stringResource(R.string.presentation_batch_d_transition_custom_override_body),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        OrpheusSwitch(
-                            checked = !followingGlobal,
-                            onCheckedChange = { isEnabled -> if (isEnabled) onEnableOverride() else onResetToGlobal() },
-                            enabled = enabled,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                                uncheckedBorderColor = MaterialTheme.colorScheme.outline,
-                                uncheckedThumbColor = MaterialTheme.colorScheme.outline
-                            )
-                        )
-                    }
-                }
+                OrpheusSwitch(
+                    checked = !followingGlobal,
+                    onCheckedChange = { isEnabled -> if (isEnabled) onEnableOverride() else onResetToGlobal() },
+                    enabled = enabled
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun SectionHeading(title: String, subtitle: String) {
+    Column {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = subtitle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
 
@@ -331,20 +287,12 @@ private fun TransitionModeSection(
     selected: TransitionMode,
     onModeSelected: (TransitionMode) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Column {
-                Text(stringResource(R.string.presentation_batch_d_transition_style_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = stringResource(R.string.presentation_batch_d_transition_style_subtitle),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
-
-        ExpressiveMorphingToggle(
+    Column(verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)) {
+        SectionHeading(
+            title = stringResource(R.string.presentation_batch_d_transition_style_title),
+            subtitle = stringResource(R.string.presentation_batch_d_transition_style_subtitle)
+        )
+        TransitionModeSegments(
             options = remember { persistentListOf(TransitionMode.NONE, TransitionMode.OVERLAP) },
             selectedOption = selected,
             onOptionSelected = onModeSelected
@@ -353,64 +301,40 @@ private fun TransitionModeSection(
 }
 
 @Composable
-private fun ExpressiveMorphingToggle(
+private fun TransitionModeSegments(
     options: ImmutableList<TransitionMode>,
     selectedOption: TransitionMode,
     onOptionSelected: (TransitionMode) -> Unit
 ) {
-    val selectedIndex = if (selectedOption == TransitionMode.OVERLAP) 1 else 0
     val crossfadeLabel = stringResource(R.string.presentation_batch_d_transition_mode_crossfade)
     val noneLabel = stringResource(R.string.presentation_batch_d_transition_mode_none)
 
-    BoxWithConstraints(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .clip(TerminalCornerShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(4.dp)
+            .height(48.dp)
+            .clip(OrpheusButtonShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(OrpheusSpacing.xxs)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)
     ) {
-        val maxWidth = maxWidth
-        val indicatorWidth = maxWidth / 2
-
-        val indicatorOffset by animateDpAsState(
-            targetValue = if (selectedIndex == 1) indicatorWidth else 0.dp,
-            animationSpec = OrpheusMotion.openDpTween(),
-            label = "offset"
-        )
-
-        Box(
-            modifier = Modifier
-                .width(indicatorWidth)
-                .fillMaxSize()
-                .offset(x = indicatorOffset)
-                .clip(TerminalCornerShape)
-                .background(MaterialTheme.colorScheme.secondaryContainer)
-        )
-
-        Row(modifier = Modifier.fillMaxSize()) {
-            options.forEach { mode ->
-                val isSelected = selectedOption == mode
-                val title = if (mode == TransitionMode.OVERLAP) crossfadeLabel else noneLabel
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .clip(TerminalCornerShape)
-                        .clickable { onOptionSelected(mode) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected)
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+        options.forEach { mode ->
+            val isSelected = selectedOption == mode
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(OrpheusButtonShape)
+                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .selectable(selected = isSelected, role = Role.RadioButton) { onOptionSelected(mode) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (mode == TransitionMode.OVERLAP) crossfadeLabel else noneLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                )
             }
         }
     }
@@ -425,33 +349,23 @@ private fun TransitionDurationSection(
     val durationInSeconds = TimeUnit.MILLISECONDS.toSeconds(settings.durationMs.toLong()).toInt()
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerLow, TerminalCornerShape)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
     ) {
         Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.presentation_batch_d_transition_duration_title), style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = stringResource(R.string.presentation_batch_d_transition_duration_subtitle_format, durationInSeconds),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            OrpheusFilledIconButton(
-                onClick = { onDurationChange(TransitionSettings().durationMs) },
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.presentation_batch_d_transition_reset_cd))
+            OrpheusTextButton(onClick = { onDurationChange(TransitionSettings().durationMs) }) {
+                Text(stringResource(R.string.presentation_batch_d_transition_reset_cd), style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -466,14 +380,7 @@ private fun TransitionDurationSection(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary,
                 inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-            ),
-            thumb = {
-                Box(
-                    modifier = Modifier
-                        .size(height = 36.dp, width = 8.dp)
-                        .background(MaterialTheme.colorScheme.primary, TerminalCornerShape)
-                )
-            }
+            )
         )
     }
 }
@@ -482,97 +389,47 @@ private fun TransitionDurationSection(
 private fun CrossfadeVisualizer(durationMs: Int) {
     val maxDuration = 12000f
     val normalized = durationMs.coerceIn(0, 12000)
-    val overlapFactor by animateFloatAsState(targetValue = normalized / maxDuration, label = "width")
+    val overlapFactor by animateFloatAsState(
+        targetValue = normalized / maxDuration,
+        animationSpec = OrpheusMotion.openTween(),
+        label = "width"
+    )
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 stringResource(R.string.presentation_batch_d_transition_visualizer_current),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 stringResource(R.string.presentation_batch_d_transition_visualizer_next),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.secondary
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(32.dp),
+                .height(16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f),
-                            shape = TerminalCornerShape
-                        )
-                ) {
-                }
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f),
-                            shape = TerminalCornerShape
-                        )
-                )
-            }
-
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, OrpheusButtonShape)
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.1f + (overlapFactor * 0.4f))
-                    .background(
-                        shape = TerminalCornerShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                    .height(32.dp)
-            ) {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxSize()
-                            .background(
-                                color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
-                                shape = TerminalCornerShape
-                            )
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxSize()
-                            .background(
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f),
-                                shape = TerminalCornerShape
-                            )
-                    )
-                }
-                Icon(
-                    Icons.Rounded.AutoAwesomeMotion,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
+                    .height(16.dp)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), OrpheusButtonShape)
+            )
         }
 
         Text(
@@ -581,9 +438,7 @@ private fun CrossfadeVisualizer(durationMs: Int) {
                 TimeUnit.MILLISECONDS.toSeconds(durationMs.toLong()).toInt()
             ),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -594,35 +449,24 @@ private fun TransitionCurvesSection(
     onCurveInSelected: (Curve) -> Unit,
     onCurveOutSelected: (Curve) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Rounded.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Column {
-                Text(stringResource(R.string.presentation_batch_d_transition_curves_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.presentation_batch_d_transition_curves_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)) {
+        SectionHeading(
+            title = stringResource(R.string.presentation_batch_d_transition_curves_title),
+            subtitle = stringResource(R.string.presentation_batch_d_transition_curves_subtitle)
+        )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md), modifier = Modifier.fillMaxWidth()) {
             CurveSelectionColumn(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.presentation_batch_d_transition_fade_out),
                 selected = settings.curveOut,
-                onCurveSelected = onCurveOutSelected,
-                activeColor = MaterialTheme.colorScheme.tertiaryContainer,
-                onActiveColor = MaterialTheme.colorScheme.onTertiaryContainer
+                onCurveSelected = onCurveOutSelected
             )
             CurveSelectionColumn(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.presentation_batch_d_transition_fade_in),
                 selected = settings.curveIn,
-                onCurveSelected = onCurveInSelected,
-                activeColor = MaterialTheme.colorScheme.secondaryContainer,
-                onActiveColor = MaterialTheme.colorScheme.onSecondaryContainer
+                onCurveSelected = onCurveInSelected
             )
         }
     }
@@ -633,56 +477,38 @@ private fun CurveSelectionColumn(
     modifier: Modifier,
     title: String,
     selected: Curve,
-    onCurveSelected: (Curve) -> Unit,
-    activeColor: Color,
-    onActiveColor: Color
+    onCurveSelected: (Curve) -> Unit
 ) {
-    ElevatedCard(
-        modifier = modifier,
-        shape = TerminalCornerShape,
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 8.dp, bottom = 12.dp, top = 4.dp)
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Curve.entries.forEach { curve ->
-                    val isSelected = selected == curve
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(TerminalCornerShape)
-                            .background(if (isSelected) activeColor else Color.Transparent)
-                            .clickable { onCurveSelected(curve) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = curve.name.lowercase().replaceFirstChar { it.titlecase() },
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) onActiveColor else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (isSelected) {
-                                Icon(
-                                    Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = onActiveColor,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
+    Column(modifier = modifier.selectableGroup()) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = OrpheusSpacing.xxs)
+        )
+        Curve.entries.forEach { curve ->
+            val isSelected = selected == curve
+            val color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .selectable(selected = isSelected, role = Role.RadioButton) { onCurveSelected(curve) }
+            ) {
+                Text(
+                    text = curve.name.lowercase().replaceFirstChar { it.titlecase() },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = color,
+                    modifier = Modifier.weight(1f)
+                )
+                if (isSelected) {
+                    Icon(
+                        Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }

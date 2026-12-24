@@ -1,9 +1,6 @@
 package com.yuukifst.orpheus.presentation.components
 
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,7 +8,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,7 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,55 +26,46 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.equalizer.EqualizerPreset
-import kotlinx.coroutines.launch
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
+import kotlinx.collections.immutable.ImmutableList
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import kotlinx.collections.immutable.ImmutableList
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReorderPresetsSheet(
     visible: Boolean,
@@ -93,21 +80,30 @@ fun ReorderPresetsSheet(
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             title = { Text(stringResource(R.string.presentation_batch_e_reset_presets_title)) },
-            text = { Text(stringResource(R.string.presentation_batch_e_reset_presets_message)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.presentation_batch_e_reset_presets_message),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
             confirmButton = {
                 OrpheusTextButton(
                     onClick = {
                         onReset()
                         showResetDialog = false
                         onDismiss()
-                    }
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
                     Text(stringResource(R.string.cd_reset), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
             dismissButton = {
-                OrpheusTextButton(onClick = { showResetDialog = false }) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                OrpheusTextButton(onClick = { showResetDialog = false }) {
+                    Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         )
     }
@@ -125,7 +121,6 @@ fun ReorderPresetsSheet(
 
     var localItems by remember { mutableStateOf(initialList) }
 
-    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(
         onMove = { from, to ->
@@ -157,41 +152,31 @@ fun ReorderPresetsSheet(
                 decorFitsSystemWindows = false
             )
         ) {
-        AnimatedVisibility(
-            visibleState = transitionState,
-            enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(OrpheusMotion.openTween()),
-            exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(OrpheusMotion.closeTween()),
-            label = "manage_presets_dialog"
-        ) {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
+            AnimatedVisibility(
+                visibleState = transitionState,
+                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(OrpheusMotion.openTween()),
+                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(OrpheusMotion.closeTween()),
+                label = "manage_presets_dialog"
             ) {
                 Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentWindowInsets = WindowInsets.systemBars,
                     topBar = {
-                        CenterAlignedTopAppBar(
+                        TopAppBar(
                             colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                containerColor = MaterialTheme.colorScheme.background
                             ),
                             title = {
                                 Text(
                                     text = stringResource(R.string.presentation_batch_e_manage_presets_title),
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontSize = 22.sp,
-                                        textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             },
                             navigationIcon = {
-                                OrpheusFilledIconButton(
-                                    modifier = Modifier.padding(start = 6.dp),
-                                    onClick = onDismiss,
-                                    colors = IconButtonDefaults.filledIconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                        contentColor = MaterialTheme.colorScheme.onSurface
-                                    )
-                                ) {
+                                IconButton(onClick = onDismiss) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
                                         contentDescription = stringResource(R.string.cd_close)
@@ -199,185 +184,107 @@ fun ReorderPresetsSheet(
                                 }
                             },
                             actions = {
-                                OrpheusFilledIconButton(
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    onClick = { showResetDialog = true },
-                                    colors = IconButtonDefaults.filledIconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
-                                        contentColor = MaterialTheme.colorScheme.error
-                                    )
-                                ) {
+                                IconButton(onClick = { showResetDialog = true }) {
                                     Icon(
                                         painter = painterResource(R.drawable.outline_restart_alt_24),
-                                        contentDescription = stringResource(R.string.presentation_batch_e_cd_reset_presets_default)
+                                        contentDescription = stringResource(R.string.presentation_batch_e_cd_reset_presets_default),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                }
+                                OrpheusButton(
+                                    onClick = {
+                                        onSave(localItems.filter { it.isPinned }.map { it.preset.name })
+                                        onDismiss()
+                                    },
+                                    modifier = Modifier.padding(end = OrpheusSpacing.md)
+                                ) {
+                                    Text(stringResource(R.string.action_done))
                                 }
                             }
                         )
-                    },
-                    contentWindowInsets = WindowInsets.systemBars,
-                    floatingActionButton = {
-                        MediumExtendedFloatingActionButton(
-                            modifier = Modifier.padding(end = 12.dp),
-                            onClick = {
-                                scope.launch {
-                                    val newPinnedNames = localItems.filter { it.isPinned }.map { it.preset.name }
-                                    onSave(newPinnedNames)
-                                    onDismiss()
-                                }
-                            },
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            shape = TerminalCornerShape,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = stringResource(R.string.action_done),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(text = stringResource(R.string.action_done))
-                        }
-                    },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    }
                 ) { innerPadding ->
-                    Box() {
-                        Column(
-                            modifier = Modifier
-                                .padding(innerPadding)
-                                .fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.presentation_batch_e_presets_drag_hint),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 18.dp)
+                    Column(
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .fillMaxSize()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.presentation_batch_e_presets_drag_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs)
+                        )
+
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                top = OrpheusSpacing.xs,
+                                bottom = OrpheusSpacing.lg + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                             )
-
-                            LazyColumn(
-                                state = listState,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 16.dp),
-                                contentPadding = PaddingValues(
-                                    top = 8.dp,
-                                    bottom = 100.dp
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                items(localItems, key = { it.preset.name }) { item ->
-                                    ReorderableItem(reorderableState, key = item.preset.name) { isDragging ->
-                                        val elevation = if (isDragging) 8.dp else 0.dp
-
-                                        val bgColor by animateColorAsState(
-                                            targetValue = when {
-                                                isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
-                                                item.isPinned -> MaterialTheme.colorScheme.surfaceContainer
-                                                else -> MaterialTheme.colorScheme.surfaceContainerLowest
-                                            },
-                                            label = "bgColor"
-                                        )
-
-                                        val contentColor by animateColorAsState(
-                                            targetValue = if (item.isPinned)
-                                                MaterialTheme.colorScheme.onSurface
-                                            else
-                                                MaterialTheme.colorScheme.onSurfaceVariant,
-                                            label = "contentColor"
-                                        )
-
-                                        Surface(
+                        ) {
+                            items(localItems, key = { it.preset.name }) { item ->
+                                ReorderableItem(reorderableState, key = item.preset.name) { isDragging ->
+                                    // A lifted row is raised for the length of the drag; at rest rows sit on the page.
+                                    val rowColor = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
+                                    val textColor = if (item.isPinned) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 56.dp)
+                                            .background(rowColor)
+                                            .clickable { togglePin(item) }
+                                            .padding(start = OrpheusSpacing.xs, end = OrpheusSpacing.xs),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
                                             modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(TerminalCornerShape)
-                                                .clickable { togglePin(item) },
-                                            shadowElevation = elevation,
-                                            tonalElevation = if (item.isPinned) 1.dp else 0.dp,
-                                            color = bgColor,
-                                            shape = TerminalCornerShape
+                                                .size(48.dp)
+                                                .then(if (item.isPinned) Modifier.draggableHandle() else Modifier),
+                                            contentAlignment = Alignment.Center
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(32.dp)
-                                                        .clip(TerminalCornerShape)
-                                                        .background(
-                                                            if (item.isPinned)
-                                                                MaterialTheme.colorScheme.surfaceContainerHighest
-                                                            else
-                                                                MaterialTheme.colorScheme.surfaceContainerLow
-                                                        ),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.DragIndicator,
-                                                        contentDescription = stringResource(R.string.presentation_batch_b_reorder),
-                                                        modifier = if (item.isPinned) Modifier.draggableHandle() else Modifier,
-                                                        tint = if (item.isPinned)
-                                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                                        else
-                                                            MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                                                    )
+                                            Icon(
+                                                imageVector = Icons.Rounded.DragIndicator,
+                                                contentDescription = stringResource(R.string.presentation_batch_b_reorder),
+                                                tint = if (item.isPinned) {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                } else {
+                                                    MaterialTheme.colorScheme.outline
                                                 }
-
-                                                Spacer(modifier = Modifier.width(14.dp))
-
-                                                Text(
-                                                    text = item.preset.displayName,
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    fontWeight = if (item.isPinned) FontWeight.Medium else FontWeight.Normal,
-                                                    modifier = Modifier.weight(1f),
-                                                    color = contentColor
-                                                )
-
-                                                IconButton(
-                                                    onClick = { togglePin(item) },
-                                                ) {
-                                                    Icon(
-                                                        imageVector = if (item.isPinned)
-                                                            Icons.Rounded.Visibility
-                                                        else
-                                                            Icons.Rounded.VisibilityOff,
-                                                        contentDescription = if (item.isPinned) {
-                                                            stringResource(R.string.presentation_batch_e_cd_visible)
-                                                        } else {
-                                                            stringResource(R.string.presentation_batch_e_cd_hidden)
-                                                        },
-                                                        tint = if (item.isPinned)
-                                                            MaterialTheme.colorScheme.primary
-                                                        else
-                                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
+                                        Text(
+                                            text = item.preset.displayName,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = textColor,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        IconButton(onClick = { togglePin(item) }) {
+                                            Icon(
+                                                imageVector = if (item.isPinned) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                                contentDescription = if (item.isPinned) {
+                                                    stringResource(R.string.presentation_batch_e_cd_visible)
+                                                } else {
+                                                    stringResource(R.string.presentation_batch_e_cd_hidden)
+                                                },
+                                                tint = textColor
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
-                                .height(90.dp)
-                                .background(
-                                    brush = Brush.verticalGradient(
-                                        listOf(
-                                            Color.Transparent,
-                                            MaterialTheme.colorScheme.surfaceContainerLow
-                                        )
-                                    )
-                                )
-                        )
                     }
                 }
             }
-        }
         }
     }
 }

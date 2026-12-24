@@ -1,15 +1,12 @@
 package com.yuukifst.orpheus.presentation.components
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,13 +14,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
-import androidx.compose.ui.unit.sp
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 
+/** Shifts the synced lyrics in steps; the middle one shows the offset and resets it, in [accentColor] while set. */
 @Composable
 fun LyricsSyncControls(
     modifier: Modifier = Modifier,
@@ -37,28 +35,23 @@ fun LyricsSyncControls(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp)
-            .background(
-                color = backgroundColor,
-                shape = TerminalCornerShape
-            )
-            .padding(4.dp),
+            .height(44.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)
     ) {
         SyncButton(
             text = stringResource(R.string.presentation_batch_g_lyrics_offset_minus_half),
             onClick = { onOffsetChange(offsetMillis - 500) },
             weight = 1f,
-            containerColor = accentColor,
-            contentColor = onAccentColor
+            containerColor = backgroundColor,
+            contentColor = onBackgroundColor
         )
         SyncButton(
             text = stringResource(R.string.presentation_batch_g_lyrics_offset_minus_point_one),
             onClick = { onOffsetChange(offsetMillis - 100) },
             weight = 1f,
-            containerColor = accentColor,
-            contentColor = onAccentColor
+            containerColor = backgroundColor,
+            contentColor = onBackgroundColor
         )
         SyncButton(
             text = if (offsetMillis == 0) {
@@ -68,58 +61,54 @@ fun LyricsSyncControls(
             },
             onClick = { onOffsetChange(0) },
             weight = 1.3f,
-            containerColor = if (offsetMillis != 0) accentColor else backgroundColor,
+            containerColor = if (offsetMillis != 0) accentColor else Color.Transparent,
             contentColor = if (offsetMillis != 0) onAccentColor else onBackgroundColor,
-            enabled = offsetMillis != 0,
-            fontSize = 12.sp
+            enabled = offsetMillis != 0
         )
         SyncButton(
             text = stringResource(R.string.presentation_batch_g_lyrics_offset_plus_point_one),
             onClick = { onOffsetChange(offsetMillis + 100) },
             weight = 1f,
-            containerColor = accentColor,
-            contentColor = onAccentColor
+            containerColor = backgroundColor,
+            contentColor = onBackgroundColor
         )
         SyncButton(
             text = stringResource(R.string.presentation_batch_g_lyrics_offset_plus_half),
             onClick = { onOffsetChange(offsetMillis + 500) },
             weight = 1f,
-            containerColor = accentColor,
-            contentColor = onAccentColor
+            containerColor = backgroundColor,
+            contentColor = onBackgroundColor
         )
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.SyncButton(
+private fun RowScope.SyncButton(
     text: String,
     onClick: () -> Unit,
     weight: Float,
     containerColor: Color,
     contentColor: Color,
-    enabled: Boolean = true,
-    fontSize: androidx.compose.ui.unit.TextUnit = 11.sp
+    enabled: Boolean = true
 ) {
-    OrpheusFilledTonalButton(
+    OrpheusButton(
         onClick = onClick,
         modifier = Modifier
             .weight(weight)
             .fillMaxHeight(),
         enabled = enabled,
-        shape = TerminalCornerShape,
-        colors = ButtonDefaults.filledTonalButtonColors(
+        colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
             disabledContainerColor = containerColor,
             disabledContentColor = contentColor
         ),
+        elevation = null,
         contentPadding = PaddingValues(0.dp)
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = fontSize,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

@@ -1,6 +1,8 @@
 package com.yuukifst.orpheus.presentation.components
 
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +13,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,7 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +81,7 @@ private fun PresetNameDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         title = { Text(text = title) },
         text = {
             Column {
@@ -84,10 +89,11 @@ private fun PresetNameDialog(
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 16.dp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = OrpheusSpacing.md)
                     )
                 }
-                OutlinedTextField(
+                TextField(
                     value = name,
                     onValueChange = {
                         name = it
@@ -101,14 +107,22 @@ private fun PresetNameDialog(
                         imeAction = ImeAction.Done
                     ),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
+                    shape = OrpheusSearchBarShape,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        errorContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (isError) {
                     Text(
                         text = stringResource(R.string.error_name_empty),
                         color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(top = 4.dp)
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(top = OrpheusSpacing.xs)
                     )
                 }
             }
@@ -119,7 +133,10 @@ private fun PresetNameDialog(
             }
         },
         dismissButton = {
-            OrpheusTextButton(onClick = onDismiss) {
+            OrpheusTextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+            ) {
                 Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

@@ -59,7 +59,7 @@ data class SettingsUiState(
     val albumArtColorAccuracy: Int = AlbumArtColorAccuracy.DEFAULT,
     val mockGenresEnabled: Boolean = false,
     val navBarCornerRadius: Int = 0,
-    val navBarStyle: String = NavBarStyle.DEFAULT,
+    val navBarStyle: String = NavBarStyle.FULL_WIDTH,
     val navBarCompactMode: Boolean = false,
     val carouselStyle: String = CarouselStyle.NO_PEEK,
     val libraryNavigationMode: String = LibraryNavigationMode.TAB_ROW,

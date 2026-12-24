@@ -21,7 +21,6 @@ import androidx.core.graphics.ColorUtils
 
 val LocalOrpheusDarkTheme = staticCompositionLocalOf { false }
 
-val LocalTerminalChrome = staticCompositionLocalOf { false }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -168,7 +167,6 @@ fun OrpheusTheme(
         LocalOrpheusDarkTheme provides scheme.isDark,
         LocalOrpheusShapes provides shapeSet,
         LocalOrpheusLook provides look,
-        LocalTerminalChrome provides look.mono,
     ) {
         MaterialTheme(
             colorScheme = colors,

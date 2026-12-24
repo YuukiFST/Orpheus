@@ -2,11 +2,13 @@ package com.yuukifst.orpheus.presentation.components
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
+import com.yuukifst.orpheus.presentation.screens.LibraryMediaRow
+import com.yuukifst.orpheus.presentation.screens.ListExtraBottomGap
+import com.yuukifst.orpheus.presentation.screens.SelectionBadge
 
 import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.text.KeyboardActions
@@ -16,18 +18,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.yuukifst.orpheus.data.model.StorageFilter
 import com.yuukifst.orpheus.presentation.screens.LibraryExpressiveEmptyState
 import com.yuukifst.orpheus.data.model.LibraryTabId
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,21 +35,17 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragIndicator
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -65,15 +59,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -126,7 +116,7 @@ fun PlaylistContainer(
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
-            ) { if (showPlaylistSpinner) ContainedLoadingIndicator() }
+            ) { if (showPlaylistSpinner) CircularProgressIndicator(modifier = Modifier.size(40.dp)) }
         }
 
         if (filteredPlaylists.isEmpty() && !playlistUiState.isLoading) {
@@ -155,7 +145,7 @@ fun PlaylistContainer(
                     state = playlistPullToRefreshState,
                     modifier = Modifier.fillMaxSize(),
                     indicator = {
-                        PullToRefreshDefaults.LoadingIndicator(
+                        PullToRefreshDefaults.Indicator(
                             state = playlistPullToRefreshState,
                             isRefreshing = isRefreshing,
                             modifier = Modifier.align(Alignment.TopCenter)
@@ -177,20 +167,6 @@ fun PlaylistContainer(
                     )
                 }
             }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.surface,
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
         }
     }
 }
@@ -314,10 +290,12 @@ fun PlaylistItems(
                 -1
             }
         }
-        val scale by animateFloatAsState(
-            targetValue = if (isDragging) 1.03f else 1f,
-            label = "playlistReorderScale"
+        val dragLift by animateFloatAsState(
+            targetValue = if (isDragging) 1f else 0f,
+            animationSpec = OrpheusMotion.openTween(),
+            label = "playlistReorderLift"
         )
+        val dragColor = MaterialTheme.colorScheme.surfaceContainerHigh
         PlaylistItem(
             playlist = playlist,
             playerViewModel = playerViewModel,
@@ -329,9 +307,8 @@ fun PlaylistItems(
             selectionIndex = selectionIndex,
             onLongPress = { onPlaylistLongPress(playlist) },
             onPlaylistSelectionToggle = { onPlaylistSelectionToggle(playlist) },
-            modifier = Modifier.graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+            modifier = Modifier.drawBehind {
+                if (dragLift > 0f) drawRect(dragColor, alpha = dragLift)
             },
             dragHandle = dragHandle,
         )
@@ -339,15 +316,9 @@ fun PlaylistItems(
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier
-                .padding(start = 12.dp, end = if (listState.canScrollForward || listState.canScrollBackward) 22.dp else 12.dp, bottom = 6.dp)
-                .fillMaxSize()
-                .clip(
-                    TerminalCornerShape
-                ),
+            modifier = Modifier.fillMaxSize(),
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp),
+            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap),
             userScrollEnabled = !reorderableState.isAnyItemDragging,
         ) {
             itemsIndexed(
@@ -383,7 +354,7 @@ fun PlaylistItems(
                                                 )
                                             },
                                         )
-                                        .size(40.dp),
+                                        .size(44.dp),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.DragIndicator,
@@ -423,7 +394,7 @@ fun PlaylistItems(
         ExpressiveScrollBar(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                .padding(top = 16.dp, bottom = bottomPadding),
             listState = listState,
             dragLabelProvider = playlistFastScrollLabelProvider
         )
@@ -457,145 +428,54 @@ fun PlaylistItem(
             .map<List<Song>, List<Song>?> { it }
     }.collectAsStateWithLifecycle(initialValue = playlistSongsInitialValue)
 
-    val selectionScale by animateFloatAsState(
-        targetValue = if (isSelected) 0.98f else 1f,
-        animationSpec = if (isSelected) OrpheusMotion.openTween() else OrpheusMotion.closeTween(),
-        label = "playlistSelectionScaleAnimation"
-    )
+    val previewSongs = remember(playlistSongs) { (playlistSongs ?: emptyList()).toImmutableList() }
+    val isChecked = isAddingToPlaylist && selectedPlaylists?.get(playlist.id) == true
 
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.5.dp else 0.dp,
-        animationSpec = OrpheusMotion.openDpTween(),
-        label = "playlistSelectionBorderAnimation"
-    )
-
-    val containerColor by animateColorAsState(
-        targetValue = when {
-            isAddingToPlaylist -> MaterialTheme.colorScheme.surfaceContainerHigh
-            isSelected -> MaterialTheme.colorScheme.secondaryContainer
-            else -> MaterialTheme.colorScheme.surfaceContainerLow
+    LibraryMediaRow(
+        title = playlist.name,
+        subtitle = formatSongCount(playlist.trackCount),
+        isSelected = (isSelected && !isAddingToPlaylist) || isChecked,
+        onClick = { if (isSelectionMode) onPlaylistSelectionToggle() else onClick() },
+        onLongClick = onLongPress,
+        modifier = modifier,
+        leading = {
+            Box(modifier = Modifier.size(48.dp)) {
+                PlaylistCover(
+                    playlist = playlist,
+                    playlistSongs = previewSongs,
+                    size = 48.dp
+                )
+                if (isSelected && isSelectionMode) {
+                    SelectionBadge(
+                        selectionIndex = if (selectionIndex >= 0) selectionIndex + 1 else null,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            }
         },
-        animationSpec = OrpheusMotion.openColorTween(),
-        label = "playlistContainerColorAnimation"
-    )
-
-    val selectionBorderColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f),
-        animationSpec = OrpheusMotion.openColorTween(),
-        label = "playlistBorderColorAnimation"
-    )
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .scale(selectionScale)
-            .then(
-                if (isSelected && !isAddingToPlaylist) {
-                    Modifier.border(
-                        width = selectionBorderWidth,
-                        color = selectionBorderColor,
-                        shape = TerminalCornerShape
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .combinedClickable(
-                onClick = {
-                    if (isSelectionMode) {
-                        onPlaylistSelectionToggle()
-                    } else {
-                        onClick()
-                    }
-                },
-                onLongClick = {
-                    onLongPress()
-                }
-            ),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PlaylistCover(
-                playlist = playlist,
-                playlistSongs = remember(playlistSongs) { (playlistSongs ?: emptyList()).toImmutableList() },
-                size = 48.dp
-            )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.padding(end = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = playlist.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (playlist.source == "NAVIDROME") {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            painter = painterResource(R.drawable.ic_navidrome),
-                            contentDescription = stringResource(R.string.cd_navidrome_logo),
-                            tint = Color.Unspecified,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                Text(
-                    text = formatSongCount(playlist.trackCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (isSelected && isSelectionMode) {
-                Spacer(modifier = Modifier.width(10.dp))
-                Box(
+        trailing = {
+            if (playlist.source == "NAVIDROME") {
+                Icon(
+                    painter = painterResource(R.drawable.ic_navidrome),
+                    contentDescription = stringResource(R.string.cd_navidrome_logo),
+                    tint = Color.Unspecified,
                     modifier = Modifier
-                        .size(26.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = TerminalCornerShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (selectionIndex >= 0) {
-                        Text(
-                            text = (selectionIndex + 1).toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = stringResource(R.string.presentation_batch_g_cd_selected),
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-
-            if (isAddingToPlaylist && selectedPlaylists != null) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Checkbox(
-                    checked = selectedPlaylists[playlist.id] ?: false,
-                    onCheckedChange = { isChecked -> selectedPlaylists[playlist.id] = isChecked }
+                        .padding(horizontal = 8.dp)
+                        .size(18.dp)
                 )
             }
-
+            if (isAddingToPlaylist && selectedPlaylists != null) {
+                Checkbox(
+                    checked = isChecked,
+                    onCheckedChange = { checked -> selectedPlaylists[playlist.id] = checked }
+                )
+            }
             dragHandle?.invoke()
+            if (playlist.source != "NAVIDROME" && !isAddingToPlaylist && dragHandle == null) {
+                Spacer(modifier = Modifier.width(12.dp))
+            }
         }
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -611,8 +491,7 @@ fun CreatePlaylistDialogRedesigned(
     ) {
         Surface(
             shape = TerminalCornerShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.padding(16.dp)
         ) {
             Column(
@@ -622,8 +501,7 @@ fun CreatePlaylistDialogRedesigned(
             ) {
                 Text(
                     text = stringResource(R.string.create_playlist_dialog_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
 
@@ -632,7 +510,7 @@ fun CreatePlaylistDialogRedesigned(
                     onValueChange = { playlistName = it },
                     label = { Text(stringResource(R.string.create_playlist_name_label)) },
                     placeholder = { Text(stringResource(R.string.create_playlist_name_placeholder)) },
-                    shape = TerminalCornerShape,
+                    shape = OrpheusSearchBarShape,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 24.dp),
@@ -659,20 +537,16 @@ fun CreatePlaylistDialogRedesigned(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(stringResource(R.string.cancel), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     OrpheusButton(
                         onClick = { onCreate(playlistName) },
                         modifier = Modifier.weight(1f),
                         enabled = playlistName.isNotEmpty(),
-                        shape = TerminalCornerShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
+                        elevation = null
                     ) {
-                        Text(stringResource(R.string.action_create), fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.action_create), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

@@ -1,19 +1,17 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package com.yuukifst.orpheus.presentation.components
 
 import android.view.HapticFeedbackConstants
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,17 +19,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,10 +43,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.toLibraryTabIdOrNull
+import com.yuukifst.orpheus.presentation.screens.displayTitle
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
@@ -61,7 +55,7 @@ import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReorderTabsSheet(
     tabs: ImmutableList<String>,
@@ -79,6 +73,7 @@ fun ReorderTabsSheet(
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             title = { Text(stringResource(R.string.reorder_tabs_reset_dialog_title)) },
             text = { Text(stringResource(R.string.reorder_tabs_reset_dialog_body)) },
             confirmButton = {
@@ -122,61 +117,58 @@ fun ReorderTabsSheet(
         lazyListState = listState
     )
     var isLoading by remember { mutableStateOf(false) }
+    val draggingColor = MaterialTheme.colorScheme.surfaceContainerHigh
 
     ModalBottomSheet(
         onDismissRequest = { onDismiss() },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Scaffold(
-            topBar = {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 26.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.xxs),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.reorder_tabs_sheet_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = { showResetDialog = true },
+                    enabled = !isLoading,
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Text(
-                        stringResource(R.string.reorder_tabs_sheet_title),
-                        style = MaterialTheme.typography.displaySmall,
+                    Icon(
+                        painter = painterResource(R.drawable.outline_restart_alt_24),
+                        contentDescription = stringResource(R.string.cd_reset),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            },
-            floatingActionButton = {
-                FloatingToolBar(
-                    onReset = { showResetDialog = true },
-                    onClick = {
-                        scope.launch {
-                            isLoading = true
-                            delay(700)
-                            onReorder(localTabs)
-                            isLoading = false
-                            onDismiss()
-                        }
-                    }
-                )
-            },
-            floatingActionButtonPosition = FabPosition.Center,
-            containerColor = MaterialTheme.colorScheme.surface
-        ) { paddingValues ->
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            }
+
+            Box(modifier = Modifier.weight(1f)) {
                 if (isLoading) {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        ContainedLoadingIndicator()
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(stringResource(R.string.reorder_tabs_reordering))
+                        CircularProgressIndicator(modifier = Modifier.size(40.dp))
+                        Spacer(modifier = Modifier.height(OrpheusSpacing.md))
+                        Text(
+                            text = stringResource(R.string.reorder_tabs_reordering),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 } else {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
-                        contentPadding = PaddingValues(bottom = 100.dp, top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         items(localTabs, key = { it }) { tab ->
                             ReorderableItem(reorderableState, key = tab) { isDragging ->
@@ -190,73 +182,52 @@ fun ReorderTabsSheet(
                                     }
                                 }
 
-                                Surface(
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(TerminalCornerShape),
-                                    shadowElevation = if (isDragging) 4.dp else 0.dp,
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest
+                                        .heightIn(min = 56.dp)
+                                        .drawBehind { if (isDragging) drawRect(draggingColor) }
+                                        .padding(start = OrpheusSpacing.xxs, end = OrpheusSpacing.md),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .draggableHandle(),
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.DragIndicator,
                                             contentDescription = stringResource(R.string.cd_drag_handle),
-                                            modifier = Modifier.draggableHandle()
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
-                                        Spacer(modifier = Modifier.width(16.dp))
-                                        Text(text = tab.toLibraryTabIdOrNull()?.title ?: tab, style = MaterialTheme.typography.bodyLarge)
                                     }
+                                    Text(
+                                        text = tab.toLibraryTabIdOrNull()?.displayTitle() ?: tab,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
                                 }
                             }
                         }
                     }
                 }
             }
-        }
-    }
-}
 
-@Composable
-fun FloatingToolBar(
-    onReset: () -> Unit,
-    onClick: () -> Unit,
-){
-    Box(
-        modifier = Modifier
-            .padding(8.dp)
-            .background(
-                shape = TerminalCornerShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
-    ){
-        Row(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                modifier = Modifier.align(Alignment.CenterVertically),
-                onClick = onReset
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.outline_restart_alt_24),
-                    contentDescription = stringResource(R.string.cd_reset),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            MediumExtendedFloatingActionButton(
-                modifier = Modifier
-                    .align(Alignment.CenterVertically),
-                shape = TerminalCornerShape,
-                onClick = onClick,
-                icon = { Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.action_done)) },
-                text = { Text(stringResource(R.string.action_done)) }
+            LibrarySheetPrimaryButton(
+                text = stringResource(R.string.action_done),
+                icon = Icons.Rounded.Check,
+                enabled = !isLoading,
+                onClick = {
+                    scope.launch {
+                        isLoading = true
+                        delay(700)
+                        onReorder(localTabs)
+                        isLoading = false
+                        onDismiss()
+                    }
+                },
+                modifier = Modifier.padding(top = OrpheusSpacing.xs, bottom = OrpheusSpacing.md)
             )
         }
     }

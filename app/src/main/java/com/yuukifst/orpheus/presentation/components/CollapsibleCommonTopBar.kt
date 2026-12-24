@@ -2,6 +2,7 @@ package com.yuukifst.orpheus.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,23 +12,29 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.yuukifst.orpheus.ui.theme.OrpheusStatusBarStyle
-import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusStatusBarStyle
 
+/**
+ * A page header that shrinks with the list: expanded, a large title in the heading voice at the 16 dp edge;
+ * collapsed, a slim bar with back, the title in titleLarge and [actions].
+ * The padding, style and scale parameters are kept for existing callers; the layout follows the design.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun CollapsibleCommonTopBar(
     title: String,
@@ -40,7 +47,7 @@ fun CollapsibleCommonTopBar(
     collapsedTitleEndPadding: Dp = 24.dp,
     expandedTitleEndPadding: Dp = 24.dp,
     containerHeightRange: Pair<Dp, Dp> = 88.dp to 56.dp,
-    titleStyle: TextStyle = MaterialTheme.typography.headlineMedium,
+    titleStyle: TextStyle = MaterialTheme.typography.headlineLarge,
     titleScaleRange: Pair<Float, Float> = 1.2f to 0.8f,
     titleFontSizeRange: Pair<TextUnit, TextUnit>? = null,
     maxLines: Int = 1,
@@ -52,13 +59,10 @@ fun CollapsibleCommonTopBar(
     syncStatusBarWithContainer: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-
-    val backgroundColor = containerColor ?: MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = solidAlpha)
-    val statusBarFallbackColor = backgroundColor.compositeOver(MaterialTheme.colorScheme.surface)
+    val backgroundColor = containerColor ?: MaterialTheme.colorScheme.surface
 
     if (syncStatusBarWithContainer) {
-        OrpheusStatusBarStyle(color = statusBarFallbackColor)
+        OrpheusStatusBarStyle(color = backgroundColor.compositeOver(MaterialTheme.colorScheme.surface))
     }
 
     Box(
@@ -73,27 +77,25 @@ fun CollapsibleCommonTopBar(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            OrpheusFilledIconButton(
+            IconButton(
+                onClick = onBackClick,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 12.dp, top = 4.dp)
-                    .zIndex(1f),
-                onClick = onBackClick,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
+                    .padding(start = OrpheusSpacing.xxs, top = OrpheusSpacing.xs)
+                    .zIndex(1f)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.auth_cd_back)
+                    contentDescription = stringResource(R.string.auth_cd_back),
+                    tint = contentColor
                 )
             }
 
-            androidx.compose.foundation.layout.Row(
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 4.dp),
+                    .padding(top = OrpheusSpacing.xs, end = OrpheusSpacing.xxs)
+                    .zIndex(1f),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 actions()
@@ -104,21 +106,17 @@ fun CollapsibleCommonTopBar(
                 collapseFraction = collapseFraction,
                 modifier = Modifier.fillMaxSize(),
                 subtitle = subtitle,
-                collapsedTitleStartPadding = collapsedTitleStartPadding,
-                expandedTitleStartPadding = expandedTitleStartPadding,
+                collapsedTitleStartPadding = 56.dp,
+                expandedTitleStartPadding = OrpheusSpacing.md,
                 collapsedTitleEndPadding = collapsedTitleEndPadding,
-                expandedTitleEndPadding = expandedTitleEndPadding,
+                expandedTitleEndPadding = OrpheusSpacing.md,
                 containerHeightRange = containerHeightRange,
                 titleStyle = titleStyle,
-                titleScaleRange = titleScaleRange,
-                titleFontSizeRange = titleFontSizeRange,
                 maxLines = maxLines,
                 expandedSubtitleMaxLines = expandedSubtitleMaxLines,
                 contentColor = contentColor,
                 subtitleColor = subtitleColor,
                 fadeSubtitleOnCollapse = fadeSubtitleOnCollapse,
-                titleMinWidthAxis = 78f,
-                supportingContent = null
             )
         }
     }

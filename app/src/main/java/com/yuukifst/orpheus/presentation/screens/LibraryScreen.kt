@@ -2,16 +2,13 @@
 package com.yuukifst.orpheus.presentation.screens
 
 import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
@@ -22,10 +19,8 @@ import androidx.activity.compose.ReportDrawn
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,26 +51,23 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material.icons.rounded.ViewModule
 import com.yuukifst.orpheus.presentation.components.ToggleSegmentButton
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.statusBarsPadding
+import com.yuukifst.orpheus.presentation.components.LibrarySheetOption
+import com.yuukifst.orpheus.presentation.components.LibrarySheetTitle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import com.yuukifst.orpheus.ui.theme.ShapeCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -95,24 +87,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yuukifst.orpheus.ui.theme.LocalOrpheusDarkTheme
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
@@ -120,10 +103,6 @@ import androidx.navigation.NavController
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import coil.compose.AsyncImage
-import coil.compose.AsyncImagePainter
-import coil.request.ImageRequest
-import coil.size.Size
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.components.ShimmerBox
 import com.yuukifst.orpheus.data.model.Album
@@ -134,14 +113,12 @@ import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.model.SortOption
 import com.yuukifst.orpheus.data.model.StorageFilter
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
-import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.resolveMainScreenBottomGradientHeight
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.res.stringResource
-import com.yuukifst.orpheus.presentation.components.PlaylistArtCollage
 import com.yuukifst.orpheus.presentation.components.ReorderTabsSheet
 import com.yuukifst.orpheus.presentation.components.EditMultipleSongsSheet
 import com.yuukifst.orpheus.presentation.components.subcomps.LibraryActionRow
@@ -152,7 +129,6 @@ import com.yuukifst.orpheus.presentation.components.PlaylistMultiSelectionBottom
 import com.yuukifst.orpheus.presentation.components.PlaylistCreationTypeDialog
 import com.yuukifst.orpheus.presentation.components.subcomps.SelectionActionRow
 import com.yuukifst.orpheus.presentation.components.subcomps.SelectionCountPill
-import com.yuukifst.orpheus.presentation.viewmodel.ColorSchemePair
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerState
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
@@ -161,7 +137,6 @@ import com.yuukifst.orpheus.data.model.LibraryTabId
 import com.yuukifst.orpheus.data.model.toLibraryTabIdOrNull
 import com.yuukifst.orpheus.data.preferences.LibraryNavigationMode
 import com.yuukifst.orpheus.data.worker.SyncProgress
-import com.yuukifst.orpheus.presentation.screens.search.components.GenreTypography
 import com.yuukifst.orpheus.presentation.components.SyncProgressBar
 import com.yuukifst.orpheus.presentation.viewmodel.LibraryViewModel
 import com.yuukifst.orpheus.utils.formatSongCount
@@ -177,7 +152,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.Edit
@@ -188,7 +162,6 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -197,12 +170,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.ripple
-import androidx.compose.ui.draw.rotate
 import com.yuukifst.orpheus.presentation.screens.CreatePlaylistDialog
 import com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import java.util.Locale
 import android.widget.Toast
 import kotlinx.coroutines.flow.first
 import com.yuukifst.orpheus.presentation.components.ExpressiveScrollBar
@@ -530,119 +500,36 @@ fun LibraryScreen(
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode)
     val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode)
 
-    val iconRotation = 0f
-
-    val currentTab = tabTitles.getOrNull(currentTabIndex)?.toLibraryTabIdOrNull() ?: currentTabId
-    val currentTabTitle = currentTab.displayTitle()
-
     val headerContainerColor = MaterialTheme.colorScheme.background
 
     Scaffold(
         modifier = Modifier.background(MaterialTheme.colorScheme.background),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column(
-                modifier = Modifier.background(headerContainerColor)
-            ) {
-                TopAppBar(
-                    title = {
-                        if (isCompactNavigation) {
-                            LibraryNavigationPill(
-                                title = currentTabTitle,
-                                isExpanded = showTabSwitcherSheet,
-                                iconRes = currentTab.iconRes(),
-                                pageIndex = pagerState.currentPage,
-                                onClick = {
-                                    showTabSwitcherSheet = true
-                                },
-                                onArrowClick = { showTabSwitcherSheet = true }
+            LibraryTabHeader(
+                tabs = tabTitles,
+                selectedTabIndex = currentTabIndex,
+                pagerState = pagerState,
+                isCompactNavigation = isCompactNavigation,
+                onTabClick = { index ->
+                    scope.launch {
+                        pagerState.scrollToPage(
+                            targetPageForTabIndex(
+                                currentPage = pagerState.currentPage,
+                                targetTabIndex = index,
+                                tabCount = tabTitles.size,
+                                compactMode = isCompactNavigation
                             )
-                        } else {
-                            Text(
-                                modifier = Modifier.padding(start = 8.dp),
-                                text = stringResource(R.string.presentation_batch_d_library_title),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 40.sp,
-                                letterSpacing = 1.sp
-                            )
-                        }
-                    },
-                    actions = {
-                        OrpheusFilledIconButton(
-                            modifier = Modifier.padding(end = 14.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            onClick = {
-                                navController.navigateSafely(Screen.Settings.route)
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.rounded_settings_24),
-                                contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd)
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent
-                    )
-                )
-                if (!isCompactNavigation) {
-                    PrimaryScrollableTabRow(
-                        selectedTabIndex = currentTabIndex,
-                        containerColor = Color.Transparent,
-                        edgePadding = OrpheusSpacing.sm,
-                        indicator = {
-                        },
-                        divider = {}
-                    ) {
-                        tabTitles.forEachIndexed { index, rawId ->
-                            val tabId = rawId.toLibraryTabIdOrNull() ?: LibraryTabId.SONGS
-                            TabAnimation(
-                                index = index,
-                                selectedIndex = currentTabIndex,
-                                onClick = {
-                                    scope.launch {
-                                        pagerState.scrollToPage(
-                                            targetPageForTabIndex(
-                                                currentPage = pagerState.currentPage,
-                                                targetTabIndex = index,
-                                                tabCount = tabTitles.size,
-                                                compactMode = isCompactNavigation
-                                            )
-                                        )
-                                    }
-                                }
-                            ) {
-                                Text(
-                                    text = tabId.title,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
-                        TabAnimation(
-                            index = -1,
-                            selectedIndex = currentTabIndex,
-                            onClick = { showReorderTabsSheet = true }
-                        ) {
-                            Icon(
-                                Icons.Default.Edit,
-                                contentDescription = stringResource(R.string.presentation_batch_d_reorder_tabs_cd),
-                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
-                            )
-                        }
+                        )
                     }
-                } else {
-                    CompactLibraryPagerIndicator(
-                        currentIndex = currentTabIndex,
-                        pageCount = tabTitles.size,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)
-                    )
-                }
-            }
+                },
+                onEditTabsClick = { showReorderTabsSheet = true },
+                onOpenTabSwitcher = { showTabSwitcherSheet = true },
+                onSettingsClick = { navController.navigateSafely(Screen.Settings.route) },
+                modifier = Modifier
+                    .background(headerContainerColor)
+                    .statusBarsPadding()
+            )
         }
     ) { innerScaffoldPadding ->
         // Both start from the flows' current values: a default start showed the sync overlay and the
@@ -697,13 +584,7 @@ fun LibraryScreen(
                     .background(color = headerContainerColor)
                     .fillMaxSize()
             ) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 0.dp, vertical = 0.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = TerminalCornerShape
-                ) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize()) {
                         val availableSortOptions by playerViewModel.availableSortOptions.collectAsStateWithLifecycle()
                         val sanitizedSortOptions = remember(availableSortOptions, currentTabId) {
@@ -728,6 +609,19 @@ fun LibraryScreen(
                         val visiblePlaylists = playlistUiState.playlists
                         val isLibraryLoading by libraryViewModel.isLoadingLibrary.collectAsStateWithLifecycle()
                         val hasCurrentSong by playerViewModel.stablePlayerState.collectSliceAsState { state -> state.currentSong != null && state.currentSong != Song.emptySong() }
+                        val songCount by playerViewModel.songCountFlow.collectAsStateWithLifecycle()
+                        val albumCount by playerViewModel.albumsFlow.collectSliceAsState { it.size }
+                        val artistCount by playerViewModel.artistsFlow.collectSliceAsState { it.size }
+                        // The totals count the whole library, so they show only while no source filter narrows the list.
+                        val isUnfiltered = libraryPrefs.currentStorageFilter == StorageFilter.ALL
+                        val itemCountLabel = when (currentTabId) {
+                            LibraryTabId.SONGS -> if (isUnfiltered) formatSongCount(songCount) else null
+                            LibraryTabId.LIKED -> if (isUnfiltered) formatSongCount(favoriteIds.size) else null
+                            LibraryTabId.ALBUMS -> if (isUnfiltered) formatLibraryCount(albumCount, "album") else null
+                            LibraryTabId.ARTISTS -> if (isUnfiltered) formatLibraryCount(artistCount, "artist") else null
+                            LibraryTabId.PLAYLISTS -> formatLibraryCount(visiblePlaylists.size, "playlist")
+                            LibraryTabId.FOLDERS -> null
+                        }
 
                         val currentSelectedSortOption: SortOption? = when (currentTabId) {
                             LibraryTabId.SONGS -> libraryPrefs.currentSongSortOption
@@ -775,13 +669,7 @@ fun LibraryScreen(
                                             animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)
                                         ) { it } + fadeOut(tween(OrpheusMotion.DurationQuick)))
                             },
-                            modifier = Modifier
-                                .padding(
-                                    top = 6.dp,
-                                    start = 10.dp,
-                                    end = 10.dp
-                                )
-                                .heightIn(min = 56.dp)
+                            modifier = Modifier.heightIn(min = 44.dp)
                         ) { inSelectionMode ->
                             if (inSelectionMode) {
                                 if (currentTabId == LibraryTabId.PLAYLISTS && isPlaylistSelectionMode) {
@@ -856,7 +744,10 @@ fun LibraryScreen(
                                             else -> playerViewModel.shuffleAllSongs()
                                         }
                                     },
-                                    iconRotation = iconRotation,
+                                    itemCountLabel = itemCountLabel,
+                                    showViewToggle = currentTabId == LibraryTabId.ALBUMS,
+                                    isListView = libraryPrefs.isAlbumsListView,
+                                    onViewToggle = { playerViewModel.setAlbumsListView(!libraryPrefs.isAlbumsListView) },
                                     showSortButton = sanitizedSortOptions.isNotEmpty(),
                                     showLocateButton = showLocateButton,
                                     onSortClick = { playerViewModel.showSortingSheet() },
@@ -931,7 +822,7 @@ fun LibraryScreen(
                                 viewToggleContent = if (isAlbumTab) {
                                     {
                                         Row(
-                                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             val isList = libraryPrefs.isAlbumsListView
@@ -940,10 +831,9 @@ fun LibraryScreen(
                                                 modifier = Modifier.weight(1f),
                                                 active = !isList,
                                                 activeColor = MaterialTheme.colorScheme.primary,
-                                                inactiveColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                inactiveColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                                 activeContentColor = MaterialTheme.colorScheme.onPrimary,
                                                 inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                activeCornerRadius = 0.dp,
                                                 onClick = { playerViewModel.setAlbumsListView(false) },
                                                 text = stringResource(R.string.presentation_batch_d_view_grid),
                                                 imageVector = Icons.Rounded.ViewModule
@@ -953,10 +843,9 @@ fun LibraryScreen(
                                                 modifier = Modifier.weight(1f),
                                                 active = isList,
                                                 activeColor = MaterialTheme.colorScheme.primary,
-                                                inactiveColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                inactiveColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                                 activeContentColor = MaterialTheme.colorScheme.onPrimary,
                                                 inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                activeCornerRadius = 0.dp,
                                                 onClick = { playerViewModel.setAlbumsListView(true) },
                                                 text = stringResource(R.string.presentation_batch_d_view_list),
                                                 imageVector = Icons.AutoMirrored.Rounded.ViewList
@@ -967,7 +856,7 @@ fun LibraryScreen(
                                 sourceToggleContent = if (isFoldersTab) {
                                     {
                                         Row(
-                                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             val isSdAvailable = libraryPrefs.isSdCardAvailable
@@ -975,10 +864,9 @@ fun LibraryScreen(
                                                 modifier = Modifier.weight(1f),
                                                 active = libraryPrefs.folderSource == FolderSource.INTERNAL,
                                                 activeColor = MaterialTheme.colorScheme.primary,
-                                                inactiveColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                inactiveColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                                 activeContentColor = MaterialTheme.colorScheme.onPrimary,
                                                 inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                activeCornerRadius = 0.dp,
                                                 onClick = { playerViewModel.setFoldersSource(FolderSource.INTERNAL) },
                                                 text = stringResource(R.string.presentation_batch_d_storage_internal)
                                             )
@@ -988,10 +876,9 @@ fun LibraryScreen(
                                                     .alpha(if (isSdAvailable) 1f else 0.5f),
                                                 active = libraryPrefs.folderSource == FolderSource.SD_CARD,
                                                 activeColor = MaterialTheme.colorScheme.primary,
-                                                inactiveColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                inactiveColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                                 activeContentColor = MaterialTheme.colorScheme.onPrimary,
                                                 inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                activeCornerRadius = 0.dp,
                                                 onClick = {
                                                     if (isSdAvailable) {
                                                         playerViewModel.setFoldersSource(FolderSource.SD_CARD)
@@ -1005,27 +892,19 @@ fun LibraryScreen(
                                                 text = stringResource(R.string.presentation_batch_d_sd_card_unavailable),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(top = 8.dp, start = 2.dp)
+                                                modifier = Modifier.padding(top = 8.dp)
                                             )
                                         }
                                     }
                                 } else null,
                                 extraContent = {
                                     if (!isFoldersTab) {
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                        Text(
-                                            text = stringResource(R.string.presentation_batch_d_cloud_sources_heading),
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                            modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
+                                        com.yuukifst.orpheus.presentation.components.LibrarySheetSectionLabel(
+                                            text = stringResource(R.string.presentation_batch_d_cloud_sources_heading)
                                         )
                                         com.yuukifst.orpheus.presentation.components.LibrarySheetToggleCard(
                                             label = stringResource(R.string.presentation_batch_d_cloud_only),
                                             checked = libraryPrefs.hideLocalMedia,
-                                            boxBackgroundColor = if (libraryPrefs.hideLocalMedia)
-                                                MaterialTheme.colorScheme.tertiary
-                                            else
-                                                MaterialTheme.colorScheme.surfaceContainerLow,
                                             onCheckedChange = { playerViewModel.setHideLocalMedia(it) }
                                         )
                                     }
@@ -1038,7 +917,7 @@ fun LibraryScreen(
                                 state = pagerState,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(top = 8.dp),
+                                    .padding(top = OrpheusSpacing.xxs),
                                 pageSpacing = 0.dp,
                                 beyondViewportPageCount = 0,
                                 key = { it }
@@ -1598,51 +1477,6 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun CompactLibraryPagerIndicator(
-    currentIndex: Int,
-    pageCount: Int,
-    modifier: Modifier = Modifier
-) {
-    if (pageCount <= 1) return
-
-    val safeIndex = positiveMod(currentIndex, pageCount)
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        repeat(pageCount) { index ->
-            val selected = index == safeIndex
-            val width by animateDpAsState(
-                targetValue = if (selected) 22.dp else 10.dp,
-                animationSpec = tween(
-                    durationMillis = com.yuukifst.orpheus.ui.theme.OrpheusMotion.DurationFast,
-                    easing = com.yuukifst.orpheus.ui.theme.OrpheusMotion.EaseSmoothOut
-                ),
-                label = "LibraryCompactPagerIndicatorWidth"
-            )
-            val alpha by animateFloatAsState(
-                targetValue = if (selected) 1f else 0.35f,
-                animationSpec = tween(
-                    durationMillis = com.yuukifst.orpheus.ui.theme.OrpheusMotion.DurationQuick,
-                    easing = com.yuukifst.orpheus.ui.theme.OrpheusMotion.EaseSmoothOut
-                ),
-                label = "LibraryCompactPagerIndicatorAlpha"
-            )
-
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 3.dp)
-                    .height(4.dp)
-                    .width(width)
-                    .clip(TerminalCornerShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = alpha))
-            )
-        }
-    }
-}
-
-@Composable
 private fun LibraryInlineSyncIndicator(
     visible: Boolean,
     syncManager: com.yuukifst.orpheus.data.worker.SyncManager
@@ -1690,12 +1524,13 @@ private fun LibraryInlineSyncIndicator(
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(4.dp))
-            LinearWavyProgressIndicator(
+            LinearProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(4.dp),
+                    .height(2.dp),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                strokeCap = StrokeCap.Butt
             )
         }
     }
@@ -1721,7 +1556,7 @@ private fun LibrarySyncOverlay(syncManager: com.yuukifst.orpheus.data.worker.Syn
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
-                    LoadingIndicator(modifier = Modifier.size(64.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(40.dp), color = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = stringResource(R.string.syncing_library),
@@ -1732,173 +1567,6 @@ private fun LibrarySyncOverlay(syncManager: com.yuukifst.orpheus.data.worker.Syn
             }
         }
     }
-}
-
-@OptIn(ExperimentalAnimationApi::class)
-@Composable
-fun LibraryNavigationPill(
-    title: String,
-    isExpanded: Boolean,
-    iconRes: Int,
-    pageIndex: Int,
-    onClick: () -> Unit,
-    onArrowClick: () -> Unit
-) {
-    data class PillState(val pageIndex: Int, val iconRes: Int, val title: String)
-
-    val titleHorizontalPadding = 14.dp
-    val titleVerticalPadding = 10.dp
-    val titleIconSize = 22.dp
-    val titleIconSpacing = 10.dp
-    val pillHeight = 52.dp
-    val arrowContentWidth = 36.dp
-    val pillGap = 4.dp
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
-    var availableWidthPx by remember { mutableStateOf(0) }
-
-    val arrowRotation = if (isExpanded) 180f else 0f
-    val arrowHorizontalPadding = LibraryNavigationPillArrowPaddingExpanded
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 4.dp)
-            .onSizeChanged { availableWidthPx = it.width },
-        contentAlignment = Alignment.CenterStart
-    ) {
-        val baseTitleStyle = rememberLibraryNavigationPillTitleStyle()
-        val idealTextWidth = with(density) {
-            textMeasurer.measure(
-                text = AnnotatedString(title),
-                style = baseTitleStyle,
-                maxLines = 1,
-                softWrap = false,
-            ).size.width.toDp()
-        }
-        val targetArrowWidth = arrowContentWidth + (arrowHorizontalPadding * 2)
-        val availableWidth = if (availableWidthPx > 0) {
-            with(density) { availableWidthPx.toDp() }
-        } else {
-            1000.dp
-        }
-        val maxTitleWidth = (availableWidth - targetArrowWidth - pillGap - 40.dp).coerceAtLeast(0.dp)
-        val idealTitleWidth = idealTextWidth +
-                titleHorizontalPadding * 2 +
-                ((titleIconSize + titleIconSpacing)) +
-                4.dp
-        val naturalTitleWidth = minOf(idealTitleWidth, maxTitleWidth)
-        val minCompressedTitleWidth = (
-                titleHorizontalPadding * 2 +
-                        titleIconSize +
-                        titleIconSpacing +
-                        56.dp
-                ).coerceAtMost(maxTitleWidth)
-        val targetTitleWidth = naturalTitleWidth.coerceAtLeast(minCompressedTitleWidth)
-        val titleStyle = rememberLibraryNavigationPillTitleStyle()
-
-        Row(
-            modifier = Modifier.height(pillHeight),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(pillGap)
-        ) {
-            Surface(
-                shape = TerminalCornerShape,
-                tonalElevation = 8.dp,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier
-                    .width(targetTitleWidth)
-                    .height(pillHeight)
-                    .clip(
-                        TerminalCornerShape
-                    )
-                    .clickable(onClick = onClick)
-            ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = titleHorizontalPadding),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    AnimatedContent(
-                        targetState = PillState(pageIndex = pageIndex, iconRes = iconRes, title = title),
-                        transitionSpec = { fadeIn(tween(0)) togetherWith fadeOut(tween(0)) },
-                        label = "LibraryPillTitle"
-                    ) { targetState ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = titleVerticalPadding),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = targetState.iconRes),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(titleIconSize),
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                Spacer(modifier = Modifier.width(titleIconSpacing))
-                            }
-                            Text(
-                                modifier = Modifier
-                                    .weight(1f, fill = false)
-                                    .padding(end = 4.dp),
-                                text = targetState.title,
-                                style = titleStyle,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Visible,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-                }
-            }
-
-            Surface(
-                shape = TerminalCornerShape,
-                tonalElevation = 8.dp,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier
-                    .height(pillHeight)
-                    .clip(
-                        TerminalCornerShape
-                    )
-                    .clickable(
-                        indication = ripple(),
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = onArrowClick
-                    )
-            ) {
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = arrowHorizontalPadding)
-                        .width(arrowContentWidth),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        modifier = Modifier.rotate(arrowRotation),
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = stringResource(R.string.presentation_batch_d_expand_tab_menu_cd),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
-        }
-    }
-}
-
-private val LibraryNavigationPillArrowPaddingExpanded = 10.dp
-
-@Composable
-private fun rememberLibraryNavigationPillTitleStyle(): TextStyle {
-    return MaterialTheme.typography.titleLarge.copy(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 26.sp,
-        letterSpacing = 0.sp
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1915,122 +1583,28 @@ private fun LibraryTabSwitcherSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(bottom = OrpheusSpacing.lg)
         ) {
-            Text(
-                text = stringResource(R.string.presentation_batch_d_library_tabs_sheet_title),
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Text(
-                text = stringResource(R.string.presentation_batch_d_library_tabs_sheet_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 150.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 24.dp, top = 8.dp)
-            ) {
-                itemsIndexed(
-                    items = tabs,
-                    key = { index, tab -> "$tab-$index" },
-                    contentType = { _, _ -> "library_tab_item" }
-                ) { index, rawId ->
-                    val tabId = rawId.toLibraryTabIdOrNull() ?: return@itemsIndexed
-                    LibraryTabGridItem(
-                        tabId = tabId,
-                        isSelected = index == currentIndex,
-                        onClick = { onTabSelected(index) }
-                    )
-                }
-
-                item(
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = "reorder_tabs_action"
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 46.dp, max = 60.dp)
-                    ) {
-                        OrpheusFilledTonalButton(
-                            onClick = onEditClick,
-                            shape = TerminalCornerShape,
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                            ),
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .align(Alignment.CenterEnd)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Edit,
-                                contentDescription = null
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(stringResource(R.string.presentation_batch_d_reorder_tabs_label))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LibraryTabGridItem(
-    tabId: LibraryTabId,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-    val iconContainer = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
-    val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(TerminalCornerShape)
-            .clickable(onClick = onClick),
-        shape = TerminalCornerShape,
-        color = containerColor,
-        tonalElevation = if (isSelected) 6.dp else 2.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp, horizontal = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(TerminalCornerShape)
-                    .background(iconContainer.copy(alpha = 0.92f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = tabId.iconRes()),
-                    contentDescription = tabId.title,
-                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+            LibrarySheetTitle(text = stringResource(R.string.presentation_batch_d_library_tabs_sheet_title))
+            tabs.forEachIndexed { index, rawId ->
+                val tabId = rawId.toLibraryTabIdOrNull() ?: return@forEachIndexed
+                LibrarySheetOption(
+                    label = tabId.displayTitle(),
+                    icon = painterResource(id = tabId.iconRes()),
+                    selected = index == currentIndex,
+                    role = Role.Tab,
+                    onClick = { onTabSelected(index) }
                 )
             }
-
-            Text(
-                text = tabId.displayTitle(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = textColor
+            LibrarySheetOption(
+                label = stringResource(R.string.presentation_batch_d_reorder_tabs_label),
+                icon = rememberVectorPainter(Icons.Rounded.Edit),
+                onClick = onEditClick
             )
         }
     }
@@ -2081,11 +1655,6 @@ private fun LibraryTabId.iconRes(): Int = when (this) {
     LibraryTabId.FOLDERS -> R.drawable.rounded_folder_24
     LibraryTabId.LIKED -> R.drawable.round_favorite_24
 }
-
-private fun LibraryTabId.displayTitle(): String =
-    title.lowercase().replaceFirstChar { char ->
-        if (char.isLowerCase()) char.titlecase(Locale.getDefault()) else char.toString()
-    }
 
 internal fun resolveFolderNavigationDirection(initialPath: String?, targetPath: String?): Int =
     when {
@@ -2290,11 +1859,7 @@ fun LibraryFoldersTab(
             when {
                 shouldShowLoading -> {
                     LazyColumn(
-                        modifier = Modifier
-                            .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg)
-                            .fillMaxSize()
-                            .clip(TerminalCornerShape),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
                     ) {
                         items(8, key = { "skeleton_folder_$it" }) { index ->
@@ -2327,7 +1892,7 @@ fun LibraryFoldersTab(
                         state = foldersPullToRefreshState,
                         modifier = Modifier.fillMaxSize(),
                         indicator = {
-                            PullToRefreshDefaults.LoadingIndicator(
+                            PullToRefreshDefaults.Indicator(
                                 state = foldersPullToRefreshState,
                                 isRefreshing = isRefreshing,
                                 modifier = Modifier.align(Alignment.TopCenter)
@@ -2336,17 +1901,9 @@ fun LibraryFoldersTab(
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             LazyColumn(
-                                modifier = Modifier
-                                    .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg)
-                                    .fillMaxSize()
-                                    .clip(
-                                        TerminalCornerShape
-                                    ),
+                                modifier = Modifier.fillMaxSize(),
                                 state = listState,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                contentPadding = PaddingValues(
-                                    bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap,
-                                    top = 0.dp                            )
+                                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
                             ) {
                                 if (showPlaylistCards) {
                                     items(itemsToShow, key = { it.path }, contentType = { "folder_card" }) { folder ->
@@ -2394,80 +1951,12 @@ fun LibraryFoldersTab(
                             ExpressiveScrollBar(
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
-                                    .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                                    .padding(top = 16.dp, bottom = bottomPadding),
                                 listState = listState
                             )
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun FolderPlaylistItem(folder: MusicFolder, onClick: () -> Unit) {
-    val previewSongs = remember(folder) { folder.collectAllSongs().take(9).toImmutableList() }
-
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PlaylistArtCollage(
-                songs = previewSongs,
-                modifier = Modifier.size(48.dp)
-            )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    folder.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    formatSongCount(folder.totalSongCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun FolderListItem(folder: MusicFolder, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_folder),
-                contentDescription = stringResource(R.string.presentation_batch_d_cd_folder),
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, ShapeCache.expressiveClover)
-                    .padding(8.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column {
-                Text(folder.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(formatSongCount(folder.totalSongCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -2539,493 +2028,5 @@ private fun sortSongsForFolderView(songs: List<Song>, sortOption: SortOption): L
     }
 }
 
-private fun MusicFolder.collectAllSongs(): List<Song> {
-    return songs + subFolders.flatMap { it.collectAllSongs() }
-}
-
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-fun AlbumGridItemRedesigned(
-    album: Album,
-    albumColorSchemePairFlow: StateFlow<ColorSchemePair?>,
-    onClick: () -> Unit,
-    isLoading: Boolean = false,
-    isSelectionMode: Boolean = false,
-    isSelected: Boolean = false,
-    selectionIndex: Int? = null,
-    onLongPress: () -> Unit = {},
-    onSelectionToggle: () -> Unit = {}
-) {
-    val albumColorSchemePair by albumColorSchemePairFlow.collectAsStateWithLifecycle()
-    val systemIsDark = LocalOrpheusDarkTheme.current
-
-    val currentMaterialColorScheme = MaterialTheme.colorScheme
-
-    val itemDesignColorScheme = remember(albumColorSchemePair, systemIsDark, currentMaterialColorScheme) {
-        albumColorSchemePair?.let { pair ->
-            if (systemIsDark) pair.dark else pair.light
-        } ?: currentMaterialColorScheme
-    }
-
-    val gradientBaseColor = itemDesignColorScheme.primaryContainer
-    val onGradientColor = itemDesignColorScheme.onPrimaryContainer
-    val selectionScale by animateFloatAsState(
-        targetValue = if (isSelected) 0.985f else 1f,
-        animationSpec = tween(
-            durationMillis = com.yuukifst.orpheus.ui.theme.OrpheusMotion.DurationFast,
-            easing = com.yuukifst.orpheus.ui.theme.OrpheusMotion.EaseSmoothOut
-        ),
-        label = "albumGridSelectionScale"
-    )
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.dp else 0.dp,
-        animationSpec = tween(
-            durationMillis = com.yuukifst.orpheus.ui.theme.OrpheusMotion.DurationQuick,
-            easing = com.yuukifst.orpheus.ui.theme.OrpheusMotion.EaseSmoothOut
-        ),
-        label = "albumGridSelectionBorder"
-    )
-
-    if (isLoading) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = TerminalCornerShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-        ) {
-            Column(
-                modifier = Modifier.background(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = TerminalCornerShape
-                )
-            ) {
-                ShimmerBox(
-                    modifier = Modifier
-                        .aspectRatio(3f / 2f)
-                        .fillMaxSize()
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(84.dp)
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth(0.8f)
-                            .height(20.dp)
-                            .clip(TerminalCornerShape)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth(0.6f)
-                            .height(16.dp)
-                            .clip(TerminalCornerShape)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth(0.4f)
-                            .height(16.dp)
-                            .clip(TerminalCornerShape)
-                    )
-                }
-            }
-        }
-    } else {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .scale(selectionScale)
-                .then(
-                    if (isSelected) {
-                        Modifier.border(
-                            width = selectionBorderWidth,
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = TerminalCornerShape
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
-                .clip(TerminalCornerShape)
-                .combinedClickable(
-                    onClick = {
-                        if (isSelectionMode) {
-                            onSelectionToggle()
-                        } else {
-                            onClick()
-                        }
-                    },
-                    onLongClick = onLongPress
-                ),
-            shape = TerminalCornerShape,
-            colors = CardDefaults.cardColors(containerColor = itemDesignColorScheme.surfaceVariant.copy(alpha = 0.3f))
-        ) {
-            Box {
-                Column(
-                    modifier = Modifier.background(
-                        color = gradientBaseColor,
-                        shape = TerminalCornerShape
-                    )
-                ) {
-                    Box(contentAlignment = Alignment.BottomStart) {
-                        var isLoadingImage by remember { mutableStateOf(true) }
-                        SmartImage(
-                            model = album.albumArtUriString,
-                            contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
-                            contentScale = ContentScale.Crop,
-                            targetSize = Size(256, 256),
-                            modifier = Modifier
-                                .aspectRatio(3f / 2f)
-                                .fillMaxSize(),
-                            onState = { state ->
-                                isLoadingImage = state is AsyncImagePainter.State.Loading
-                            }
-                        )
-                        if (isLoadingImage) {
-                            ShimmerBox(
-                                modifier = Modifier
-                                    .aspectRatio(3f / 2f)
-                                    .fillMaxSize()
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .aspectRatio(3f / 2f)
-                                .background(
-                                    remember(gradientBaseColor) {
-                                        Brush.verticalGradient(
-                                            colors = listOf(
-                                                Color.Transparent, gradientBaseColor
-                                            )
-                                        )
-                                    })
-                        )
-                    }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(84.dp)
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            album.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = onGradientColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(album.artist, style = MaterialTheme.typography.bodySmall, color = onGradientColor.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(formatSongCount(album.songCount), style = MaterialTheme.typography.bodySmall, color = onGradientColor.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-
-                if (isSelectionMode && isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(10.dp)
-                            .size(28.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.primary,
-                                shape = TerminalCornerShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = selectionIndex?.toString() ?: "✓",
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-fun ArtistListItem(artist: Artist, onClick: () -> Unit, isLoading: Boolean = false) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (isLoading) {
-                ShimmerBox(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(TerminalCornerShape)
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                Column {
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth(0.6f)
-                            .height(20.dp)
-                            .clip(TerminalCornerShape)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth(0.3f)
-                            .height(16.dp)
-                            .clip(TerminalCornerShape)
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(ShapeCache.expressiveAvatar)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (!artist.effectiveImageUrl.isNullOrEmpty()) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data(artist.effectiveImageUrl)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = artist.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_artist_24),
-                            contentDescription = stringResource(R.string.presentation_batch_d_cd_artist),
-                            modifier = Modifier.padding(8.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column {
-                    Text(artist.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(formatSongCount(artist.songCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
-}
-
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-fun AlbumListItem(
-    album: Album,
-    albumColorSchemePairFlow: StateFlow<ColorSchemePair?>,
-    onClick: () -> Unit,
-    isLoading: Boolean = false,
-    isSelectionMode: Boolean = false,
-    isSelected: Boolean = false,
-    selectionIndex: Int? = null,
-    onLongPress: () -> Unit = {},
-    onSelectionToggle: () -> Unit = {}
-) {
-    val albumColorSchemePair by albumColorSchemePairFlow.collectAsStateWithLifecycle()
-    val systemIsDark = LocalOrpheusDarkTheme.current
-    val currentMaterialColorScheme = MaterialTheme.colorScheme
-
-    val itemDesignColorScheme = remember(albumColorSchemePair, systemIsDark, currentMaterialColorScheme) {
-        albumColorSchemePair?.let { pair ->
-            if (systemIsDark) pair.dark else pair.light
-        } ?: currentMaterialColorScheme
-    }
-
-    val gradientBaseColor = itemDesignColorScheme.primaryContainer
-    val onGradientColor = itemDesignColorScheme.onPrimaryContainer
-    val selectionScale by animateFloatAsState(
-        targetValue = if (isSelected) 0.99f else 1f,
-        animationSpec = tween(durationMillis = OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut),
-        label = "albumListSelectionScale"
-    )
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.dp else 0.dp,
-        animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
-        label = "albumListSelectionBorder"
-    )
-
-    if (isLoading) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(80.dp),
-            shape = TerminalCornerShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-        ) {
-            Row(modifier = Modifier.fillMaxSize()) {
-                ShimmerBox(
-                    modifier = Modifier
-                        .aspectRatio(1f)
-                        .fillMaxHeight()
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth(0.6f)
-                            .height(16.dp)
-                            .clip(TerminalCornerShape)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth(0.4f)
-                            .height(14.dp)
-                            .clip(TerminalCornerShape)
-                    )
-                }
-            }
-        }
-    } else {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(88.dp)
-                .scale(selectionScale)
-                .then(
-                    if (isSelected) {
-                        Modifier.border(
-                            width = selectionBorderWidth,
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = TerminalCornerShape
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
-                .clip(TerminalCornerShape)
-                .combinedClickable(
-                    onClick = {
-                        if (isSelectionMode) {
-                            onSelectionToggle()
-                        } else {
-                            onClick()
-                        }
-                    },
-                    onLongClick = onLongPress
-                ),
-            shape = TerminalCornerShape,
-            colors = CardDefaults.cardColors(containerColor = itemDesignColorScheme.surfaceVariant.copy(alpha = 0.3f))
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .aspectRatio(1f)
-                            .fillMaxHeight()
-                    ) {
-                        var isLoadingImage by remember { mutableStateOf(true) }
-                        SmartImage(
-                            model = album.albumArtUriString,
-                            contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
-                            contentScale = ContentScale.Crop,
-                            targetSize = Size(256, 256),
-                            modifier = Modifier.fillMaxSize(),
-                            onState = { state ->
-                                isLoadingImage = state is AsyncImagePainter.State.Loading
-                            }
-                        )
-                        if (isLoadingImage) {
-                            ShimmerBox(modifier = Modifier.fillMaxSize())
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(
-                                            Color.Transparent,
-                                            gradientBaseColor
-                                        )
-                                    )
-                                )
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .background(gradientBaseColor)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            val variableTextStyle = remember(album.id, album.title) {
-                                GenreTypography.getGenreStyle(album.id.toString(), album.title)
-                            }
-
-                            Text(
-                                album.title,
-                                style = variableTextStyle.copy(fontSize = 22.sp),
-                                color = onGradientColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(
-                                modifier = Modifier.height(4.dp)
-                            )
-                            Text(
-                                album.artist,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = onGradientColor.copy(alpha = 0.85f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                formatSongCount(album.songCount),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = onGradientColor.copy(alpha = 0.7f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                if (isSelectionMode && isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(8.dp)
-                            .size(24.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.primary,
-                                shape = TerminalCornerShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = selectionIndex?.toString() ?: "✓",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
+internal fun formatLibraryCount(count: Int, noun: String): String =
+    if (count == 1) "$count $noun" else "$count ${noun}s"

@@ -1,72 +1,49 @@
 package com.yuukifst.orpheus.presentation.components
 
-import androidx.compose.animation.animateContentSize
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Merge
-import androidx.compose.material.icons.rounded.MicExternalOn
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Speaker
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import coil.compose.AsyncImage
-import com.yuukifst.orpheus.data.model.Playlist
-import com.yuukifst.orpheus.utils.resolvePlaylistCoverContentColor
-import androidx.compose.ui.res.stringResource
-import com.yuukifst.orpheus.R
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.yuukifst.orpheus.R
+import com.yuukifst.orpheus.data.model.Playlist
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistMultiSelectionBottomSheet(
     selectedPlaylists: ImmutableList<Playlist>,
@@ -87,289 +64,113 @@ fun PlaylistMultiSelectionBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .animateContentSize(animationSpec = OrpheusMotion.openSizeTween())
-                .fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter
+                .fillMaxWidth()
+                .padding(bottom = OrpheusSpacing.lg)
         ) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.md, bottom = OrpheusSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(80.dp),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val stackedImageSize = 66.dp
-                    val stackedOverlap = 33.dp
-                    val stackedCount = selectedPlaylists.take(4).size
-                    val stackedWidth = if (stackedCount > 0) {
-                        (stackedImageSize - stackedOverlap) * (stackedCount - 1) + stackedImageSize
-                    } else 0.dp
-
-                    StackedPlaylistCovers(
-                        playlists = remember(selectedPlaylists) { selectedPlaylists.take(4).toImmutableList() },
-                        modifier = Modifier
-                            .height(74.dp)
-                            .width(stackedWidth)
+                StackedPlaylistCovers(
+                    playlists = remember(selectedPlaylists) { selectedPlaylists.take(3).toImmutableList() }
+                )
+                Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.multi_selection_playlists_count_upper, selectedPlaylists.size),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column {
-                        Text(
-                            text = stringResource(R.string.multi_selection_playlists_count_upper, selectedPlaylists.size),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.multi_selection_selected),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(IntrinsicSize.Min),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OrpheusFilledTonalButton(
-                                modifier = Modifier
-                                    .weight(0.5f)
-                                    .heightIn(min = 66.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = if (deleteArmed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = if (deleteArmed) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onErrorContainer
-                                ),
-                                shape = TerminalCornerShape,
-                                onClick = {
-                                    if (deleteArmed) {
-                                        onDeleteAll()
-                                        onDismiss()
-                                    } else {
-                                        deleteArmed = true
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Delete,
-                                    contentDescription = null
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    if (deleteArmed) {
-                                        pluralStringResource(
-                                            R.plurals.ui_polish_3_delete_playlists_tap_again,
-                                            selectedPlaylists.size,
-                                            selectedPlaylists.size
-                                        )
-                                    } else {
-                                        stringResource(R.string.delete_action)
-                                    }
-                                )
-                            }
-
-                            OrpheusFilledTonalButton(
-                                modifier = Modifier
-                                    .weight(0.5f)
-                                    .heightIn(min = 66.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                ),
-                                shape = TerminalCornerShape,
-                                onClick = {
-                                    onExportAll()
-                                    onDismiss()
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Rounded.FileDownload,
-                                    contentDescription = stringResource(R.string.cd_export_all)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.action_export))
-                            }
-                        }
-                    }
-
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(IntrinsicSize.Min),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OrpheusFilledTonalButton(
-                                modifier = Modifier
-                                    .weight(0.5f)
-                                    .heightIn(min = 66.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                shape = TerminalCornerShape,
-                                onClick = {
-                                    onMergeAll()
-                                    onDismiss()
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Merge,
-                                    contentDescription = stringResource(R.string.cd_merge_all)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.action_merge))
-                            }
-
-                            OrpheusFilledTonalButton(
-                                modifier = Modifier
-                                    .weight(0.5f)
-                                    .heightIn(min = 66.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ),
-                                shape = TerminalCornerShape,
-                                onClick = {
-                                    onShareAll()
-                                    onDismiss()
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Share,
-                                    contentDescription = stringResource(R.string.cd_share_all)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.action_share))
-                            }
-                        }
-                    }
+                    Text(
+                        text = stringResource(R.string.multi_selection_selected),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
+
+            LibrarySheetOption(
+                label = stringResource(R.string.cd_export_all),
+                icon = rememberVectorPainter(Icons.Rounded.FileDownload),
+                onClick = {
+                    onExportAll()
+                    onDismiss()
+                }
+            )
+            LibrarySheetOption(
+                label = stringResource(R.string.cd_merge_all),
+                icon = rememberVectorPainter(Icons.Rounded.Merge),
+                onClick = {
+                    onMergeAll()
+                    onDismiss()
+                }
+            )
+            LibrarySheetOption(
+                label = stringResource(R.string.cd_share_all),
+                icon = rememberVectorPainter(Icons.Rounded.Share),
+                onClick = {
+                    onShareAll()
+                    onDismiss()
+                }
+            )
+            LibrarySheetOption(
+                label = if (deleteArmed) {
+                    pluralStringResource(
+                        R.plurals.ui_polish_3_delete_playlists_tap_again,
+                        selectedPlaylists.size,
+                        selectedPlaylists.size
+                    )
+                } else {
+                    stringResource(R.string.delete_action)
+                },
+                icon = rememberVectorPainter(Icons.Rounded.Delete),
+                contentColor = MaterialTheme.colorScheme.error,
+                onClick = {
+                    if (deleteArmed) {
+                        onDeleteAll()
+                        onDismiss()
+                    } else {
+                        deleteArmed = true
+                    }
+                }
+            )
         }
     }
 }
 
 @Composable
-private fun StackedPlaylistCovers(
-    playlists: ImmutableList<Playlist>,
-    modifier: Modifier = Modifier
-) {
-    val imageSize = 66.dp
-    val overlap = 33.dp
-    val borderWidth = 3.dp
-    val borderColor = MaterialTheme.colorScheme.surfaceContainerLow
+private fun StackedPlaylistCovers(playlists: ImmutableList<Playlist>) {
+    val imageSize = 40.dp
+    val step = 16.dp
+    val borderColor = MaterialTheme.colorScheme.surfaceContainer
 
     Box(
-        modifier = modifier,
-        contentAlignment = Alignment.CenterStart
+        modifier = Modifier
+            .width(if (playlists.isEmpty()) 0.dp else imageSize + step * (playlists.size - 1))
+            .height(imageSize)
     ) {
         playlists.forEachIndexed { index, playlist ->
-            val offsetX = index * (imageSize.value - overlap.value)
-
             Box(
                 modifier = Modifier
-                    .offset { IntOffset(offsetX.dp.roundToPx(), 0) }
+                    .offset { IntOffset((step * index).roundToPx(), 0) }
                     .zIndex((playlists.size - index).toFloat())
                     .size(imageSize)
                     .background(borderColor, TerminalCornerShape)
+                    .padding(2.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .padding(borderWidth)
-                        .clip(TerminalCornerShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    if (playlist.coverImageUri != null) {
-                        AsyncImage(
-                            model = playlist.coverImageUri,
-                            contentDescription = playlist.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.matchParentSize()
-                        )
-                    } else if (playlist.coverColorArgb != null) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(Color(playlist.coverColorArgb)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val contentColor = resolvePlaylistCoverContentColor(
-                                playlist.coverColorArgb,
-                                MaterialTheme.colorScheme
-                            )
-
-                            if (playlist.coverIconName != null) {
-                                Icon(
-                                    imageVector = getPlaylistIconByName(playlist.coverIconName) ?: androidx.compose.material.icons.Icons.Filled.MusicNote,
-                                    contentDescription = null,
-                                    tint = contentColor,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            } else {
-                                Text(
-                                    text = playlist.name.firstOrNull()?.toString()?.uppercase() ?: "P",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = contentColor
-                                )
-                            }
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = playlist.name.firstOrNull()?.toString()?.uppercase() ?: "P",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    }
-                }
+                PlaylistCover(
+                    playlist = playlist,
+                    playlistSongs = persistentListOf(),
+                    size = imageSize - 4.dp
+                )
             }
         }
-    }
-}
-
-private fun getPlaylistIconByName(name: String?): androidx.compose.ui.graphics.vector.ImageVector? {
-    return when (name) {
-        "MusicNote" -> Icons.Rounded.MusicNote
-        "Headphones" -> Icons.Rounded.Headphones
-        "Album" -> Icons.Rounded.Album
-        "Mic" -> Icons.Rounded.MicExternalOn
-        "Speaker" -> Icons.Rounded.Speaker
-        "Favorite" -> Icons.Rounded.Favorite
-        "Piano" -> Icons.Rounded.Piano
-        "Queue" -> Icons.AutoMirrored.Rounded.QueueMusic
-        else -> Icons.Rounded.MusicNote
     }
 }

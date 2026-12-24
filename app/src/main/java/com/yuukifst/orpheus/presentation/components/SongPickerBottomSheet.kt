@@ -1,55 +1,51 @@
 package com.yuukifst.orpheus.presentation.components
 
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.ImeAction
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.layout.navigationBarsPadding
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeExtendedFloatingActionButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import com.yuukifst.orpheus.data.model.StorageFilter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,13 +57,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,13 +75,17 @@ import coil.size.Size
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.LibraryTabId
 import com.yuukifst.orpheus.data.model.Song
-import com.yuukifst.orpheus.presentation.screens.TabAnimation
+import com.yuukifst.orpheus.data.model.StorageFilter
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
-import com.yuukifst.orpheus.ui.theme.ShapeCache
-import kotlinx.coroutines.flow.map
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
+import kotlinx.coroutines.flow.map
 
 @OptIn(UnstableApi::class)
 @ExperimentalMaterial3Api
@@ -107,7 +106,7 @@ fun SongPickerBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxSize()
     ) {
         SongPickerContent(
@@ -138,18 +137,11 @@ fun SongPickerContent(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 26.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    stringResource(R.string.song_picker_title),
-                    style = MaterialTheme.typography.displaySmall,
-                )
-            }
+            Text(
+                stringResource(R.string.song_picker_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs)
+            )
         },
         bottomBar = {
             if (showCloudFilter) {
@@ -160,31 +152,20 @@ fun SongPickerContent(
                     confirmDescription = stringResource(R.string.cd_confirm_add_songs)
                 )
             } else {
-                Box(
+                OrpheusButton(
+                    onClick = { onConfirm(selectedSongIds.filterValues { it }.keys) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 16.dp)
+                        .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.sm)
+                        .height(48.dp)
                 ) {
-                    LargeExtendedFloatingActionButton(
-                        onClick = { onConfirm(selectedSongIds.filterValues { it }.keys) },
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                        shape = TerminalCornerShape,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    ) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.song_picker_action_add),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
+                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(OrpheusSpacing.xs))
+                    Text(
+                        text = stringResource(R.string.song_picker_action_add),
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             }
         }
@@ -193,8 +174,8 @@ fun SongPickerContent(
             selectedSongIds = selectedSongIds,
             modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
             contentPadding = PaddingValues(
-                bottom = if (showCloudFilter) 120.dp else 128.dp,
-                top = 8.dp
+                bottom = 88.dp,
+                top = OrpheusSpacing.xxs
             ),
             playerViewModel = playerViewModel
         )
@@ -247,51 +228,37 @@ fun SongPickerSelectionPane(
             onSearchQueryChange = { searchQuery = it }
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FilterChip(
-                selected = favoritesOnly,
-                onClick = { favoritesOnly = !favoritesOnly },
-                label = {
-                    Text(
-                        text = stringResource(R.string.song_picker_filter_favorites),
-                        fontWeight = if (favoritesOnly) FontWeight.Bold else FontWeight.Medium
-                    )
-                },
-                shape = if (favoritesOnly) ShapeCache.smooth12 else ShapeCache.smoothPill,
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = favoritesOnly,
-                    borderColor = Color.Transparent,
-                    selectedBorderColor = Color.Transparent,
-                    borderWidth = 0.dp,
-                    selectedBorderWidth = 0.dp
-                ),
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(
-                            if (favoritesOnly) R.drawable.round_favorite_24
-                            else R.drawable.round_favorite_border_24
-                        ),
-                        contentDescription = null,
-                        modifier = Modifier.size(FilterChipDefaults.IconSize)
-                    )
-                }
-            )
-        }
+        FilterChip(
+            selected = favoritesOnly,
+            onClick = { favoritesOnly = !favoritesOnly },
+            modifier = Modifier.padding(horizontal = OrpheusSpacing.md),
+            label = {
+                Text(
+                    text = stringResource(R.string.song_picker_filter_favorites),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            },
+            shape = OrpheusButtonShape,
+            border = null,
+            colors = FilterChipDefaults.filterChipColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                labelColor = MaterialTheme.colorScheme.onSurface,
+                iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
+            ),
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(
+                        if (favoritesOnly) R.drawable.round_favorite_24
+                        else R.drawable.round_favorite_border_24
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize)
+                )
+            }
+        )
 
         when {
             searchQuery.isNotBlank() -> {
@@ -338,7 +305,7 @@ private fun SongPickerSearchField(
     onSearchQueryChange: (String) -> Unit
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    OutlinedTextField(
+    TextField(
         value = searchQuery,
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -347,15 +314,13 @@ private fun SongPickerSearchField(
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             disabledIndicatorColor = Color.Transparent,
-            unfocusedTrailingIconColor = Color.Transparent,
-            focusedSupportingTextColor = Color.Transparent,
         ),
         onValueChange = onSearchQueryChange,
-        label = { Text(stringResource(R.string.song_picker_search_label)) },
+        placeholder = { Text(stringResource(R.string.song_picker_search_label)) },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = TerminalCornerShape,
+            .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs),
+        shape = OrpheusSearchBarShape,
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
@@ -394,7 +359,6 @@ fun SongPickerPagingList(
         }
 
         pagedSongs.loadState.refresh is LoadState.Error && pagedSongs.itemCount == 0 -> {
-            val error = (pagedSongs.loadState.refresh as LoadState.Error).error
             Box(
                 modifier = modifier
                     .fillMaxSize()
@@ -406,7 +370,7 @@ fun SongPickerPagingList(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = error.localizedMessage ?: stringResource(R.string.song_picker_error_load_failed),
+                        text = stringResource(R.string.song_picker_error_load_failed),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -427,20 +391,11 @@ fun SongPickerPagingList(
 
         else -> {
             val listState = rememberLazyListState()
-            Box(
-                modifier = modifier
-                    .padding(horizontal = 14.dp)
-            ) {
+            Box(modifier = modifier) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        bottom = contentPadding.calculateBottomPadding(),
-                        top = contentPadding.calculateTopPadding(),
-                        start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr),
-                        end = if (listState.canScrollForward || listState.canScrollBackward) 12.dp else 0.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    contentPadding = contentPadding
                 ) {
                     items(
                         count = pagedSongs.itemCount,
@@ -506,49 +461,43 @@ internal fun SongPickerRow(
     song: Song,
     selectedSongIds: MutableMap<String, Boolean>
 ) {
+    val checked = selectedSongIds[song.id] ?: false
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(TerminalCornerShape)
-            .clickable {
-                val currentSelection = selectedSongIds[song.id] ?: false
-                selectedSongIds[song.id] = !currentSelection
-            }
-            .background(
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shape = TerminalCornerShape
+            .height(64.dp)
+            .toggleable(
+                value = checked,
+                role = Role.Checkbox,
+                onValueChange = { selectedSongIds[song.id] = it }
             )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(start = OrpheusSpacing.xxs, end = OrpheusSpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(
-            checked = selectedSongIds[song.id] ?: false,
-            onCheckedChange = { isChecked ->
-                selectedSongIds[song.id] = isChecked
-            }
-        )
-        Box(
+        Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.size(48.dp))
+        SmartImage(
+            model = song.albumArtUriString,
+            contentDescription = song.title,
+            shape = TerminalCornerShape,
+            targetSize = Size(168, 168),
             modifier = Modifier
-                .size(36.dp)
-                .background(
-                    MaterialTheme.colorScheme.surfaceVariant,
-                    TerminalCornerShape
-                )
-        ) {
-            SmartImage(
-                model = song.albumArtUriString,
-                contentDescription = song.title,
-                shape = TerminalCornerShape,
-                targetSize = Size(168, 168),
-                modifier = Modifier.fillMaxSize()
+                .size(48.dp)
+                .clip(TerminalCornerShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        )
+        Spacer(Modifier.width(OrpheusSpacing.sm))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                song.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-        }
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 song.displayArtist,
                 style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -561,51 +510,17 @@ private fun SongPickerPlaceholderRow() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(TerminalCornerShape)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shape = TerminalCornerShape
-            )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .height(64.dp)
+            .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = TerminalCornerShape
-                )
-        )
-        Spacer(Modifier.width(18.dp))
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .background(
-                    MaterialTheme.colorScheme.surfaceVariant,
-                    TerminalCornerShape
-                )
-        )
-        Spacer(Modifier.width(16.dp))
+        ShimmerBox(modifier = Modifier.size(20.dp).clip(TerminalCornerShape))
+        Spacer(Modifier.width(OrpheusSpacing.md))
+        ShimmerBox(modifier = Modifier.size(48.dp).clip(TerminalCornerShape))
+        Spacer(Modifier.width(OrpheusSpacing.sm))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(
-                modifier = Modifier
-                    .width(132.dp)
-                    .height(14.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = TerminalCornerShape
-                    )
-            )
-            Box(
-                modifier = Modifier
-                    .width(96.dp)
-                    .height(12.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = TerminalCornerShape
-                    )
-            )
+            ShimmerBox(modifier = Modifier.width(132.dp).height(14.dp).clip(TerminalCornerShape))
+            ShimmerBox(modifier = Modifier.width(96.dp).height(12.dp).clip(TerminalCornerShape))
         }
     }
 }
@@ -618,63 +533,29 @@ fun SongPickerEmptyState(
 ) {
     val spec = when (tabId) {
         LibraryTabId.LIKED -> when (storageFilter) {
-            StorageFilter.ALL -> Triple(R.drawable.round_favorite_24, R.string.lib_empty_liked_all_title, R.string.lib_empty_liked_all_subtitle)
-            StorageFilter.OFFLINE -> Triple(R.drawable.round_favorite_24, R.string.lib_empty_liked_offline_title, R.string.lib_empty_liked_offline_subtitle)
-            StorageFilter.ONLINE -> Triple(R.drawable.round_favorite_24, R.string.lib_empty_liked_online_title, R.string.lib_empty_liked_online_subtitle)
+            StorageFilter.ALL -> R.string.lib_empty_liked_all_title to R.string.lib_empty_liked_all_subtitle
+            StorageFilter.OFFLINE -> R.string.lib_empty_liked_offline_title to R.string.lib_empty_liked_offline_subtitle
+            StorageFilter.ONLINE -> R.string.lib_empty_liked_online_title to R.string.lib_empty_liked_online_subtitle
         }
         else -> when (storageFilter) {
-            StorageFilter.ALL -> Triple(R.drawable.rounded_music_off_24, R.string.lib_empty_songs_all_title, R.string.lib_empty_songs_all_subtitle)
-            StorageFilter.OFFLINE -> Triple(R.drawable.rounded_music_off_24, R.string.lib_empty_songs_offline_title, R.string.lib_empty_songs_offline_subtitle)
-            StorageFilter.ONLINE -> Triple(R.drawable.rounded_music_off_24, R.string.lib_empty_songs_online_title, R.string.lib_empty_songs_online_subtitle)
+            StorageFilter.ALL -> R.string.lib_empty_songs_all_title to R.string.lib_empty_songs_all_subtitle
+            StorageFilter.OFFLINE -> R.string.lib_empty_songs_offline_title to R.string.lib_empty_songs_offline_subtitle
+            StorageFilter.ONLINE -> R.string.lib_empty_songs_online_title to R.string.lib_empty_songs_online_subtitle
         }
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 28.dp),
+            .padding(horizontal = OrpheusSpacing.md),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Surface(
-                shape = TerminalCornerShape,
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                tonalElevation = 2.dp
-            ) {
-                Box(
-                    modifier = Modifier.size(56.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = spec.first),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = stringResource(spec.second),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = stringResource(spec.third),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        OrpheusEmptyState(
+            title = stringResource(spec.first),
+            body = stringResource(spec.second),
+            icon = if (tabId == LibraryTabId.LIKED) Icons.Rounded.Favorite else Icons.Rounded.MusicOff,
+            size = OrpheusEmptyStateSize.Page
+        )
     }
 }
 
@@ -700,64 +581,26 @@ fun SongPickerList(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .padding(horizontal = 28.dp)
+                .padding(horizontal = OrpheusSpacing.md)
                 .padding(bottom = contentPadding.calculateBottomPadding()),
             contentAlignment = Alignment.Center
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Surface(
-                    shape = TerminalCornerShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                    tonalElevation = 2.dp
-                ) {
-                    Box(
-                        modifier = Modifier.size(56.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_search_24),
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = if (searchQuery.isNotBlank())
-                            stringResource(R.string.search_no_results_for_query, searchQuery)
-                        else
-                            stringResource(R.string.search_no_results_found),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
+            OrpheusEmptyState(
+                title = if (searchQuery.isNotBlank())
+                    stringResource(R.string.search_no_results_for_query, searchQuery)
+                else
+                    stringResource(R.string.search_no_results_found),
+                icon = Icons.Rounded.Search,
+                size = OrpheusEmptyStateSize.Page
+            )
         }
     } else {
         val listState = rememberLazyListState()
-        Box(
-            modifier = modifier
-                .padding(horizontal = 14.dp)
-        ) {
+        Box(modifier = modifier) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    bottom = contentPadding.calculateBottomPadding(),
-                    top = contentPadding.calculateTopPadding(),
-                    start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr),
-                    end = if (listState.canScrollForward || listState.canScrollBackward) 12.dp else 0.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = contentPadding
             ) {
                 items(filteredSongs, key = { it.id }) { song ->
                     SongPickerRow(
@@ -791,75 +634,72 @@ internal fun StorageFilterConfirmBar(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
     ) {
-        val tabs = listOf(
+        val segments = listOf(
             StorageFilter.OFFLINE to R.string.library_storage_filter_offline,
             StorageFilter.ONLINE to R.string.library_storage_filter_online
         )
-        val selectedTabIndex = tabs.indexOfFirst { it.first == storageFilter }.coerceAtLeast(0)
+        val selected = segments.firstOrNull { it.first == storageFilter }?.first ?: StorageFilter.OFFLINE
 
-        PrimaryTabRow(
-            selectedTabIndex = selectedTabIndex,
+        Row(
             modifier = Modifier
                 .weight(1f)
-                .clip(TerminalCornerShape)
+                .height(48.dp)
+                .clip(OrpheusButtonShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(5.dp),
-            containerColor = Color.Transparent,
-            divider = {},
-            indicator = {}
+                .padding(OrpheusSpacing.xxs)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)
         ) {
-            tabs.forEachIndexed { index, (filter, labelRes) ->
-                TabAnimation(
-                    index = index,
-                    selectedIndex = selectedTabIndex,
-                    onClick = { onFilterChange(filter) },
-                    transformOrigin = if (index == 0) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
+            segments.forEach { (filter, labelRes) ->
+                val isSelected = filter == selected
+                val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(OrpheusButtonShape)
+                        .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .selectable(selected = isSelected, role = Role.Tab, onClick = { onFilterChange(filter) }),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        if (filter == StorageFilter.OFFLINE) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_phonef),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Cloud,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(labelRes),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(end = 4.dp)
+                    if (filter == StorageFilter.OFFLINE) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_phonef),
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Cloud,
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
+                    Spacer(Modifier.width(OrpheusSpacing.xs))
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = contentColor,
+                        maxLines = 1
+                    )
                 }
             }
         }
 
         OrpheusFilledIconButton(
             onClick = onConfirm,
-            modifier = Modifier.size(56.dp),
-            shape = TerminalCornerShape,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-            )
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(
                 Icons.Rounded.Check,
-                contentDescription = confirmDescription,
-                modifier = Modifier.size(28.dp)
+                contentDescription = confirmDescription
             )
         }
     }

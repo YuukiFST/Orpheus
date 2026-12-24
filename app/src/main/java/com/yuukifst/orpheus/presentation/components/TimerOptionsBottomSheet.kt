@@ -2,11 +2,10 @@ package com.yuukifst.orpheus.presentation.components
 
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,21 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
@@ -41,7 +33,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
@@ -80,11 +71,6 @@ fun TimerOptionsBottomSheet(
     var counterSliderPosition by remember { mutableStateOf(1f) }
     var isTimerMode by remember { mutableStateOf(true) }
 
-    val boxBackgroundColor by animateColorAsState(
-        targetValue = if (isSwitchEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHigh,
-        label = "boxBackgroundColorAnimation"
-    )
-
     LaunchedEffect(activeTimerDurationMinutes, activeTimerValueDisplay, playCount) {
         timerSliderPosition = when {
             activeTimerDurationMinutes != null -> {
@@ -103,268 +89,179 @@ fun TimerOptionsBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        shape = OrpheusButtonShape
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 18.dp, vertical = 4.dp)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxWidth()
+                .padding(bottom = OrpheusSpacing.md)
         ) {
-            Box(
-                modifier = Modifier
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        shape = TerminalCornerShape
-                    )
-            ) {
-                Text(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    text = stringResource(R.string.sleep_timer_ui_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                val currentIndex =
-                    timerSliderPosition.roundToInt().coerceIn(0, predefinedTimes.size - 1)
-                val currentMinutes = predefinedTimes[currentIndex]
-                val timerDisplayText = if (currentMinutes == 0) {
-                    stringResource(R.string.sleep_timer_ui_slider_label_timer)
-                } else {
-                    stringResource(R.string.sleep_timer_n_minutes_format, currentMinutes)
-                }
-                Row(modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)) {
-                    Text(
-                        text = timerDisplayText,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (currentMinutes > 0) {
-                        val stopTime = DateFormat.getTimeFormat(context)
-                            .format(Date(System.currentTimeMillis() + currentMinutes * 60_000L))
-                        Text(
-                            text = " · $stopTime",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 0.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shape = TerminalCornerShape
-                        )
-                ) {
-                    Slider(
-                        value = timerSliderPosition,
-                        onValueChange = {
-                            timerSliderPosition = it
-                            isTimerMode = true
-                        },
-                        valueRange = 0f..(predefinedTimes.size - 1).toFloat(),
-                        steps = predefinedTimes.size - 2,
-                        enabled = isTimerMode || counterSliderPosition == 1f,
-                        onValueChangeFinished = {
-                            val selectedIndexOnFinish = timerSliderPosition.roundToInt()
-                                .coerceIn(0, predefinedTimes.size - 1)
-                            val selectedMinutesOnFinish = predefinedTimes[selectedIndexOnFinish]
-                            if (selectedMinutesOnFinish == 0) {
-                                if (activeTimerDurationMinutes != null) {
-                                    onCancelTimer()
-                                }
-                            } else {
-                                onSetPredefinedTimer(selectedMinutesOnFinish)
-                            }
-                        },
-                        track = { sliderState ->
-                            SliderDefaults.Track(
-                                sliderState = sliderState,
-                                modifier = Modifier
-                                    .heightIn(min = 32.dp),
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp)
-                            .semantics { stateDescription = timerDisplayText }
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .fillMaxWidth()
-                        .padding(horizontal = 0.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shape = TerminalCornerShape
-                        )
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                val currentPlayCount = counterSliderPosition.toInt()
-                val timesPart = if (currentPlayCount == 1) {
-                    stringResource(R.string.sleep_timer_ui_play_count_one_time)
-                } else {
-                    pluralStringResource(
-                        R.plurals.sleep_timer_play_count_times,
-                        currentPlayCount,
-                        currentPlayCount
-                    )
-                }
-                val counterDisplayText = stringResource(R.string.sleep_timer_ui_play_count_label, timesPart)
-                Text(
-                    text = counterDisplayText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 0.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shape = TerminalCornerShape
-                        )
-                ) {
-                    Slider(
-                        value = counterSliderPosition,
-                        onValueChange = {
-                            counterSliderPosition = it
-                            isTimerMode = false
-                        },
-                        valueRange = 1f..10f,
-                        steps = 8,
-                        enabled = !isTimerMode || timerSliderPosition == 0f,
-                        onValueChangeFinished = {
-                            onCancelTimer()
-                            onSetEndOfTrackTimer(false)
-                            onPlayCounter(counterSliderPosition.toInt())
-                        },
-                        track = { sliderState ->
-                            SliderDefaults.Track(
-                                sliderState = sliderState,
-                                modifier = Modifier
-                                    .heightIn(min = 32.dp),
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp)
-                            .semantics { stateDescription = counterDisplayText }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 0.dp)
-                    .clip(
-                        TerminalCornerShape
+                    .padding(horizontal = OrpheusSpacing.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.sleep_timer_ui_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                if (activeTimerValueDisplay != null) {
+                    Text(
+                        text = activeTimerValueDisplay,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
                     )
-                    .background(color = boxBackgroundColor)
+                }
+            }
+            Spacer(modifier = Modifier.height(OrpheusSpacing.md))
+
+            val currentIndex =
+                timerSliderPosition.roundToInt().coerceIn(0, predefinedTimes.size - 1)
+            val currentMinutes = predefinedTimes[currentIndex]
+            val timerDisplayText = if (currentMinutes == 0) {
+                stringResource(R.string.sleep_timer_ui_slider_label_timer)
+            } else {
+                stringResource(R.string.sleep_timer_n_minutes_format, currentMinutes)
+            }
+            TimerSliderLabel(
+                text = timerDisplayText,
+                detail = if (currentMinutes > 0) {
+                    DateFormat.getTimeFormat(context)
+                        .format(Date(System.currentTimeMillis() + currentMinutes * 60_000L))
+                } else null
+            )
+            Slider(
+                value = timerSliderPosition,
+                onValueChange = {
+                    timerSliderPosition = it
+                    isTimerMode = true
+                },
+                valueRange = 0f..(predefinedTimes.size - 1).toFloat(),
+                steps = predefinedTimes.size - 2,
+                enabled = isTimerMode || counterSliderPosition == 1f,
+                onValueChangeFinished = {
+                    val selectedIndexOnFinish = timerSliderPosition.roundToInt()
+                        .coerceIn(0, predefinedTimes.size - 1)
+                    val selectedMinutesOnFinish = predefinedTimes[selectedIndexOnFinish]
+                    if (selectedMinutesOnFinish == 0) {
+                        if (activeTimerDurationMinutes != null) {
+                            onCancelTimer()
+                        }
+                    } else {
+                        onSetPredefinedTimer(selectedMinutesOnFinish)
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = OrpheusSpacing.md)
+                    .semantics { stateDescription = timerDisplayText }
+            )
+            Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
+
+            val currentPlayCount = counterSliderPosition.toInt()
+            val timesPart = if (currentPlayCount == 1) {
+                stringResource(R.string.sleep_timer_ui_play_count_one_time)
+            } else {
+                pluralStringResource(
+                    R.plurals.sleep_timer_play_count_times,
+                    currentPlayCount,
+                    currentPlayCount
+                )
+            }
+            val counterDisplayText = stringResource(R.string.sleep_timer_ui_play_count_label, timesPart)
+            TimerSliderLabel(text = counterDisplayText, detail = null)
+            Slider(
+                value = counterSliderPosition,
+                onValueChange = {
+                    counterSliderPosition = it
+                    isTimerMode = false
+                },
+                valueRange = 1f..10f,
+                steps = 8,
+                enabled = !isTimerMode || timerSliderPosition == 0f,
+                onValueChangeFinished = {
+                    onCancelTimer()
+                    onSetEndOfTrackTimer(false)
+                    onPlayCounter(counterSliderPosition.toInt())
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = OrpheusSpacing.md)
+                    .semantics { stateDescription = counterDisplayText }
+            )
+            Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
+
+            val endOfTrackEnabled = isTimerMode || counterSliderPosition == 1f
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
                     .clickable(
-                        enabled = isTimerMode || counterSliderPosition == 1f,
+                        enabled = endOfTrackEnabled,
                         onClick = {
                             onSetEndOfTrackTimer(!isSwitchEnabled)
                         }
                     )
+                    .padding(horizontal = OrpheusSpacing.md),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
+                Text(
+                    text = stringResource(R.string.sleep_timer_ui_end_of_current_track),
+                    style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp, horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.sleep_timer_ui_end_of_current_track),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp),
-                        color = if (isSwitchEnabled) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface
-                    )
-                    OrpheusSwitch(
-                        checked = isSwitchEnabled,
-                        enabled = isTimerMode || counterSliderPosition == 1f,
-                        onCheckedChange = {
-                            onSetEndOfTrackTimer(it)
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = MaterialTheme.colorScheme.tertiary,
-                            checkedTrackColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                        ),
-                        thumbContent = if (isSwitchEnabled) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = stringResource(R.string.cd_switch_on),
-                                    tint = MaterialTheme.colorScheme.tertiaryContainer,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                                )
-                            }
-                        } else {
-                            null
-                        }
-                    )
-                }
+                        .weight(1f)
+                        .padding(end = OrpheusSpacing.xs),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                OrpheusSwitch(
+                    checked = isSwitchEnabled,
+                    enabled = endOfTrackEnabled,
+                    onCheckedChange = {
+                        onSetEndOfTrackTimer(it)
+                    }
+                )
             }
 
-            val buttonHeight = 68.dp
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp, horizontal = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OrpheusButton(
-                    enabled = counterSliderPosition == 1f,
-                    onClick = {
-                        showCustomTimePicker = true
-                    },
-                    shape = TerminalCornerShape,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(buttonHeight)
-                ) {
-                    Text(stringResource(R.string.sleep_timer_ui_custom_time))
-                }
-                OrpheusButton(
+                OrpheusTextButton(
                     onClick = {
                         onCancelTimer()
                         onDismiss()
                         onCancelCountedPlay()
                     },
-                    shape = TerminalCornerShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    ),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     enabled = activeTimerValueDisplay != null || counterSliderPosition != 1f,
                     modifier = Modifier
                         .weight(1f)
-                        .height(buttonHeight)
+                        .height(48.dp)
                 ) {
-                    Text(stringResource(R.string.sleep_timer_ui_cancel_timer))
+                    Text(stringResource(R.string.sleep_timer_ui_cancel_timer), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OrpheusButton(
+                    enabled = counterSliderPosition == 1f,
+                    onClick = {
+                        showCustomTimePicker = true
+                    },
+                    elevation = null,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Text(stringResource(R.string.sleep_timer_ui_custom_time), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 
@@ -382,7 +279,14 @@ fun TimerOptionsBottomSheet(
             onDismissRequest = {
                 showCustomTimePicker = false
             },
-            title = { Text(stringResource(R.string.sleep_timer_ui_set_custom_duration)) },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            shape = OrpheusButtonShape,
+            title = {
+                Text(
+                    stringResource(R.string.sleep_timer_ui_set_custom_duration),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            },
             text = {
                 TimePicker(state = timePickerState)
             },
@@ -413,5 +317,26 @@ fun TimerOptionsBottomSheet(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun TimerSliderLabel(text: String, detail: String?) {
+    Row(
+        modifier = Modifier.padding(horizontal = OrpheusSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

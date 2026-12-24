@@ -4,7 +4,8 @@ package com.yuukifst.orpheus.presentation.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -23,10 +24,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -37,10 +37,10 @@ import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.SongPickerList
 import com.yuukifst.orpheus.presentation.utils.GenreIconProvider
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -97,20 +97,14 @@ fun QuickFillContent(
                         Text(
                             if (s == 0) stringResource(R.string.presentation_batch_b_quick_fill_select_songs)
                             else stringResource(R.string.presentation_batch_b_quick_fill_choose_genre),
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                textGeometricTransform = TextGeometricTransform(scaleX = 1.1f)
-                            )
+                            style = MaterialTheme.typography.titleLarge
                         )
                     }
                 },
                 navigationIcon = {
-                    OrpheusFilledIconButton(
-                        modifier = Modifier.padding(start = 8.dp),
-                        onClick = { if (step > 0) step-- else onDismiss() },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
+                    IconButton(
+                        modifier = Modifier.padding(start = OrpheusSpacing.xxs),
+                        onClick = { if (step > 0) step-- else onDismiss() }
                     ) {
                         Icon(
                             if (step > 0) Icons.AutoMirrored.Rounded.ArrowBack else Icons.Rounded.Close,
@@ -137,28 +131,22 @@ fun QuickFillContent(
                 if (s == 0) {
                     val keyboardController = LocalSoftwareKeyboardController.current
                     Column(modifier = Modifier.fillMaxSize()) {
-                        OutlinedTextField(
-                               value = searchQuery,
-                               onValueChange = { searchQuery = it },
-                               modifier = Modifier
-                                   .fillMaxWidth()
-                                   .padding(16.dp),
-                               label = { Text(stringResource(R.string.presentation_batch_b_search_songs_label)) },
-                               leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                               trailingIcon = if (searchQuery.isNotEmpty()) {
-                                   { OrpheusFilledIconButton(onClick = { searchQuery = "" }) { Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.cd_clear_search)) } }
-                               } else null,
-                               singleLine = true,
-                               keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                               keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                               shape = TerminalCornerShape,
-                               colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    focusedBorderColor = Color.Transparent,
-                                    unfocusedBorderColor = Color.Transparent
-                               )
+                        TextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs),
+                            placeholder = { Text(stringResource(R.string.presentation_batch_b_search_songs_label)) },
+                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                            trailingIcon = if (searchQuery.isNotEmpty()) {
+                                { IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.cd_clear_search)) } }
+                            } else null,
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
+                            shape = OrpheusSearchBarShape,
+                            colors = plainFieldColors()
                         )
 
                         val filteredSongs = remember(songs, searchQuery) {
@@ -189,112 +177,90 @@ fun QuickFillContent(
 
         val isNextEnabled = if (step == 0) selectedSongIds.containsValue(true) else selectedGenre != null
 
-        Surface(
+        Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(16.dp)
-                .padding(bottom = 16.dp)
                 .fillMaxWidth()
-                .height(64.dp)
-                .imePadding(),
-            shape = TerminalCornerShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            tonalElevation = 6.dp,
-            shadowElevation = 4.dp
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (step == 0) {
-                    Row(
-                        modifier = Modifier.height(44.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OrpheusFilledTonalButton(
-                            onClick = { songs.forEach { selectedSongIds[it.id] = true } },
-                            shape = TerminalCornerShape,
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            ),
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            modifier = Modifier.fillMaxHeight()
-                        ) {
-                            Text(stringResource(R.string.presentation_batch_b_select_all), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-
-                        Spacer(modifier = Modifier.width(2.dp))
-
-                        OrpheusFilledTonalButton(
-                            onClick = { selectedSongIds.clear() },
-                            shape = TerminalCornerShape,
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            ),
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            modifier = Modifier.fillMaxHeight()
-                        ) {
-                            Text(stringResource(R.string.presentation_batch_b_clear), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-                } else {
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(
-                        text = run {
-                            val genre = selectedGenre
-                            if (genre != null) {
-                                stringResource(R.string.presentation_batch_b_genre_label_format, genre)
-                            } else {
-                                stringResource(R.string.presentation_batch_b_select_a_genre)
-                            }
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
+            if (step == 0) {
+                OrpheusTextButton(
+                    onClick = { songs.forEach { selectedSongIds[it.id] = true } },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text(stringResource(R.string.presentation_batch_b_select_all), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-
-                OrpheusButton(
-                    onClick = {
-                        if (step == 0) {
-                            step = 1
+                OrpheusTextButton(
+                    onClick = { selectedSongIds.clear() },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text(stringResource(R.string.presentation_batch_b_clear), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(modifier = Modifier.weight(1f))
+            } else {
+                Text(
+                    text = run {
+                        val genre = selectedGenre
+                        if (genre != null) {
+                            stringResource(R.string.presentation_batch_b_genre_label_format, genre)
                         } else {
-                            val songsToUpdate = songs.filter { selectedSongIds[it.id] == true }
-                            if (songsToUpdate.isNotEmpty() && selectedGenre != null) {
-                                onApply(songsToUpdate, selectedGenre!!)
-                            }
+                            stringResource(R.string.presentation_batch_b_select_a_genre)
                         }
                     },
-                    enabled = isNextEnabled,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    shape = TerminalCornerShape,
-                    modifier = Modifier
-                        .height(44.dp)
-                ) {
-                    Text(
-                        text = if (step == 0) stringResource(R.string.cd_next_step)
-                        else stringResource(R.string.presentation_batch_b_quick_fill),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Icon(
-                        if (step == 0) Icons.AutoMirrored.Rounded.ArrowForward else Icons.Rounded.AutoFixHigh,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            OrpheusButton(
+                onClick = {
+                    if (step == 0) {
+                        step = 1
+                    } else {
+                        val songsToUpdate = songs.filter { selectedSongIds[it.id] == true }
+                        if (songsToUpdate.isNotEmpty() && selectedGenre != null) {
+                            onApply(songsToUpdate, selectedGenre!!)
+                        }
+                    }
+                },
+                enabled = isNextEnabled,
+                modifier = Modifier.height(48.dp)
+            ) {
+                Text(
+                    text = if (step == 0) stringResource(R.string.cd_next_step)
+                    else stringResource(R.string.presentation_batch_b_quick_fill),
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Spacer(Modifier.width(OrpheusSpacing.xs))
+                Icon(
+                    if (step == 0) Icons.AutoMirrored.Rounded.ArrowForward else Icons.Rounded.AutoFixHigh,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
 }
+
+@Composable
+private fun plainFieldColors() = TextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    disabledIndicatorColor = Color.Transparent
+)
 
 @Composable
 fun GenreValidatorContent(
@@ -325,25 +291,27 @@ fun GenreValidatorContent(
             top = 16.dp,
             bottom = contentPadding.calculateBottomPadding() + 16.dp
         ),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
-            Card(
+            Surface(
                 onClick = { showCustomDialog = true },
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                ),
-                shape = TerminalCornerShape,
-                modifier = Modifier.height(80.dp)
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shape = OrpheusButtonShape,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.height(56.dp)
             ) {
-                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                         Icon(Icons.Rounded.Add, addCustomCd, tint = MaterialTheme.colorScheme.primary)
-                         Text(newGenreLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                     }
-                 }
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = OrpheusSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Add, addCustomCd, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(OrpheusSpacing.xs))
+                    Text(newGenreLabel, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
 
@@ -352,37 +320,28 @@ fun GenreValidatorContent(
             val containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
             val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
 
-            Card(
+            Surface(
                 onClick = { onGenreSelected(genre) },
-                colors = CardDefaults.cardColors(
-                    containerColor = containerColor,
-                    contentColor = contentColor
-                ),
-                shape = TerminalCornerShape,
-                modifier = Modifier.height(80.dp)
+                selected = isSelected,
+                color = containerColor,
+                contentColor = contentColor,
+                shape = OrpheusButtonShape,
+                modifier = Modifier.height(56.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = OrpheusSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(TerminalCornerShape)
-                            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                    ) {
-                        SmartImage(
-                            model = GenreIconProvider.getGenreImageResource(genre, customGenreIcons),
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize().padding(6.dp),
-                            colorFilter = ColorFilter.tint(if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
+                    SmartImage(
+                        model = GenreIconProvider.getGenreImageResource(genre, customGenreIcons),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        colorFilter = ColorFilter.tint(contentColor)
+                    )
+                    Spacer(Modifier.width(OrpheusSpacing.xs))
                     Text(
                         text = genre,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelLarge,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -400,11 +359,13 @@ fun GenreValidatorContent(
             title = { Text(addCustomGenreTitle) },
             text = {
                 Column {
-                    OutlinedTextField(
+                    TextField(
                         value = newGenreName,
                         onValueChange = { newGenreName = it },
-                        label = { Text(genreNameLabel) },
+                        placeholder = { Text(genreNameLabel) },
                         singleLine = true,
+                        shape = OrpheusSearchBarShape,
+                        colors = plainFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(16.dp))
@@ -425,24 +386,26 @@ fun GenreValidatorContent(
                             Box(
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .clip(TerminalCornerShape)
-                                    .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
-                                    .clickable { selectedIcon = iconRes }
+                                    .clip(OrpheusButtonShape)
+                                    .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .selectable(selected = isSelected, role = Role.RadioButton) { selectedIcon = iconRes }
                                     .padding(10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     painter = androidx.compose.ui.res.painterResource(id = iconRes),
                                     contentDescription = null,
-                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
                     }
                 }
             },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             confirmButton = {
-                OrpheusTextButton(
+                OrpheusButton(
+                    enabled = newGenreName.isNotBlank(),
                     onClick = {
                         if (newGenreName.isNotBlank()) {
                             onAddCustomGenre(newGenreName, selectedIcon)

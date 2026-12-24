@@ -23,14 +23,14 @@ fun ShimmerBox(modifier: Modifier = Modifier) {
         Box(modifier = modifier.background(baseColor))
         return
     }
-    val phosphor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val sheen = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val highlightColor = MaterialTheme.colorScheme.surfaceContainerHighest
 
     val shimmerColors = listOf(
         baseColor,
-        phosphor,
+        sheen,
         highlightColor,
-        phosphor,
+        sheen,
         baseColor,
     )
 

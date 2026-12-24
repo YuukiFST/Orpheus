@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,12 +14,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -27,7 +28,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
@@ -35,8 +35,9 @@ import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.backup.model.PlaylistConflict
 import com.yuukifst.orpheus.data.backup.model.PlaylistConflictAction
 import com.yuukifst.orpheus.data.backup.model.PlaylistConflictMatchReason
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -62,32 +63,32 @@ fun PlaylistConflictResolveDialog(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(0.96f),
-            shape = TerminalCornerShape,
-            color = MaterialTheme.colorScheme.surface
+            shape = OrpheusButtonShape,
+            color = MaterialTheme.colorScheme.surfaceContainer
         ) {
             Scaffold(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 topBar = {
                     TopAppBar(
                         title = {
                             Text(
                                 text = stringResource(R.string.backup_playlist_conflicts_title),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleLarge
                             )
                         },
                         navigationIcon = {
-                            OrpheusFilledIconButton(
+                            IconButton(
                                 onClick = onBack,
                                 enabled = !inProgress
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = null
+                                    contentDescription = stringResource(R.string.auth_cd_back)
                                 )
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
                         )
                     )
                 },
@@ -95,7 +96,7 @@ fun PlaylistConflictResolveDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.sm),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (!allChosen) {
@@ -105,16 +106,12 @@ fun PlaylistConflictResolveDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
+                        OrpheusButton(
+                            onClick = { onConfirm(decisions.toMap()) },
+                            enabled = allChosen && !inProgress,
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
                         ) {
-                            TextButton(
-                                onClick = { onConfirm(decisions.toMap()) },
-                                enabled = allChosen && !inProgress
-                            ) {
-                                Text(stringResource(R.string.backup_playlist_conflicts_continue))
-                            }
+                            Text(stringResource(R.string.backup_playlist_conflicts_continue))
                         }
                     }
                 }
@@ -124,7 +121,7 @@ fun PlaylistConflictResolveDialog(
                         .fillMaxWidth()
                         .padding(padding),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.lg)
                 ) {
                     item {
                         Text(
@@ -157,71 +154,63 @@ private fun PlaylistConflictCard(
     enabled: Boolean,
     onSelect: (PlaylistConflictAction) -> Unit
 ) {
-    Surface(
-        shape = TerminalCornerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+        Text(
+            text = conflict.backupPlaylistName.ifBlank { conflict.backupPlaylistId },
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = stringResource(
+                R.string.backup_playlist_conflict_device_label,
+                conflict.devicePlaylistName
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = stringResource(
+                R.string.backup_playlist_conflict_backup_label,
+                conflict.backupPlaylistName
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = when (conflict.matchReason) {
+                PlaylistConflictMatchReason.ID ->
+                    stringResource(R.string.backup_playlist_conflict_match_id)
+                PlaylistConflictMatchReason.NAME ->
+                    stringResource(R.string.backup_playlist_conflict_match_name)
+            },
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FlowRow(
+            modifier = Modifier.padding(top = OrpheusSpacing.xxs),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = conflict.backupPlaylistName.ifBlank { conflict.backupPlaylistId },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+            ConflictActionChip(
+                label = stringResource(R.string.backup_playlist_action_merge),
+                selected = selected == PlaylistConflictAction.MERGE,
+                enabled = enabled,
+                onClick = { onSelect(PlaylistConflictAction.MERGE) }
             )
-            Text(
-                text = stringResource(
-                    R.string.backup_playlist_conflict_device_label,
-                    conflict.devicePlaylistName
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            ConflictActionChip(
+                label = stringResource(R.string.backup_playlist_action_replace),
+                selected = selected == PlaylistConflictAction.REPLACE,
+                enabled = enabled,
+                onClick = { onSelect(PlaylistConflictAction.REPLACE) }
             )
-            Text(
-                text = stringResource(
-                    R.string.backup_playlist_conflict_backup_label,
-                    conflict.backupPlaylistName
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            ConflictActionChip(
+                label = stringResource(R.string.backup_playlist_action_ignore),
+                selected = selected == PlaylistConflictAction.IGNORE,
+                enabled = enabled,
+                onClick = { onSelect(PlaylistConflictAction.IGNORE) }
             )
-            Text(
-                text = when (conflict.matchReason) {
-                    PlaylistConflictMatchReason.ID ->
-                        stringResource(R.string.backup_playlist_conflict_match_id)
-                    PlaylistConflictMatchReason.NAME ->
-                        stringResource(R.string.backup_playlist_conflict_match_name)
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ConflictActionChip(
-                    label = stringResource(R.string.backup_playlist_action_merge),
-                    selected = selected == PlaylistConflictAction.MERGE,
-                    enabled = enabled,
-                    onClick = { onSelect(PlaylistConflictAction.MERGE) }
-                )
-                ConflictActionChip(
-                    label = stringResource(R.string.backup_playlist_action_replace),
-                    selected = selected == PlaylistConflictAction.REPLACE,
-                    enabled = enabled,
-                    onClick = { onSelect(PlaylistConflictAction.REPLACE) }
-                )
-                ConflictActionChip(
-                    label = stringResource(R.string.backup_playlist_action_ignore),
-                    selected = selected == PlaylistConflictAction.IGNORE,
-                    enabled = enabled,
-                    onClick = { onSelect(PlaylistConflictAction.IGNORE) }
-                )
-            }
         }
     }
 }
@@ -237,6 +226,15 @@ private fun ConflictActionChip(
         selected = selected,
         onClick = onClick,
         enabled = enabled,
-        label = { Text(label) }
+        shape = OrpheusButtonShape,
+        border = null,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            labelColor = MaterialTheme.colorScheme.onSurface,
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+        ),
+        modifier = Modifier.height(44.dp),
+        label = { Text(label, style = MaterialTheme.typography.labelMedium) }
     )
 }

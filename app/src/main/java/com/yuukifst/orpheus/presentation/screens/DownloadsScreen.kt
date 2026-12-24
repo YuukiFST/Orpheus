@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,7 +39,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -141,23 +148,30 @@ fun DownloadsScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             Text(
                 text = stringResource(R.string.downloads_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
                 modifier = Modifier.padding(
-                    start = 24.dp,
-                    end = 24.dp,
-                    top = statusBarTopInset + 16.dp,
-                    bottom = 12.dp,
+                    start = OrpheusSpacing.md,
+                    end = OrpheusSpacing.md,
+                    top = statusBarTopInset + OrpheusSpacing.xs,
+                    bottom = OrpheusSpacing.xxs,
                 ),
             )
+            if (downloads.isNotEmpty()) {
+                Text(
+                    text = pluralStringResource(R.plurals.downloads_count, downloads.size, downloads.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xxs),
+                )
+            }
 
             if (loadedDownloads == null) {
             } else if (downloads.isEmpty() && queueState.isEmpty) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = OrpheusSpacing.lg),
-                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
                     OrpheusEmptyState(
                         title = stringResource(R.string.downloads_empty),
@@ -171,11 +185,9 @@ fun DownloadsScreen(
                     state = listState,
                     userScrollEnabled = !reorderableState.isAnyItemDragging,
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = bottomBarHeightDp + 16.dp,
+                        top = OrpheusSpacing.xs,
+                        bottom = bottomBarHeightDp + OrpheusSpacing.md,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     downloadQueueSections(
                         current = queueState.current,
@@ -247,44 +259,55 @@ private fun DownloadedTrackItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(TerminalCornerShape)
+            .heightIn(min = 64.dp)
             .clickable(onClick = onPlay)
-            .padding(8.dp),
+            .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SmartImage(
             model = track.thumbnailUrl,
             contentDescription = track.effectiveTitle,
             modifier = Modifier
-                .size(72.dp)
+                .size(48.dp)
                 .clip(TerminalCornerShape),
             targetSize = SmartImageYouTubeListTargetSize,
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = track.effectiveTitle,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = if (track.durationMs > 0L) {
-                    "${track.channelName} · ${formatDuration(track.durationMs)}"
-                } else {
-                    track.channelName
-                },
-                style = MaterialTheme.typography.bodyMedium,
+                text = track.channelName,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (track.durationMs > 0L) {
+            Text(
+                text = formatDuration(track.durationMs),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier
+                    .padding(start = OrpheusSpacing.sm)
+                    .widthIn(min = 36.dp),
+            )
+        }
         Box {
             IconButton(onClick = { showMenu = true }) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.downloads_cd_more_actions))
+                Icon(
+                    Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(R.string.downloads_cd_more_actions),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             DropdownMenu(expanded = showMenu, onDismissRequest = closeMenu) {
                 DropdownMenuItem(
@@ -340,13 +363,21 @@ private fun RenameDownloadDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.downloads_rename_title)) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        title = { Text(stringResource(R.string.downloads_rename_title), style = MaterialTheme.typography.titleLarge) },
         text = {
-            OutlinedTextField(
+            TextField(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text(stringResource(R.string.downloads_rename_label)) },
                 singleLine = true,
+                shape = OrpheusSearchBarShape,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Done,

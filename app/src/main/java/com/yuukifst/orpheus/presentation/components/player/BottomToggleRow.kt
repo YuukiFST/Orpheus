@@ -1,19 +1,21 @@
 package com.yuukifst.orpheus.presentation.components.player
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.presentation.components.ToggleSegmentButton
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
+/** Shuffle, repeat and favorite as plain icons; the ones that are on wear the accent. */
 @Composable
 fun BottomToggleRow(
     modifier: Modifier,
@@ -23,80 +25,58 @@ fun BottomToggleRow(
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: () -> Unit,
-    activeColorMain: Color = MaterialTheme.colorScheme.primary,
-    activeColorSecondary: Color = MaterialTheme.colorScheme.secondary,
-    activeColorTertiary: Color = MaterialTheme.colorScheme.tertiary,
-    onActiveColorMain: Color = MaterialTheme.colorScheme.onPrimary,
-    onActiveColorSecondary: Color = MaterialTheme.colorScheme.onSecondary,
-    onActiveColorTertiary: Color = MaterialTheme.colorScheme.onTertiary,
-    inactiveColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    inactiveContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer
+    activeColor: Color = MaterialTheme.colorScheme.primary,
+    inactiveColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val isFavorite = isFavoriteProvider()
-    val rowCorners = 60.dp
-
-    Box(
-        modifier = modifier.background(
-            color = containerColor,
-            shape = TerminalCornerShape
-        )
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
-                .clip(
-                    TerminalCornerShape
-                )
-                .background(Color.Transparent),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val commonModifier = Modifier.weight(1f)
+        PlayerToggleIcon(
+            iconId = R.drawable.rounded_shuffle_24,
+            contentDescription = "Shuffle",
+            active = isShuffleEnabled,
+            activeColor = activeColor,
+            inactiveColor = inactiveColor,
+            onClick = onShuffleToggle
+        )
+        PlayerToggleIcon(
+            iconId = if (repeatMode == Player.REPEAT_MODE_ONE) R.drawable.rounded_repeat_one_24 else R.drawable.rounded_repeat_24,
+            contentDescription = "Repeat",
+            active = repeatMode != Player.REPEAT_MODE_OFF,
+            activeColor = activeColor,
+            inactiveColor = inactiveColor,
+            onClick = onRepeatToggle
+        )
+        PlayerToggleIcon(
+            iconId = if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24,
+            contentDescription = "Favorite",
+            active = isFavorite,
+            activeColor = activeColor,
+            inactiveColor = inactiveColor,
+            onClick = onFavoriteToggle
+        )
+    }
+}
 
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = isShuffleEnabled,
-                activeColor = activeColorMain,
-                activeCornerRadius = rowCorners,
-                activeContentColor = onActiveColorMain,
-                inactiveColor = inactiveColor,
-                inactiveContentColor = inactiveContentColor,
-                onClick = onShuffleToggle,
-                iconId = R.drawable.rounded_shuffle_24,
-                contentDesc = "Shuffle"
-            )
-            val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
-            val repeatIcon = when (repeatMode) {
-                Player.REPEAT_MODE_ONE -> R.drawable.rounded_repeat_one_24
-                Player.REPEAT_MODE_ALL -> R.drawable.rounded_repeat_24
-                else -> R.drawable.rounded_repeat_24
-            }
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = repeatActive,
-                activeColor = activeColorSecondary,
-                activeCornerRadius = rowCorners,
-                activeContentColor = onActiveColorSecondary,
-                inactiveColor = inactiveColor,
-                inactiveContentColor = inactiveContentColor,
-                onClick = onRepeatToggle,
-                iconId = repeatIcon,
-                contentDesc = "Repeat"
-            )
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = isFavorite,
-                activeColor = activeColorTertiary,
-                activeCornerRadius = rowCorners,
-                activeContentColor = onActiveColorTertiary,
-                inactiveColor = inactiveColor,
-                inactiveContentColor = inactiveContentColor,
-                onClick = onFavoriteToggle,
-                iconId = if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24,
-                contentDesc = "Favorite"
-            )
-        }
+/** One 48 dp icon of a player row: accent while [active], quiet otherwise. */
+@Composable
+internal fun PlayerToggleIcon(
+    iconId: Int,
+    contentDescription: String,
+    active: Boolean,
+    activeColor: Color,
+    inactiveColor: Color,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
+        Icon(
+            painter = painterResource(iconId),
+            contentDescription = contentDescription,
+            tint = if (active) activeColor else inactiveColor
+        )
     }
 }

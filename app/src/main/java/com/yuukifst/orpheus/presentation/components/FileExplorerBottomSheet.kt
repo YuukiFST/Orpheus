@@ -2,7 +2,8 @@
 package com.yuukifst.orpheus.presentation.components
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -42,11 +43,14 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -136,7 +140,7 @@ fun FileExplorerDialog(
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                    color = MaterialTheme.colorScheme.surfaceContainer
                 ) {
                     FileExplorerContent(
                         currentPath = currentPath,
@@ -224,27 +228,18 @@ fun FileExplorerContent(
 
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 title = {
                     Text(
                         text = "Excluded folders",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 22.sp,
-                        ),
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 },
                 navigationIcon = {
-                    OrpheusFilledIconButton(
-                        modifier = Modifier.padding(start = 6.dp),
-                        onClick = onDismiss,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
+                    IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.presentation_batch_g_file_explorer_cd_close)
@@ -252,37 +247,33 @@ fun FileExplorerContent(
                     }
                 },
                 actions = {
-                    OrpheusFilledIconButton(
-                        modifier = Modifier.padding(end = 6.dp),
-                        onClick = onRefresh,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    ) {
+                    IconButton(onClick = onRefresh) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.presentation_batch_g_file_explorer_cd_refresh)
+                            contentDescription = stringResource(R.string.presentation_batch_g_file_explorer_cd_refresh),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                )
             )
         },
         contentWindowInsets = WindowInsets.systemBars,
         floatingActionButton = {
-            MediumExtendedFloatingActionButton(
-                modifier = Modifier.padding(end = 12.dp),
+            ExtendedFloatingActionButton(
                 onClick = onDone,
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                shape = TerminalCornerShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = OrpheusButtonShape,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Done,
                     contentDescription = stringResource(R.string.presentation_batch_g_file_explorer_cd_done),
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
                 Text(text = stringResource(R.string.presentation_batch_g_file_explorer_done))
             }
         }
@@ -291,7 +282,7 @@ fun FileExplorerContent(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(7.2.dp)
+            verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
         ) {
             if (availableStorages.size > 1) {
                 PrimaryTabRow(
@@ -319,7 +310,6 @@ fun FileExplorerContent(
                         ) {
                             Text(
                                 text = storage.displayName,
-                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -333,12 +323,11 @@ fun FileExplorerContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .padding(top = 10.dp)
-                    .padding(horizontal = 18.dp)
+                    .padding(horizontal = OrpheusSpacing.md)
             )
 
             FileExplorerHeader(
-                modifier = Modifier.padding(horizontal = 18.dp),
+                modifier = Modifier.padding(horizontal = OrpheusSpacing.xxs),
                 currentPath = currentPath,
                 rootDirectory = rootDirectory,
                 isAtRoot = isAtRoot,
@@ -348,9 +337,7 @@ fun FileExplorerContent(
             )
 
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 18.dp)
+                modifier = Modifier.weight(1f)
             ) {
                 AnimatedContent(
                     targetState = Triple(
@@ -373,16 +360,8 @@ fun FileExplorerContent(
 
                         else -> {
                             LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(
-                                        TerminalCornerShape
-                                    ),
-                                contentPadding = PaddingValues(
-                                    bottom = 24.dp,
-                                    end = if (listState.canScrollForward || listState.canScrollBackward) 24.dp else 0.dp
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = OrpheusSpacing.lg),
                                 state = listState
                             ) {
                                 items(children, key = { it.file.absolutePath }) { directoryEntry ->
@@ -402,21 +381,6 @@ fun FileExplorerContent(
                         }
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(30.dp)
-                        .background(
-                            brush = Brush.verticalGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    MaterialTheme.colorScheme.surfaceContainerLow
-                                )
-                            )
-                        )
-                )
-
                 ExpressiveScrollBar(
                     listState = listState,
                     modifier = Modifier
@@ -432,31 +396,8 @@ fun FileExplorerContent(
 }
 
 @Composable
-private fun ExplorerEmptyState(
-    text: String,
-    iconColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 36.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.FolderOff,
-            contentDescription = null,
-            tint = iconColor,
-            modifier = Modifier.size(64.dp)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-    }
+private fun ExplorerEmptyState(text: String) {
+    OrpheusEmptyState(title = text, size = OrpheusEmptyStateSize.Card)
 }
 
 @Composable
@@ -467,25 +408,24 @@ private fun ExplorerLoadingState(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 36.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
     ) {
-        ContainedLoadingIndicator()
-        Spacer(modifier = Modifier.height(12.dp))
+        CircularProgressIndicator(
+            modifier = Modifier.size(24.dp),
+            strokeWidth = 2.dp,
+            color = MaterialTheme.colorScheme.primary,
+        )
         Text(
             text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         if (supportingText != null) {
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = supportingText,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
             )
         }
     }
@@ -500,93 +440,52 @@ private fun FileExplorerItem(
     onNavigate: () -> Unit,
     onToggleAllowed: () -> Unit
 ) {
-    val containerColor = if (isBlocked) {
-        MaterialTheme.colorScheme.errorContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-
-    val contentColor = if (isBlocked) {
-        MaterialTheme.colorScheme.onErrorContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-    val badgeColor = if (isBlocked) {
-        MaterialTheme.colorScheme.onErrorContainer
-    } else {
-        MaterialTheme.colorScheme.secondary
-    }
+    val markColor = if (isBlocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(TerminalCornerShape)
-            .background(containerColor)
-            .clickable(enabled = true) { onNavigate() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .heightIn(min = 64.dp)
+            .clickable(onClick = onNavigate)
+            .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(TerminalCornerShape)
-                .background(containerColor),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Folder,
-                contentDescription = null,
-                tint = contentColor
-            )
-        }
+        Icon(
+            imageVector = Icons.Rounded.Folder,
+            contentDescription = null,
+            tint = markColor
+        )
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = displayName ?: file.name.ifEmpty { file.path },
                 style = MaterialTheme.typography.titleMedium,
-                color = contentColor,
+                color = if (isBlocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = file.absolutePath,
                 style = MaterialTheme.typography.bodySmall,
-                color = contentColor.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.StartEllipsis
             )
-            Spacer(
-                modifier = Modifier
-                    .height(6.dp)
-                    .fillMaxWidth()
-            )
-            Box(
-                modifier = Modifier
-                    .clip(TerminalCornerShape)
-                    .background(badgeColor.copy(alpha = 0.16f))
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = when {
-                        audioCount < 0 -> stringResource(R.string.ui_polish_4_scanning)
-                        audioCount == 1 -> "1 song"
-                        audioCount > 99 -> "99+ songs"
-                        else -> "$audioCount songs"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = badgeColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
 
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = contentColor
+        Text(
+            text = when {
+                audioCount < 0 -> stringResource(R.string.ui_polish_4_scanning)
+                audioCount == 1 -> "1 song"
+                audioCount > 99 -> "99+ songs"
+                else -> "$audioCount songs"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = 64.dp)
         )
 
         Column(
@@ -595,14 +494,14 @@ private fun FileExplorerItem(
         ) {
             Text(
                 text = stringResource(if (isBlocked) R.string.folder_state_excluded else R.string.folder_state_included),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isBlocked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelSmall,
+                color = markColor
             )
             RadioButton(
                 selected = isBlocked,
                 onClick = onToggleAllowed,
                 colors = RadioButtonDefaults.colors(
-                    selectedColor = MaterialTheme.colorScheme.onErrorContainer,
+                    selectedColor = MaterialTheme.colorScheme.error,
                     unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
@@ -656,12 +555,7 @@ private fun FileExplorerHeader(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!isAtRoot) {
-                IconButton(
-                    onClick = onNavigateUp,
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-                    )
-                ) {
+                IconButton(onClick = onNavigateUp) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.presentation_batch_g_file_explorer_cd_navigate_up),
@@ -727,15 +621,8 @@ private fun FileExplorerHeader(
                                     .clickable(enabled = !isLast) {
                                         if (isRoot) onNavigateHome() else onNavigateTo(file)
                                     }
-                                    .background(
-                                        color = if (isLast) {
-                                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceContainerHigh
-                                        },
-                                        shape = TerminalCornerShape
-                                    )
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .heightIn(min = 44.dp)
+                                    .padding(horizontal = OrpheusSpacing.xs)
                             ) {
                                 if (isRoot) {
                                     Icon(
@@ -749,9 +636,7 @@ private fun FileExplorerHeader(
                                 }
                                 Text(
                                     text = label,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = if (isLast) FontWeight.Bold else FontWeight.Normal
-                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = if (isLast) {
                                         MaterialTheme.colorScheme.onSurface
                                     } else {
@@ -767,7 +652,7 @@ private fun FileExplorerHeader(
                                     imageVector = Icons.Rounded.ChevronRight,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 6.dp, end = 2.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }

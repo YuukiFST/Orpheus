@@ -1,10 +1,7 @@
 package com.yuukifst.orpheus.presentation.screens
 import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,6 +48,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.LoadState
 import com.yuukifst.orpheus.R
+import timber.log.Timber
 import com.yuukifst.orpheus.presentation.components.ExpressiveScrollBar
 import com.yuukifst.orpheus.presentation.components.songFastScrollLabel
 import androidx.compose.ui.text.style.TextOverflow
@@ -210,11 +207,7 @@ fun LibrarySongsTab(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.library_error_loading_songs), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        error.localizedMessage ?: stringResource(R.string.error_unknown),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    LaunchedEffect(error) { Timber.w(error, "Library page failed to load") }
                     Spacer(modifier = Modifier.height(8.dp))
                     OrpheusButton(onClick = { songs.retry() }) {
                         Text(stringResource(R.string.library_retry), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -225,13 +218,8 @@ fun LibrarySongsTab(
         shouldShowInitialLoading -> {
             LazyColumn(
                 modifier = Modifier
-                    .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
-                    .clip(
-                        TerminalCornerShape
-                    )
                     .fillMaxSize(),
                 state = listState,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
             ) {
                 items(12, key = { "skeleton_song_$it" }) { index ->
@@ -263,7 +251,7 @@ fun LibrarySongsTab(
                     state = pullToRefreshState,
                     modifier = Modifier.fillMaxSize(),
                     indicator = {
-                        PullToRefreshDefaults.LoadingIndicator(
+                        PullToRefreshDefaults.Indicator(
                             state = pullToRefreshState,
                             isRefreshing = isRefreshing,
                             modifier = Modifier.align(Alignment.TopCenter)
@@ -272,14 +260,9 @@ fun LibrarySongsTab(
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         LazyColumn(
-                            modifier = Modifier
-                                .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
-                                .clip(
-                                    TerminalCornerShape
-                                ),
+                            modifier = Modifier,
                             state = listState,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
+                            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
                         ) {
                             items(
                                 count = songs.itemCount,
@@ -340,7 +323,7 @@ fun LibrarySongsTab(
                         ExpressiveScrollBar(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
-                                .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                                .padding(top = 16.dp, bottom = bottomPadding),
                             listState = listState,
                             dragLabelProvider = songFastScrollLabelProvider
                         )

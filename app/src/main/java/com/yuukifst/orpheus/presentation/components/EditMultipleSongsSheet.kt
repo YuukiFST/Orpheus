@@ -1,52 +1,38 @@
 package com.yuukifst.orpheus.presentation.components
 
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.presentation.components.CoverArtCropperDialog
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.media.CoverArtUpdate
 import com.yuukifst.orpheus.data.model.Song
-import androidx.compose.ui.graphics.ImageBitmap
-import android.net.Uri
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import kotlinx.collections.immutable.ImmutableList
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
 private data class MixedValueField<T>(
     val value: T?,
@@ -62,7 +48,6 @@ private fun <T> List<T?>.toMixedValueField(): MixedValueField<T> {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EditMultipleSongsSheet(
     visible: Boolean,
@@ -84,33 +69,15 @@ fun EditMultipleSongsSheet(
         coverArtUpdate: CoverArtUpdate?
     ) -> Unit
 ) {
-    val transitionState = remember { MutableTransitionState(false) }
-    transitionState.targetState = visible
-
-    if (transitionState.currentState || transitionState.targetState) {
-        Dialog(
-            onDismissRequest = onDismiss,
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false
-            )
-        ) {
-            AnimatedVisibility(
-                visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(OrpheusMotion.openTween()),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(OrpheusMotion.closeTween())
-            ) {
-                EditMultipleSongsContent(
-                    songs = songs,
-                    onDismiss = onDismiss,
-                    onSave = onSave
-                )
-            }
-        }
+    MetadataEditDialog(visible = visible, onDismiss = onDismiss) {
+        EditMultipleSongsContent(
+            songs = songs,
+            onDismiss = onDismiss,
+            onSave = onSave
+        )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EditMultipleSongsContent(
     songs: ImmutableList<Song>,
@@ -136,15 +103,16 @@ private fun EditMultipleSongsContent(
     val albumArtistField = remember(songs) { songs.map { it.albumArtist }.toMixedValueField() }
     val genreField = remember(songs) { songs.map { it.genre }.toMixedValueField() }
 
-    var title by remember { mutableStateOf<String?>(null) }
+    // Title, lyrics, track and disc number have no batch field; they stay null so every song keeps its own.
+    val title: String? = null
+    val lyrics: String? = null
+    val trackNumber: String? = null
+    val discNumber: String? = null
     var artist by remember { mutableStateOf<String?>(null) }
     var album by remember { mutableStateOf<String?>(null) }
     var albumArtist by remember { mutableStateOf<String?>(null) }
     var composer by remember { mutableStateOf<String?>(null) }
     var genre by remember { mutableStateOf<String?>(null) }
-    var lyrics by remember { mutableStateOf<String?>(null) }
-    var trackNumber by remember { mutableStateOf<String?>(null) }
-    var discNumber by remember { mutableStateOf<String?>(null) }
     var replayGainTrackGainDb by remember { mutableStateOf<String?>(null) }
     var replayGainAlbumGainDb by remember { mutableStateOf<String?>(null) }
     var coverArtUpdate by remember { mutableStateOf<CoverArtUpdate?>(null) }
@@ -163,19 +131,6 @@ private fun EditMultipleSongsContent(
         }
     }
 
-    val textFieldColors = TextFieldDefaults.colors(
-        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        focusedIndicatorColor = Color.Transparent,
-        unfocusedIndicatorColor = Color.Transparent,
-        disabledIndicatorColor = Color.Transparent,
-    )
-
-    val density = LocalDensity.current
-    val imeInsets = WindowInsets.ime
-    val isKeyboardVisible by remember { derivedStateOf { imeInsets.getBottom(density) > 0 } }
-
     if (showCoverArtCropper && pendingCoverArtUri != null) {
         CoverArtCropperDialog(
             sourceUri = pendingCoverArtUri!!,
@@ -193,426 +148,139 @@ private fun EditMultipleSongsContent(
         )
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        modifier = Modifier.padding(start = 10.dp),
-                        text = stringResource(R.string.batch_edit_toolbar_title, songs.size),
-                        style = MaterialTheme.typography.displaySmall
-                    )
-                }
+    val mixedValues = stringResource(R.string.batch_edit_mixed_values)
+    fun MixedValueField<String>.placeholder(): String = if (isMixed) mixedValues else value.orEmpty()
+    val decimalNext = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
+
+    MetadataEditScaffold(
+        title = stringResource(R.string.batch_edit_toolbar_title, songs.size),
+        onDismiss = onDismiss,
+        onSave = {
+            onSave(
+                songs,
+                title,
+                artist,
+                album,
+                albumArtist,
+                composer,
+                genre,
+                lyrics,
+                trackNumber?.toIntOrNull(),
+                discNumber?.toIntOrNull(),
+                replayGainTrackGainDb,
+                replayGainAlbumGainDb,
+                coverArtUpdate
             )
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets.statusBars
-    ) { innerPadding ->
-        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .imePadding(),
-                contentPadding = PaddingValues(
-                    top = innerPadding.calculateTopPadding() + 8.dp,
-                    bottom = if (isKeyboardVisible) 8.dp else (navBarBottom + 100.dp),
-                    start = 16.dp,
-                    end = 16.dp
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = TerminalCornerShape,
-                        tonalElevation = 2.dp,
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Rounded.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.batch_edit_info_message),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    BatchCoverArtEditorCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        songsCount = songs.size,
-                        preview = coverArtPreview,
-                        isDeleted = isCoverArtDeleted,
-                        onPickNewArt = {
-                            pickCoverArtLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        onDelete = {
-                            coverArtPreview = null
-                            isCoverArtDeleted = true
-                            coverArtUpdate = CoverArtUpdate(isDeletion = true)
-                        },
-                        onReset = {
-                            coverArtPreview = null
-                            coverArtUpdate = null
-                            isCoverArtDeleted = false
-                        }
-                    )
-                }
-
-                item {
-                    BatchEditField(
-                        value = artist ?: "",
-                        onValueChange = { artist = it.ifBlank { null } },
-                        label = stringResource(R.string.song_field_artist),
-                        placeholder = if (artistField.isMixed)
-                            stringResource(R.string.batch_edit_mixed_values)
-                        else
-                            artistField.value ?: "",
-                        icon = Icons.Rounded.Person,
-                        tint = MaterialTheme.colorScheme.primary,
-                        textFieldColors = textFieldColors
-                    )
-                }
-
-                item {
-                    BatchEditField(
-                        value = album ?: "",
-                        onValueChange = { album = it.ifBlank { null } },
-                        label = stringResource(R.string.song_field_album),
-                        placeholder = if (albumField.isMixed)
-                            stringResource(R.string.batch_edit_mixed_values)
-                        else
-                            albumField.value ?: "",
-                        icon = Icons.Rounded.Album,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        textFieldColors = textFieldColors
-                    )
-                }
-
-                item {
-                    BatchEditField(
-                        value = albumArtist ?: "",
-                        onValueChange = { albumArtist = it.ifBlank { null } },
-                        label = stringResource(R.string.song_field_album_artist),
-                        placeholder = if (albumArtistField.isMixed)
-                            stringResource(R.string.batch_edit_mixed_values)
-                        else
-                            albumArtistField.value ?: "",
-                        icon = Icons.Rounded.Person,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        textFieldColors = textFieldColors
-                    )
-                }
-
-                item {
-                    BatchEditField(
-                        value = genre ?: "",
-                        onValueChange = { genre = it.ifBlank { null } },
-                        label = stringResource(R.string.song_field_genre),
-                        placeholder = if (genreField.isMixed)
-                            stringResource(R.string.batch_edit_mixed_values)
-                        else
-                            genreField.value ?: "",
-                        icon = Icons.Rounded.Category,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        textFieldColors = textFieldColors
-                    )
-                }
-
-                item {
-                    BatchEditField(
-                        value = composer ?: "",
-                        onValueChange = { composer = it.ifBlank { null } },
-                        label = stringResource(R.string.song_field_composer),
-                        placeholder = stringResource(R.string.batch_edit_optional),
-                        icon = Icons.Rounded.MusicNote,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        textFieldColors = textFieldColors
-                    )
-                }
-
-                item {
-                    BatchEditField(
-                        value = replayGainTrackGainDb ?: "",
-                        onValueChange = { replayGainTrackGainDb = it.ifBlank { null } },
-                        label = stringResource(R.string.song_field_replaygain_track_db),
-                        placeholder = stringResource(R.string.placeholder_replaygain_track_example),
-                        icon = Icons.Rounded.RepeatOne,
-                        tint = MaterialTheme.colorScheme.primary,
-                        textFieldColors = textFieldColors,
-                        keyboardType = KeyboardType.Decimal
-                    )
-                }
-
-                item {
-                    BatchEditField(
-                        value = replayGainAlbumGainDb ?: "",
-                        onValueChange = { replayGainAlbumGainDb = it.ifBlank { null } },
-                        label = stringResource(R.string.song_field_replaygain_album_db),
-                        placeholder = stringResource(R.string.placeholder_replaygain_album_example),
-                        icon = Icons.Rounded.Repeat,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        textFieldColors = textFieldColors,
-                        keyboardType = KeyboardType.Decimal
-                    )
-                }
-            }
-
-            AnimatedVisibility(
-                visible = !isKeyboardVisible,
-                enter = slideInVertically { it } + fadeIn(),
-                exit = slideOutVertically { it } + fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = innerPadding.calculateBottomPadding() + 24.dp)
-            ) {
-                HorizontalFloatingToolbar(
-                    expandedShadowElevation = 0.dp,
-                    colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                        toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
-                    expanded = true,
-                    scrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
-                        exitDirection = FloatingToolbarExitDirection.Bottom
-                    ),
-                    content = {
-                        OrpheusFilledTonalButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.height(48.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        ) {
-                            Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        OrpheusButton(
-                            onClick = {
-                                onSave(
-                                    songs,
-                                    title,
-                                    artist,
-                                    album,
-                                    albumArtist,
-                                    composer,
-                                    genre,
-                                    lyrics,
-                                    trackNumber?.toIntOrNull(),
-                                    discNumber?.toIntOrNull(),
-                                    replayGainTrackGainDb,
-                                    replayGainAlbumGainDb,
-                                    coverArtUpdate
-                                )
-                            },
-                            modifier = Modifier.height(48.dp)
-                        ) {
-                            Text(stringResource(R.string.action_save))
-                        }
-                    }
-                )
-            }
         }
-    }
-}
-
-@Composable
-private fun BatchEditField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    placeholder: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: Color,
-    textFieldColors: TextFieldColors,
-    keyboardType: KeyboardType = KeyboardType.Text
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            modifier = Modifier.padding(start = 4.dp),
-            text = label,
-            color = tint,
-            style = MaterialTheme.typography.labelLarge
-        )
-        OutlinedTextField(
-            value = value,
-            shape = TerminalCornerShape,
-            colors = textFieldColors,
-            onValueChange = onValueChange,
-            placeholder = { Text(placeholder) },
-            leadingIcon = { Icon(icon, tint = tint, contentDescription = label) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType)
-        )
-    }
-}
-
-@Composable
-private fun BatchCoverArtEditorCard(
-    modifier: Modifier = Modifier,
-    songsCount: Int,
-    preview: ImageBitmap?,
-    isDeleted: Boolean,
-    onPickNewArt: () -> Unit,
-    onDelete: () -> Unit,
-    onReset: () -> Unit,
-) {
-    Surface(
-        modifier = modifier,
-        shape = TerminalCornerShape,
-        tonalElevation = 6.dp,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
+        item(key = "info") {
             Text(
-                text = stringResource(R.string.batch_edit_cover_art_heading),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                val cropSize = minOf(maxWidth, 220.dp)
-                Box(
-                    modifier = Modifier
-                        .size(cropSize)
-                        .clip(TerminalCornerShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                    contentAlignment = Alignment.Center
-                ) {
-                    when {
-                        isDeleted -> {
-                            Icon(
-                                painter = painterResource(id = R.drawable.rounded_music_note_24),
-                                contentDescription = null,
-                                modifier = Modifier.size(72.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        preview != null -> {
-                            Image(
-                                bitmap = preview,
-                                contentDescription = stringResource(R.string.cd_cover_art_preview),
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
-
-                        else -> {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PhotoLibrary,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(72.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = stringResource(R.string.batch_edit_multiple_covers),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color.Transparent,
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.25f),
-                                    )
-                                )
-                            )
-                    )
-                }
-            }
-
-            Text(
-                text = stringResource(R.string.batch_edit_cover_art_hint, songsCount),
+                text = stringResource(R.string.batch_edit_info_message),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                modifier = Modifier.padding(horizontal = OrpheusSpacing.xxs)
             )
+        }
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+        item(key = "cover") {
+            CoverArtEditorRow(
+                heading = stringResource(R.string.batch_edit_cover_art_heading),
+                changeLabel = stringResource(R.string.batch_edit_set_cover_art),
+                removeLabel = stringResource(R.string.batch_edit_remove_all_art),
+                canReset = coverArtPreview != null || isCoverArtDeleted,
+                onPickNewArt = {
+                    pickCoverArtLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                onRemove = {
+                    coverArtPreview = null
+                    isCoverArtDeleted = true
+                    coverArtUpdate = CoverArtUpdate(isDeletion = true)
+                },
+                onReset = {
+                    coverArtPreview = null
+                    coverArtUpdate = null
+                    isCoverArtDeleted = false
+                }
             ) {
-                OrpheusFilledTonalButton(onClick = onPickNewArt) {
-                    Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(
-                        stringResource(R.string.batch_edit_set_cover_art),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                val preview = coverArtPreview
+                when {
+                    isCoverArtDeleted -> CoverArtPlaceholderIcon()
+                    preview != null -> Image(
+                        bitmap = preview,
+                        contentDescription = stringResource(R.string.cd_cover_art_preview),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    else -> Icon(
+                        imageVector = Icons.Rounded.PhotoLibrary,
+                        contentDescription = stringResource(R.string.batch_edit_multiple_covers),
+                        modifier = Modifier.size(40.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+        }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-                ) {
-                    if (preview != null || isDeleted) {
-                        OrpheusTextButton(onClick = onReset) {
-                            Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                            Text(
-                                stringResource(R.string.action_reset),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    } else {
-                        OrpheusFilledTonalButton(
-                            onClick = onDelete,
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        ) {
-                            Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                            Text(
-                                stringResource(R.string.batch_edit_remove_all_art),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
+        item(key = "artist") {
+            MetadataField(
+                value = artist ?: "",
+                onValueChange = { artist = it.ifBlank { null } },
+                label = stringResource(R.string.song_field_artist),
+                placeholder = artistField.placeholder()
+            )
+        }
+        item(key = "album") {
+            MetadataField(
+                value = album ?: "",
+                onValueChange = { album = it.ifBlank { null } },
+                label = stringResource(R.string.song_field_album),
+                placeholder = albumField.placeholder()
+            )
+        }
+        item(key = "albumArtist") {
+            MetadataField(
+                value = albumArtist ?: "",
+                onValueChange = { albumArtist = it.ifBlank { null } },
+                label = stringResource(R.string.song_field_album_artist),
+                placeholder = albumArtistField.placeholder()
+            )
+        }
+        item(key = "genre") {
+            MetadataField(
+                value = genre ?: "",
+                onValueChange = { genre = it.ifBlank { null } },
+                label = stringResource(R.string.song_field_genre),
+                placeholder = genreField.placeholder()
+            )
+        }
+        item(key = "composer") {
+            MetadataField(
+                value = composer ?: "",
+                onValueChange = { composer = it.ifBlank { null } },
+                label = stringResource(R.string.song_field_composer),
+                placeholder = stringResource(R.string.batch_edit_optional)
+            )
+        }
+        item(key = "replayGain") {
+            Row(horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)) {
+                MetadataField(
+                    value = replayGainTrackGainDb ?: "",
+                    onValueChange = { replayGainTrackGainDb = it.ifBlank { null } },
+                    label = stringResource(R.string.song_field_replaygain_track_db),
+                    placeholder = stringResource(R.string.placeholder_replaygain_track_example),
+                    keyboardOptions = decimalNext,
+                    modifier = Modifier.weight(1f)
+                )
+                MetadataField(
+                    value = replayGainAlbumGainDb ?: "",
+                    onValueChange = { replayGainAlbumGainDb = it.ifBlank { null } },
+                    label = stringResource(R.string.song_field_replaygain_album_db),
+                    placeholder = stringResource(R.string.placeholder_replaygain_album_example),
+                    keyboardOptions = decimalNext,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }

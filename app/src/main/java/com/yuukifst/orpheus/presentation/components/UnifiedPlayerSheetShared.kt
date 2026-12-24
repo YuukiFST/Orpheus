@@ -1,11 +1,7 @@
-@file:kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.yuukifst.orpheus.presentation.components
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,36 +14,40 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.CircularWavyProgressIndicator
-import com.yuukifst.orpheus.presentation.components.player.MorphingPlayPauseIcon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Song
+import com.yuukifst.orpheus.presentation.components.player.MorphingPlayPauseIcon
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.ui.theme.terminalAccentLine
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 // Dynamic, not static: the scheme is lerped every frame on song change, and a static local would recompose the whole sheet.
 internal val LocalMaterialTheme = compositionLocalOf<ColorScheme> { error("No ColorScheme provided") }
 
-val MiniPlayerHeight = 72.dp
+val MiniPlayerHeight = 64.dp
 const val ANIMATION_DURATION_MS = OrpheusMotion.DurationFast
-val MiniPlayerBottomSpacer = OrpheusSpacing.xs
 
+/** The mini player sits on the navigation, so the two read as one dock. */
+val MiniPlayerBottomSpacer = 0.dp
+
+/** The mini player: it shares the dock's colors with the navigation, not the player's artwork scheme. */
 @Composable
 internal fun MiniPlayerContentInternal(
     song: Song,
@@ -57,27 +57,20 @@ internal fun MiniPlayerContentInternal(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
-    canScroll: Boolean = true
 ) {
+    val colors = MaterialTheme.colorScheme
     val hapticFeedback = LocalHapticFeedback.current
-
-    val previousInteraction = remember { MutableInteractionSource() }
-    val playPauseInteraction = remember { MutableInteractionSource() }
-    val nextInteraction = remember { MutableInteractionSource() }
-    val miniPlayerIndication = remember { ripple(bounded = false) }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(MiniPlayerHeight)
-            .terminalAccentLine()
-            .padding(horizontal = OrpheusSpacing.sm),
+            .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val albumArtModel = song.albumArtUriString?.takeIf { it.isNotBlank() }
         Box(contentAlignment = Alignment.Center) {
             SmartImage(
-                model = albumArtModel,
+                model = song.albumArtUriString?.takeIf { it.isNotBlank() },
                 contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
                 shape = TerminalCornerShape,
                 targetSize = SmartImageListTargetSize,
@@ -86,104 +79,76 @@ internal fun MiniPlayerContentInternal(
                 modifier = Modifier.size(44.dp)
             )
             if (isPreparingPlayback) {
-                CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = colors.primary,
+                    strokeWidth = 2.dp
+                )
             }
         }
         Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.Center
-        ) {
-            val titleStyle = MaterialTheme.typography.titleSmall.copy(
-                fontWeight = FontWeight.SemiBold,
-                color = LocalMaterialTheme.current.onPrimaryContainer
-            )
-            val artistStyle = MaterialTheme.typography.bodySmall.copy(
-                color = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.7f)
-            )
-
-            AutoScrollingText(
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
                 text = song.title,
-                style = titleStyle,
-                gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
-                canScroll = canScroll
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            AutoScrollingText(
+            Text(
                 text = song.displayArtist,
-                style = artistStyle,
-                gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
-                canScroll = canScroll
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
-
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(TerminalCornerShape)
-                .background(LocalMaterialTheme.current.onPrimary)
-                .clickable(
-                    interactionSource = previousInteraction,
-                    indication = miniPlayerIndication,
-                    enabled = true
-                ) {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onPrevious()
-                },
-            contentAlignment = Alignment.Center
+        Spacer(modifier = Modifier.width(OrpheusSpacing.xxs))
+        MiniPlayerIconButton(
+            onClick = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onPrevious()
+            }
         ) {
             Icon(
                 imageVector = Icons.Rounded.SkipPrevious,
                 contentDescription = stringResource(R.string.previous_track),
-                tint = LocalMaterialTheme.current.primary,
-                modifier = Modifier.size(22.dp)
+                tint = colors.onSurface,
+                modifier = Modifier.size(24.dp)
             )
         }
-
-        Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
-
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(TerminalCornerShape)
-                .background(LocalMaterialTheme.current.primary)
-                .clickable(
-                    interactionSource = playPauseInteraction,
-                    indication = miniPlayerIndication,
-                    enabled = true
-                ) {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onPlayPause()
-                },
-            contentAlignment = Alignment.Center
+        MiniPlayerIconButton(
+            onClick = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onPlayPause()
+            }
         ) {
-            MorphingPlayPauseIcon(
-                isPlaying = isPlaying,
-                tint = LocalMaterialTheme.current.onPrimary,
-                size = 22.dp
-            )
+            MorphingPlayPauseIcon(isPlaying = isPlaying, tint = colors.onSurface, size = 24.dp)
         }
-
-        Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
-
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(TerminalCornerShape)
-                .background(LocalMaterialTheme.current.onPrimary)
-                .clickable(
-                    interactionSource = nextInteraction,
-                    indication = miniPlayerIndication,
-                    enabled = true
-                ) { onNext() },
-            contentAlignment = Alignment.Center
-        ) {
+        MiniPlayerIconButton(onClick = onNext) {
             Icon(
                 imageVector = Icons.Rounded.SkipNext,
                 contentDescription = stringResource(R.string.next_track),
-                tint = LocalMaterialTheme.current.primary,
-                modifier = Modifier.size(22.dp)
+                tint = colors.onSurface,
+                modifier = Modifier.size(24.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun MiniPlayerIconButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = false, radius = 22.dp),
+                role = Role.Button,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
     }
 }

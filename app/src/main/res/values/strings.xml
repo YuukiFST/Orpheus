@@ -159,29 +159,27 @@
     <string name="sleep_timer_ui_title">Sleep timer</string>
     <string name="sleep_timer_ui_slider_label_timer">Timer</string>
     <string name="sleep_timer_ui_end_of_current_track">End of current track</string>
-    <string name="sleep_timer_ui_custom_time">Custom time</string>
+    <string name="sleep_timer_ui_custom_time">Custom time…</string>
     <string name="sleep_timer_ui_cancel_timer">Cancel timer</string>
     <string name="sleep_timer_ui_set_custom_duration">Set custom duration</string>
     <string name="sleep_timer_ui_play_count_label">Play count: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 time</string>
-    <string name="cd_switch_on">Switch on</string>
     <string name="ui_format_percent_d">%1$d%%</string>
     <string name="backup_manifest_schema_v">v%1$d</string>
     <string name="backup_manifest_device_line">%1$s %2$s</string>
 
-    <string name="batch_edit_toolbar_title">Edit %d Songs</string>
-    <string name="batch_edit_info_message">Only modified fields will be updated. Leave fields empty to keep existing values.</string>
-    <string name="batch_edit_mixed_values">(Mixed values)</string>
-    <string name="batch_edit_optional">(Optional - leave empty to skip)</string>
+    <string name="batch_edit_toolbar_title">Edit %d songs</string>
+    <string name="batch_edit_info_message">Only the fields you fill in change; empty ones keep each song\'s value.</string>
+    <string name="batch_edit_mixed_values">Mixed values</string>
+    <string name="batch_edit_optional">Leave empty to skip</string>
     <string name="batch_edit_success">Successfully updated %d songs</string>
     <string name="batch_edit_partial_success">Updated %1$d of %2$d songs. Some files could not be edited.</string>
     <string name="batch_edit_failed">Failed to update songs</string>
 
-    <string name="batch_edit_cover_art_heading">Batch Cover Art</string>
-    <string name="batch_edit_cover_art_hint">This will replace the cover art for all %d selected songs</string>
-    <string name="batch_edit_set_cover_art">Set Cover Art for All</string>
-    <string name="batch_edit_remove_all_art">Remove All Cover Art</string>
-    <string name="batch_edit_multiple_covers">(Multiple different covers)</string>
+    <string name="batch_edit_cover_art_heading">Cover art</string>
+    <string name="batch_edit_set_cover_art">Set for all songs</string>
+    <string name="batch_edit_remove_all_art">Remove from all songs</string>
+    <string name="batch_edit_multiple_covers">Different covers</string>
 
     <string name="player_error_skipping">Couldn\'t play this track — skipping</string>
     <string name="sync_failed_toast">Library sync failed. Pull down to refresh and try again.</string>

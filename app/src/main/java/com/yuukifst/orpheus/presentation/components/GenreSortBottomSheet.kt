@@ -1,6 +1,7 @@
 package com.yuukifst.orpheus.presentation.components
 
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,29 +11,28 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SortByAlpha
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.viewmodel.SortOption
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,92 +43,72 @@ fun GenreSortBottomSheet(
     onShuffle: () -> Unit,
     headerContent: @Composable (() -> Unit)? = null
 ) {
-    val sheetState = rememberModalSheetState(
-    )
+    val sheetState = rememberModalSheetState()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = TerminalCornerShape
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 48.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.presentation_batch_g_genre_sort_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+        Column(modifier = Modifier.padding(bottom = OrpheusSpacing.lg)) {
+            Text(
+                text = stringResource(R.string.presentation_batch_g_genre_sort_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs)
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            OrpheusButton(
+                onClick = onShuffle,
+                modifier = Modifier
+                    .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs)
+                    .fillMaxWidth()
+                    .height(48.dp)
             ) {
-                OrpheusButton(
-                    onClick = onShuffle,
-                    modifier = Modifier.weight(1f).height(56.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    shape = TerminalCornerShape
-                ) {
-                    Icon(Icons.Rounded.Shuffle, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.presentation_batch_g_genre_sort_shuffle),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
+                Text(
+                    text = stringResource(R.string.presentation_batch_g_genre_sort_shuffle),
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
 
             if (headerContent != null) {
-                Spacer(modifier = Modifier.height(16.dp))
-                headerContent()
+                Column(modifier = Modifier.padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs)) {
+                    headerContent()
+                }
             }
-
-            Spacer(modifier = Modifier.height(32.dp))
 
             Text(
                 text = stringResource(R.string.presentation_batch_g_genre_sort_by),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 12.dp)
+                modifier = Modifier.padding(
+                    start = OrpheusSpacing.md,
+                    end = OrpheusSpacing.md,
+                    top = OrpheusSpacing.md,
+                    bottom = OrpheusSpacing.xxs
+                )
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SortOptionCard(
-                    text = stringResource(R.string.presentation_batch_g_genre_sort_artist),
-                    icon = Icons.Rounded.Person,
-                    isSelected = currentSort == SortOption.ARTIST,
-                    onClick = { onSortSelected(SortOption.ARTIST) }
-                )
-                SortOptionCard(
-                    text = stringResource(R.string.presentation_batch_g_genre_sort_album),
-                    icon = Icons.Rounded.Album,
-                    isSelected = currentSort == SortOption.ALBUM,
-                    onClick = { onSortSelected(SortOption.ALBUM) }
-                )
-                SortOptionCard(
-                    text = stringResource(R.string.presentation_batch_g_genre_sort_title_opt),
-                    icon = Icons.Rounded.SortByAlpha,
-                    isSelected = currentSort == SortOption.TITLE,
-                    onClick = { onSortSelected(SortOption.TITLE) }
-                )
-            }
+            SortOptionCard(
+                text = stringResource(R.string.presentation_batch_g_genre_sort_artist),
+                icon = Icons.Rounded.Person,
+                isSelected = currentSort == SortOption.ARTIST,
+                onClick = { onSortSelected(SortOption.ARTIST) }
+            )
+            SortOptionCard(
+                text = stringResource(R.string.presentation_batch_g_genre_sort_album),
+                icon = Icons.Rounded.Album,
+                isSelected = currentSort == SortOption.ALBUM,
+                onClick = { onSortSelected(SortOption.ALBUM) }
+            )
+            SortOptionCard(
+                text = stringResource(R.string.presentation_batch_g_genre_sort_title_opt),
+                icon = Icons.Rounded.SortByAlpha,
+                isSelected = currentSort == SortOption.TITLE,
+                onClick = { onSortSelected(SortOption.TITLE) }
+            )
         }
     }
 }
@@ -140,44 +120,35 @@ fun SortOptionCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-    val contentColor = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+    val contentColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
 
-    Surface(
-        onClick = onClick,
-        color = containerColor,
-        shape = TerminalCornerShape,
-        modifier = Modifier.fillMaxWidth().height(64.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = OrpheusSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)
     ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (isSelected) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            color = contentColor,
+            modifier = Modifier.weight(1f)
+        )
+        if (isSelected) {
             Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(24.dp)
+                imageVector = Icons.Rounded.Check,
+                contentDescription = stringResource(R.string.presentation_batch_g_cd_selected),
+                tint = contentColor
             )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Text(
-                text = text,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = contentColor,
-                modifier = Modifier.weight(1f)
-            )
-
-            if (isSelected) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = stringResource(R.string.presentation_batch_g_cd_selected),
-                    tint = contentColor
-                )
-            }
         }
     }
 }

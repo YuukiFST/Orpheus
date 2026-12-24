@@ -35,4 +35,8 @@
     <string name="downloads_cd_queued">Queued for download</string>
     <string name="downloads_cd_downloading">Downloading</string>
     <string name="downloads_cd_downloaded">Downloaded</string>
+    <plurals name="downloads_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
 </resources>

@@ -2,62 +2,50 @@ package com.yuukifst.orpheus.presentation.screens
 
 import android.text.format.Formatter
 import androidx.annotation.OptIn
-import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Speaker
-import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -69,6 +57,7 @@ import androidx.navigation.NavController
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
+import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import com.yuukifst.orpheus.presentation.viewmodel.AudioCapabilities
 import com.yuukifst.orpheus.presentation.viewmodel.AudioOutputCategory
 import com.yuukifst.orpheus.presentation.viewmodel.DeviceCapabilitiesState
@@ -78,12 +67,10 @@ import com.yuukifst.orpheus.presentation.viewmodel.FormatSupportInfo
 import com.yuukifst.orpheus.presentation.viewmodel.LocalMusicStorageSummary
 import com.yuukifst.orpheus.presentation.viewmodel.MemorySummary
 import com.yuukifst.orpheus.presentation.viewmodel.PlaybackCompatibilitySummary
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import kotlin.math.roundToInt
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 
 @OptIn(UnstableApi::class)
-@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DeviceCapabilitiesScreen(
     navController: NavController,
@@ -110,7 +97,7 @@ fun DeviceCapabilitiesScreen(
                     .padding(top = currentTopBarHeightDp),
                 contentAlignment = Alignment.Center
             ) {
-                ContainedLoadingIndicator()
+                CircularProgressIndicator()
             }
         } else {
             DeviceCapabilitiesContent(
@@ -143,16 +130,15 @@ private fun DeviceCapabilitiesContent(
     LazyColumn(
         state = lazyListState,
         contentPadding = PaddingValues(
-            top = topPadding + 8.dp,
-            start = 16.dp,
-            end = 16.dp,
-            bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+            top = topPadding,
+            start = OrpheusSpacing.md,
+            end = OrpheusSpacing.md,
+            bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + OrpheusSpacing.md
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
     ) {
-        item {
-            PlaybackReadinessCard(
+        item(key = "readiness") {
+            PlaybackReadiness(
                 audioCapabilities = state.audioCapabilities,
                 storageSummary = state.storageSummary,
                 playbackCompatibility = state.playbackCompatibility
@@ -160,14 +146,14 @@ private fun DeviceCapabilitiesContent(
         }
 
         state.storageSummary?.let { storage ->
-            item {
-                LocalMusicStorageCard(storageSummary = storage)
+            item(key = "storage") {
+                LocalMusicStorageSection(storageSummary = storage)
             }
         }
 
         state.audioCapabilities?.let { audio ->
-            item {
-                PlaybackPathCard(
+            item(key = "playback_path") {
+                PlaybackPathSection(
                     audioCapabilities = audio,
                     memorySummary = state.memorySummary,
                     exoPlayerInfo = state.exoPlayerInfo
@@ -176,28 +162,48 @@ private fun DeviceCapabilitiesContent(
         }
 
         if (state.formatSupport.isNotEmpty()) {
-            item {
-                FormatCompatibilityCard(
-                    formats = state.formatSupport,
-                    playbackCompatibility = state.playbackCompatibility
-                )
+            item(key = "formats_heading") {
+                SectionHeading(stringResource(R.string.device_capabilities_formats_title))
+            }
+            items(state.formatSupport.size, key = { "format_${state.formatSupport[it].label}_$it" }) { index ->
+                FormatSupportRow(format = state.formatSupport[index])
+            }
+            state.playbackCompatibility?.let { compatibility ->
+                item(key = "formats_summary") {
+                    val supported = stringResource(
+                        R.string.device_capabilities_formats_supported_count,
+                        compatibility.supportedLibrarySongCount
+                    )
+                    val unknown = if (compatibility.unknownFormatSongCount > 0) {
+                        stringResource(R.string.device_capabilities_formats_unknown_count, compatibility.unknownFormatSongCount)
+                    } else {
+                        null
+                    }
+                    Text(
+                        text = listOfNotNull(supported, unknown).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = OrpheusSpacing.xs)
+                    )
+                }
             }
         }
 
         state.playbackCompatibility?.let { compatibility ->
-            item {
-                PlaybackFindingsCard(compatibility = compatibility)
+            item(key = "findings") {
+                PlaybackFindingsSection(compatibility = compatibility)
             }
         }
 
-        item {
-            DeviceInfoPanel(deviceInfo = state.deviceInfo)
+        item(key = "device_info") {
+            DeviceInfoSection(deviceInfo = state.deviceInfo)
         }
     }
 }
 
+/** The verdict in the theme's voice and three counts under it, on the page. */
 @Composable
-private fun PlaybackReadinessCard(
+private fun PlaybackReadiness(
     audioCapabilities: AudioCapabilities?,
     storageSummary: LocalMusicStorageSummary?,
     playbackCompatibility: PlaybackCompatibilitySummary?
@@ -205,90 +211,83 @@ private fun PlaybackReadinessCard(
     val needsReview = playbackCompatibility?.let {
         it.unsupportedLibrarySongCount > 0 || it.resampledLocalSongCount > 0
     } ?: false
-    val containerColor = if (needsReview) {
-        MaterialTheme.colorScheme.errorContainer
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    }
-    val contentColor = if (needsReview) {
-        MaterialTheme.colorScheme.onErrorContainer
-    } else {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = TerminalCornerShape,
-        color = containerColor
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StatusIcon(
-                    icon = if (needsReview) Icons.Rounded.Warning else Icons.Rounded.CheckCircle,
-                    containerColor = contentColor.copy(alpha = 0.12f),
-                    contentColor = contentColor
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (needsReview) {
-                            stringResource(R.string.device_capabilities_review_title)
-                        } else {
-                            stringResource(R.string.device_capabilities_ready_title)
-                        },
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = contentColor,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                }
-            }
+    val unknown = stringResource(R.string.device_capabilities_unknown_short)
 
-            Row(
-                modifier = Modifier.height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                HeroMetricTile(
-                    label = stringResource(R.string.device_capabilities_metric_formats),
-                    value = audioCapabilities?.supportedCodecs
-                        ?.flatMap { it.supportedTypes }
-                        ?.distinct()
-                        ?.size
-                        ?.toString()
-                        ?: stringResource(R.string.device_capabilities_unknown_short),
-                    modifier = Modifier.weight(1f),
-                    containerColor = contentColor.copy(alpha = 0.10f),
-                    contentColor = contentColor
-                )
-                HeroMetricTile(
-                    label = stringResource(R.string.device_capabilities_metric_hw_decoders),
-                    value = audioCapabilities?.supportedCodecs
-                        ?.count { it.isHardwareAccelerated }
-                        ?.toString()
-                        ?: stringResource(R.string.device_capabilities_unknown_short),
-                    modifier = Modifier.weight(1f),
-                    containerColor = contentColor.copy(alpha = 0.10f),
-                    contentColor = contentColor
-                )
-                HeroMetricTile(
-                    label = stringResource(R.string.device_capabilities_metric_local_music),
-                    value = storageSummary?.localSongCount?.toString()
-                        ?: stringResource(R.string.device_capabilities_unknown_short),
-                    modifier = Modifier.weight(1f),
-                    containerColor = contentColor.copy(alpha = 0.10f),
-                    contentColor = contentColor
-                )
-            }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = OrpheusSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (needsReview) Icons.Rounded.Warning else Icons.Rounded.CheckCircle,
+                contentDescription = null,
+                tint = if (needsReview) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = if (needsReview) {
+                    stringResource(R.string.device_capabilities_review_title)
+                } else {
+                    stringResource(R.string.device_capabilities_ready_title)
+                },
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() }
+            )
+        }
+
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Metric(
+                label = stringResource(R.string.device_capabilities_metric_formats),
+                value = audioCapabilities?.supportedCodecs
+                    ?.flatMap { it.supportedTypes }
+                    ?.distinct()
+                    ?.size
+                    ?.toString()
+                    ?: unknown,
+                modifier = Modifier.weight(1f)
+            )
+            Metric(
+                label = stringResource(R.string.device_capabilities_metric_hw_decoders),
+                value = audioCapabilities?.supportedCodecs
+                    ?.count { it.isHardwareAccelerated }
+                    ?.toString()
+                    ?: unknown,
+                modifier = Modifier.weight(1f)
+            )
+            Metric(
+                label = stringResource(R.string.device_capabilities_metric_local_music),
+                value = storageSummary?.localSongCount?.toString() ?: unknown,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
 
 @Composable
-private fun LocalMusicStorageCard(
+private fun Metric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(end = OrpheusSpacing.sm), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun LocalMusicStorageSection(
     storageSummary: LocalMusicStorageSummary
 ) {
     val context = LocalContext.current
@@ -301,170 +300,115 @@ private fun LocalMusicStorageCard(
     val totalSize = remember(storageSummary.deviceTotalBytes) {
         Formatter.formatShortFileSize(context, storageSummary.deviceTotalBytes)
     }
-    val musicPercent = storagePercentLabel(storageSummary.localMusicStorageFraction)
-    val usedPercent = storagePercentLabel(storageSummary.deviceUsedFraction)
 
-    CapabilityCard(
-        title = stringResource(R.string.device_capabilities_storage_title),
-        icon = Icons.Rounded.Storage
-    ) {
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            InfoTile(
-                label = stringResource(R.string.device_capabilities_storage_music_size),
-                value = musicSize,
-                supporting = stringResource(
-                    R.string.device_capabilities_storage_music_count,
-                    storageSummary.localSongCount
+    Column {
+        SectionHeading(stringResource(R.string.device_capabilities_storage_title))
+        ReadoutRow(
+            label = stringResource(R.string.device_capabilities_storage_music_size),
+            value = musicSize,
+            supporting = stringResource(R.string.device_capabilities_storage_music_count, storageSummary.localSongCount)
+        )
+        ReadoutRow(
+            label = stringResource(R.string.device_capabilities_storage_available),
+            value = availableSize,
+            supporting = stringResource(R.string.device_capabilities_storage_total, totalSize)
+        )
+        ProgressReadout(
+            label = stringResource(R.string.device_capabilities_storage_music_footprint),
+            value = storagePercentLabel(storageSummary.localMusicStorageFraction),
+            progress = storageSummary.localMusicStorageFraction
+        )
+        ProgressReadout(
+            label = stringResource(R.string.device_capabilities_storage_device_used),
+            value = storagePercentLabel(storageSummary.deviceUsedFraction),
+            progress = storageSummary.deviceUsedFraction,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (storageSummary.cloudSongCount > 0) {
+            NoteLine(
+                text = stringResource(R.string.device_capabilities_storage_cloud_count, storageSummary.cloudSongCount)
+            )
+        }
+        if (storageSummary.unavailableLocalFileCount > 0) {
+            NoteLine(
+                text = stringResource(
+                    R.string.device_capabilities_storage_unavailable_count,
+                    storageSummary.unavailableLocalFileCount
                 ),
-                modifier = Modifier.weight(1f)
+                color = MaterialTheme.colorScheme.error
             )
-            InfoTile(
-                label = stringResource(R.string.device_capabilities_storage_available),
-                value = availableSize,
-                supporting = stringResource(R.string.device_capabilities_storage_total, totalSize),
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Column(
-            modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            ProgressReadout(
-                label = stringResource(R.string.device_capabilities_storage_music_footprint),
-                value = musicPercent,
-                progress = storageSummary.localMusicStorageFraction
-            )
-            ProgressReadout(
-                label = stringResource(R.string.device_capabilities_storage_device_used),
-                value = usedPercent,
-                progress = storageSummary.deviceUsedFraction,
-                color = MaterialTheme.colorScheme.secondary
-            )
-        }
-
-        if (storageSummary.cloudSongCount > 0 || storageSummary.unavailableLocalFileCount > 0) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (storageSummary.cloudSongCount > 0) {
-                    TonalChip(
-                        text = stringResource(
-                            R.string.device_capabilities_storage_cloud_count,
-                            storageSummary.cloudSongCount
-                        )
-                    )
-                }
-                if (storageSummary.unavailableLocalFileCount > 0) {
-                    TonalChip(
-                        text = stringResource(
-                            R.string.device_capabilities_storage_unavailable_count,
-                            storageSummary.unavailableLocalFileCount
-                        ),
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                }
-            }
         }
     }
 }
 
 @Composable
-private fun PlaybackPathCard(
+private fun PlaybackPathSection(
     audioCapabilities: AudioCapabilities,
     memorySummary: MemorySummary?,
     exoPlayerInfo: ExoPlayerInfo?
 ) {
     val context = LocalContext.current
-    val availableRam = memorySummary?.availableRamBytes?.let {
-        Formatter.formatShortFileSize(context, it)
-    } ?: stringResource(R.string.device_capabilities_unknown_short)
-    val totalRam = memorySummary?.totalRamBytes?.let {
-        Formatter.formatShortFileSize(context, it)
-    } ?: stringResource(R.string.device_capabilities_unknown_short)
+    val unknown = stringResource(R.string.device_capabilities_unknown_short)
+    val availableRam = memorySummary?.availableRamBytes?.let { Formatter.formatShortFileSize(context, it) } ?: unknown
+    val totalRam = memorySummary?.totalRamBytes?.let { Formatter.formatShortFileSize(context, it) } ?: unknown
 
-    CapabilityCard(
-        title = stringResource(R.string.device_capabilities_playback_path_title),
-        icon = Icons.Rounded.Speaker
-    ) {
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            InfoTile(
-                label = stringResource(R.string.presentation_batch_g_device_label_sample_rate),
-                value = stringResource(R.string.presentation_batch_g_device_value_hz, audioCapabilities.outputSampleRate),
-                supporting = stringResource(
-                    R.string.device_capabilities_buffer_frames,
-                    audioCapabilities.outputFramesPerBuffer
-                ),
-                modifier = Modifier.weight(1f)
-            )
-            InfoTile(
-                label = stringResource(R.string.device_capabilities_hifi_pcm_float),
-                value = yesNo(audioCapabilities.isPcmFloatSupported),
-                supporting = stringResource(R.string.device_capabilities_hifi_pcm_float_supporting),
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            InfoTile(
-                label = stringResource(R.string.presentation_batch_g_device_label_low_latency),
-                value = yesNo(audioCapabilities.isLowLatencySupported),
-                supporting = stringResource(R.string.presentation_batch_g_device_label_pro_audio) +
-                    ": " + yesNo(audioCapabilities.isProAudioSupported),
-                modifier = Modifier.weight(1f)
-            )
-            InfoTile(
-                label = stringResource(R.string.device_capabilities_memory_title),
-                value = availableRam,
-                supporting = stringResource(R.string.device_capabilities_memory_available_of, totalRam),
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        SectionLabel(text = stringResource(R.string.device_capabilities_offload_title))
-        ChipRow(
-            emptyText = stringResource(R.string.device_capabilities_offload_empty),
-            chips = remember(audioCapabilities) { audioCapabilities.offloadSupportedFormats.toImmutableList() }
+    Column {
+        SectionHeading(stringResource(R.string.device_capabilities_playback_path_title))
+        ReadoutRow(
+            label = stringResource(R.string.presentation_batch_g_device_label_sample_rate),
+            value = stringResource(R.string.presentation_batch_g_device_value_hz, audioCapabilities.outputSampleRate),
+            supporting = stringResource(R.string.device_capabilities_buffer_frames, audioCapabilities.outputFramesPerBuffer)
+        )
+        ReadoutRow(
+            label = stringResource(R.string.device_capabilities_hifi_pcm_float),
+            value = yesNo(audioCapabilities.isPcmFloatSupported),
+            supporting = stringResource(R.string.device_capabilities_hifi_pcm_float_supporting)
+        )
+        ReadoutRow(
+            label = stringResource(R.string.presentation_batch_g_device_label_low_latency),
+            value = yesNo(audioCapabilities.isLowLatencySupported),
+            supporting = stringResource(R.string.presentation_batch_g_device_label_pro_audio) +
+                ": " + yesNo(audioCapabilities.isProAudioSupported)
+        )
+        ReadoutRow(
+            label = stringResource(R.string.device_capabilities_memory_title),
+            value = availableRam,
+            supporting = stringResource(R.string.device_capabilities_memory_available_of, totalRam)
         )
 
-        SectionLabel(text = stringResource(R.string.device_capabilities_outputs_title))
-        if (audioCapabilities.outputRoutes.isEmpty()) {
-            Text(
-                text = stringResource(R.string.device_capabilities_outputs_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                audioCapabilities.outputRoutes.take(5).forEach { route ->
-                    OutputRouteRow(
-                        name = route.name,
-                        category = route.category
-                    )
+        val offload = audioCapabilities.offloadSupportedFormats
+        ReadoutRow(
+            label = stringResource(R.string.device_capabilities_offload_title),
+            value = "",
+            supporting = if (offload.isEmpty()) {
+                stringResource(R.string.device_capabilities_offload_empty)
+            } else {
+                val shown = offload.take(3).joinToString(" · ")
+                if (offload.size > 3) {
+                    shown + " · " + stringResource(R.string.device_capabilities_more_count, offload.size - 3)
+                } else {
+                    shown
                 }
             }
-        }
+        )
 
         exoPlayerInfo?.let { exo ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            Row(
-                modifier = Modifier.height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                InfoTile(
-                    label = stringResource(R.string.presentation_batch_g_device_section_exoplayer),
-                    value = exo.version,
-                    supporting = stringResource(R.string.device_capabilities_renderers_count, exo.renderers),
-                    icon = Icons.Rounded.Memory,
-                    modifier = Modifier.weight(1f)
+            ReadoutRow(
+                label = stringResource(R.string.presentation_batch_g_device_section_exoplayer),
+                value = exo.version,
+                supporting = stringResource(R.string.device_capabilities_renderers_count, exo.renderers)
+            )
+        }
+
+        SectionHeading(stringResource(R.string.device_capabilities_outputs_title))
+        if (audioCapabilities.outputRoutes.isEmpty()) {
+            NoteLine(text = stringResource(R.string.device_capabilities_outputs_empty))
+        } else {
+            audioCapabilities.outputRoutes.take(5).forEach { route ->
+                IconRow(
+                    icon = if (route.category == AudioOutputCategory.BuiltIn) Icons.Rounded.Speaker else Icons.Rounded.Headphones,
+                    title = route.name,
+                    body = audioOutputCategoryLabel(route.category)
                 )
             }
         }
@@ -472,90 +416,51 @@ private fun PlaybackPathCard(
 }
 
 @Composable
-private fun FormatCompatibilityCard(
-    formats: ImmutableList<FormatSupportInfo>,
-    playbackCompatibility: PlaybackCompatibilitySummary?
-) {
-    CapabilityCard(
-        title = stringResource(R.string.device_capabilities_formats_title),
-        icon = Icons.Rounded.GraphicEq,
-        verticalSpacing = 0.dp
-    ) {
-        val rows = formats.chunked(2)
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
-        rows.forEachIndexed { index, rowFormats ->
-            Row(
-                modifier = Modifier.height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                rowFormats.forEach { format ->
-                    FormatSupportTile(
-                        format = format,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (rowFormats.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-            if (index != rows.lastIndex) {
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
-
-        playbackCompatibility?.let { compatibility ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TonalChip(
-                    text = stringResource(
-                        R.string.device_capabilities_formats_supported_count,
-                        compatibility.supportedLibrarySongCount
-                    ),
-                    leadingIcon = Icons.Rounded.CheckCircle
-                )
-                if (compatibility.unknownFormatSongCount > 0) {
-                    TonalChip(
-                        text = stringResource(
-                            R.string.device_capabilities_formats_unknown_count,
-                            compatibility.unknownFormatSongCount
-                        ),
-                        leadingIcon = Icons.Rounded.Info
-                    )
-                }
-            }
-        }
+private fun FormatSupportRow(format: FormatSupportInfo) {
+    val status = when {
+        !format.isDecoderAvailable -> stringResource(R.string.device_capabilities_format_unsupported)
+        format.isHardwareAccelerated -> stringResource(R.string.device_capabilities_format_hardware)
+        else -> stringResource(R.string.device_capabilities_format_software)
     }
+    val details = listOfNotNull(
+        status,
+        if (format.isOffloadSupported) stringResource(R.string.device_capabilities_format_offload) else null,
+        if (format.librarySongCount > 0) {
+            stringResource(R.string.device_capabilities_format_library_count, format.librarySongCount)
+        } else {
+            null
+        }
+    ).joinToString(" · ")
+
+    IconRow(
+        icon = if (format.isDecoderAvailable) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+        title = format.label,
+        body = details,
+        tint = if (format.isDecoderAvailable) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+    )
 }
 
 @Composable
-private fun PlaybackFindingsCard(
+private fun PlaybackFindingsSection(
     compatibility: PlaybackCompatibilitySummary
 ) {
     val hasFindings = compatibility.unsupportedLibrarySongCount > 0 ||
         compatibility.unknownFormatSongCount > 0 ||
         compatibility.resampledLocalSongCount > 0
 
-    CapabilityCard(
-        title = stringResource(R.string.device_capabilities_findings_title),
-        icon = if (hasFindings) Icons.Rounded.Warning else Icons.Rounded.CheckCircle
-    ) {
+    Column {
+        SectionHeading(stringResource(R.string.device_capabilities_findings_title))
         if (!hasFindings) {
-            FindingRow(
+            IconRow(
                 icon = Icons.Rounded.CheckCircle,
                 title = stringResource(R.string.device_capabilities_finding_clear_title),
-                body = stringResource(R.string.device_capabilities_finding_clear_body),
-                tone = FindingTone.Success
+                body = stringResource(R.string.device_capabilities_finding_clear_body)
             )
-            return@CapabilityCard
+            return@Column
         }
 
         if (compatibility.unsupportedLibrarySongCount > 0) {
-            FindingRow(
+            IconRow(
                 icon = Icons.Rounded.ErrorOutline,
                 title = stringResource(
                     R.string.device_capabilities_finding_unsupported_title,
@@ -565,13 +470,12 @@ private fun PlaybackFindingsCard(
                     R.string.device_capabilities_finding_unsupported_body,
                     compatibility.unsupportedFormats.take(4).joinToString(", ")
                 ),
-                tone = FindingTone.Error
+                tint = MaterialTheme.colorScheme.error
             )
         }
 
         if (compatibility.resampledLocalSongCount > 0) {
-            Spacer(Modifier.height(8.dp))
-            FindingRow(
+            IconRow(
                 icon = Icons.Rounded.Warning,
                 title = stringResource(
                     R.string.device_capabilities_finding_resample_title,
@@ -580,314 +484,132 @@ private fun PlaybackFindingsCard(
                 body = stringResource(
                     R.string.device_capabilities_finding_resample_body,
                     compatibility.maxLocalSampleRate ?: 0
-                ),
-                tone = FindingTone.Warning
+                )
             )
         }
 
         if (compatibility.unknownFormatSongCount > 0) {
-            Spacer(Modifier.height(8.dp))
-            FindingRow(
+            IconRow(
                 icon = Icons.Rounded.Info,
                 title = stringResource(
                     R.string.device_capabilities_finding_unknown_title,
                     compatibility.unknownFormatSongCount
                 ),
-                body = stringResource(R.string.device_capabilities_finding_unknown_body),
-                tone = FindingTone.Info
+                body = stringResource(R.string.device_capabilities_finding_unknown_body)
             )
         }
     }
 }
 
 @Composable
-private fun DeviceInfoPanel(
+private fun DeviceInfoSection(
     deviceInfo: Map<String, String>
 ) {
     val orderedEntries = remember(deviceInfo) { orderedDeviceInfoEntries(deviceInfo) }
     val localized = localizedDeviceInfoEntries(orderedEntries)
 
-    CapabilityCard(
-        title = stringResource(R.string.presentation_batch_g_device_info_title),
-        icon = Icons.Rounded.Info,
-        verticalSpacing = 0.dp,
-        enableTopSpacer = true
-    ) {
-        val rows = localized.chunked(2)
-        rows.forEachIndexed { index, entries ->
-            Row(
-                modifier = Modifier.height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                entries.forEach { (label, value) ->
-                    InfoTile(
-                        label = label,
-                        value = value,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (entries.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-            if (index != rows.lastIndex) {
-                Spacer(Modifier.height(8.dp))
-            }
+    Column {
+        SectionHeading(stringResource(R.string.presentation_batch_g_device_info_title))
+        localized.forEach { (label, value) ->
+            ReadoutRow(label = label, value = value)
         }
     }
 }
 
 @Composable
-private fun CapabilityCard(
-    title: String,
-    icon: ImageVector,
-    enableTopSpacer: Boolean = false,
-    verticalSpacing: Dp = 10.dp,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = TerminalCornerShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(verticalSpacing)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StatusIcon(
-                    icon = icon,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() }
-                )
-            }
-
-            if (enableTopSpacer) {
-                Spacer(
-                    modifier = Modifier.height(12.dp)
-                )
-            }
-
-            content()
-        }
-    }
+private fun SectionHeading(text: String) {
+    SettingsGroupHeading(title = text, modifier = Modifier.semantics { heading() })
 }
 
+/** A measured value: what it is on the left, the reading on the right, one quiet line of context under it. */
 @Composable
-private fun StatusIcon(
-    icon: ImageVector,
-    containerColor: Color,
-    contentColor: Color
-) {
-    Surface(
-        modifier = Modifier.size(44.dp),
-        shape = TerminalCornerShape,
-        color = containerColor
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun HeroMetricTile(
+private fun ReadoutRow(
     label: String,
     value: String,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier
+    supporting: String? = null
 ) {
-    Surface(
-        modifier = modifier
-            .fillMaxHeight()
-            .defaultMinSize(minHeight = 82.dp),
-        shape = TerminalCornerShape,
-        color = containerColor
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(vertical = OrpheusSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = contentColor.copy(alpha = 0.76f),
-                maxLines = 2,
-                textAlign = TextAlign.Center,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun InfoTile(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    supporting: String? = null,
-    icon: ImageVector? = null
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxHeight()
-            .defaultMinSize(minHeight = 86.dp),
-        shape = TerminalCornerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                icon?.let {
-                    Icon(
-                        imageVector = it,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(
-                text = value,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                color = MaterialTheme.colorScheme.onSurface
             )
             supporting?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        if (value.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(0.8f, fill = false)
+            )
         }
     }
 }
 
 @Composable
-private fun FormatSupportTile(
-    format: FormatSupportInfo,
-    modifier: Modifier = Modifier
+private fun IconRow(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
-    val statusColor = when {
-        !format.isDecoderAvailable -> MaterialTheme.colorScheme.errorContainer
-        format.isHardwareAccelerated -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.tertiaryContainer
-    }
-    val statusContentColor = when {
-        !format.isDecoderAvailable -> MaterialTheme.colorScheme.onErrorContainer
-        format.isHardwareAccelerated -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onTertiaryContainer
-    }
-
-    Surface(
-        modifier = modifier
-            .fillMaxHeight()
-            .defaultMinSize(minHeight = 112.dp),
-        shape = TerminalCornerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(vertical = OrpheusSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = format.label,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Surface(
-                    shape = TerminalCornerShape,
-                    color = statusColor
-                ) {
-                    Icon(
-                        imageVector = if (format.isDecoderAvailable) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
-                        contentDescription = null,
-                        tint = statusContentColor,
-                        modifier = Modifier
-                            .padding(4.dp)
-                            .size(16.dp)
-                    )
-                }
-            }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(24.dp)
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = when {
-                    !format.isDecoderAvailable -> stringResource(R.string.device_capabilities_format_unsupported)
-                    format.isHardwareAccelerated -> stringResource(R.string.device_capabilities_format_hardware)
-                    else -> stringResource(R.string.device_capabilities_format_software)
-                },
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = body,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (format.isOffloadSupported) {
-                    TonalChip(
-                        text = stringResource(R.string.device_capabilities_format_offload),
-                        compact = true
-                    )
-                }
-                if (format.librarySongCount > 0) {
-                    TonalChip(
-                        text = stringResource(R.string.device_capabilities_format_library_count, format.librarySongCount),
-                        compact = true
-                    )
-                }
-            }
         }
     }
+}
+
+@Composable
+private fun NoteLine(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+        modifier = Modifier.padding(vertical = OrpheusSpacing.xs)
+    )
 }
 
 @Composable
@@ -897,32 +619,31 @@ private fun ProgressReadout(
     progress: Float,
     color: Color = MaterialTheme.colorScheme.primary
 ) {
-    Column(modifier = Modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+    Column(modifier = Modifier.padding(vertical = OrpheusSpacing.sm)) {
+        Row(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(OrpheusSpacing.sm))
         LinearProgressIndicator(
             progress = { progress.visibleProgress() },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
-                .clip(TerminalCornerShape),
+                .height(3.dp),
             color = color,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {}
         )
     }
 }
@@ -940,185 +661,6 @@ private fun storagePercentLabel(fraction: Float): String {
 private fun Float.visibleProgress(): Float {
     val clamped = coerceIn(0f, 1f)
     return if (clamped > 0f && clamped < 0.01f) 0.01f else clamped
-}
-
-@Composable
-private fun OutputRouteRow(
-    name: String,
-    category: AudioOutputCategory
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = TerminalCornerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = if (category == AudioOutputCategory.BuiltIn) Icons.Rounded.Speaker else Icons.Rounded.Headphones,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = audioOutputCategoryLabel(category),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-private enum class FindingTone {
-    Success,
-    Warning,
-    Error,
-    Info
-}
-
-@Composable
-private fun FindingRow(
-    icon: ImageVector,
-    title: String,
-    body: String,
-    tone: FindingTone
-) {
-    val containerColor = when (tone) {
-        FindingTone.Success -> MaterialTheme.colorScheme.primaryContainer
-        FindingTone.Warning -> MaterialTheme.colorScheme.tertiaryContainer
-        FindingTone.Error -> MaterialTheme.colorScheme.errorContainer
-        FindingTone.Info -> MaterialTheme.colorScheme.secondaryContainer
-    }
-    val contentColor = when (tone) {
-        FindingTone.Success -> MaterialTheme.colorScheme.onPrimaryContainer
-        FindingTone.Warning -> MaterialTheme.colorScheme.onTertiaryContainer
-        FindingTone.Error -> MaterialTheme.colorScheme.onErrorContainer
-        FindingTone.Info -> MaterialTheme.colorScheme.onSecondaryContainer
-    }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = TerminalCornerShape,
-        color = containerColor
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(22.dp)
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = contentColor
-                )
-                Text(
-                    text = body,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = contentColor.copy(alpha = 0.78f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TonalChip(
-    text: String,
-    leadingIcon: ImageVector? = null,
-    compact: Boolean = false,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
-) {
-    Surface(
-        modifier = Modifier,
-        shape = TerminalCornerShape,
-        color = containerColor
-    ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = if (compact) 8.dp else 10.dp,
-                vertical = if (compact) 5.dp else 7.dp
-            ),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            leadingIcon?.let {
-                Icon(
-                    imageVector = it,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(if (compact) 14.dp else 16.dp)
-                )
-            }
-            Text(
-                text = text,
-                style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Medium,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChipRow(
-    chips: ImmutableList<String>,
-    emptyText: String
-) {
-    if (chips.isEmpty()) {
-        Text(
-            text = emptyText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-        )
-        return
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        chips.take(3).forEach {
-            TonalChip(text = it)
-        }
-        if (chips.size > 3) {
-            TonalChip(text = stringResource(R.string.device_capabilities_more_count, chips.size - 3))
-        }
-    }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.semantics { heading() }
-    )
 }
 
 @Composable

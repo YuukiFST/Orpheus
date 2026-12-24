@@ -1,101 +1,82 @@
 package com.yuukifst.orpheus.presentation.components.subcomps
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dataset
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.ViewModule
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.MusicFolder
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import com.yuukifst.orpheus.data.model.StorageFilter
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonShape
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import java.io.File
-import androidx.compose.ui.res.stringResource
 
-val genHeight = 42.dp
+/** Icons beyond this count fold into one "More actions" menu, so the row never wraps on a 360 dp phone. */
+private const val MAX_INLINE_ACTIONS = 3
 
-@OptIn(ExperimentalMaterial3Api::class)
+private class LibraryRowAction(
+    val key: String,
+    val label: String,
+    val painter: Painter,
+    val isActive: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+/**
+ * The one control line under the library tabs: the main action in the accent, the item count,
+ * then the icons the current tab has. Folders swap the main action for a breadcrumb.
+ */
 @Composable
 fun LibraryActionRow(
     onMainActionClick: () -> Unit,
-    iconRotation: Float,
     onSortClick: () -> Unit,
     onLocateClick: () -> Unit = {},
     showSortButton: Boolean,
@@ -111,265 +92,189 @@ fun LibraryActionRow(
     onFolderClick: (String) -> Unit,
     onNavigateBack: () -> Unit,
     showStorageFilterButton: Boolean = false,
-    currentStorageFilter: com.yuukifst.orpheus.data.model.StorageFilter = com.yuukifst.orpheus.data.model.StorageFilter.ALL,
+    currentStorageFilter: StorageFilter = StorageFilter.ALL,
     onStorageFilterClick: () -> Unit = {},
     showReorderButton: Boolean = false,
     isReorderModeEnabled: Boolean = false,
-    onReorderToggle: () -> Unit = {}
+    onReorderToggle: () -> Unit = {},
+    itemCountLabel: String? = null,
+    showViewToggle: Boolean = false,
+    isListView: Boolean = false,
+    onViewToggle: () -> Unit = {},
 ) {
-    val shouldShowImport = isPlaylistTab && showImportButton
+    val filterLabel = when (currentStorageFilter) {
+        StorageFilter.ALL -> stringResource(R.string.library_storage_filter_all_songs)
+        StorageFilter.ONLINE -> stringResource(R.string.library_storage_filter_online)
+        StorageFilter.OFFLINE -> stringResource(R.string.library_storage_filter_offline)
+    }
+    val filterPainter = rememberVectorPainter(
+        when (currentStorageFilter) {
+            StorageFilter.ALL -> Icons.Rounded.Dataset
+            StorageFilter.ONLINE -> Icons.Rounded.Cloud
+            StorageFilter.OFFLINE -> Icons.Rounded.PhoneAndroid
+        }
+    )
+    val locatePainter = rememberVectorPainter(Icons.Rounded.MyLocation)
+    val viewPainter = rememberVectorPainter(
+        if (isListView) Icons.Rounded.ViewModule else Icons.AutoMirrored.Rounded.ViewList
+    )
+    val sortPainter = rememberVectorPainter(Icons.AutoMirrored.Rounded.Sort)
+    val reorderPainter = painterResource(R.drawable.drag_order_icon)
+    val importPainter = painterResource(R.drawable.rounded_upload_file_24)
+    val viewLabel = stringResource(
+        if (isListView) R.string.presentation_batch_d_view_grid else R.string.presentation_batch_d_view_list
+    )
+    val locateLabel = stringResource(R.string.cd_locate_current_song)
+    val sortLabel = stringResource(R.string.cd_sort_options)
+    val reorderLabel = stringResource(R.string.presentation_batch_b_reorder)
+    val importLabel = stringResource(R.string.cd_import_m3u_playlist)
+
+    // Listed by priority: what a tab cannot fit inline goes to the menu, from the end of this list.
+    val actions = buildList {
+        if (showLocateButton) add(LibraryRowAction("locate", locateLabel, locatePainter, onClick = onLocateClick))
+        if (showSortButton) add(LibraryRowAction("sort", sortLabel, sortPainter, onClick = onSortClick))
+        if (showViewToggle) add(LibraryRowAction("view", viewLabel, viewPainter, onClick = onViewToggle))
+        if (showStorageFilterButton) {
+            add(
+                LibraryRowAction(
+                    "filter", filterLabel, filterPainter,
+                    isActive = currentStorageFilter != StorageFilter.ALL,
+                    onClick = onStorageFilterClick
+                )
+            )
+        }
+        if (showReorderButton) {
+            add(
+                LibraryRowAction(
+                    "reorder", reorderLabel, reorderPainter,
+                    isActive = isReorderModeEnabled,
+                    onClick = onReorderToggle
+                )
+            )
+        }
+        if (isPlaylistTab && showImportButton) {
+            add(LibraryRowAction("import", importLabel, importPainter, onClick = onImportM3uClick))
+        }
+    }
+    val overflows = actions.size > MAX_INLINE_ACTIONS
+    val inlineActions = if (overflows) actions.take(MAX_INLINE_ACTIONS - 1) else actions
+    val menuActions = if (overflows) actions.drop(MAX_INLINE_ACTIONS - 1) else emptyList()
+    // Shown in a fixed order so an icon keeps its place when another one appears.
+    val displayOrder = listOf("filter", "locate", "view", "reorder", "import", "sort")
+    val orderedInline = inlineActions.sortedBy { displayOrder.indexOf(it.key) }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = OrpheusSpacing.xs),
-        horizontalArrangement = Arrangement.Absolute.SpaceBetween,
+            .heightIn(min = 44.dp)
+            .padding(end = OrpheusSpacing.xxs),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AnimatedContent(
-            targetState = isFoldersTab,
-            label = "ActionRowContent",
-            transitionSpec = {
-                if (targetState) {
-                    slideInVertically(
-                        animationSpec = tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut)
-                    ) { height -> height } + fadeIn(tween(OrpheusMotion.DurationFast)) togetherWith
-                            slideOutVertically(
-                                animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)
-                            ) { height -> -height } + fadeOut(tween(OrpheusMotion.DurationQuick))
-                } else {
-                    slideInVertically(
-                        animationSpec = tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut)
-                    ) { height -> -height } + fadeIn(tween(OrpheusMotion.DurationFast)) togetherWith
-                            slideOutVertically(
-                                animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)
-                            ) { height -> height } + fadeOut(tween(OrpheusMotion.DurationQuick))
-                }
-            },
-            modifier = Modifier.weight(1f)
-        ) { isFolders ->
-            if (isFolders) {
-                Breadcrumbs(
-                    currentFolder = currentFolder,
-                    rootPath = folderRootPath,
-                    rootLabel = folderRootLabel,
-                    onFolderClick = onFolderClick,
-                    onNavigateBack = onNavigateBack
+        if (isFoldersTab) {
+            Breadcrumbs(
+                currentFolder = currentFolder,
+                rootPath = folderRootPath,
+                rootLabel = folderRootLabel,
+                onFolderClick = onFolderClick,
+                onNavigateBack = onNavigateBack,
+                modifier = Modifier.weight(1f)
+            )
+        } else {
+            Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
+            MainAction(isPlaylistTab = isPlaylistTab, onClick = onMainActionClick)
+            if (!itemCountLabel.isNullOrBlank()) {
+                Spacer(modifier = Modifier.width(OrpheusSpacing.xxs))
+                Text(
+                    text = itemCountLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val buttonContainerColor = MaterialTheme.colorScheme.tertiaryContainer
-                    val buttonContentColor = MaterialTheme.colorScheme.onTertiaryContainer
-
-                    OrpheusFilledTonalButton(
-                        onClick = onMainActionClick,
-                        shape = TerminalCornerShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = buttonContainerColor,
-                            contentColor = buttonContentColor
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 6.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        modifier = Modifier.height(genHeight)
-                    ) {
-                        val icon = if (isPlaylistTab) Icons.AutoMirrored.Rounded.PlaylistAdd else Icons.Rounded.Shuffle
-                        val text = if (isPlaylistTab) {
-                            stringResource(R.string.library_action_new)
-                        } else {
-                            stringResource(R.string.shortcut_shuffle_short)
-                        }
-                        val contentDesc = if (isPlaylistTab) {
-                            stringResource(R.string.cd_create_new_playlist)
-                        } else {
-                            stringResource(R.string.cd_shuffle_play)
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = contentDesc,
-                                modifier = Modifier.size(20.dp).rotate(iconRotation)
-                            )
-                            Text(
-                                modifier = Modifier.animateContentSize(),
-                                text = text,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-
-                    AnimatedVisibility(
-                        visible = shouldShowImport,
-                        enter = fadeIn(
-                            animationSpec = tween(durationMillis = 120)
-                        ) + expandHorizontally(
-                            expandFrom = Alignment.Start,
-                            clip = false,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        ),
-                        exit = fadeOut(
-                            animationSpec = tween(durationMillis = 90)
-                        ) + shrinkHorizontally(
-                            shrinkTowards = Alignment.Start,
-                            clip = false,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        )
-                    ) {
-                        Row(modifier = Modifier.height(genHeight), verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            OrpheusFilledTonalButton(
-                                onClick = onImportM3uClick,
-                                shape = TerminalCornerShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                elevation = ButtonDefaults.buttonElevation(
-                                    defaultElevation = 4.dp,
-                                    pressedElevation = 6.dp
-                                ),
-                                contentPadding = PaddingValues(
-                                    horizontal = 14.dp,
-                                    vertical = 10.dp
-                                ),
-                                modifier = Modifier.height(genHeight)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.rounded_upload_file_24),
-                                        contentDescription = stringResource(R.string.cd_import_m3u_playlist),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.import_file),
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             }
+            Spacer(modifier = Modifier.weight(1f))
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
+        orderedInline.forEach { action -> RowActionButton(action) }
 
-        if (showReorderButton) {
-            ReorderModeButton(isReorderModeEnabled = isReorderModeEnabled, onToggle = onReorderToggle)
-            Spacer(modifier = Modifier.width(OrpheusSpacing.xxs))
-        }
-
-        if (showSortButton) {
-            val gapBetweenLocateAndNext by animateDpAsState(
-                targetValue = if (showLocateButton) 4.dp else 0.dp,
-                label = "GapLocate"
-            )
-            val gapBetweenFilterAndSort by animateDpAsState(
-                targetValue = if (showStorageFilterButton) 4.dp else 0.dp,
-                label = "GapFilter"
-            )
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AnimatedVisibility(
-                    visible = showLocateButton,
-                    enter = slideInHorizontally(initialOffsetX = { it / 2 }) + fadeIn(),
-                    exit = slideOutHorizontally(targetOffsetX = { it / 2 }) + fadeOut()
-                ) {
-                    FilledTonalIconButton(
-                        onClick = onLocateClick,
-                        shape = TerminalCornerShape,
-                        modifier = Modifier.size(genHeight)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MyLocation,
-                            contentDescription = stringResource(R.string.cd_locate_current_song)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(gapBetweenLocateAndNext))
-
-                AnimatedVisibility(
-                    visible = showStorageFilterButton,
-                    enter = slideInHorizontally(initialOffsetX = { it / 2 }) + fadeIn(),
-                    exit = slideOutHorizontally(targetOffsetX = { it / 2 }) + fadeOut()
-                ) {
-                     val finalIcon = when(currentStorageFilter) {
-                         com.yuukifst.orpheus.data.model.StorageFilter.ALL -> Icons.Rounded.Dataset
-                         com.yuukifst.orpheus.data.model.StorageFilter.ONLINE -> Icons.Rounded.Cloud
-                         com.yuukifst.orpheus.data.model.StorageFilter.OFFLINE -> Icons.Rounded.PhoneAndroid
-                     }
-                     val tooltipText = when(currentStorageFilter) {
-                         com.yuukifst.orpheus.data.model.StorageFilter.ALL -> stringResource(R.string.library_storage_filter_all_songs)
-                         com.yuukifst.orpheus.data.model.StorageFilter.ONLINE -> stringResource(R.string.library_storage_filter_online)
-                         com.yuukifst.orpheus.data.model.StorageFilter.OFFLINE -> stringResource(R.string.library_storage_filter_offline)
-                     }
-                     val tooltipState = rememberTooltipState()
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (currentStorageFilter != com.yuukifst.orpheus.data.model.StorageFilter.ALL) {
-                            Text(
-                                text = tooltipText,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                            Spacer(modifier = Modifier.width(OrpheusSpacing.xxs))
-                        }
-                        TooltipBox(
-                            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                            tooltip = {
-                                PlainTooltip {
-                                    Text(tooltipText)
-                                }
-                            },
-                            state = tooltipState
-                        ) {
-                            FilledTonalIconButton(
-                                onClick = onStorageFilterClick,
-                                shape = TerminalCornerShape,
-                                modifier = Modifier.size(genHeight)
-                            ) {
-                                Icon(
-                                    imageVector = finalIcon,
-                                    contentDescription = tooltipText
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(gapBetweenFilterAndSort))
-
-                FilledTonalIconButton(
-                    onClick = onSortClick,
-                    shape = TerminalCornerShape,
-                    modifier = Modifier.size(genHeight)
-                ) {
+        if (menuActions.isNotEmpty()) {
+            var expanded by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { expanded = true }, modifier = Modifier.size(44.dp)) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Sort,
-                        contentDescription = stringResource(R.string.cd_sort_options),
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.downloads_cd_more_actions),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    menuActions.forEach { action ->
+                        val tint = if (action.isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = action.label,
+                                    color = if (action.isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                )
+                            },
+                            leadingIcon = { Icon(painter = action.painter, contentDescription = null, tint = tint) },
+                            onClick = {
+                                expanded = false
+                                action.onClick()
+                            },
+                            modifier = Modifier.semantics { selected = action.isActive }
+                        )
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun MainAction(isPlaylistTab: Boolean, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    val label = stringResource(if (isPlaylistTab) R.string.library_action_new else R.string.shortcut_shuffle_short)
+    val description = stringResource(if (isPlaylistTab) R.string.cd_create_new_playlist else R.string.cd_shuffle_play)
+    Row(
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .clip(OrpheusButtonShape)
+            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+            .padding(horizontal = OrpheusSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
+    ) {
+        Icon(
+            imageVector = if (isPlaylistTab) Icons.AutoMirrored.Rounded.PlaylistAdd else Icons.Rounded.Shuffle,
+            contentDescription = description,
+            tint = accent,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = accent,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun RowActionButton(action: LibraryRowAction) {
+    IconButton(
+        onClick = action.onClick,
+        modifier = Modifier
+            .size(44.dp)
+            .semantics { selected = action.isActive }
+    ) {
+        Icon(
+            painter = action.painter,
+            contentDescription = action.label,
+            tint = if (action.isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }
 
@@ -379,7 +284,8 @@ fun Breadcrumbs(
     rootPath: String,
     rootLabel: String,
     onFolderClick: (String) -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val rowState = rememberLazyListState()
     val pathSegments = remember(currentFolder?.path, rootPath, rootLabel) {
@@ -410,96 +316,61 @@ fun Breadcrumbs(
         pathSegments
     }
 
-    val showStartFade by remember { derivedStateOf { rowState.canScrollBackward } }
-    val showEndFade by remember { derivedStateOf { rowState.canScrollForward } }
-
     LaunchedEffect(pathSegments.size) {
-        if (pathSegments.isNotEmpty()) {
-            rowState.animateScrollToItem(visibleSegments.lastIndex + 1)
-        }
+        if (visibleSegments.isNotEmpty()) rowState.animateScrollToItem(visibleSegments.lastIndex)
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FilledTonalIconButton(
-            onClick = onNavigateBack,
-            modifier = Modifier.minimumInteractiveComponentSize().size(36.dp),
-            enabled = currentFolder != null
-        ) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.auth_cd_back))
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (currentFolder != null) {
+            IconButton(onClick = onNavigateBack, modifier = Modifier.size(44.dp)) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.auth_cd_back),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        } else {
+            Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
         }
-        Spacer(Modifier.width(8.dp))
 
         LazyRow(
             state = rowState,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .weight(1f)
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-
-                    val gradientWidth = 24.dp.toPx()
-
-                    if (showStartFade) {
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, Color.Black),
-                                endX = gradientWidth
-                            ),
-                            blendMode = BlendMode.DstIn
-                        )
-                    }
-
-                    if (showEndFade) {
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Black, Color.Transparent),
-                                startX = this.size.width - gradientWidth
-                            ),
-                            blendMode = BlendMode.DstIn
-                        )
-                    }
-                }
+            modifier = Modifier.weight(1f)
         ) {
-            item { Spacer(modifier = Modifier.width(12.dp)) }
-
             items(visibleSegments.size, key = { visibleSegments[it]?.second ?: "breadcrumb_hidden" }) { index ->
                 val segment = visibleSegments[index]
                 val isLast = index == visibleSegments.lastIndex
-                if (segment == null) {
-                    HiddenBreadcrumbs(segments = hiddenSegments, onFolderClick = onFolderClick)
-                } else {
-                    val (name, path) = segment
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (isLast) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .widthIn(max = 160.dp)
-                            .clip(TerminalCornerShape)
-                            .clickable(enabled = !isLast, role = Role.Button) { onFolderClick(path) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-                if (!isLast) {
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.size(20.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (segment == null) {
+                        HiddenBreadcrumbs(segments = hiddenSegments, onFolderClick = onFolderClick)
+                    } else {
+                        val (name, path) = segment
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isLast) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .widthIn(max = 160.dp)
+                                .heightIn(min = 44.dp)
+                                .clip(TerminalCornerShape)
+                                .clickable(enabled = !isLast, role = Role.Button) { onFolderClick(path) }
+                                .padding(horizontal = OrpheusSpacing.xs)
+                                .wrapContentHeight()
+                        )
+                    }
+                    if (!isLast) {
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
-
-            item { Spacer(modifier = Modifier.width(12.dp)) }
         }
     }
 }
@@ -512,16 +383,18 @@ private fun HiddenBreadcrumbs(
     var expanded by remember { mutableStateOf(false) }
     Box {
         Text(
-            text = "\u2026",
-            style = MaterialTheme.typography.titleSmall,
+            text = "…",
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
+                .heightIn(min = 44.dp)
                 .clip(TerminalCornerShape)
                 .clickable(
                     onClickLabel = stringResource(R.string.ui_polish_1_breadcrumb_show_hidden),
                     role = Role.Button
                 ) { expanded = true }
-                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .padding(horizontal = OrpheusSpacing.xs)
+                .wrapContentHeight()
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             segments.forEach { (name, path) ->
@@ -534,47 +407,5 @@ private fun HiddenBreadcrumbs(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ReorderModeButton(
-    isReorderModeEnabled: Boolean,
-    onToggle: () -> Unit
-) {
-    val buttonColor by animateColorAsState(
-        targetValue = if (isReorderModeEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHigh,
-        animationSpec = OrpheusMotion.openColorTween(),
-        label = "reorderButtonColor"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (isReorderModeEnabled) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface,
-        animationSpec = OrpheusMotion.openColorTween(),
-        label = "reorderContentColor"
-    )
-    OrpheusButton(
-        onClick = onToggle,
-        shape = TerminalCornerShape,
-        contentPadding = PaddingValues(horizontal = OrpheusSpacing.sm),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = buttonColor,
-            contentColor = contentColor
-        ),
-        modifier = Modifier
-            .height(genHeight)
-            .semantics { selected = isReorderModeEnabled }
-    ) {
-        Icon(
-            modifier = Modifier.size(20.dp),
-            painter = painterResource(R.drawable.drag_order_icon),
-            contentDescription = null,
-            tint = contentColor
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = stringResource(R.string.presentation_batch_b_reorder),
-            color = contentColor,
-            style = MaterialTheme.typography.labelMedium
-        )
     }
 }

@@ -22,9 +22,9 @@ fun SineWaveLine(
 ) {
     val density = LocalDensity.current
 
-    val currentPhase = if (!rememberReduceMotion()) {
-        val infiniteTransition = rememberInfiniteTransition(label = "SineWaveAnimation")
-        val animatedPhase by infiniteTransition.animateFloat(
+    val reduceMotion = rememberReduceMotion()
+    val phaseState: State<Float>? = if (!reduceMotion) {
+        rememberInfiniteTransition(label = "SineWaveAnimation").animateFloat(
             initialValue = 0f,
             targetValue = 2f * PI.toFloat(),
             animationSpec = infiniteRepeatable(
@@ -33,12 +33,12 @@ fun SineWaveLine(
             ),
             label = "phaseAnimation"
         )
-        animatedPhase
     } else {
-        0f
+        null
     }
 
     Canvas(modifier = modifier) {
+        val currentPhase = phaseState?.value ?: 0f
         val w = size.width
         val h = size.height
         val centerY = h / 2f
@@ -46,7 +46,7 @@ fun SineWaveLine(
         val strokePx = with(density) { strokeWidth.toPx() }
         val ampPx = with(density) { 4.dp.toPx() }
 
-        if (w <= 0f || 400 < 2) return@Canvas
+        if (w <= 0f) return@Canvas
 
         val path = Path().apply {
             val step = w / (400 - 1)

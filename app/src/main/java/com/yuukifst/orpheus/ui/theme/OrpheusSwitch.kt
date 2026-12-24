@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -17,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,7 +36,7 @@ fun OrpheusSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: SwitchColors = SwitchDefaults.colors(),
+    colors: SwitchColors = orpheusSwitchColors(),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     thumbContent: (@Composable () -> Unit)? = null,
 ) {
@@ -60,28 +60,19 @@ fun OrpheusSwitch(
 
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) trackWidth - thumbSize - thumbPadding else thumbPadding,
-        animationSpec = tween(durationMillis = OrpheusMotion.DurationFast),
+        animationSpec = tween(durationMillis = OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut),
         label = "orpheus_switch_thumb",
     )
 
-    val trackColor =
-        if (checked) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.surfaceVariant
-    val thumbColor =
-        if (checked) MaterialTheme.colorScheme.onPrimary
-        else MaterialTheme.colorScheme.onSurface
-    val borderColor = MaterialTheme.colorScheme.outline
-    val showTerminalChrome = LocalTerminalChrome.current
+    val trackColor = if (checked) colors.checkedTrackColor else colors.uncheckedTrackColor
+    val thumbColor = if (checked) colors.checkedThumbColor else colors.uncheckedThumbColor
 
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .size(trackWidth, trackHeight)
             .clip(TerminalCornerShape)
             .background(trackColor)
-            .then(
-                if (showTerminalChrome) Modifier.border(1.dp, borderColor, TerminalCornerShape)
-                else Modifier
-            )
             .semantics {
                 role = Role.Switch
                 toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
@@ -99,17 +90,26 @@ fun OrpheusSwitch(
                 .offset(x = thumbOffset)
                 .size(thumbSize)
                 .clip(TerminalCornerShape)
-                .background(thumbColor)
-                .then(
-                    if (showTerminalChrome) Modifier.border(1.dp, borderColor, TerminalCornerShape)
-                    else Modifier
-                ),
+                .background(thumbColor),
             contentAlignment = Alignment.Center,
         ) {
             thumbContent?.invoke()
         }
     }
 }
+
+/** The accent marks a switch that is on; an off switch sits quietly on a hairline track. */
+@Composable
+fun orpheusSwitchColors(): SwitchColors = SwitchDefaults.colors(
+    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+    checkedTrackColor = MaterialTheme.colorScheme.primary,
+    checkedBorderColor = MaterialTheme.colorScheme.primary,
+    checkedIconColor = MaterialTheme.colorScheme.primary,
+    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    uncheckedBorderColor = MaterialTheme.colorScheme.outline,
+    uncheckedIconColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+)
 
 @Composable
 fun OrpheusSwitchThumbIcon(

@@ -7,8 +7,6 @@ package com.yuukifst.orpheus.presentation.screens
 
 import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -54,6 +51,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.size.Size
 import com.yuukifst.orpheus.R
+import timber.log.Timber
 import com.yuukifst.orpheus.data.model.Album
 import com.yuukifst.orpheus.data.model.Artist
 import com.yuukifst.orpheus.data.model.LibraryTabId
@@ -65,17 +63,12 @@ import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.components.PlaylistContainer
 import com.yuukifst.orpheus.presentation.components.albumFastScrollLabel
 import com.yuukifst.orpheus.presentation.components.artistFastScrollLabel
-import com.yuukifst.orpheus.presentation.viewmodel.ColorSchemePair
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistUiState
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.collections.immutable.ImmutableList
-
-private val EmptyColorSchemePairFlow: StateFlow<ColorSchemePair?> = MutableStateFlow(null)
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -225,11 +218,7 @@ fun LibraryAlbumsTab(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.library_error_loading_albums), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        error.localizedMessage ?: stringResource(R.string.error_unknown),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    LaunchedEffect(error) { Timber.w(error, "Library page failed to load") }
                     Spacer(modifier = Modifier.height(8.dp))
                     OrpheusButton(onClick = { albums.retry() }) {
                         Text(stringResource(R.string.library_retry), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -242,19 +231,13 @@ fun LibraryAlbumsTab(
             if (isListView) {
                 LazyColumn(
                     modifier = Modifier
-                        .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
-                        .clip(
-                            TerminalCornerShape
-                        )
                         .fillMaxSize(),
                     state = listState,
-                    contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
                 ) {
                     items(8, key = { "skeleton_album_list_$it" }) {
                         AlbumListItem(
                             album = Album.empty(),
-                            albumColorSchemePairFlow = EmptyColorSchemePairFlow,
                             onClick = {},
                             isLoading = true
                         )
@@ -263,21 +246,16 @@ fun LibraryAlbumsTab(
             } else {
                 LazyVerticalGrid(
                     modifier = Modifier
-                        .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
-                        .clip(
-                            TerminalCornerShape
-                        )
                         .fillMaxSize(),
                     state = gridState,
                     columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = albumGridPadding(bottomBarHeight),
+                    verticalArrangement = Arrangement.spacedBy(AlbumGridGapVertical),
+                    horizontalArrangement = Arrangement.spacedBy(AlbumGridGapHorizontal)
                 ) {
                     items(8, key = { "skeleton_album_grid_$it" }) {
                         AlbumGridItemRedesigned(
                             album = Album.empty(),
-                            albumColorSchemePairFlow = EmptyColorSchemePairFlow,
                             onClick = {},
                             isLoading = true
                         )
@@ -304,7 +282,7 @@ fun LibraryAlbumsTab(
                     state = albumsPullToRefreshState,
                     modifier = Modifier.fillMaxSize(),
                     indicator = {
-                        PullToRefreshDefaults.LoadingIndicator(
+                        PullToRefreshDefaults.Indicator(
                             state = albumsPullToRefreshState,
                             isRefreshing = isRefreshing,
                             modifier = Modifier.align(Alignment.TopCenter)
@@ -314,14 +292,9 @@ fun LibraryAlbumsTab(
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (isListView) {
                             LazyColumn(
-                                modifier = Modifier
-                                    .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
-                                    .clip(
-                                        TerminalCornerShape
-                                    ),
+                                modifier = Modifier,
                                 state = listState,
-                                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
                             ) {
                                 items(
                                     count = albums.itemCount,
@@ -330,9 +303,6 @@ fun LibraryAlbumsTab(
                                 ) { index ->
                                     val album = albums[index]
                                     if (album != null) {
-                                        val albumSpecificColorSchemeFlow = remember(album.albumArtUriString) {
-                                            playerViewModel.themeStateHolder.getAlbumColorSchemeFlow(album.albumArtUriString ?: "")
-                                        }
                                         val rememberedOnClick = remember(album.id, onAlbumClick) {
                                             { onAlbumClick(album.id) }
                                         }
@@ -344,7 +314,6 @@ fun LibraryAlbumsTab(
                                         }
                                         AlbumListItem(
                                             album = album,
-                                            albumColorSchemePairFlow = albumSpecificColorSchemeFlow,
                                             onClick = rememberedOnClick,
                                             isLoading = false,
                                             isSelectionMode = isSelectionMode,
@@ -356,7 +325,6 @@ fun LibraryAlbumsTab(
                                     } else {
                                         AlbumListItem(
                                             album = Album.empty(),
-                                            albumColorSchemePairFlow = EmptyColorSchemePairFlow,
                                             onClick = {},
                                             isLoading = true
                                         )
@@ -372,22 +340,18 @@ fun LibraryAlbumsTab(
                             ExpressiveScrollBar(
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
-                                    .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                                    .padding(top = 16.dp, bottom = bottomPadding),
                                 listState = listState,
                                 dragLabelProvider = albumFastScrollLabelProvider
                             )
                         } else {
                             LazyVerticalGrid(
-                                modifier = Modifier
-                                    .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
-                                    .clip(
-                                        TerminalCornerShape
-                                    ),
+                                modifier = Modifier,
                                 state = gridState,
                                 columns = GridCells.Fixed(2),
-                                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                contentPadding = albumGridPadding(bottomBarHeight),
+                                verticalArrangement = Arrangement.spacedBy(AlbumGridGapVertical),
+                                horizontalArrangement = Arrangement.spacedBy(AlbumGridGapHorizontal)
                             ) {
                                 items(
                                     count = albums.itemCount,
@@ -396,9 +360,6 @@ fun LibraryAlbumsTab(
                                 ) { index ->
                                     val album = albums[index]
                                     if (album != null) {
-                                        val albumSpecificColorSchemeFlow = remember(album.albumArtUriString) {
-                                            playerViewModel.themeStateHolder.getAlbumColorSchemeFlow(album.albumArtUriString ?: "")
-                                        }
                                         val rememberedOnClick = remember(album.id, onAlbumClick) {
                                             { onAlbumClick(album.id) }
                                         }
@@ -410,7 +371,6 @@ fun LibraryAlbumsTab(
                                         }
                                         AlbumGridItemRedesigned(
                                             album = album,
-                                            albumColorSchemePairFlow = albumSpecificColorSchemeFlow,
                                             onClick = rememberedOnClick,
                                             isLoading = false,
                                             isSelectionMode = isSelectionMode,
@@ -422,7 +382,6 @@ fun LibraryAlbumsTab(
                                     } else {
                                         AlbumGridItemRedesigned(
                                             album = Album.empty(),
-                                            albumColorSchemePairFlow = EmptyColorSchemePairFlow,
                                             onClick = {},
                                             isLoading = true
                                         )
@@ -439,7 +398,7 @@ fun LibraryAlbumsTab(
                             ExpressiveScrollBar(
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
-                                    .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                                    .padding(top = 16.dp, bottom = bottomPadding),
                                 gridState = gridState,
                                 dragLabelProvider = albumFastScrollLabelProvider
                             )
@@ -518,11 +477,7 @@ fun LibraryArtistsTab(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.library_error_loading_artists), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        error.localizedMessage ?: stringResource(R.string.error_unknown),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    LaunchedEffect(error) { Timber.w(error, "Library page failed to load") }
                     Spacer(modifier = Modifier.height(8.dp))
                     OrpheusButton(onClick = { artists.retry() }) {
                         Text(stringResource(R.string.library_retry), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -534,16 +489,10 @@ fun LibraryArtistsTab(
         shouldShowInitialLoading -> {
             LazyColumn(
                 modifier = Modifier
-                    .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
-                    .clip(
-                        TerminalCornerShape
-                    )
                     .fillMaxSize(),
                 state = listState,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
             ) {
-                item(key = "skeleton_top_spacer") { Spacer(Modifier.height(4.dp)) }
                 items(10, key = { "skeleton_artist_$it" }) {
                     ArtistListItem(
                         artist = Artist.empty(),
@@ -574,7 +523,7 @@ fun LibraryArtistsTab(
                     state = genresPullToRefreshState,
                     modifier = Modifier.fillMaxSize(),
                     indicator = {
-                        PullToRefreshDefaults.LoadingIndicator(
+                        PullToRefreshDefaults.Indicator(
                             state = genresPullToRefreshState,
                             isRefreshing = isRefreshing,
                             modifier = Modifier.align(Alignment.TopCenter)
@@ -583,13 +532,8 @@ fun LibraryArtistsTab(
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         LazyColumn(
-                            modifier = Modifier
-                                .padding(start = OrpheusSpacing.sm, end = OrpheusSpacing.lg, bottom = 6.dp)
-                                .clip(
-                                    TerminalCornerShape
-                                ),
+                            modifier = Modifier,
                             state = listState,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
                         ) {
                             items(
@@ -622,7 +566,7 @@ fun LibraryArtistsTab(
                         ExpressiveScrollBar(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
-                                .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                                .padding(top = 16.dp, bottom = bottomPadding),
                             listState = listState,
                             dragLabelProvider = artistFastScrollLabelProvider
                         )
@@ -667,3 +611,13 @@ fun LibraryPlaylistsTab(
         onReorderPersist = onReorderPersist,
     )
 }
+
+private val AlbumGridGapHorizontal = 8.dp
+private val AlbumGridGapVertical = 16.dp
+
+private fun albumGridPadding(bottomBarHeight: Dp) = PaddingValues(
+    start = 16.dp,
+    end = 16.dp,
+    top = 4.dp,
+    bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap
+)

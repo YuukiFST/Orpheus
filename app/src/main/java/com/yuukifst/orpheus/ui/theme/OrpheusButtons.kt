@@ -1,7 +1,10 @@
 package com.yuukifst.orpheus.ui.theme
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Button
@@ -17,8 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
@@ -47,23 +53,18 @@ object OrpheusButtonDefaults {
         contentColor = MaterialTheme.colorScheme.primary,
     )
 
+    /** Buttons are flat in every theme; a press answers with [pressScale] instead of a shadow. */
     @Composable
     fun elevation(): ButtonElevation = ButtonDefaults.buttonElevation(
-        defaultElevation = 1.dp,
+        defaultElevation = 0.dp,
         pressedElevation = 0.dp,
-        focusedElevation = 2.dp,
-        hoveredElevation = 3.dp,
+        focusedElevation = 0.dp,
+        hoveredElevation = 0.dp,
         disabledElevation = 0.dp,
     )
 
     @Composable
-    fun tonalElevation(): ButtonElevation = ButtonDefaults.filledTonalButtonElevation(
-        defaultElevation = 0.dp,
-        pressedElevation = 0.dp,
-        focusedElevation = 1.dp,
-        hoveredElevation = 2.dp,
-        disabledElevation = 0.dp,
-    )
+    fun tonalElevation(): ButtonElevation = elevation()
 
     @Composable
     fun filledIconColors(): IconButtonColors = IconButtonDefaults.filledIconButtonColors(
@@ -93,7 +94,7 @@ fun OrpheusButton(
     val buttonShape = shape ?: OrpheusButtonShape
     Button(
         onClick = onClick,
-        modifier = modifier.terminalPressScale(interactionSource),
+        modifier = modifier.pressScale(interactionSource),
         enabled = enabled,
         shape = buttonShape,
         colors = colors,
@@ -119,9 +120,7 @@ fun OrpheusFilledTonalButton(
     val buttonShape = shape ?: OrpheusButtonShape
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier
-            .terminalPressScale(interactionSource)
-            .terminalBorder(color = MaterialTheme.colorScheme.outline),
+        modifier = modifier.pressScale(interactionSource),
         enabled = enabled,
         shape = buttonShape,
         colors = colors,
@@ -148,7 +147,7 @@ fun OrpheusOutlinedButton(
     val buttonShape = OrpheusButtonShape
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.terminalPressScale(interactionSource),
+        modifier = modifier.pressScale(interactionSource),
         enabled = enabled,
         shape = buttonShape,
         colors = colors,
@@ -172,7 +171,7 @@ fun OrpheusTextButton(
     val buttonShape = shape ?: OrpheusButtonShape
     TextButton(
         onClick = onClick,
-        modifier = modifier.terminalPressScale(interactionSource),
+        modifier = modifier.pressScale(interactionSource),
         enabled = enabled,
         shape = buttonShape,
         colors = colors,
@@ -195,7 +194,7 @@ fun OrpheusFilledIconButton(
     val buttonShape = shape ?: OrpheusIconButtonShape
     FilledIconButton(
         onClick = onClick,
-        modifier = modifier.terminalPressScale(interactionSource),
+        modifier = modifier.pressScale(interactionSource),
         enabled = enabled,
         shape = buttonShape,
         colors = colors,
@@ -215,11 +214,28 @@ fun OrpheusFilledTonalIconButton(
     val buttonShape = OrpheusIconButtonShape
     FilledTonalIconButton(
         onClick = onClick,
-        modifier = modifier.terminalPressScale(interactionSource),
+        modifier = modifier.pressScale(interactionSource),
         enabled = true,
         shape = buttonShape,
         colors = colors,
         interactionSource = interactionSource,
         content = content,
     )
+}
+
+/** A pressed button sinks to 0.96 in every theme; the scale is read in the layer, so a press never recomposes the button. */
+private fun Modifier.pressScale(interactionSource: MutableInteractionSource): Modifier = composed {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = tween(
+            if (pressed) OrpheusMotion.DurationMicro else OrpheusMotion.DurationQuick,
+            easing = OrpheusMotion.EaseSmoothOut,
+        ),
+        label = "orpheusPressScale",
+    )
+    graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
 }

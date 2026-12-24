@@ -465,7 +465,7 @@ class PlayerViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = NavBarStyle.DEFAULT
+            initialValue = NavBarStyle.FULL_WIDTH
         )
 
     val navBarCompactMode: StateFlow<Boolean> = userPreferencesRepository.navBarCompactModeFlow
@@ -1325,7 +1325,7 @@ class PlayerViewModel @Inject constructor(
 
     data class PlayerConfigSlice(
         val navBarCornerRadius: Int = DEFAULT_NAV_BAR_CORNER_RADIUS_DP,
-        val navBarStyle: String = NavBarStyle.DEFAULT,
+        val navBarStyle: String = NavBarStyle.FULL_WIDTH,
         val carouselStyle: String = CarouselStyle.NO_PEEK,
         val fullPlayerLoadingTweaks: FullPlayerLoadingTweaks = FullPlayerLoadingTweaks(),
         val tapBackgroundClosesPlayer: Boolean = false,

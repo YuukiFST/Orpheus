@@ -1,22 +1,13 @@
 package com.yuukifst.orpheus.presentation.components
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
-import androidx.compose.animation.animateContentSize
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,30 +16,29 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.res.stringResource
 import coil.size.Size
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Album
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import androidx.compose.runtime.remember
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlbumMultiSelectionOptionSheet(
     selectedAlbums: ImmutableList<Album>,
@@ -62,156 +52,79 @@ fun AlbumMultiSelectionOptionSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .animateContentSize(animationSpec = OrpheusMotion.openSizeTween())
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(bottom = OrpheusSpacing.lg)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(78.dp),
+                    .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.md, bottom = OrpheusSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 StackedAlbumCovers(
-                    albums = remember(selectedAlbums) { selectedAlbums.take(4).toImmutableList() }
+                    albums = remember(selectedAlbums) { selectedAlbums.take(3).toImmutableList() }
                 )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
+                Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.presentation_batch_g_album_sel_count, selectedAlbums.size),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = stringResource(R.string.presentation_batch_g_album_sel_selected),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
             Text(
                 text = stringResource(R.string.presentation_batch_g_album_sel_queue_hint),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
             )
             Text(
                 text = stringResource(R.string.presentation_batch_g_album_sel_limit, maxSelection),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(OrpheusSpacing.md))
 
-            AlbumSelectionActionButton(
+            LibrarySheetPrimaryButton(
+                text = stringResource(R.string.play_playback),
+                icon = Icons.Rounded.PlayArrow,
                 onClick = {
                     onPlay()
                     onDismiss()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 66.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                icon = {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(R.string.cd_play_selected_albums)
-                    )
-                },
-                text = stringResource(R.string.play_playback)
+                }
             )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                AlbumSelectionActionButton(
-                    onClick = {
-                        onPlayNext()
-                        onDismiss()
-                    },
-                    modifier = Modifier
-                        .weight(0.4f)
-                        .fillMaxHeight(),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiary,
-                        contentColor = MaterialTheme.colorScheme.onTertiary
-                    ),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                            contentDescription = stringResource(R.string.cd_play_selected_albums_next)
-                        )
-                    },
-                    text = stringResource(R.string.action_queue_next)
-                )
-
-                AlbumSelectionActionButton(
-                    onClick = {
-                        onAddToQueue()
-                        onDismiss()
-                    },
-                    modifier = Modifier
-                        .weight(0.6f)
-                        .fillMaxHeight(),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    ),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                            contentDescription = stringResource(R.string.cd_add_selected_albums_to_queue)
-                        )
-                    },
-                    text = stringResource(R.string.action_add_to_queue)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
+            LibrarySheetOption(
+                label = stringResource(R.string.cd_play_selected_albums_next),
+                icon = rememberVectorPainter(Icons.AutoMirrored.Filled.QueueMusic),
+                onClick = {
+                    onPlayNext()
+                    onDismiss()
+                }
+            )
+            LibrarySheetOption(
+                label = stringResource(R.string.cd_add_selected_albums_to_queue),
+                icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic),
+                onClick = {
+                    onAddToQueue()
+                    onDismiss()
+                }
+            )
         }
-    }
-}
-
-@Composable
-private fun AlbumSelectionActionButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    colors: androidx.compose.material3.ButtonColors,
-    icon: @Composable () -> Unit,
-    text: String
-) {
-    OrpheusFilledTonalButton(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 66.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        colors = colors,
-        shape = TerminalCornerShape
-    ) {
-        icon()
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium
-        )
     }
 }
 
@@ -219,42 +132,33 @@ private fun AlbumSelectionActionButton(
 private fun StackedAlbumCovers(
     albums: ImmutableList<Album>
 ) {
-    val imageSize = 64.dp
-    val overlap = 30.dp
-    val borderWidth = 3.dp
-    val borderColor = MaterialTheme.colorScheme.surfaceContainerLow
-
-    val numAlbums = albums.size
-    val totalWidth = if (numAlbums == 0) 0.dp else imageSize + (imageSize - overlap) * (numAlbums - 1)
+    val imageSize = 40.dp
+    val step = 16.dp
+    val borderColor = MaterialTheme.colorScheme.surfaceContainer
 
     Box(
-        modifier = Modifier.width(totalWidth),
-        contentAlignment = Alignment.CenterStart
+        modifier = Modifier
+            .width(if (albums.isEmpty()) 0.dp else imageSize + step * (albums.size - 1))
+            .height(imageSize)
     ) {
         albums.forEachIndexed { index, album ->
-            val offsetX = index * (imageSize.value - overlap.value)
             Box(
                 modifier = Modifier
-                    .offset { IntOffset(offsetX.dp.roundToPx(), 0) }
-                    .zIndex((numAlbums - index).toFloat())
+                    .offset { IntOffset((step * index).roundToPx(), 0) }
+                    .zIndex((albums.size - index).toFloat())
                     .size(imageSize)
                     .background(borderColor, TerminalCornerShape)
+                    .padding(2.dp)
+                    .clip(TerminalCornerShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(borderWidth)
-                        .clip(TerminalCornerShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    SmartImage(
-                        model = album.albumArtUriString,
-                        contentDescription = album.title,
-                        shape = TerminalCornerShape,
-                        targetSize = Size(160, 160),
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                SmartImage(
+                    model = album.albumArtUriString,
+                    contentDescription = null,
+                    shape = TerminalCornerShape,
+                    targetSize = Size(128, 128),
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
     }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,8 +27,8 @@ import com.yuukifst.orpheus.data.preferences.NavBarStyle
 import com.yuukifst.orpheus.presentation.components.scoped.CustomNavigationBarItem
 import kotlinx.collections.immutable.ImmutableList
 
-internal val NavBarContentHeight = 90.dp
-internal val NavBarCompactContentHeight = 64.dp
+internal val NavBarContentHeight = 64.dp
+internal val NavBarCompactContentHeight = 52.dp
 private val MainScreenBottomGradientExtraHeight = MiniPlayerHeight + MiniPlayerBottomSpacer + 8.dp
 internal val MaxNavigationBarBottomInset = 96.dp
 
@@ -84,7 +83,6 @@ private fun PlayerInternalNavigationItemsRow(
     navItems: ImmutableList<BottomNavItem>,
     currentRoute: String?,
     modifier: Modifier = Modifier,
-    navBarStyle: String,
     compactMode: Boolean,
     bottomBarPadding: Dp
 ) {
@@ -94,26 +92,16 @@ private fun PlayerInternalNavigationItemsRow(
     val innerRowPadding = (navBarInsetPadding - bottomBarPadding).coerceAtLeast(0.dp)
     val latestCurrentRoute by rememberUpdatedState(currentRoute)
 
-    val rowModifier = if (navBarStyle == NavBarStyle.FULL_WIDTH) {
-        modifier
-            .fillMaxWidth()
-            .padding(top = 0.dp, bottom = innerRowPadding, start = 12.dp, end = 12.dp)
-    } else {
-        modifier
-            .padding(start = 10.dp, end = 10.dp, bottom = innerRowPadding)
-            .fillMaxWidth()
-    }
+    val rowModifier = modifier
+        .fillMaxWidth()
+        .padding(bottom = innerRowPadding)
     Row(
         modifier = rowModifier,
-        horizontalArrangement = Arrangement.SpaceAround,
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
         navItems.forEach { item ->
             val isSelected = currentRoute != null && currentRoute == item.screen.route
-            val selectedColor = MaterialTheme.colorScheme.primary
-            val unselectedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-            val indicatorColorFromTheme = MaterialTheme.colorScheme.onSurface
-
             val iconPainterResId = if (isSelected && item.selectedIconResId != null && item.selectedIconResId != 0) {
                 item.selectedIconResId
             } else {
@@ -156,12 +144,7 @@ private fun PlayerInternalNavigationItemsRow(
                 icon = iconLambda,
                 selectedIcon = selectedIconLambda,
                 label = labelLambda,
-                contentDescription = item.label,
-                selectedIconColor = selectedColor,
-                unselectedIconColor = unselectedColor,
-                selectedTextColor = selectedColor,
-                unselectedTextColor = unselectedColor,
-                indicatorColor = indicatorColorFromTheme
+                contentDescription = item.label
             )
         }
     }
@@ -173,7 +156,6 @@ fun PlayerInternalNavigationBar(
     navItems: ImmutableList<BottomNavItem>,
     currentRoute: String?,
     modifier: Modifier = Modifier,
-    navBarStyle: String,
     compactMode: Boolean,
     bottomBarPadding: Dp = 0.dp
 ) {
@@ -181,7 +163,6 @@ fun PlayerInternalNavigationBar(
         navController = navController,
         navItems = navItems,
         currentRoute = currentRoute,
-        navBarStyle = navBarStyle,
         compactMode = compactMode,
         bottomBarPadding = bottomBarPadding,
         modifier = modifier

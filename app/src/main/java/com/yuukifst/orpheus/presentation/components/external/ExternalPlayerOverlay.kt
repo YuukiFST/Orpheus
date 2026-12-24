@@ -6,8 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,9 +24,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,14 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import coil.size.Size
 import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.presentation.components.OptimizedAlbumArt
 import com.yuukifst.orpheus.presentation.components.OrpheusSeekBar
 import com.yuukifst.orpheus.presentation.components.player.AnimatedPlaybackControls
@@ -60,7 +53,6 @@ import kotlin.math.roundToLong
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
 @androidx.annotation.OptIn(UnstableApi::class)
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExternalPlayerOverlay(
     playerViewModel: PlayerViewModel,
@@ -73,13 +65,6 @@ fun ExternalPlayerOverlay(
 
     var sheetVisible by remember { mutableStateOf(true) }
     var awaitingSong by remember { mutableStateOf(true) }
-
-    val controlAnimationSpec = remember {
-        spring<Float>(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium
-        )
-    }
 
     LaunchedEffect(currentSong) {
         if (currentSong != null) {
@@ -123,10 +108,8 @@ fun ExternalPlayerOverlay(
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             Surface(
-                tonalElevation = 12.dp,
-                shadowElevation = 20.dp,
                 shape = TerminalCornerShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -139,18 +122,13 @@ fun ExternalPlayerOverlay(
                             .padding(32.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        ContainedLoadingIndicator()
+                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
                     }
                 } else {
                     val totalDuration = stablePlayerState.totalDuration.coerceAtLeast(0L)
                     val position = playbackPosition.coerceIn(0L, totalDuration)
                     val progressFraction = if (totalDuration > 0) position.toFloat() / totalDuration else 0f
                     val colorScheme = MaterialTheme.colorScheme
-                    val skipContainer = colorScheme.secondaryFixedDim
-                    val skipContent = colorScheme.onSecondaryFixed
-                    val playPauseContainer = colorScheme.tertiaryFixedDim
-                    val playPauseContent = colorScheme.onTertiaryFixed
-                    val progressColor = colorScheme.primary
 
                     var sliderPosition by remember(currentSong.id) { mutableStateOf(progressFraction) }
                     var isUserScrubbing by remember { mutableStateOf(false) }
@@ -164,60 +142,28 @@ fun ExternalPlayerOverlay(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 24.dp)
+                            .padding(start = 16.dp, end = 16.dp, top = 20.dp)
                             .padding(bottom = bottomPadding)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 16.dp)
-                        ) {
-                            Spacer(
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .width(40.dp)
-                                    .height(5.dp)
-                                    .clip(TerminalCornerShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                            )
-                        }
-
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Surface(
-                                shape = TerminalCornerShape,
-                                tonalElevation = 4.dp
-                            ) {
-                                OptimizedAlbumArt(
-                                    uri = currentSong.albumArtUriString,
-                                    title = currentSong.title,
-                                    modifier = Modifier
-                                        .size(96.dp)
-                                        .clip(TerminalCornerShape),
-                                    targetSize = Size(192, 192)
-                                )
-                            }
+                            OptimizedAlbumArt(
+                                uri = currentSong.albumArtUriString,
+                                title = currentSong.title,
+                                modifier = Modifier
+                                    .size(96.dp)
+                                    .clip(TerminalCornerShape),
+                                targetSize = Size(192, 192)
+                            )
 
                             Spacer(modifier = Modifier.width(16.dp))
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1
-                                )
-                                Spacer(modifier = Modifier.height(OrpheusSpacing.xxs))
-                                Text(
                                     text = currentSong.title,
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
+                                    style = MaterialTheme.typography.titleLarge,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -256,8 +202,8 @@ fun ExternalPlayerOverlay(
                                 playerViewModel.seekTo(targetPosition)
                                 isUserScrubbing = false
                             },
-                            activeTrackColor = progressColor,
-                            inactiveTrackColor = progressColor.copy(alpha = 0.2f),
+                            activeTrackColor = colorScheme.primary,
+                            inactiveTrackColor = colorScheme.outline,
                             isPlaying = stablePlayerState.isPlaying
                         )
 
@@ -289,16 +235,10 @@ fun ExternalPlayerOverlay(
                             onPrevious = playerViewModel::previousSong,
                             onPlayPause = playerViewModel::playPause,
                             onNext = playerViewModel::nextSong,
-                            height = 76.dp,
-                            pressAnimationSpec = controlAnimationSpec,
-                            colorOtherButtons = skipContainer,
-                            colorPlayPause = playPauseContainer,
-                            tintPlayPauseIcon = playPauseContent,
-                            tintOtherIcons = skipContent,
-                            colorPreviousButton = skipContainer,
-                            colorNextButton = skipContainer,
-                            tintPreviousIcon = skipContent,
-                            tintNextIcon = skipContent
+                            playButtonColor = colorScheme.primary,
+                            playIconColor = colorScheme.onPrimary,
+                            skipIconColor = colorScheme.onSurface,
+                            playButtonSize = 72.dp
                         )
 
                         Spacer(modifier = Modifier.height(24.dp))
@@ -306,11 +246,7 @@ fun ExternalPlayerOverlay(
                         OrpheusFilledTonalButton(
                             onClick = onOpenFullPlayer,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = TerminalCornerShape,
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = colorScheme.primaryContainer,
-                                contentColor = colorScheme.onPrimaryContainer
-                            )
+                            shape = TerminalCornerShape
                         ) {
                             Text(
                                 modifier = Modifier.padding(vertical = 10.dp),

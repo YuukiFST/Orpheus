@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="presentation_batch_d_library_title">Library</string>
     <string name="presentation_batch_d_open_settings_cd">Settings</string>
     <string name="presentation_batch_d_reorder_tabs_cd">Reorder tabs</string>
     <string name="presentation_batch_d_sort_by">Sort by</string>
@@ -17,7 +16,6 @@
     <string name="presentation_batch_d_folder_name_fallback">Folder</string>
     <string name="presentation_batch_d_expand_tab_menu_cd">Expand menu</string>
     <string name="presentation_batch_d_library_tabs_sheet_title">Library tabs</string>
-    <string name="presentation_batch_d_library_tabs_sheet_subtitle">Jump directly to any tab or reorder them.</string>
     <string name="presentation_batch_d_reorder_tabs_label">Reorder tabs</string>
     <string name="presentation_batch_d_cd_folder">Folder</string>
 
@@ -82,6 +80,5 @@
     <string name="presentation_batch_d_edit_artist_image_cd">Edit artist image</string>
     <string name="presentation_batch_d_change_photo">Change photo</string>
     <string name="presentation_batch_d_reset_to_default">Reset to default</string>
-    <string name="presentation_batch_d_cd_shuffle_play_artist">Shuffle play artist</string>
     <string name="presentation_batch_d_cd_artist">Artist</string>
 </resources>

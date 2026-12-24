@@ -67,19 +67,19 @@
     <string name="device_capabilities_output_wired">Wired audio</string>
     <string name="device_capabilities_output_digital">Digital output</string>
     <string name="device_capabilities_output_other">Other output</string>
-    <string name="presentation_batch_g_artist_section_multi_parsing">Multi-Artist Parsing</string>
-    <string name="presentation_batch_g_artist_item_char_delimiters">Character Delimiters</string>
+    <string name="presentation_batch_g_artist_section_multi_parsing">Multiple artists</string>
+    <string name="presentation_batch_g_artist_item_char_delimiters">Character delimiters</string>
     <string name="presentation_batch_g_artist_item_char_delimiters_current">Current: %1$s</string>
-    <string name="presentation_batch_g_artist_item_word_delimiters">Word Delimiters</string>
+    <string name="presentation_batch_g_artist_item_word_delimiters">Word delimiters</string>
     <string name="presentation_batch_g_artist_word_none">None</string>
     <string name="presentation_batch_g_artist_word_current_prefix">Current: %1$s</string>
     <string name="presentation_batch_g_artist_cd_configure">Configure</string>
-    <string name="presentation_batch_g_artist_extract_from_title">Extract Artists from Title</string>
+    <string name="presentation_batch_g_artist_extract_from_title">Artists from the title</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">Detect feat., ft., with in song titles</string>
-    <string name="presentation_batch_g_artist_section_library_org">Library Organization</string>
-    <string name="presentation_batch_g_artist_group_by_album_artist">Group by Album Artist</string>
+    <string name="presentation_batch_g_artist_section_library_org">Library</string>
+    <string name="presentation_batch_g_artist_group_by_album_artist">Group by album artist</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Group the Artists tab and albums by album artist, so featured and compilation artists don\'t clutter the list</string>
-    <string name="presentation_batch_g_artist_info_title">About Multi-Artist Parsing</string>
+    <string name="presentation_batch_g_artist_info_title">How it works</string>
     <string name="presentation_batch_g_artist_info_body">Orpheus splits artist tags using character delimiters (/, ;, &amp;) and word delimiters (feat., ft., vs., x). Word delimiters are matched case-insensitively.
 
 "Extract Artists from Title" detects patterns like (feat. Artist) in song titles.
@@ -97,7 +97,7 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
     <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
     <string name="presentation_batch_g_artist_ex_5_out">AC/DC (escaped)</string>
-    <string name="presentation_batch_g_artist_rescan_banner_title">Rescan Required</string>
+    <string name="presentation_batch_g_artist_rescan_banner_title">Rescan needed</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">Artist settings have changed. Rescan your library to apply.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Scanning…</string>
     <string name="presentation_batch_g_artist_rescan">Rescan</string>
@@ -109,7 +109,6 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_sort_descending">Descending</string>
     <string name="presentation_batch_g_sort_ascending">Ascending</string>
     <string name="presentation_batch_g_sort_original_order">Original Order</string>
-    <string name="presentation_batch_g_cd_switch_on">Switch is on</string>
     <string name="presentation_batch_g_file_explorer_cd_close">Close</string>
     <string name="presentation_batch_g_file_explorer_cd_refresh">Refresh</string>
     <string name="presentation_batch_g_file_explorer_cd_done">Done</string>
@@ -144,14 +143,13 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_presets_cd_pin">Pin</string>
     <string name="presentation_batch_g_presets_cd_rename">Rename</string>
     <string name="presentation_batch_g_presets_cd_delete">Delete</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d ALBUMS</string>
+    <string name="presentation_batch_g_album_sel_count">%1$d albums</string>
     <string name="presentation_batch_g_album_sel_selected">selected</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Queue + play respects your selection order.</string>
     <string name="presentation_batch_g_album_sel_limit">Limit: %1$d albums per selection.</string>
     <string name="presentation_batch_g_backup_restore_modules">Restore Modules</string>
     <string name="presentation_batch_g_backup_restoring">Restoring</string>
     <string name="presentation_batch_g_backup_restore_selected">Restore Selected</string>
-    <string name="presentation_batch_g_backup_details">Backup Details</string>
     <string name="presentation_batch_g_backup_created">Created</string>
     <string name="presentation_batch_g_backup_app_version">App Version</string>
     <string name="presentation_batch_g_backup_schema">Schema</string>

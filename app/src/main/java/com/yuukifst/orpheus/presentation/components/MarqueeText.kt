@@ -30,6 +30,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
+import com.yuukifst.orpheus.ui.theme.rememberReduceMotion
 
 @Composable
 fun AutoScrollingTextOnDemand(
@@ -74,6 +75,7 @@ fun AutoScrollingText(
     gradientEdgeColor: Color,
     canScroll: Boolean = true
 ) {
+    val reduceMotion = rememberReduceMotion()
     SubcomposeLayout(modifier = modifier.clipToBounds()) { constraints ->
         val textPlaceable = subcompose("text") {
             Text(text = text, style = style, maxLines = 1)
@@ -82,7 +84,7 @@ fun AutoScrollingText(
         val isOverflowing = textPlaceable.width > constraints.maxWidth
 
         val content = @Composable {
-            if (isOverflowing && canScroll) {
+            if (isOverflowing && canScroll && !reduceMotion) {
                 val initialDelayMillis = 2000
                 val fadeAnimationDuration = 500
 

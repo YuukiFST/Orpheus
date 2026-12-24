@@ -1,68 +1,68 @@
 package com.yuukifst.orpheus.presentation.screens
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 
 import androidx.annotation.OptIn
-import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LinearScale
 import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Rectangle
 import androidx.compose.material.icons.rounded.ViewCarousel
-import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
-import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
-import com.yuukifst.orpheus.presentation.viewmodel.SettingsViewModel
-import kotlin.math.roundToInt
-import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.preferences.AlbumArtQuality
+import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
+import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
+import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
+import com.yuukifst.orpheus.presentation.viewmodel.SettingsViewModel
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -91,6 +91,15 @@ fun ExperimentalSettingsScreen(
     val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 180.dp)
     val collapseFraction by header::collapseFraction
 
+    val loadingTweaks = uiState.fullPlayerLoadingTweaks
+    val delayAllEnabled = loadingTweaks.delayAll
+    val switchOnDragRelease = loadingTweaks.switchOnDragRelease
+    val placeholdersEnabled = loadingTweaks.showPlaceholders
+    val isAnyDelayEnabled = loadingTweaks.let {
+        it.delayAll || it.delayAlbumCarousel || it.delaySongMetadata || it.delayProgressBar || it.delayControls
+    }
+    val canUseTriggerMode = isAnyDelayEnabled && placeholdersEnabled
+
     Box(
         modifier = Modifier
             .nestedScroll(header.nestedScrollConnection)
@@ -104,602 +113,202 @@ fun ExperimentalSettingsScreen(
 
         LazyColumn(
             state = lazyListState,
-            contentPadding = PaddingValues(top = currentTopBarHeightDp + 8.dp),
+            contentPadding = PaddingValues(
+                top = currentTopBarHeightDp,
+                start = OrpheusSpacing.md,
+                end = OrpheusSpacing.md,
+                bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + OrpheusSpacing.md
+            ),
             modifier = Modifier.fillMaxSize()
         ) {
-            item(key = "player_ui_tweaks_section") {
-                SettingsSection(
-                    title = stringResource(R.string.presentation_batch_f_exp_player_ui_tweaks_section)
-                ) {
-                    Surface(
-                        shape = TerminalCornerShape,
-                        color = Color.Transparent,
-                        modifier = Modifier.padding(horizontal = 0.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            val loadingTweaks = uiState.fullPlayerLoadingTweaks
-                            val delayAllEnabled = loadingTweaks.delayAll
-                            val appearThresholdPercent = loadingTweaks.contentAppearThresholdPercent
-                            val closeThresholdPercent = loadingTweaks.contentCloseThresholdPercent
-                            val switchOnDragRelease = loadingTweaks.switchOnDragRelease
-                            val placeholdersEnabled = loadingTweaks.showPlaceholders
-                            val isAnyDelayEnabled = loadingTweaks.let {
-                                it.delayAll || it.delayAlbumCarousel || it.delaySongMetadata || it.delayProgressBar || it.delayControls
-                            }
-                            val canUseTriggerMode = isAnyDelayEnabled && placeholdersEnabled
-
+            item(key = "lyrics") {
+                Column {
+                    SettingsGroupHeading(stringResource(R.string.presentation_batch_f_exp_player_ui_tweaks_section))
+                    SwitchSettingItem(
+                        title = stringResource(R.string.presentation_batch_f_exp_animated_lyrics_title),
+                        subtitle = stringResource(R.string.presentation_batch_f_exp_animated_lyrics_subtitle),
+                        checked = uiState.useAnimatedLyrics,
+                        onCheckedChange = settingsViewModel::setUseAnimatedLyrics,
+                        leadingIcon = { RowIcon(Icons.Rounded.MusicNote) }
+                    )
+                    Reveal(visible = uiState.useAnimatedLyrics) {
+                        Column {
                             SwitchSettingItem(
-                                title = stringResource(R.string.presentation_batch_f_exp_animated_lyrics_title),
-                                subtitle = stringResource(R.string.presentation_batch_f_exp_animated_lyrics_subtitle),
-                                checked = uiState.useAnimatedLyrics,
-                                onCheckedChange = settingsViewModel::setUseAnimatedLyrics,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.MusicNote,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
+                                title = stringResource(R.string.presentation_batch_f_exp_lyric_blur_title),
+                                subtitle = stringResource(R.string.presentation_batch_f_exp_lyric_blur_subtitle),
+                                checked = uiState.animatedLyricsBlurEnabled,
+                                onCheckedChange = settingsViewModel::setAnimatedLyricsBlurEnabled,
+                                leadingIcon = { RowIcon(Icons.Rounded.BlurOn) }
                             )
-
-                            AnimatedVisibility(
-                                visible = uiState.useAnimatedLyrics,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically()
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    SwitchSettingItem(
-                                        title = stringResource(R.string.presentation_batch_f_exp_lyric_blur_title),
-                                        subtitle = stringResource(R.string.presentation_batch_f_exp_lyric_blur_subtitle),
-                                        checked = uiState.animatedLyricsBlurEnabled,
-                                        onCheckedChange = settingsViewModel::setAnimatedLyricsBlurEnabled,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Rounded.BlurOn,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
-                                    )
-
-                                    AnimatedVisibility(
-                                        visible = uiState.animatedLyricsBlurEnabled,
-                                        enter = fadeIn() + expandVertically(),
-                                        exit = fadeOut() + shrinkVertically()
-                                    ) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.surfaceContainer,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(TerminalCornerShape)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(16.dp),
-                                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.LinearScale,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.secondary
-                                                    )
-
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                                            Text(
-                                                                text = stringResource(R.string.presentation_batch_f_exp_blur_strength),
-                                                                style = MaterialTheme.typography.titleMedium,
-                                                                color = MaterialTheme.colorScheme.onSurface,
-                                                                modifier = Modifier.padding(end = 8.dp)
-                                                            )
-                                                            Surface(
-                                                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                                                shape = TerminalCornerShape,
-                                                                modifier = Modifier.height(24.dp)
-                                                            ) {
-                                                                val strengthText = stringResource(
-                                                                    R.string.presentation_batch_f_exp_blur_strength_value,
-                                                                    uiState.animatedLyricsBlurStrength
-                                                                )
-                                                                Text(
-                                                                    text = strengthText,
-                                                                    style = MaterialTheme.typography.labelSmall,
-                                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                                                )
-                                                            }
-                                                        }
-                                                        Text(
-                                                            text = stringResource(R.string.presentation_batch_f_exp_blur_strength_subtitle),
-                                                            style = MaterialTheme.typography.bodyMedium,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                        )
-                                                    }
-                                                }
-
-                                                Slider(
-                                                    value = uiState.animatedLyricsBlurStrength,
-                                                    onValueChange = { settingsViewModel.setAnimatedLyricsBlurStrength(it) },
-                                                    valueRange = 0.1f..2.0f,
-                                                    steps = 10
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(TerminalCornerShape)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.presentation_batch_f_exp_step1_delay_header),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                            Reveal(visible = uiState.animatedLyricsBlurEnabled) {
+                                NotedSlider(
+                                    label = stringResource(R.string.presentation_batch_f_exp_blur_strength),
+                                    note = stringResource(R.string.presentation_batch_f_exp_blur_strength_subtitle),
+                                    value = uiState.animatedLyricsBlurStrength,
+                                    valueRange = 0.1f..2.0f,
+                                    steps = 10,
+                                    onValueChange = { settingsViewModel.setAnimatedLyricsBlurStrength(it) },
+                                    valueText = { stringResource(R.string.presentation_batch_f_exp_blur_strength_value, it) }
                                 )
-                            }
-
-                            SwitchSettingItem(
-                                title = stringResource(R.string.presentation_batch_f_exp_delay_everything_title),
-                                subtitle = stringResource(R.string.presentation_batch_f_exp_delay_everything_subtitle),
-                                checked = delayAllEnabled,
-                                onCheckedChange = settingsViewModel::setDelayAllFullPlayerContent,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Visibility,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
-                            )
-
-                            AnimatedVisibility(
-                                visible = !delayAllEnabled,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically()
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    SwitchSettingItem(
-                                        title = stringResource(R.string.presentation_batch_f_exp_album_carousel_title),
-                                        subtitle = stringResource(R.string.presentation_batch_f_exp_album_carousel_subtitle),
-                                        checked = loadingTweaks.delayAlbumCarousel,
-                                        onCheckedChange = settingsViewModel::setDelayAlbumCarousel,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Rounded.ViewCarousel,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
-                                    )
-
-                                    SwitchSettingItem(
-                                        title = stringResource(R.string.presentation_batch_f_exp_song_metadata_title),
-                                        subtitle = stringResource(R.string.presentation_batch_f_exp_song_metadata_subtitle),
-                                        checked = loadingTweaks.delaySongMetadata,
-                                        onCheckedChange = settingsViewModel::setDelaySongMetadata,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Rounded.LinearScale,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
-                                    )
-
-                                    SwitchSettingItem(
-                                        title = stringResource(R.string.presentation_batch_f_exp_progress_bar_title),
-                                        subtitle = stringResource(R.string.presentation_batch_f_exp_progress_bar_subtitle),
-                                        checked = loadingTweaks.delayProgressBar,
-                                        onCheckedChange = settingsViewModel::setDelayProgressBar,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Outlined.LinearScale,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
-                                    )
-
-                                    SwitchSettingItem(
-                                        title = stringResource(R.string.presentation_batch_f_exp_playback_controls_title),
-                                        subtitle = stringResource(R.string.presentation_batch_f_exp_playback_controls_subtitle),
-                                        checked = loadingTweaks.delayControls,
-                                        onCheckedChange = settingsViewModel::setDelayControls,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Outlined.PlayCircle,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-
-                            AnimatedVisibility(
-                                visible = delayAllEnabled,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically()
-                            ) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(TerminalCornerShape)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.presentation_batch_f_exp_delay_all_active_hint),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(TerminalCornerShape)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.presentation_batch_f_exp_step2_placeholders_header),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                                )
-                            }
-
-                            SwitchSettingItem(
-                                title = stringResource(R.string.presentation_batch_f_exp_use_placeholders_title),
-                                subtitle = stringResource(R.string.presentation_batch_f_exp_use_placeholders_subtitle),
-                                checked = placeholdersEnabled,
-                                onCheckedChange = settingsViewModel::setFullPlayerPlaceholders,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Rectangle,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
-                            )
-
-                            AnimatedVisibility(
-                                visible = placeholdersEnabled,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically()
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.surfaceContainer,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(TerminalCornerShape)
-                                    ) {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(16.dp),
-                                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.presentation_batch_f_exp_step3_trigger_header),
-                                                style = MaterialTheme.typography.titleMedium,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = if (canUseTriggerMode) {
-                                                    stringResource(R.string.presentation_batch_f_exp_trigger_mode_unlocked)
-                                                } else {
-                                                    stringResource(R.string.presentation_batch_f_exp_trigger_mode_locked)
-                                                },
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                TriggerModeOptionCard(
-                                                    title = stringResource(R.string.presentation_batch_f_exp_threshold_title),
-                                                    subtitle = stringResource(R.string.presentation_batch_f_exp_threshold_subtitle),
-                                                    selected = !switchOnDragRelease,
-                                                    enabled = canUseTriggerMode,
-                                                    onClick = { settingsViewModel.setFullPlayerSwitchOnDragRelease(false) },
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                TriggerModeOptionCard(
-                                                    title = stringResource(R.string.presentation_batch_f_exp_drag_release_title),
-                                                    subtitle = stringResource(R.string.presentation_batch_f_exp_drag_release_subtitle),
-                                                    selected = switchOnDragRelease,
-                                                    enabled = canUseTriggerMode,
-                                                    onClick = { settingsViewModel.setFullPlayerSwitchOnDragRelease(true) },
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    AnimatedVisibility(
-                                        visible = canUseTriggerMode && !switchOnDragRelease,
-                                        enter = fadeIn() + expandVertically(),
-                                        exit = fadeOut() + shrinkVertically()
-                                    ) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Surface(
-                                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(TerminalCornerShape)
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(16.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Rounded.LinearScale,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.secondary
-                                                        )
-
-                                                        Column(modifier = Modifier.weight(1f)) {
-                                                            Text(
-                                                                text = stringResource(R.string.presentation_batch_f_exp_expand_threshold_title),
-                                                                style = MaterialTheme.typography.titleMedium,
-                                                                color = MaterialTheme.colorScheme.onSurface
-                                                            )
-                                                            Text(
-                                                                text = stringResource(R.string.presentation_batch_f_exp_expand_threshold_subtitle),
-                                                                style = MaterialTheme.typography.bodyMedium,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                            )
-                                                        }
-                                                    }
-
-                                                    Slider(
-                                                        value = appearThresholdPercent.toFloat(),
-                                                        onValueChange = { settingsViewModel.setFullPlayerAppearThreshold(it.roundToInt()) },
-                                                        valueRange = 0f..100f,
-                                                        steps = 99,
-                                                        enabled = isAnyDelayEnabled
-                                                    )
-
-                                                    Text(
-                                                        text = stringResource(
-                                                            R.string.presentation_batch_f_exp_content_appears_at,
-                                                            appearThresholdPercent
-                                                        ),
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-
-                                            SwitchSettingItem(
-                                                title = stringResource(R.string.presentation_batch_f_exp_apply_on_close_title),
-                                                subtitle = stringResource(R.string.presentation_batch_f_exp_apply_on_close_subtitle),
-                                                checked = loadingTweaks.applyPlaceholdersOnClose,
-                                                onCheckedChange = settingsViewModel::setFullPlayerPlaceholdersOnClose,
-                                                enabled = isAnyDelayEnabled,
-                                                leadingIcon = {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Rectangle,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.secondary
-                                                    )
-                                                }
-                                            )
-
-                                            AnimatedVisibility(
-                                                visible = loadingTweaks.applyPlaceholdersOnClose,
-                                                enter = fadeIn() + expandVertically(),
-                                                exit = fadeOut() + shrinkVertically()
-                                            ) {
-                                                Surface(
-                                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clip(TerminalCornerShape)
-                                                ) {
-                                                    Column(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(16.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                                                    ) {
-                                                        Row(
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Outlined.LinearScale,
-                                                                contentDescription = null,
-                                                                tint = MaterialTheme.colorScheme.secondary
-                                                            )
-
-                                                            Column(modifier = Modifier.weight(1f)) {
-                                                                Text(
-                                                                    text = stringResource(R.string.presentation_batch_f_exp_close_threshold_title),
-                                                                    style = MaterialTheme.typography.titleMedium,
-                                                                    color = MaterialTheme.colorScheme.onSurface
-                                                                )
-                                                                Text(
-                                                                    text = stringResource(R.string.presentation_batch_f_exp_close_threshold_subtitle),
-                                                                    style = MaterialTheme.typography.bodyMedium,
-                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                                )
-                                                            }
-                                                        }
-
-                                                        Slider(
-                                                            value = closeThresholdPercent.toFloat(),
-                                                            onValueChange = { settingsViewModel.setFullPlayerCloseThreshold(it.roundToInt()) },
-                                                            valueRange = 0f..100f,
-                                                            steps = 99,
-                                                            enabled = isAnyDelayEnabled
-                                                        )
-
-                                                        Text(
-                                                            text = stringResource(
-                                                                R.string.presentation_batch_f_exp_placeholders_after_collapse,
-                                                                closeThresholdPercent
-                                                            ),
-                                                            style = MaterialTheme.typography.bodyMedium,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    AnimatedVisibility(
-                                        visible = canUseTriggerMode && switchOnDragRelease,
-                                        enter = fadeIn() + expandVertically(),
-                                        exit = fadeOut() + shrinkVertically()
-                                    ) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.surfaceContainer,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(TerminalCornerShape)
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.presentation_batch_f_exp_drag_release_bypass),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                                            )
-                                        }
-                                    }
-
-                                    SwitchSettingItem(
-                                        title = stringResource(R.string.presentation_batch_f_exp_transparent_placeholders_title),
-                                        subtitle = stringResource(R.string.presentation_batch_f_exp_transparent_placeholders_subtitle),
-                                        checked = loadingTweaks.transparentPlaceholders,
-                                        onCheckedChange = settingsViewModel::setTransparentPlaceholders,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Visibility,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
-                                    )
-                                }
                             }
                         }
                     }
                 }
             }
 
-            item(key = "divider_visuals") {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-                ) {
-                     Text(
-                        text = stringResource(R.string.presentation_batch_f_exp_visual_quality),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.weight(1f)
+            item(key = "delay") {
+                Column {
+                    SettingsGroupHeading(stringResource(R.string.presentation_batch_f_exp_step1_delay_header))
+                    SwitchSettingItem(
+                        title = stringResource(R.string.presentation_batch_f_exp_delay_everything_title),
+                        subtitle = stringResource(R.string.presentation_batch_f_exp_delay_everything_subtitle),
+                        checked = delayAllEnabled,
+                        onCheckedChange = settingsViewModel::setDelayAllFullPlayerContent,
+                        leadingIcon = { RowIcon(Icons.Rounded.Visibility) }
                     )
-                     androidx.compose.material3.HorizontalDivider(
-                        modifier = Modifier
-                            .weight(3f)
-                            .padding(start = 8.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
+                    Reveal(visible = !delayAllEnabled) {
+                        Column {
+                            SwitchSettingItem(
+                                title = stringResource(R.string.presentation_batch_f_exp_album_carousel_title),
+                                subtitle = stringResource(R.string.presentation_batch_f_exp_album_carousel_subtitle),
+                                checked = loadingTweaks.delayAlbumCarousel,
+                                onCheckedChange = settingsViewModel::setDelayAlbumCarousel,
+                                leadingIcon = { RowIcon(Icons.Rounded.ViewCarousel) }
+                            )
+                            SwitchSettingItem(
+                                title = stringResource(R.string.presentation_batch_f_exp_song_metadata_title),
+                                subtitle = stringResource(R.string.presentation_batch_f_exp_song_metadata_subtitle),
+                                checked = loadingTweaks.delaySongMetadata,
+                                onCheckedChange = settingsViewModel::setDelaySongMetadata,
+                                leadingIcon = { RowIcon(Icons.Rounded.LinearScale) }
+                            )
+                            SwitchSettingItem(
+                                title = stringResource(R.string.presentation_batch_f_exp_progress_bar_title),
+                                subtitle = stringResource(R.string.presentation_batch_f_exp_progress_bar_subtitle),
+                                checked = loadingTweaks.delayProgressBar,
+                                onCheckedChange = settingsViewModel::setDelayProgressBar,
+                                leadingIcon = { RowIcon(Icons.Outlined.LinearScale) }
+                            )
+                            SwitchSettingItem(
+                                title = stringResource(R.string.presentation_batch_f_exp_playback_controls_title),
+                                subtitle = stringResource(R.string.presentation_batch_f_exp_playback_controls_subtitle),
+                                checked = loadingTweaks.delayControls,
+                                onCheckedChange = settingsViewModel::setDelayControls,
+                                leadingIcon = { RowIcon(Icons.Outlined.PlayCircle) }
+                            )
+                        }
+                    }
+                    Reveal(visible = delayAllEnabled) {
+                        Note(stringResource(R.string.presentation_batch_f_exp_delay_all_active_hint))
+                    }
                 }
             }
 
-            item(key = "visual_tweaks_section") {
+            item(key = "placeholders") {
+                Column {
+                    SettingsGroupHeading(stringResource(R.string.presentation_batch_f_exp_step2_placeholders_header))
+                    SwitchSettingItem(
+                        title = stringResource(R.string.presentation_batch_f_exp_use_placeholders_title),
+                        subtitle = stringResource(R.string.presentation_batch_f_exp_use_placeholders_subtitle),
+                        checked = placeholdersEnabled,
+                        onCheckedChange = settingsViewModel::setFullPlayerPlaceholders,
+                        leadingIcon = { RowIcon(Icons.Rounded.Rectangle) }
+                    )
+                    Reveal(visible = placeholdersEnabled) {
+                        SwitchSettingItem(
+                            title = stringResource(R.string.presentation_batch_f_exp_transparent_placeholders_title),
+                            subtitle = stringResource(R.string.presentation_batch_f_exp_transparent_placeholders_subtitle),
+                            checked = loadingTweaks.transparentPlaceholders,
+                            onCheckedChange = settingsViewModel::setTransparentPlaceholders,
+                            leadingIcon = { RowIcon(Icons.Rounded.Visibility) }
+                        )
+                    }
+                }
+            }
+
+            item(key = "trigger") {
+                Reveal(visible = placeholdersEnabled) {
+                    Column {
+                        SettingsGroupHeading(stringResource(R.string.presentation_batch_f_exp_step3_trigger_header))
+                        Note(
+                            if (canUseTriggerMode) {
+                                stringResource(R.string.presentation_batch_f_exp_trigger_mode_unlocked)
+                            } else {
+                                stringResource(R.string.presentation_batch_f_exp_trigger_mode_locked)
+                            }
+                        )
+                        Column(modifier = Modifier.selectableGroup()) {
+                            ChoiceRow(
+                                title = stringResource(R.string.presentation_batch_f_exp_threshold_title),
+                                subtitle = stringResource(R.string.presentation_batch_f_exp_threshold_subtitle),
+                                selected = !switchOnDragRelease,
+                                enabled = canUseTriggerMode,
+                                onClick = { settingsViewModel.setFullPlayerSwitchOnDragRelease(false) }
+                            )
+                            ChoiceRow(
+                                title = stringResource(R.string.presentation_batch_f_exp_drag_release_title),
+                                subtitle = stringResource(R.string.presentation_batch_f_exp_drag_release_subtitle),
+                                selected = switchOnDragRelease,
+                                enabled = canUseTriggerMode,
+                                onClick = { settingsViewModel.setFullPlayerSwitchOnDragRelease(true) }
+                            )
+                        }
+
+                        Reveal(visible = canUseTriggerMode && !switchOnDragRelease) {
+                            Column {
+                                NotedSlider(
+                                    label = stringResource(R.string.presentation_batch_f_exp_expand_threshold_title),
+                                    note = stringResource(R.string.presentation_batch_f_exp_expand_threshold_subtitle),
+                                    value = loadingTweaks.contentAppearThresholdPercent.toFloat(),
+                                    valueRange = 0f..100f,
+                                    steps = 99,
+                                    onValueChange = { settingsViewModel.setFullPlayerAppearThreshold(it.roundToInt()) },
+                                    valueText = { "${it.roundToInt()}%" }
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.presentation_batch_f_exp_apply_on_close_title),
+                                    subtitle = stringResource(R.string.presentation_batch_f_exp_apply_on_close_subtitle),
+                                    checked = loadingTweaks.applyPlaceholdersOnClose,
+                                    onCheckedChange = settingsViewModel::setFullPlayerPlaceholdersOnClose,
+                                    enabled = isAnyDelayEnabled,
+                                    leadingIcon = { RowIcon(Icons.Rounded.Rectangle) }
+                                )
+                                Reveal(visible = loadingTweaks.applyPlaceholdersOnClose) {
+                                    NotedSlider(
+                                        label = stringResource(R.string.presentation_batch_f_exp_close_threshold_title),
+                                        note = stringResource(R.string.presentation_batch_f_exp_close_threshold_subtitle),
+                                        value = loadingTweaks.contentCloseThresholdPercent.toFloat(),
+                                        valueRange = 0f..100f,
+                                        steps = 99,
+                                        onValueChange = { settingsViewModel.setFullPlayerCloseThreshold(it.roundToInt()) },
+                                        valueText = { "${it.roundToInt()}%" }
+                                    )
+                                }
+                            }
+                        }
+
+                        Reveal(visible = canUseTriggerMode && switchOnDragRelease) {
+                            Note(stringResource(R.string.presentation_batch_f_exp_drag_release_bypass))
+                        }
+                    }
+                }
+            }
+
+            item(key = "album_art_quality") {
                 val albumArtQuality = uiState.albumArtQuality
-
-                 SettingsSection(
-                    title = stringResource(R.string.presentation_batch_f_exp_album_art_resolution)
-                ) {
-                    Surface(
-                        shape = TerminalCornerShape,
-                        color = Color.Transparent,
-                        modifier = Modifier.padding(horizontal = 0.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                           AlbumArtQuality.entries.forEach { quality ->
-                               val isSelected = quality == albumArtQuality
-                               val qualityLine = albumArtQualityLine(quality)
-
-                               Surface(
-                                   color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                                   shape = TerminalCornerShape,
-                                   modifier = Modifier.fillMaxWidth(),
-                                   onClick = { settingsViewModel.setAlbumArtQuality(quality) }
-                               ) {
-                                   Row(
-                                       modifier = Modifier
-                                           .padding(horizontal = 16.dp, vertical = 12.dp)
-                                           .fillMaxWidth(),
-                                       verticalAlignment = Alignment.CenterVertically,
-                                       horizontalArrangement = Arrangement.SpaceBetween
-                                   ) {
-                                       Column(modifier = Modifier.weight(1f)) {
-                                           Text(
-                                               text = qualityLine.substringBefore(" - "),
-                                               style = MaterialTheme.typography.bodyLarge,
-                                               color = MaterialTheme.colorScheme.onSurface,
-                                               fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal
-                                           )
-                                           qualityLine.substringAfter(" - ", "").takeIf { it.isNotEmpty() }?.let { desc ->
-                                                Text(
-                                                   text = desc,
-                                                   style = MaterialTheme.typography.bodySmall,
-                                                   color = MaterialTheme.colorScheme.onSurfaceVariant
-                                               )
-                                           }
-                                       }
-
-                                       if (isSelected) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.LinearScale,
-                                                contentDescription = stringResource(R.string.presentation_batch_f_cd_selected),
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                       }
-                                   }
-                               }
-                           }
-                        }
+                Column(modifier = Modifier.selectableGroup()) {
+                    SettingsGroupHeading(stringResource(R.string.presentation_batch_f_exp_album_art_resolution))
+                    AlbumArtQuality.entries.forEach { quality ->
+                        val qualityLine = albumArtQualityLine(quality)
+                        ChoiceRow(
+                            title = qualityLine.substringBefore(" - "),
+                            subtitle = qualityLine.substringAfter(" - ", ""),
+                            selected = quality == albumArtQuality,
+                            enabled = true,
+                            onClick = { settingsViewModel.setAlbumArtQuality(quality) }
+                        )
                     }
                 }
-            }
-
-            item(key = "experimental_bottom_spacer") {
-                Spacer(modifier = Modifier.height(MiniPlayerHeight + 36.dp))
             }
         }
 
@@ -713,6 +322,102 @@ fun ExperimentalSettingsScreen(
 }
 
 @Composable
+private fun Reveal(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun RowIcon(icon: ImageVector) {
+    Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(vertical = OrpheusSpacing.xs)
+    )
+}
+
+@Composable
+private fun NotedSlider(
+    label: String,
+    note: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    onValueChange: (Float) -> Unit,
+    valueText: @Composable (Float) -> String
+) {
+    val shownValue = valueText(value)
+    Column(modifier = Modifier.padding(bottom = OrpheusSpacing.xs)) {
+        SliderSettingsItem(
+            label = label,
+            value = value,
+            valueRange = valueRange,
+            steps = steps,
+            onValueChange = onValueChange,
+            valueText = { shownValue }
+        )
+        Text(
+            text = note,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** One option of a single choice: the chosen one reads in the accent with a check, no box around it. */
+@Composable
+private fun ChoiceRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val alpha = if (enabled) 1f else 0.5f
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = OrpheusSpacing.xs)
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = (if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface).copy(alpha = alpha)
+            )
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
+                )
+            }
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = stringResource(R.string.presentation_batch_f_cd_selected),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = alpha)
+            )
+        }
+    }
+}
+
+@Composable
 private fun albumArtQualityLine(quality: AlbumArtQuality): String =
     stringResource(
         when (quality) {
@@ -722,56 +427,3 @@ private fun albumArtQualityLine(quality: AlbumArtQuality): String =
             AlbumArtQuality.ORIGINAL -> R.string.presentation_batch_f_album_art_quality_original_line
         }
     )
-
-@Composable
-private fun TriggerModeOptionCard(
-    title: String,
-    subtitle: String,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val containerColor = when {
-        !enabled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        selected -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerHighest
-    }
-    val titleColor = when {
-        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-        selected -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-    val subtitleColor = when {
-        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
-        selected -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Surface(
-        color = containerColor,
-        shape = TerminalCornerShape,
-        modifier = modifier
-            .defaultMinSize(minHeight = 94.dp)
-            .clip(TerminalCornerShape)
-            .clickable(enabled = enabled, onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = titleColor
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = subtitleColor
-            )
-        }
-    }
-}

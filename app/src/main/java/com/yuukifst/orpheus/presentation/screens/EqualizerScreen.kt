@@ -1,17 +1,19 @@
 package com.yuukifst.orpheus.presentation.screens
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 
 import android.annotation.SuppressLint
-import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,34 +24,39 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PowerSettingsNew
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.Tab
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,81 +64,61 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.equalizer.EqualizerPreset
+import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository.EqualizerViewMode
 import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
-import com.yuukifst.orpheus.presentation.viewmodel.EqualizerViewModel
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
-import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
-import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.media3.common.util.UnstableApi
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ShowChart
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import com.yuukifst.orpheus.presentation.components.WavyArcSlider
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Surface
 import com.yuukifst.orpheus.presentation.components.CustomPresetsSheet
+import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
+import com.yuukifst.orpheus.presentation.components.RenamePresetDialog
 import com.yuukifst.orpheus.presentation.components.ReorderPresetsSheet
 import com.yuukifst.orpheus.presentation.components.SavePresetDialog
-import com.yuukifst.orpheus.presentation.components.RenamePresetDialog
-import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository.EqualizerViewMode
-import androidx.compose.material.icons.rounded.ViewQuilt
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.material.icons.automirrored.rounded.ShowChart
-import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
+import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
+import com.yuukifst.orpheus.presentation.viewmodel.EqualizerViewModel
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+private const val BandMinDb = -15f
+private const val BandMaxDb = 15f
 
 @androidx.annotation.OptIn(UnstableApi::class)
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EqualizerScreen(
     navController: NavController,
@@ -199,7 +186,7 @@ fun EqualizerScreen(
 
     val lazyListState = rememberLazyListState()
 
-    val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 180.dp)
+    val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 148.dp)
     val collapseFraction by header::collapseFraction
 
     Box(
@@ -216,29 +203,26 @@ fun EqualizerScreen(
         LazyColumn(
             state = lazyListState,
             contentPadding = PaddingValues(
-                top = currentTopBarHeightDp + 8.dp,
-                bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 20.dp
+                top = currentTopBarHeightDp,
+                bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + OrpheusSpacing.md
             ),
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxSize()
         ) {
-            item(key = "preset_tabs") {
+            item(key = "preset_chips", contentType = "preset_chips") {
                 val visiblePresets = remember(uiState.accessiblePresets) {
                     val defaultPresets = uiState.accessiblePresets.filter { !it.isCustom }
                     (defaultPresets + EqualizerPreset.custom(List(10) { 0 })).toImmutableList()
                 }
 
-                PresetTabsRow(
+                PresetChipsRow(
                     presets = visiblePresets,
                     selectedPreset = uiState.currentPreset,
-                    onPresetSelected = {
-                        equalizerViewModel.selectPreset(it)
-                    },
+                    onPresetSelected = { equalizerViewModel.selectPreset(it) },
                     onEditClick = { showReorderSheet = true }
                 )
             }
 
-            item(key = "band_sliders") {
+            item(key = "band_sliders", contentType = "band_sliders") {
                 BandSlidersSection(
                     bandLevels = uiState.bandLevels,
                     isEnabled = uiState.isEnabled,
@@ -256,7 +240,7 @@ fun EqualizerScreen(
                 )
             }
 
-            item(key = "effect_controls") {
+            item(key = "effect_controls", contentType = "effect_controls") {
                 EffectControlsSection(
                     bassBoostEnabled = uiState.bassBoostEnabled,
                     bassBoostStrength = uiState.bassBoostStrength,
@@ -282,9 +266,9 @@ fun EqualizerScreen(
                 )
             }
 
-            item(key = "volume_control") {
+            item(key = "volume_control", contentType = "volume_control") {
                 val volume by equalizerViewModel.systemVolume.collectAsStateWithLifecycle()
-                VolumeControlCard(
+                VolumeControl(
                     volume = volume,
                     onVolumeChange = { equalizerViewModel.setSystemVolume(it) }
                 )
@@ -296,40 +280,31 @@ fun EqualizerScreen(
             collapseFraction = collapseFraction,
             headerHeight = currentTopBarHeightDp,
             onBackClick = { navController.popBackStack() },
-            expandedTitleStartPadding = 20.dp,
-            collapsedTitleStartPadding = 72.dp,
             actions = {
-                OrpheusFilledIconButton(
-                    onClick = { equalizerViewModel.cycleViewMode() },
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
+                IconButton(onClick = { equalizerViewModel.cycleViewMode() }) {
                     Icon(
-                        imageVector = when(uiState.viewMode) {
+                        imageVector = when (uiState.viewMode) {
                             EqualizerViewMode.SLIDERS -> Icons.Rounded.GraphicEq
                             EqualizerViewMode.GRAPH -> Icons.AutoMirrored.Rounded.ShowChart
                             EqualizerViewMode.HYBRID -> Icons.AutoMirrored.Rounded.ViewQuilt
                         },
-                        contentDescription = stringResource(R.string.presentation_batch_d_eq_change_view_mode_cd)
+                        contentDescription = stringResource(R.string.presentation_batch_d_eq_change_view_mode_cd),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
-
                 val isEnabled = uiState.isEnabled
-
                 FilledIconToggleButton(
                     checked = isEnabled,
                     onCheckedChange = { equalizerViewModel.toggleEqualizer() },
                     shape = TerminalCornerShape,
                     colors = IconButtonDefaults.filledIconToggleButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         checkedContainerColor = MaterialTheme.colorScheme.primary,
                         checkedContentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                    ),
+                    modifier = Modifier.padding(end = OrpheusSpacing.xs)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PowerSettingsNew,
@@ -340,15 +315,43 @@ fun EqualizerScreen(
                         }
                     )
                 }
-
-                Spacer(modifier = Modifier.width(12.dp))
             }
         )
     }
 }
 
+/** A chip in the accent when selected, a quiet control otherwise; one row of them scrolls sideways. */
 @Composable
-private fun PresetTabsRow(
+private fun EqChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    val container = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
+    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs),
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .padding(vertical = 4.dp)
+            .clip(TerminalCornerShape)
+            .background(container)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = OrpheusSpacing.sm)
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides contentColor
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun PresetChipsRow(
     presets: ImmutableList<EqualizerPreset>,
     selectedPreset: EqualizerPreset,
     onPresetSelected: (EqualizerPreset) -> Unit,
@@ -356,65 +359,43 @@ private fun PresetTabsRow(
 ) {
     val selectedIndex = remember(presets, selectedPreset) {
         if (selectedPreset.isCustom || selectedPreset.name == "custom") {
-             presets.indexOfLast { it.name == "Custom" || it.name == "custom" }
+            presets.indexOfLast { it.name == "Custom" || it.name == "custom" }
         } else {
-             presets.indexOfFirst { it.name == selectedPreset.name }.coerceAtLeast(0)
+            presets.indexOfFirst { it.name == selectedPreset.name }.coerceAtLeast(0)
         }
     }.coerceAtLeast(0)
 
-    PrimaryScrollableTabRow(
-        selectedTabIndex = selectedIndex,
-        edgePadding = 12.dp,
-        containerColor = Color.Transparent,
-        divider = {},
-        indicator = {
-        },
-        modifier = Modifier.fillMaxWidth().height(56.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = OrpheusSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         presets.forEachIndexed { index, preset ->
-            val isPinnedCustom = preset.isCustom
-
-            TabAnimation(
-                index = index,
-                unselectedColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                selectedIndex = selectedIndex,
-                onClick = { onPresetSelected(preset) }
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = preset.displayName,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selectedIndex == index) FontWeight.Bold else FontWeight.Medium
+            EqChip(selected = selectedIndex == index, onClick = { onPresetSelected(preset) }) {
+                Text(text = preset.displayName, style = MaterialTheme.typography.labelMedium)
+                if (preset.isCustom) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = stringResource(R.string.presentation_batch_d_eq_custom_preset_cd),
+                        modifier = Modifier.size(12.dp)
                     )
-                    if (isPinnedCustom) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = stringResource(R.string.presentation_batch_d_eq_custom_preset_cd),
-                            modifier = Modifier.size(10.dp),
-                            tint = if (selectedIndex == index) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
             }
         }
-
-        TabAnimation(
-            index = -1,
-            unselectedColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            selectedIndex = selectedIndex,
-            onClick = onEditClick
-        ) {
-             Icon(
-                Icons.Rounded.Edit,
+        IconButton(onClick = onEditClick) {
+            Icon(
+                imageVector = Icons.Rounded.Edit,
                 contentDescription = stringResource(R.string.presentation_batch_d_eq_edit_presets_cd),
-                modifier = Modifier.size(18.dp)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BandSlidersSection(
     bandLevels: ImmutableList<Int>,
@@ -428,206 +409,119 @@ private fun BandSlidersSection(
     onPresetsListClick: () -> Unit
 ) {
     val frequencies = remember { EqualizerPreset.BAND_FREQUENCIES.toImmutableList() }
+    val isCustomOrSaved = editingPresetName != null || currentPreset.name == "custom" || currentPreset.isCustom
+    val displayLabel = editingPresetName ?: currentPreset.displayName
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = TerminalCornerShape
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+    Column(modifier = Modifier.fillMaxWidth().padding(top = OrpheusSpacing.sm)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(horizontal = OrpheusSpacing.md),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .clickable(enabled = isCustomOrSaved, onClick = onPresetsListClick)
             ) {
-                 val isCustomOrSaved = editingPresetName != null || currentPreset.name == "custom" || currentPreset.isCustom
-                 val displayLabel = editingPresetName ?: currentPreset.displayName
-
-                 Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = TerminalCornerShape,
-                    onClick = onPresetsListClick,
-                    enabled = isCustomOrSaved
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = displayLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        if (isCustomOrSaved) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Icon(
-                                imageVector = Icons.Rounded.ExpandMore,
-                                contentDescription = stringResource(R.string.presentation_batch_d_eq_presets_cd),
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    }
-                }
-
-                if (currentPreset.name == "custom" && editingPresetName == null) {
-                     Surface(
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                        shape = TerminalCornerShape,
-                        onClick = onSaveClick
-                    ) {
-                          Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                             Icon(
-                                 imageVector = Icons.Rounded.Save,
-                                 contentDescription = null,
-                                 modifier = Modifier.size(20.dp),
-                                 tint = MaterialTheme.colorScheme.onTertiaryContainer
-                             )
-                             Spacer(modifier = Modifier.width(6.dp))
-                             Text(
-                                 text = stringResource(R.string.action_save),
-                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                 fontWeight = FontWeight.Bold
-                             )
-                          }
-                     }
-                }
-
-                if (editingPresetName != null) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = TerminalCornerShape,
-                        onClick = onUpdateClick
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Save,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.presentation_batch_d_action_update),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                        shape = TerminalCornerShape,
-                        onClick = onSaveClick
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Save,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.equalizer_action_save_new),
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                Text(
+                    text = displayLabel,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (isCustomOrSaved) {
+                    Icon(
+                        imageVector = Icons.Rounded.ExpandMore,
+                        contentDescription = stringResource(R.string.presentation_batch_d_eq_presets_cd),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            when (viewMode) {
-                EqualizerViewMode.GRAPH -> {
-                    GraphBandSliders(
-                        bandLevels = bandLevels,
-                        isEnabled = isEnabled,
-                        frequencies = frequencies,
-                        onBandLevelChanged = onBandLevelChanged
-                    )
+            if (editingPresetName != null) {
+                OrpheusTextButton(onClick = onUpdateClick) {
+                    Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(OrpheusSpacing.xxs))
+                    Text(stringResource(R.string.presentation_batch_d_action_update), maxLines = 1)
                 }
-                EqualizerViewMode.HYBRID -> {
-                    HybridBandSliders(
-                        bandLevels = bandLevels,
-                        isEnabled = isEnabled,
-                        frequencies = frequencies,
-                        onBandLevelChanged = onBandLevelChanged
-                    )
+                OrpheusTextButton(onClick = onSaveClick) {
+                    Text(stringResource(R.string.equalizer_action_save_new), maxLines = 1)
                 }
-                EqualizerViewMode.SLIDERS -> {
-                    val pagerState = rememberPagerState(pageCount = { 2 })
+            } else if (currentPreset.name == "custom") {
+                OrpheusTextButton(onClick = onSaveClick) {
+                    Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(OrpheusSpacing.xxs))
+                    Text(stringResource(R.string.action_save), maxLines = 1)
+                }
+            }
+        }
 
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { page ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(270.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            val start = page * 5
-                            val end = minOf(start + 5, bandLevels.size)
+        Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
 
-                            for (index in start until end) {
-                                val level = bandLevels.getOrElse(index) { 0 }
-                                VerticalBandSlider(
-                                    frequency = frequencies.getOrElse(index) { "${index * 1000}Hz" },
-                                    level = level,
-                                    isEnabled = isEnabled,
-                                    onLevelChanged = { newLevel -> onBandLevelChanged(index, newLevel) }
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
+        when (viewMode) {
+            EqualizerViewMode.GRAPH -> GraphBandSliders(
+                bandLevels = bandLevels,
+                isEnabled = isEnabled,
+                frequencies = frequencies,
+                onBandLevelChanged = onBandLevelChanged
+            )
+            EqualizerViewMode.HYBRID -> HybridBandSliders(
+                bandLevels = bandLevels,
+                isEnabled = isEnabled,
+                frequencies = frequencies,
+                onBandLevelChanged = onBandLevelChanged
+            )
+            EqualizerViewMode.SLIDERS -> {
+                val pagerState = rememberPagerState(pageCount = { 2 })
+                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                            .fillMaxWidth()
+                            .height(264.dp)
+                            .padding(horizontal = OrpheusSpacing.md),
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        repeat(pagerState.pageCount) { iteration ->
-                             val color = if (pagerState.currentPage == iteration) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
-                            Box(
-                                modifier = Modifier
-                                    .padding(4.dp)
-                                    .clip(TerminalCornerShape)
-                                    .background(color)
-                                    .size(if (pagerState.currentPage == iteration) 10.dp else 8.dp)
+                        val start = page * 5
+                        val end = minOf(start + 5, bandLevels.size)
+                        for (index in start until end) {
+                            VerticalBandSlider(
+                                frequency = frequencies.getOrElse(index) { "${index * 1000}Hz" },
+                                level = bandLevels.getOrElse(index) { 0 },
+                                isEnabled = isEnabled,
+                                onLevelChanged = { newLevel -> onBandLevelChanged(index, newLevel) },
+                                modifier = Modifier.weight(1f)
                             )
                         }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = OrpheusSpacing.sm),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    repeat(pagerState.pageCount) { page ->
+                        val current = pagerState.currentPage == page
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 3.dp)
+                                .size(width = if (current) 16.dp else 8.dp, height = 2.dp)
+                                .background(
+                                    if (current) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                                )
+                        )
                     }
                 }
             }
         }
     }
 }
+
+private fun signedDb(level: Int): String = if (level > 0) "+$level" else "$level"
 
 @Composable
 private fun GraphBandSliders(
@@ -636,126 +530,65 @@ private fun GraphBandSliders(
     frequencies: ImmutableList<String>,
     onBandLevelChanged: (Int, Int) -> Unit
 ) {
+    val curveColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(290.dp)
+            .height(280.dp)
+            .padding(horizontal = OrpheusSpacing.xs)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
-        ) {
+        // The curve sits behind the tracks and follows the same geometry as their handles.
+        Canvas(modifier = Modifier.fillMaxSize().padding(top = 20.dp, bottom = 24.dp)) {
+            if (bandLevels.isEmpty()) return@Canvas
+            val widthPerBand = size.width / bandLevels.size
+            val handleHalf = BandHandleTravelInset.toPx()
+            val travel = size.height - handleHalf * 2f
+            val points = bandLevels.mapIndexed { index, level ->
+                val normalized = ((level - BandMinDb) / (BandMaxDb - BandMinDb)).coerceIn(0f, 1f)
+                Offset(widthPerBand * index + widthPerBand / 2f, handleHalf + (1f - normalized) * travel)
+            }
+            val path = Path().apply { moveTo(points[0].x, points[0].y) }
+            for (i in 0 until points.size - 1) {
+                val p0 = points[maxOf(0, i - 1)]
+                val p1 = points[i]
+                val p2 = points[i + 1]
+                val p3 = points[minOf(points.size - 1, i + 2)]
+                path.cubicTo(
+                    p1.x + (p2.x - p0.x) * 0.2f, p1.y + (p2.y - p0.y) * 0.2f,
+                    p2.x - (p3.x - p1.x) * 0.2f, p2.y - (p3.y - p1.y) * 0.2f,
+                    p2.x, p2.y
+                )
+            }
+            drawPath(path, curveColor.copy(alpha = 0.6f), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        }
+        Row(modifier = Modifier.fillMaxSize()) {
             bandLevels.forEachIndexed { index, level ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 ) {
                     Text(
-                        text = if (level > 0) "+$level" else "$level",
+                        text = signedDb(level),
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
                         color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                         modifier = Modifier.height(20.dp)
                     )
-
                     CustomVerticalSlider(
                         value = level.toFloat(),
                         onValueChange = { onBandLevelChanged(index, it.roundToInt()) },
-                        valueRange = -15f..15f,
                         label = stringResource(R.string.ui_polish_5_eq_band_label, frequencies.getOrElse(index) { "" }),
                         enabled = isEnabled,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        activeTrackColor = Color.Transparent,
-                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
-                        thumbColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        trackThickness = 4.dp,
-                        thumbSize = 16.dp,
-                        thumbShape = TerminalCornerShape
+                        drawActive = false,
+                        modifier = Modifier.weight(1f).fillMaxWidth()
                     )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     Text(
-                        text = frequencies.getOrElse(index) { "" }.replace("Hz", "").replace("k", "k"),
+                        text = frequencies.getOrElse(index) { "" }.replace("Hz", ""),
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        if (isEnabled) {
-            val primaryColor = MaterialTheme.colorScheme.primary
-
-            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
-                val widthPerBand = size.width / bandLevels.size
-                val path = Path()
-
-                val sliderTopPadding = 20.dp.toPx()
-                val sliderBottomPadding = 24.dp.toPx()
-                val thumbSize = 16.dp.toPx()
-                val verticalPadding = 4.dp.toPx()
-                val availableHeight = size.height - sliderTopPadding - sliderBottomPadding
-                val trackHeight = availableHeight - thumbSize - (verticalPadding * 2)
-                val topOffset = sliderTopPadding + verticalPadding + (thumbSize / 2)
-
-                val points = bandLevels.mapIndexed { index, level ->
-                    val x = (widthPerBand * index) + (widthPerBand / 2)
-                    val normalized = ((level - (-15f)) / (15f - -15f)).coerceIn(0f, 1f)
-                    val yNormalized = 1f - normalized
-                    val y = topOffset + (yNormalized * trackHeight)
-                    Offset(x, y)
-                }
-
-                if (points.isNotEmpty()) {
-                    path.moveTo(points[0].x, points[0].y)
-
-                    for (i in 0 until points.size - 1) {
-                        val p0 = points[maxOf(0, i - 1)]
-                        val p1 = points[i]
-                        val p2 = points[i + 1]
-                        val p3 = points[minOf(points.size - 1, i + 2)]
-
-                        val cp1X = p1.x + (p2.x - p0.x) * 0.2f
-                        val cp1Y = p1.y + (p2.y - p0.y) * 0.2f
-                        val cp2X = p2.x - (p3.x - p1.x) * 0.2f
-                        val cp2Y = p2.y - (p3.y - p1.y) * 0.2f
-
-                        path.cubicTo(cp1X, cp1Y, cp2X, cp2Y, p2.x, p2.y)
-                    }
-
-                    drawPath(
-                        path = path,
-                        color = primaryColor,
-                        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Square)
-                    )
-
-                    val fillPath = Path()
-                    fillPath.addPath(path)
-                    fillPath.lineTo(points.last().x, size.height - sliderBottomPadding)
-                    fillPath.lineTo(points.first().x, size.height - sliderBottomPadding)
-                    fillPath.close()
-
-                    drawPath(
-                        path = fillPath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                primaryColor.copy(alpha = 0.3f),
-                                Color.Transparent
-                            ),
-                            startY = 0f,
-                            endY = size.height
-                        )
+                        overflow = TextOverflow.Clip,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.height(24.dp).padding(top = OrpheusSpacing.xxs)
                     )
                 }
             }
@@ -763,91 +596,68 @@ private fun GraphBandSliders(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun VerticalBandSlider(
     frequency: String,
     level: Int,
     isEnabled: Boolean,
-    onLevelChanged: (Int) -> Unit
+    onLevelChanged: (Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .width(56.dp)
-            .fillMaxHeight()
+        modifier = modifier.fillMaxHeight()
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(TerminalCornerShape)
-                .background(
-                    if (isEnabled) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainerHighest
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (level >= 0) "+$level" else "$level",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isEnabled) MaterialTheme.colorScheme.onPrimaryContainer
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 11.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
+        Text(
+            text = signedDb(level),
+            style = MaterialTheme.typography.labelMedium,
+            color = when {
+                !isEnabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                level != 0 -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurface
+            },
+            maxLines = 1
+        )
+        Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
         CustomVerticalSlider(
             value = level.toFloat(),
             onValueChange = { onLevelChanged(it.roundToInt()) },
-            valueRange = -15f..15f,
             label = stringResource(R.string.ui_polish_5_eq_band_label, frequency),
             enabled = isEnabled,
-            modifier = Modifier
-                .weight(1f)
-                .width(40.dp),
-            activeTrackColor = if (isEnabled) MaterialTheme.colorScheme.primary
-                              else MaterialTheme.colorScheme.onSurfaceVariant,
-            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            thumbColor = if (isEnabled) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+            modifier = Modifier.weight(1f).fillMaxWidth()
         )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
+        Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
         Text(
             text = frequency,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
         )
     }
 }
 
+private val BandHandleTravelInset = 6.dp
+
+/**
+ * A band as a thin vertical string: a hairline track, the stretch from 0 dB to the value in the accent
+ * when [drawActive], and a short accent handle. The whole column is the touch area.
+ */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 private fun CustomVerticalSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
-    valueRange: ClosedFloatingPointRange<Float>,
     label: String,
     enabled: Boolean,
     modifier: Modifier = Modifier,
-    activeTrackColor: Color,
-    inactiveTrackColor: Color,
-    thumbColor: Color,
-    trackThickness: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp.Unspecified,
-    thumbSize: androidx.compose.ui.unit.Dp = 24.dp,
-    thumbShape: androidx.compose.ui.graphics.Shape? = null
+    drawActive: Boolean = true,
+    trackThickness: Dp = 2.dp,
 ) {
+    val valueRange = BandMinDb..BandMaxDb
     val density = LocalDensity.current
     val hapticFeedback = LocalHapticFeedback.current
     val view = LocalView.current
-    val thumbSizePx = with(density) { thumbSize.toPx() }
-    val thumbRadiusPx = thumbSizePx / 2
-
-    val verticalPaddingDp = 4.dp
-    val verticalPaddingPx = with(density) { verticalPaddingDp.toPx() }
+    val insetPx = with(density) { BandHandleTravelInset.toPx() }
 
     val normalizedValue = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
 
@@ -861,42 +671,17 @@ private fun CustomVerticalSlider(
         }
     }
 
-    val finalShape = thumbShape ?: TerminalCornerShape
-
-    val thumbPath = remember(thumbSizePx, finalShape) {
-        val outline = finalShape.createOutline(
-            androidx.compose.ui.geometry.Size(thumbSizePx, thumbSizePx),
-            androidx.compose.ui.unit.LayoutDirection.Ltr,
-            density
-        )
-        when (outline) {
-            is androidx.compose.ui.graphics.Outline.Generic -> outline.path
-            is androidx.compose.ui.graphics.Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
-            is androidx.compose.ui.graphics.Outline.Rectangle -> Path().apply { addRect(outline.rect) }
-        }
-    }
-
-    val actualActiveTrackColor = if (enabled) activeTrackColor else activeTrackColor.copy(alpha = 0.3f)
-    val actualInactiveTrackColor = inactiveTrackColor
-    val actualThumbColor = if (enabled) thumbColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
     val valueDescription = stringResource(R.string.ui_polish_5_eq_band_value, value.roundToInt())
 
-    androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
-    ) {
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val heightPx = with(density) { maxHeight.toPx() }
+        val travel = (heightPx - insetPx * 2f).coerceAtLeast(1f)
 
-        val trackHeight = heightPx - thumbSizePx - (verticalPaddingPx * 2)
-        val safeTrackHeight = trackHeight.coerceAtLeast(1f)
-        val displayNormalizedValue = if (isInteracting) dragNormalizedValue else normalizedValue
-
-        val thumbCenterY = heightPx - verticalPaddingPx - thumbRadiusPx - (displayNormalizedValue * safeTrackHeight)
-
-        androidx.compose.foundation.Canvas(
+        Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(TerminalCornerShape)
                 .semantics {
                     contentDescription = label
                     stateDescription = valueDescription
@@ -912,12 +697,11 @@ private fun CustomVerticalSlider(
                         }
                     }
                 }
-                .pointerInput(enabled, valueRange.start, valueRange.endInclusive, safeTrackHeight, heightPx) {
+                .pointerInput(enabled, travel, heightPx) {
                     if (!enabled) return@pointerInput
                     fun dispatchValue(touchY: Float, forceHaptic: Boolean = false) {
-                        val trackTopY = verticalPaddingPx + thumbRadiusPx
-                        val relativeY = (touchY - trackTopY).coerceIn(0f, safeTrackHeight)
-                        val newNormalized = 1f - (relativeY / safeTrackHeight)
+                        val relativeY = (touchY - insetPx).coerceIn(0f, travel)
+                        val newNormalized = 1f - (relativeY / travel)
                         dragNormalizedValue = newNormalized
                         val newValue = valueRange.start + newNormalized * (valueRange.endInclusive - valueRange.start)
                         onValueChange(newValue)
@@ -959,50 +743,24 @@ private fun CustomVerticalSlider(
                     }
                 }
         ) {
-            val centerX = size.width / 2
+            val shown = if (isInteracting) dragNormalizedValue else normalizedValue
+            val centerX = size.width / 2f
+            val trackWidth = trackThickness.toPx()
+            val handleY = insetPx + (1f - shown) * travel
+            val zeroY = insetPx + 0.5f * travel
 
-            val trackWidth = if (trackThickness != androidx.compose.ui.unit.Dp.Unspecified) {
-                with(density) { trackThickness.toPx() }
-            } else {
-                size.width
+            drawLine(track, Offset(centerX, insetPx), Offset(centerX, size.height - insetPx), strokeWidth = trackWidth)
+            drawLine(track, Offset(centerX - 6.dp.toPx(), zeroY), Offset(centerX + 6.dp.toPx(), zeroY), strokeWidth = 1.dp.toPx())
+            if (drawActive) {
+                drawLine(accent, Offset(centerX, zeroY), Offset(centerX, handleY), strokeWidth = trackWidth)
             }
-            val trackLeft = if (trackThickness != androidx.compose.ui.unit.Dp.Unspecified) {
-                centerX - (trackWidth / 2)
-            } else {
-                0f
-            }
-
+            val handleWidth = 18.dp.toPx()
+            val handleHeight = 4.dp.toPx()
             drawRect(
-                color = actualInactiveTrackColor,
-                topLeft = androidx.compose.ui.geometry.Offset(trackLeft, 0f),
-                size = androidx.compose.ui.geometry.Size(trackWidth, size.height)
+                color = accent,
+                topLeft = Offset(centerX - handleWidth / 2f, handleY - handleHeight / 2f),
+                size = Size(handleWidth, handleHeight)
             )
-
-            val activeRectTop = thumbCenterY
-            val activeRectHeight = size.height - activeRectTop
-
-            if (activeRectHeight > 0f) {
-                drawRect(
-                    color = actualActiveTrackColor,
-                    topLeft = androidx.compose.ui.geometry.Offset(trackLeft, activeRectTop),
-                    size = androidx.compose.ui.geometry.Size(trackWidth, activeRectHeight)
-                )
-            }
-
-            translate(
-                left = centerX - thumbRadiusPx,
-                top = thumbCenterY - thumbRadiusPx
-            ) {
-                rotate(
-                    degrees = displayNormalizedValue * 360f,
-                    pivot = androidx.compose.ui.geometry.Offset(thumbRadiusPx, thumbRadiusPx)
-                ) {
-                    drawPath(
-                        path = thumbPath,
-                        color = actualThumbColor
-                    )
-                }
-            }
         }
     }
 }
@@ -1031,66 +789,60 @@ private fun EffectControlsSection(
     onDismissVirtualizer: () -> Unit,
     onDismissLoudness: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .height(androidx.compose.foundation.layout.IntrinsicSize.Max)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (isBassBoostSupported) {
-            EffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
-                value = bassBoostStrength,
-                valueRange = 0f..1000f,
-                isEnabled = bassBoostEnabled,
-                onValueChange = { onBassBoostStrengthChange(it) },
-                onEnabledChange = onBassBoostEnabledChange
-            )
-        } else if (!isBassBoostDismissed) {
-             UnsupportedEffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
-                onDismiss = onDismissBassBoost
-            )
-        }
-
-        if (isVirtualizerSupported) {
-            EffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
-                value = virtualizerStrength,
-                valueRange = 0f..1000f,
-                isEnabled = virtualizerEnabled,
-                onValueChange = { onVirtualizerStrengthChange(it) },
-                onEnabledChange = onVirtualizerEnabledChange
-            )
-        } else if (!isVirtualizerDismissed) {
-             UnsupportedEffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
-                onDismiss = onDismissVirtualizer
-            )
-        }
-
-        if (isLoudnessEnhancerSupported) {
-            EffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_loudness),
-                value = loudnessStrength,
-                valueRange = 0f..1000f,
-                isEnabled = loudnessEnabled,
-                onValueChange = { onLoudnessStrengthChange(it) },
-                onEnabledChange = onLoudnessEnabledChange
-            )
-        } else if (!isLoudnessDismissed) {
-             UnsupportedEffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_loudness),
-                onDismiss = onDismissLoudness
-            )
-        }
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.sm)) {
+        EffectRowOrNotice(
+            title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
+            supported = isBassBoostSupported,
+            dismissed = isBassBoostDismissed,
+            value = bassBoostStrength,
+            isEnabled = bassBoostEnabled,
+            onValueChange = onBassBoostStrengthChange,
+            onEnabledChange = onBassBoostEnabledChange,
+            onDismiss = onDismissBassBoost
+        )
+        EffectRowOrNotice(
+            title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
+            supported = isVirtualizerSupported,
+            dismissed = isVirtualizerDismissed,
+            value = virtualizerStrength,
+            isEnabled = virtualizerEnabled,
+            onValueChange = onVirtualizerStrengthChange,
+            onEnabledChange = onVirtualizerEnabledChange,
+            onDismiss = onDismissVirtualizer
+        )
+        EffectRowOrNotice(
+            title = stringResource(R.string.presentation_batch_d_eq_loudness),
+            supported = isLoudnessEnhancerSupported,
+            dismissed = isLoudnessDismissed,
+            value = loudnessStrength,
+            isEnabled = loudnessEnabled,
+            onValueChange = onLoudnessStrengthChange,
+            onEnabledChange = onLoudnessEnabledChange,
+            onDismiss = onDismissLoudness
+        )
     }
 }
 
 @Composable
-private fun EffectCard(
+private fun EffectRowOrNotice(
+    title: String,
+    supported: Boolean,
+    dismissed: Boolean,
+    value: Float,
+    isEnabled: Boolean,
+    onValueChange: (Float) -> Unit,
+    onEnabledChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when {
+        supported -> EffectRow(title, value, 0f..1000f, isEnabled, onValueChange, onEnabledChange)
+        !dismissed -> UnsupportedEffectRow(title, onDismiss)
+    }
+}
+
+/** An effect: its name, how strong it is, a switch, and a thin slider beneath. */
+@Composable
+private fun EffectRow(
     title: String,
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
@@ -1098,191 +850,105 @@ private fun EffectCard(
     onValueChange: (Float) -> Unit,
     onEnabledChange: (Boolean) -> Unit
 ) {
-    Card(
-        modifier = Modifier.width(150.dp).fillMaxHeight(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = TerminalCornerShape
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+    val percentage = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start) * 100).roundToInt()
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = OrpheusSpacing.xxs)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .width(150.dp)
-                    .height(110.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .requiredSize(150.dp)
-                        .offset(y = (5).dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    WavyArcSlider(
-                        value = value,
-                        onValueChange = onValueChange,
-                        modifier = Modifier.fillMaxSize(),
-                        enabled = isEnabled,
-                        valueRange = valueRange,
-                        activeTrackColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                        thumbColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    val percentage = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start) * 100).toInt()
-                    Text(
-                        text = stringResource(R.string.ui_format_percent_d, percentage),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            OrpheusSwitch(
-                checked = isEnabled,
-                onCheckedChange = onEnabledChange,
-                modifier = Modifier.scale(0.8f)
-            )
-
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                modifier = Modifier.weight(1f)
             )
+            Text(
+                text = stringResource(R.string.ui_format_percent_d, percentage),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = OrpheusSpacing.sm)
+            )
+            OrpheusSwitch(checked = isEnabled, onCheckedChange = onEnabledChange)
         }
+        OrpheusThinSlider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            enabled = isEnabled
+        )
     }
 }
 
 @Composable
-private fun UnsupportedEffectCard(
+private fun UnsupportedEffectRow(
     title: String,
     onDismiss: () -> Unit
 ) {
-     Card(
-        modifier = Modifier.width(150.dp).fillMaxHeight(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
-        ),
-        shape = TerminalCornerShape
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.TopEnd)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = stringResource(R.string.dismiss),
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Block,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(32.dp)
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-                Text(
-                    text = stringResource(R.string.presentation_batch_d_eq_effect_not_supported),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-            }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = stringResource(R.string.presentation_batch_d_eq_effect_not_supported),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        IconButton(onClick = onDismiss) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.dismiss),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun VolumeControlCard(
+private fun VolumeControl(
     volume: Float,
     onVolumeChange: (Float) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     var lastHapticValue by remember { mutableStateOf(volume) }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = TerminalCornerShape
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = OrpheusSpacing.md)) {
+        SettingsGroupHeading(stringResource(R.string.presentation_batch_d_eq_volume))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
         ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OrpheusThinSlider(
+                value = volume,
+                onValueChange = { newValue ->
+                    val currentPercent = (newValue * 100).roundToInt()
+                    val lastPercent = (lastHapticValue * 100).roundToInt()
+                    if (currentPercent / 5 != lastPercent / 5) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        lastHapticValue = newValue
+                    }
+                    onVolumeChange(newValue)
+                },
+                modifier = Modifier.weight(1f)
+            )
             Text(
-                text = stringResource(R.string.presentation_batch_d_eq_volume),
-                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.width(48.dp),
+                text = stringResource(R.string.ui_format_percent_d, (volume * 100).roundToInt()),
+                textAlign = TextAlign.End,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Slider(
-                        value = volume,
-                        onValueChange = { newValue ->
-                            val currentPercent = (newValue * 100).roundToInt()
-                            val lastPercent = (lastHapticValue * 100).roundToInt()
-                            if (currentPercent / 5 != lastPercent / 5) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                lastHapticValue = newValue
-                            }
-                            onVolumeChange(newValue)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        track = { sliderState ->
-                            SliderDefaults.Track(
-                                sliderState = sliderState,
-                                modifier = Modifier.height(36.dp)
-                            )
-                        }
-                    )
-                }
-
-                Text(
-                    modifier = Modifier.width(46.dp),
-                    text = stringResource(
-                        R.string.ui_format_percent_d,
-                        (volume * 100).roundToInt()
-                    ),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
         }
     }
 }
@@ -1294,135 +960,95 @@ private fun HybridBandSliders(
     frequencies: ImmutableList<String>,
     onBandLevelChanged: (Int, Int) -> Unit
 ) {
-    val context = LocalContext.current
     val bandBass = stringResource(R.string.presentation_batch_d_eq_band_bass)
     val bandLowMids = stringResource(R.string.presentation_batch_d_eq_band_low_mids)
     val bandHighMids = stringResource(R.string.presentation_batch_d_eq_band_high_mids)
     val bandTreble = stringResource(R.string.presentation_batch_d_eq_band_treble)
     val bandBassLow = stringResource(R.string.presentation_batch_d_eq_band_bass_low)
     val bandMidHigh = stringResource(R.string.presentation_batch_d_eq_band_mid_high)
+    val context = LocalContext.current
+
     Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .padding(horizontal = 4.dp)
-                .clip(TerminalCornerShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(16.dp)
-        ) {
-             Text(
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = OrpheusSpacing.md)) {
+            Text(
                 text = stringResource(R.string.presentation_batch_d_eq_frequency_response),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.align(Alignment.TopStart).padding(bottom = 8.dp)
-             )
-
-             Box(modifier = Modifier.fillMaxSize().padding(top = 24.dp)) {
-                 HybridFrequencyResponseGraph(bandLevels, isEnabled)
-
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Box(modifier = Modifier.fillMaxWidth().height(168.dp).padding(top = OrpheusSpacing.xs)) {
+                HybridFrequencyResponseGraph(bandLevels, isEnabled)
                 Row(
-                    modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).offset(y = 4.dp),
+                    modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     val labels = if (bandLevels.size > 5) {
                         listOf("31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k")
                     } else {
-                         listOf("60", "230", "910", "4k", "14k")
+                        listOf("60", "230", "910", "4k", "14k")
                     }
                     labels.forEach {
-                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-             }
+            }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(OrpheusSpacing.sm))
 
         val itemsPerPage = 3
         val pageCount = (bandLevels.size + itemsPerPage - 1) / itemsPerPage
-
-        val tabs = if (pageCount == 4) {
-            listOf(bandBass, bandLowMids, bandHighMids, bandTreble)
-        } else if (pageCount == 2) {
-            listOf(bandBassLow, bandMidHigh)
-        } else {
-            (1..pageCount).map { context.getString(R.string.presentation_batch_d_eq_page_n, it) }
+        val tabs = when (pageCount) {
+            4 -> listOf(bandBass, bandLowMids, bandHighMids, bandTreble)
+            2 -> listOf(bandBassLow, bandMidHigh)
+            else -> (1..pageCount).map { context.getString(R.string.presentation_batch_d_eq_page_n, it) }
         }
 
         val pagerState = rememberPagerState(pageCount = { pageCount })
         val coroutineScope = rememberCoroutineScope()
 
-        val selectedTabIndex = pagerState.currentPage
-
-        Column(modifier = Modifier.padding(horizontal = 0.dp)) {
-            PrimaryScrollableTabRow(
-                selectedTabIndex = selectedTabIndex,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.primary,
-                edgePadding = 12.dp,
-                divider = {},
-                indicator = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = OrpheusSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
+        ) {
+            tabs.forEachIndexed { index, title ->
+                EqChip(
+                    selected = pagerState.currentPage == index,
+                    onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } }
+                ) {
+                    Text(title, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(OrpheusSpacing.sm))
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top
+        ) { page ->
+            val start = page * itemsPerPage
+            val end = minOf(start + itemsPerPage, bandLevels.size)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = OrpheusSpacing.md)
             ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(index)
-                            }
-                        },
-                        text = {
-                            Text(
-                                title,
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium
-                            )
-                        },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                for (index in start until end) {
+                    HybridHorizontalSlider(
+                        frequency = frequencies.getOrElse(index) { "" },
+                        level = bandLevels[index],
+                        isEnabled = isEnabled,
+                        onLevelChanged = { onBandLevelChanged(index, it) }
                     )
                 }
             }
-
-             Spacer(modifier = Modifier.height(24.dp))
-
-             HorizontalPager(
-                 state = pagerState,
-                 modifier = Modifier.fillMaxWidth(),
-                 userScrollEnabled = true,
-                 verticalAlignment = Alignment.Top
-             ) { page ->
-                 val start = page * itemsPerPage
-                 val end = minOf(start + itemsPerPage, bandLevels.size)
-                 val indices = start until end
-
-                 Column(
-                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                 ) {
-                     indices.forEach { index ->
-                         if (index < bandLevels.size) {
-                            HybridHorizontalSlider(
-                                frequency = frequencies.getOrElse(index) { "" },
-                                level = bandLevels[index],
-                                isEnabled = isEnabled,
-                                onLevelChanged = { onBandLevelChanged(index, it) }
-                            )
-                         }
-                     }
-                 }
-             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HybridHorizontalSlider(
     frequency: String,
@@ -1435,15 +1061,14 @@ private fun HybridHorizontalSlider(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.width(36.dp)) {
-            val freqVal = frequency.replace("Hz", "").replace("k", "k")
+        Column(modifier = Modifier.width(40.dp)) {
             Text(
-                text = freqVal,
+                text = frequency.replace("Hz", ""),
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = stringResource(R.string.presentation_batch_d_eq_unit_hz),
@@ -1451,37 +1076,25 @@ private fun HybridHorizontalSlider(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
-        Box(modifier = Modifier.weight(1f)) {
-            androidx.compose.material3.Slider(
-                value = level.toFloat(),
-                onValueChange = {
-                    val intVal = it.roundToInt()
-                    if (intVal != lastHapticValue) {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        lastHapticValue = intVal
-                    }
-                    onLevelChanged(intVal)
-                },
-                valueRange = -15f..15f,
-                steps = 0,
-                enabled = isEnabled,
-                modifier = Modifier.fillMaxWidth(),
-                track = { sliderState ->
-                     SliderDefaults.Track(
-                        sliderState = sliderState,
-                        modifier = Modifier.height(36.dp)
-                    )
+        OrpheusThinSlider(
+            value = level.toFloat(),
+            onValueChange = {
+                val intVal = it.roundToInt()
+                if (intVal != lastHapticValue) {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    lastHapticValue = intVal
                 }
-            )
-        }
-
+                onLevelChanged(intVal)
+            },
+            valueRange = BandMinDb..BandMaxDb,
+            enabled = isEnabled,
+            modifier = Modifier.weight(1f)
+        )
         Text(
-            text = (if (level > 0) "+$level" else "$level") + "dB",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            text = signedDb(level) + " dB",
+            style = MaterialTheme.typography.labelLarge,
             color = if (level != 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.width(48.dp),
+            modifier = Modifier.width(56.dp),
             textAlign = TextAlign.End
         )
     }
@@ -1492,72 +1105,51 @@ private fun HybridFrequencyResponseGraph(
     bandLevels: ImmutableList<Int>,
     isEnabled: Boolean
 ) {
-     val primaryColor = MaterialTheme.colorScheme.primary
-     val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
-     val dotColor = MaterialTheme.colorScheme.onSurface
+    val curveColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val dotColor = MaterialTheme.colorScheme.onSurface
 
-     androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        if (bandLevels.isEmpty()) return@Canvas
         val widthPerBand = size.width / bandLevels.size
-        val path = Path()
-
         val trackHeight = size.height * 0.7f
-        val topOffset = size.height * 0.15f
+        val topOffset = size.height * 0.08f
 
-        val gridLevels = listOf(-10, -5, 0, 5, 10)
-        gridLevels.forEach { lvl ->
-            val normalized = ((lvl - (-15f)) / (15f - -15f)).coerceIn(0f, 1f)
-            val yNormalized = 1f - normalized
-            val y = topOffset + (yNormalized * trackHeight)
+        fun yFor(level: Float): Float {
+            val normalized = ((level - BandMinDb) / (BandMaxDb - BandMinDb)).coerceIn(0f, 1f)
+            return topOffset + (1f - normalized) * trackHeight
+        }
 
+        listOf(-10f, -5f, 0f, 5f, 10f).forEach { lvl ->
+            val y = yFor(lvl)
             drawLine(
                 color = gridColor,
                 start = Offset(0f, y),
                 end = Offset(size.width, y),
                 strokeWidth = 1.dp.toPx(),
-                cap = StrokeCap.Square,
-                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()), 0f)
             )
         }
 
         val points = bandLevels.mapIndexed { index, level ->
-            val x = (widthPerBand * index) + (widthPerBand / 2)
-            val normalized = ((level - (-15f)) / (15f - -15f)).coerceIn(0f, 1f)
-            val yNormalized = 1f - normalized
-            val y = topOffset + (yNormalized * trackHeight)
-            Offset(x, y)
+            Offset(widthPerBand * index + widthPerBand / 2f, yFor(level.toFloat()))
         }
-
-        if (points.isNotEmpty()) {
-            path.moveTo(points[0].x, points[0].y)
-
-            for (i in 0 until points.size - 1) {
-                val p0 = points[maxOf(0, i - 1)]
-                val p1 = points[i]
-                val p2 = points[i + 1]
-                val p3 = points[minOf(points.size - 1, i + 2)]
-
-                val cp1X = p1.x + (p2.x - p0.x) * 0.2f
-                val cp1Y = p1.y + (p2.y - p0.y) * 0.2f
-                val cp2X = p2.x - (p3.x - p1.x) * 0.2f
-                val cp2Y = p2.y - (p3.y - p1.y) * 0.2f
-
-                path.cubicTo(cp1X, cp1Y, cp2X, cp2Y, p2.x, p2.y)
-            }
-
-            drawPath(
-                path = path,
-                color = if (isEnabled) primaryColor else primaryColor.copy(alpha=0.5f),
-                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Square)
+        val path = Path().apply { moveTo(points[0].x, points[0].y) }
+        for (i in 0 until points.size - 1) {
+            val p0 = points[maxOf(0, i - 1)]
+            val p1 = points[i]
+            val p2 = points[i + 1]
+            val p3 = points[minOf(points.size - 1, i + 2)]
+            path.cubicTo(
+                p1.x + (p2.x - p0.x) * 0.2f, p1.y + (p2.y - p0.y) * 0.2f,
+                p2.x - (p3.x - p1.x) * 0.2f, p2.y - (p3.y - p1.y) * 0.2f,
+                p2.x, p2.y
             )
-
-            points.forEach { point ->
-                val dot = 3.dp.toPx()
-                drawRect(
-                    color = dotColor,
-                    topLeft = Offset(point.x - dot, point.y - dot),
-                    size = Size(dot * 2f, dot * 2f)
-                )
-            }
         }
-     }
+        drawPath(path, curveColor, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        val dot = 2.dp.toPx()
+        points.forEach { point ->
+            drawCircle(color = dotColor, radius = dot, center = point)
+        }
+    }
 }

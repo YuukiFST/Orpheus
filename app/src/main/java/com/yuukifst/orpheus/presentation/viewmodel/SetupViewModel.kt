@@ -41,7 +41,7 @@ data class SetupUiState(
     val isLoadingDirectories: Boolean = false,
     val blockedDirectories: Set<String> = emptySet(),
     val libraryNavigationMode: String = "tab_row",
-    val navBarStyle: String = "default",
+    val navBarStyle: String = "full_width",
     val navBarCornerRadius: Int = 28,
     val externalLyricsEnabled: Boolean = false,
     val externalArtistImagesEnabled: Boolean = false,

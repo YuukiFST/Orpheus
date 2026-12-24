@@ -1,78 +1,77 @@
 package com.yuukifst.orpheus.presentation.screens
-import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
-import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerSheetShellSlice
-import com.yuukifst.orpheus.presentation.viewmodel.toSheetShellSlice
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.preferences.AlbumArtPaletteStyle
-import com.yuukifst.orpheus.presentation.components.AutoScrollingTextOnDemand
-import com.yuukifst.orpheus.presentation.components.ExpressiveTopBarContent
+import com.yuukifst.orpheus.presentation.components.DetailHero
+import com.yuukifst.orpheus.presentation.components.DetailTopBar
 import com.yuukifst.orpheus.presentation.components.ExpressiveScrollBar
 import com.yuukifst.orpheus.presentation.components.GenreSortBottomSheet
-import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
-import com.yuukifst.orpheus.presentation.components.SmartImageCompactListTargetSize
+import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.presentation.components.SmartImage
+import com.yuukifst.orpheus.presentation.components.SmartImageCompactListTargetSize
+import com.yuukifst.orpheus.presentation.components.detailListBottomPadding
 import com.yuukifst.orpheus.presentation.components.extractFastScrollGlyph
 import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
-import com.yuukifst.orpheus.presentation.components.subcomps.EnhancedSongListItem
-import com.yuukifst.orpheus.presentation.screens.QuickFillDialog
+import com.yuukifst.orpheus.presentation.components.rememberDetailHeroCollapsed
+import com.yuukifst.orpheus.presentation.viewmodel.AlbumData
 import com.yuukifst.orpheus.presentation.viewmodel.GenreDetailListItem
 import com.yuukifst.orpheus.presentation.viewmodel.GenreDetailViewModel
-import com.yuukifst.orpheus.presentation.viewmodel.SortOption
-import com.yuukifst.orpheus.presentation.viewmodel.AlbumData
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
+import com.yuukifst.orpheus.presentation.viewmodel.SortOption
+import com.yuukifst.orpheus.ui.theme.GenreThemeUtils
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusDarkTheme
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import com.yuukifst.orpheus.ui.theme.asCoverColors
 import com.yuukifst.orpheus.utils.formatSongCount
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
-import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.toImmutableList
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -87,7 +86,6 @@ fun GenreDetailScreen(
     playlistViewModel: com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val playbackSlice by playerViewModel.stablePlayerState.collectSliceAsState { it.toSheetShellSlice() }
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -97,98 +95,11 @@ fun GenreDetailScreen(
         isTransitionFinished = true
     }
 
-    val density = LocalDensity.current
     val darkMode = LocalOrpheusDarkTheme.current
-
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
+    val collapsed by rememberDetailHeroCollapsed(lazyListState, hasArtwork = false)
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val minTopBarHeight = 58.dp + statusBarHeight
-    val maxTopBarHeight = 200.dp
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    val collapseFraction by remember(minTopBarHeightPx, maxTopBarHeightPx) {
-        derivedStateOf {
-            1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
-        }
-    }
-    val showScrollBar by remember {
-        derivedStateOf {
-            collapseFraction > 0.95f &&
-                (lazyListState.canScrollForward || lazyListState.canScrollBackward)
-        }
-    }
-
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                val isScrollingDown = delta < 0
-
-                if (!isScrollingDown && (lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0)) {
-                    return Offset.Zero
-                }
-
-                val previousHeight = topBarHeight.value
-                val newHeight = (previousHeight + delta).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = newHeight - previousHeight
-
-                if (consumed.roundToInt() != 0) {
-                    coroutineScope.launch { topBarHeight.snapTo(newHeight) }
-                }
-
-                val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
-                return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                val currentHeight = topBarHeight.value
-                if (currentHeight > minTopBarHeightPx && currentHeight < maxTopBarHeightPx) {
-                    val targetHeight = if (available.y > 500f) {
-                        maxTopBarHeightPx
-                    } else if (available.y < -500f) {
-                        minTopBarHeightPx
-                    } else {
-                        if (currentHeight > (minTopBarHeightPx + maxTopBarHeightPx) / 2) maxTopBarHeightPx else minTopBarHeightPx
-                    }
-
-                    coroutineScope.launch {
-                        topBarHeight.animateTo(
-                            targetValue = targetHeight,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                        )
-                    }
-                }
-                return super.onPostFling(consumed, available)
-            }
-        }
-    }
-
-    val defaultContainer = MaterialTheme.colorScheme.surfaceVariant
-    val defaultOnContainer = MaterialTheme.colorScheme.onSurfaceVariant
     val themeGenre = uiState.genre
-    val themeColor = remember(themeGenre, decodedGenreId, darkMode, defaultContainer, defaultOnContainer) {
-        if (themeGenre != null) {
-            com.yuukifst.orpheus.ui.theme.GenreThemeUtils.getGenreThemeColor(
-                genre = themeGenre,
-                isDark = darkMode,
-                fallbackGenreId = decodedGenreId
-            )
-        } else {
-            com.yuukifst.orpheus.ui.theme.GenreThemeColor(
-                defaultContainer,
-                defaultOnContainer
-            )
-        }
-    }
-
-    val startColor = themeColor.container
-    val contentColor = themeColor.onContainer
-
     val initialDisplayName = remember(decodedGenreId) {
         decodedGenreId
             .replace("_", " ")
@@ -197,13 +108,14 @@ fun GenreDetailScreen(
                 word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
             }
     }
-    val genreDisplayName = themeGenre?.name ?: uiState.genre?.name ?: initialDisplayName
+    val genreDisplayName = themeGenre?.name ?: initialDisplayName
     val genreShuffleLabel = stringResource(R.string.presentation_batch_b_genre_shuffle_label, genreDisplayName)
     val genreFastScrollLabelProvider = remember(uiState.flattenedItems, uiState.sortOption) {
         { index: Int ->
+            // Index 0 of the list is the hero.
             genreFastScrollLabel(
                 items = uiState.flattenedItems,
-                index = index,
+                index = index - 1,
                 sortOption = uiState.sortOption
             )
         }
@@ -223,46 +135,44 @@ fun GenreDetailScreen(
     val genrePaletteStyle by playerViewModel.albumArtPaletteStyle.collectAsStateWithLifecycle(
         initialValue = AlbumArtPaletteStyle.default
     )
-    val isMiniPlayerVisible by playerViewModel.stablePlayerState.collectSliceAsState { it.currentSong != null }
-    val fabBottomPadding by animateDpAsState(
-        targetValue = if (isMiniPlayerVisible) MiniPlayerHeight + systemNavBarInset + 16.dp else systemNavBarInset + 16.dp,
-        label = "fabPadding"
-    )
 
     val baseColorScheme = MaterialTheme.colorScheme
 
     val genreColorScheme = remember(themeGenre, decodedGenreId, darkMode, genrePaletteStyle) {
-        com.yuukifst.orpheus.ui.theme.GenreThemeUtils.getGenreDetailColorScheme(
+        GenreThemeUtils.getGenreDetailColorScheme(
             genre = themeGenre,
             fallbackGenreId = decodedGenreId,
             isDark = darkMode,
             paletteStyle = genrePaletteStyle
-        )
+        ).let { if (darkMode) it.asCoverColors() else it }
     }
+
+    val sortedSongs = uiState.sortedSongs
+    val play = { sortedSongs.firstOrNull()?.let { playerViewModel.showAndPlaySong(it, sortedSongs, genreDisplayName) } }
+    val shuffle = { if (sortedSongs.isNotEmpty()) playerViewModel.playSongsShuffled(sortedSongs, genreShuffleLabel) }
+    val showAlbumArtInRows = uiState.sortOption == SortOption.TITLE
 
     MaterialTheme(colorScheme = genreColorScheme) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(nestedScrollConnection)
-                .background(MaterialTheme.colorScheme.background)
+                .background(MaterialTheme.colorScheme.surface)
         ) {
-
             LazyColumn(
                 state = lazyListState,
-                contentPadding = PaddingValues(
-                    top = minTopBarHeight + 8.dp,
-                    start = 8.dp,
-                    end = if (showScrollBar) 24.dp else 8.dp,
-                    bottom = fabBottomPadding + 148.dp
-                ),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .offset {
-                        val extraHeight = (topBarHeight.value - minTopBarHeightPx).roundToInt()
-                        IntOffset(0, extraHeight)
-                    }
+                contentPadding = PaddingValues(bottom = detailListBottomPadding()),
+                modifier = Modifier.fillMaxSize()
             ) {
+                item(key = "genre_hero", contentType = "detail_hero") {
+                    DetailHero(
+                        title = genreDisplayName,
+                        onPlay = { play() },
+                        onShuffle = shuffle,
+                        playEnabled = sortedSongs.isNotEmpty(),
+                        details = { Text(formatSongCount(uiState.songs.size)) }
+                    )
+                }
+
                 val displayItems = if (isTransitionFinished || uiState.flattenedItems.size < 20) {
                     uiState.flattenedItems
                 } else {
@@ -281,91 +191,61 @@ fun GenreDetailScreen(
                         is GenreDetailListItem.AlbumHeader -> {
                             GenreAlbumHeader(
                                 album = item.album,
-                                useArtistStyle = item.useArtistStyle,
-                                onSongClick = { song ->
-                                    playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
+                                onPlayAlbum = {
+                                    item.album.songs.firstOrNull()?.let { song ->
+                                        playerViewModel.showAndPlaySong(song, sortedSongs, genreDisplayName)
+                                    }
                                 }
                             )
                         }
                         is GenreDetailListItem.SongItem -> {
-                            GenreSongItemWrapper(
+                            LibraryPlaybackAwareSongItem(
                                 enterIndex = index,
-                                item = item,
-                                playbackSlice = playbackSlice,
-                                onSongClick = { song ->
-                                    playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
-                                },
-                                onMoreOptionsClick = { song -> showSongOptionsSheet = song }
+                                song = item.song,
+                                playerViewModel = playerViewModel,
+                                showAlbumArt = showAlbumArtInRows,
+                                onMoreOptionsClick = { song -> showSongOptionsSheet = song },
+                                onClick = {
+                                    playerViewModel.showAndPlaySong(item.song, sortedSongs, genreDisplayName)
+                                }
                             )
                         }
                         is GenreDetailListItem.Spacer -> {
-                            Spacer(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(item.heightDp.dp)
-                                    .run {
-                                        if (item.useSurfaceBackground) background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
-                                        else this
-                                    }
-                            )
+                            // The short spacers only padded the old album cards; sections keep their gap.
+                            Spacer(Modifier.height(if (item.useSurfaceBackground) 0.dp else OrpheusSpacing.xs))
                         }
                         is GenreDetailListItem.Divider -> {
-                             Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                            ) {
-                                HorizontalDivider(modifier = Modifier.alpha(0.3f))
-                            }
+                            Spacer(Modifier.height(OrpheusSpacing.xs))
                         }
                     }
                 }
             }
 
-            if (showScrollBar) {
+            if (collapsed && (lazyListState.canScrollForward || lazyListState.canScrollBackward)) {
                 ExpressiveScrollBar(
                     listState = lazyListState,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .padding(
-                            top = minTopBarHeight + 12.dp,
-                            bottom = fabBottomPadding + 112.dp
-                        ),
+                        .statusBarsPadding()
+                        .padding(top = 72.dp, bottom = detailListBottomPadding()),
                     dragLabelProvider = genreFastScrollLabelProvider
                 )
             }
 
-            GenreCollapsibleTopBar(
+            DetailTopBar(
                 title = genreDisplayName,
-                collapseFractionProvider = { collapseFraction },
-                headerHeightProvider = { with(density) { topBarHeight.value.toDp() } },
-                onBackPressed = { navController.popBackStack() },
-                startColor = startColor,
-                contentColor = contentColor,
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                collapsedContentColor = MaterialTheme.colorScheme.onSurface
-            )
-
-            Box(
-                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = fabBottomPadding + 26.dp, end = 16.dp)
-                    .zIndex(10f)
-            ) {
-                 MediumFloatingActionButton(
-                    onClick = { showSortSheet = true },
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    shape = TerminalCornerShape
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = stringResource(R.string.cd_options),
-                        modifier = Modifier.size(28.dp)
-                    )
+                collapsed = collapsed,
+                onBack = { navController.popBackStack() },
+                onPlay = { play() },
+                actions = {
+                    IconButton(onClick = { showSortSheet = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(R.string.cd_options)
+                        )
+                    }
                 }
-            }
+            )
 
             if (showSortSheet) {
                 GenreSortBottomSheet(
@@ -377,7 +257,7 @@ fun GenreDetailScreen(
                     },
                     onShuffle = {
                         if (uiState.songs.isNotEmpty()) {
-                            playerViewModel.showAndPlaySong(uiState.sortedSongs.random(), uiState.sortedSongs, genreShuffleLabel)
+                            playerViewModel.showAndPlaySong(sortedSongs.random(), sortedSongs, genreShuffleLabel)
                             showSortSheet = false
                         }
                     },
@@ -388,19 +268,16 @@ fun GenreDetailScreen(
                                     showSortSheet = false
                                     showQuickFillDialog = true
                                 },
-                                modifier = Modifier.fillMaxWidth().height(56.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                shape = TerminalCornerShape
+                                elevation = null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                             ) {
-                                Icon(Icons.Rounded.AutoFixHigh, contentDescription = null)
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
                                 Text(
                                     text = stringResource(R.string.genre_quick_fill),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.labelLarge
                                 )
                             }
                         }
@@ -428,23 +305,17 @@ fun GenreDetailScreen(
             showSongOptionsSheet?.let { song ->
                 val isFavorite = favoriteSongIds.contains(song.id)
 
-                MaterialTheme(
-                    colorScheme = genreColorScheme,
-                    typography = MaterialTheme.typography,
-                    shapes = MaterialTheme.shapes
-                ) {
-                    NavigableSongInfoSheet(
-                        song = song,
-                        isFavorite = isFavorite,
-                        navController = navController,
-                        playerViewModel = playerViewModel,
-                        onDismiss = { showSongOptionsSheet = null },
-                        onAddToPlaylist = { showPlaylistBottomSheet = true },
-                        onPlaySong = {
-                            playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
-                        }
-                    )
-                }
+                NavigableSongInfoSheet(
+                    song = song,
+                    isFavorite = isFavorite,
+                    navController = navController,
+                    playerViewModel = playerViewModel,
+                    onDismiss = { showSongOptionsSheet = null },
+                    onAddToPlaylist = { showPlaylistBottomSheet = true },
+                    onPlaySong = {
+                        playerViewModel.showAndPlaySong(song, sortedSongs, genreDisplayName)
+                    }
+                )
 
                 if (showPlaylistBottomSheet) {
                     com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet(
@@ -510,273 +381,82 @@ private fun GenreDetailListItem.fastScrollLabel(sortOption: SortOption): String?
         }
     }
 
+/** An artist heading inside a genre: their picture as an avatar when there is one, and the name. */
 @Composable
-fun GenreCollapsibleTopBar(
-    title: String,
-    collapseFractionProvider: () -> Float,
-    headerHeightProvider: () -> Dp,
-    onBackPressed: () -> Unit,
-    startColor: Color,
-    containerColor: Color,
-    contentColor: Color,
-    collapsedContentColor: Color
-) {
-    // Read the scroll-driven values here so header collapse recomposes only this header, not the whole screen.
-    val collapseFraction = collapseFractionProvider()
-    val headerHeight = headerHeightProvider()
-    val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-    val animatedContentColor = androidx.compose.ui.graphics.lerp(
-        start = contentColor,
-        stop = collapsedContentColor,
-        fraction = solidAlpha
-    )
-
-    val gradientAlpha = 0.8f * (1f - solidAlpha)
-
-    val verticalGradient = remember(startColor, gradientAlpha) {
-        Brush.verticalGradient(
-            colors = listOf(
-                startColor.copy(alpha = gradientAlpha),
-                startColor.copy(alpha = 0f)
-            )
-        )
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(headerHeight)
-            .zIndex(5f)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(containerColor.copy(alpha = solidAlpha))
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(verticalGradient)
-        )
-
-        Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-             OrpheusFilledIconButton(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 12.dp, top = 4.dp)
-                    .zIndex(10f),
-                onClick = onBackPressed,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = animatedContentColor.copy(alpha = 0.1f),
-                    contentColor = animatedContentColor
-                )
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.auth_cd_back), tint = animatedContentColor)
-            }
-
-            ExpressiveTopBarContent(
-                title = title,
-                collapseFraction = collapseFraction,
-                modifier = Modifier.fillMaxSize(),
-                collapsedTitleStartPadding = 68.dp,
-                expandedTitleStartPadding = 20.dp,
-                maxLines = 1,
-                contentColor = animatedContentColor
-            )
-        }
-    }
-}
-
-@Composable
-fun GenreArtistHeader(
+private fun GenreArtistHeader(
     artistName: String,
     artistImageUrl: String?
 ) {
-    val context = LocalContext.current
-    val imageRequest = remember(artistImageUrl) {
-        if (!artistImageUrl.isNullOrEmpty()) {
-            ImageRequest.Builder(context)
-                .data(artistImageUrl)
-                .crossfade(true)
-                .build()
-        } else null
-    }
-
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f),
-        shape = TerminalCornerShape,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(TerminalCornerShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (imageRequest != null) {
-                        AsyncImage(
-                            model = imageRequest,
-                            contentDescription = artistName,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Person,
-                            contentDescription = stringResource(R.string.cd_generic_artist),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier
-                                .padding(10.dp)
-                                .fillMaxSize()
-                        )
-                    }
-                }
-
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = artistName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun GenreAlbumHeader(
-    album: AlbumData,
-    useArtistStyle: Boolean,
-    onSongClick: (Song) -> Unit
-) {
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f)
-    val shape = remember(useArtistStyle) {
-        if (useArtistStyle) {
-            RectangleShape
-        } else {
-             TerminalCornerShape
-        }
-    }
-
-    Box(
-         modifier = Modifier
-            .fillMaxWidth()
-            .background(containerColor, shape)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SmartImage(
-                model = album.artUri,
-                contentDescription = null,
-                targetSize = SmartImageCompactListTargetSize,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(TerminalCornerShape)
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                val shouldScroll = album.name.length > 20
-                if (shouldScroll) {
-                    AutoScrollingTextOnDemand(
-                        text = album.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        gradientEdgeColor = MaterialTheme.colorScheme.surface,
-                        expansionFractionProvider = { 1f },
-                    )
-                } else {
-                    Text(
-                        text = album.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Text(
-                    text = formatSongCount(album.songs.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            IconButton(
-                onClick = {
-                    if(album.songs.isNotEmpty()) onSongClick(album.songs.first())
-                },
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.cd_play_album))
-            }
-        }
-    }
-}
-
-@Composable
-fun GenreSongItemWrapper(
-    item: com.yuukifst.orpheus.presentation.viewmodel.GenreDetailListItem.SongItem,
-    playbackSlice: StablePlayerSheetShellSlice,
-    enterIndex: Int? = null,
-    onSongClick: (Song) -> Unit,
-    onMoreOptionsClick: (Song) -> Unit
-) {
-    val song = item.song
-    val isFirstInAlbum = item.isFirstInAlbum
-    val isLastInAlbum = item.isLastInAlbum
-    val isLastAlbumInSection = item.isLastAlbumInSection
-    val useArtistStyle = item.useArtistStyle
-
-    val containerShape = remember(isLastInAlbum, isLastAlbumInSection) {
-        if (isLastInAlbum && isLastAlbumInSection) {
-            TerminalCornerShape
-        } else {
-           RectangleShape
-        }
-    }
-
-    Box(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f), containerShape)
-            .padding(horizontal = 8.dp)
-            .padding(bottom = if (isLastInAlbum && !isLastAlbumInSection && useArtistStyle) 8.dp else 0.dp)
+            .heightIn(min = 56.dp)
+            .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.md, top = OrpheusSpacing.md)
     ) {
-        Column {
-            if (!isFirstInAlbum) Spacer(Modifier.height(2.dp))
+        if (!artistImageUrl.isNullOrEmpty()) {
+            SmartImage(
+                model = artistImageUrl,
+                contentDescription = artistName,
+                targetSize = SmartImageCompactListTargetSize,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+            )
+            Spacer(Modifier.width(OrpheusSpacing.sm))
+        }
+        Text(
+            text = artistName,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
 
-            val isCurrent = playbackSlice.currentSong?.id == song.id
-            val isPlaying = isCurrent && playbackSlice.isPlaying
-
-            EnhancedSongListItem(
-                 enterIndex = enterIndex,
-                 song = song,
-                 isPlaying = isPlaying,
-                 isCurrentSong = isCurrent,
-                 showAlbumArt = false,
-                 customShape = TerminalCornerShape,
-                 onClick = { onSongClick(song) },
-                 onMoreOptionsClick = onMoreOptionsClick
-             )
-
-             if (isLastInAlbum) Spacer(Modifier.height(8.dp))
+/** An album inside a genre as a plain row: artwork, name, count and a play button. */
+@Composable
+private fun GenreAlbumHeader(
+    album: AlbumData,
+    onPlayAlbum: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.xxs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SmartImage(
+            model = album.artUri,
+            contentDescription = null,
+            targetSize = SmartImageCompactListTargetSize,
+            modifier = Modifier
+                .size(48.dp)
+                .clip(TerminalCornerShape)
+        )
+        Spacer(Modifier.width(OrpheusSpacing.sm))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = album.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = formatSongCount(album.songs.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        IconButton(onClick = onPlayAlbum, enabled = album.songs.isNotEmpty()) {
+            Icon(
+                Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(R.string.cd_play_album),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -1,5 +1,4 @@
 package com.yuukifst.orpheus.presentation.components
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,203 +7,64 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.dp
 import coil.size.Size
 import com.yuukifst.orpheus.data.model.Song
-import kotlin.math.floor
-import kotlin.math.sqrt
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import kotlinx.collections.immutable.ImmutableList
 
+/** One cover below four songs, a 2x2 grid from four up, a quiet note when the list is empty. */
 @Composable
 fun PlaylistArtCollage(
     songs: ImmutableList<Song>,
     modifier: Modifier = Modifier,
 ) {
-    if (songs.isEmpty()) {
-        Box(
-            modifier = modifier
-                .aspectRatio(1f)
-                .clip(TerminalCornerShape)
-                .background(MaterialTheme.colorScheme.secondaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                contentDescription = "Playlist",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(TerminalCornerShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            songs.isEmpty() -> Icon(
+                imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxSize(0.5f)
             )
-        }
-    } else {
-        Surface(
-            modifier = modifier
-                .aspectRatio(1f),
-            shape = RoundedCornerShape(0.dp),
-            color = Color.Transparent
-        ) {
-            val imageModifier = Modifier
 
-            when (songs.size) {
-                1 -> {
-                    SmartImage(
-                        model = songs[0].albumArtUriString,
-                        contentDescription = songs[0].title,
-                        contentScale = ContentScale.Crop,
-                        targetSize = Size(256, 256),
-                        modifier = imageModifier
-                            .fillMaxSize()
-                            .clip(TerminalCornerShape)
-                    )
-                }
-                2 -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                        horizontalAlignment = Alignment.CenterHorizontally
+            songs.size < 4 -> CollageImage(song = songs[0], size = 256, modifier = Modifier.fillMaxSize())
+
+            else -> Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                for (row in 0 until 2) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
-                        SmartImage(
-                            model = songs[0].albumArtUriString,
-                            contentDescription = songs[0].title,
-                            contentScale = ContentScale.Crop,
-                            targetSize = Size(128, 128),
-                            modifier = imageModifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(TerminalCornerShape)
-                        )
-                        SmartImage(
-                            model = songs[1].albumArtUriString,
-                            contentDescription = songs[1].title,
-                            contentScale = ContentScale.Crop,
-                            targetSize = Size(128, 128),
-                            modifier = imageModifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(TerminalCornerShape)
-                        )
-                    }
-                }
-                3 -> {
-                    Layout(
-                        content = {
-                            songs.take(3).forEach { song ->
-                                SmartImage(
-                                    model = song.albumArtUriString,
-                                    contentDescription = song.title,
-                                    contentScale = ContentScale.Crop,
-                                    targetSize = Size(128, 128),
-                                    modifier = imageModifier.clip(TerminalCornerShape)
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    ) { measurables, constraints ->
-                        val separation = 2.dp.toPx()
-                        val itemSize = floor((constraints.maxWidth * 2f / (2f + sqrt(3f))) - separation).toInt()
-
-                        val placeables = measurables.map {
-                            it.measure(
-                                constraints.copy(
-                                    minWidth = itemSize, maxWidth = itemSize,
-                                    minHeight = itemSize, maxHeight = itemSize
-                                )
-                            )
-                        }
-
-                        val L = itemSize + separation
-                        val h = L * sqrt(3f) / 2f
-
-                        val collageHeight = h + itemSize
-                        val collageWidth = L + itemSize
-
-                        val offsetX = ((constraints.maxWidth - collageWidth) / 2f).toInt()
-                        val offsetY = ((constraints.maxHeight - collageHeight) / 2f).toInt()
-
-                        layout(constraints.maxWidth, constraints.maxHeight) {
-                            placeables[0].placeRelative(
-                                x = (offsetX + (collageWidth - itemSize) / 2f).toInt(),
-                                y = offsetY
-                            )
-                            placeables[1].placeRelative(
-                                x = offsetX,
-                                y = (offsetY + h).toInt()
-                            )
-                            placeables[2].placeRelative(
-                                x = (offsetX + L).toInt(),
-                                y = (offsetY + h).toInt()
-                            )
-                        }
-                    }
-                }
-                else -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            SmartImage(
-                                model = songs[0].albumArtUriString,
-                                contentDescription = songs[0].title,
-                                contentScale = ContentScale.Crop,
-                                targetSize = Size(128, 128),
-                                modifier = imageModifier
+                        for (column in 0 until 2) {
+                            CollageImage(
+                                song = songs[row * 2 + column],
+                                size = 128,
+                                modifier = Modifier
                                     .weight(1f)
-                                    .aspectRatio(1f)
-                                    .clip(TerminalCornerShape)
-                            )
-                            SmartImage(
-                                model = songs[1].albumArtUriString,
-                                contentDescription = songs[1].title,
-                                contentScale = ContentScale.Crop,
-                                targetSize = Size(128, 128),
-                                modifier = imageModifier
-                                    .weight(1f)
-                                    .aspectRatio(1f)
-                                    .clip(TerminalCornerShape)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            SmartImage(
-                                model = songs[2].albumArtUriString,
-                                contentDescription = songs[2].title,
-                                contentScale = ContentScale.Crop,
-                                targetSize = Size(128, 128),
-                                modifier = imageModifier
-                                    .weight(1f)
-                                    .aspectRatio(1f)
-                                    .clip(TerminalCornerShape)
-                            )
-                            SmartImage(
-                                model = songs[3].albumArtUriString,
-                                contentDescription = songs[3].title,
-                                contentScale = ContentScale.Crop,
-                                targetSize = Size(128, 128),
-                                modifier = imageModifier
-                                    .weight(1f)
-                                    .aspectRatio(1f)
-                                    .clip(TerminalCornerShape)
+                                    .fillMaxHeight()
                             )
                         }
                     }
@@ -212,4 +72,15 @@ fun PlaylistArtCollage(
             }
         }
     }
+}
+
+@Composable
+private fun CollageImage(song: Song, size: Int, modifier: Modifier) {
+    SmartImage(
+        model = song.albumArtUriString,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        targetSize = Size(size, size),
+        modifier = modifier
+    )
 }

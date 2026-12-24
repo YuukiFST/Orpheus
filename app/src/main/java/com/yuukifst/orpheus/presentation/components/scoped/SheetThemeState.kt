@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.util.lerp
 import com.yuukifst.orpheus.data.model.Song
@@ -28,15 +27,12 @@ import com.yuukifst.orpheus.ui.theme.asCoverColors
 // not the whole sheet that builds this object.
 internal class SheetThemeState(
     private val albumColorSchemeState: State<ColorScheme>,
-    private val miniPlayerSchemeState: State<ColorScheme>,
     val isPreparingPlayback: Boolean,
     private val miniAppearProgress: Animatable<Float, AnimationVector1D>,
 ) {
     val albumColorScheme: ColorScheme get() = albumColorSchemeState.value
-    val miniPlayerScheme: ColorScheme get() = miniPlayerSchemeState.value
     val miniReadyAlpha: Float get() = miniAppearProgress.value
     val miniAppearScale: Float get() = lerp(0.985f, 1f, miniAppearProgress.value)
-    val playerAreaBackground: Color get() = miniPlayerScheme.surfaceContainer
 }
 
 internal fun resolvePlayerSheetTargetScheme(
@@ -119,22 +115,10 @@ internal fun rememberSheetThemeState(
         systemColorScheme = systemColorScheme
     )
 
-    val rawMiniPlayerScheme = resolvePlayerSheetTargetScheme(
-        isAlbumArtTheme = isAlbumArtTheme,
-        hasAlbumArt = hasAlbumArt,
-        currentSongActiveScheme = currentSongActiveScheme,
-        lastAlbumScheme = lastAlbumSchemeSnapshot,
-        systemColorScheme = systemColorScheme
-    )
-
     // Animating the hidden full player recomposes it every frame for nobody; it snaps while collapsed.
     val albumColorScheme = rememberBatchAnimatedColorScheme(
         target = rawAlbumColorScheme,
         shouldAnimate = isFullPlayerVisible,
-    )
-    val miniPlayerScheme = rememberBatchAnimatedColorScheme(
-        target = rawMiniPlayerScheme,
-        animationSpec = tween(durationMillis = 120, easing = OrpheusMotion.EaseSmoothOut),
     )
 
     val miniAppearProgress = remember { Animatable(0f) }
@@ -152,10 +136,9 @@ internal fun rememberSheetThemeState(
         }
     }
 
-    return remember(albumColorScheme, miniPlayerScheme, isPreparingPlayback, miniAppearProgress) {
+    return remember(albumColorScheme, isPreparingPlayback, miniAppearProgress) {
         SheetThemeState(
             albumColorSchemeState = albumColorScheme,
-            miniPlayerSchemeState = miniPlayerScheme,
             isPreparingPlayback = isPreparingPlayback,
             miniAppearProgress = miniAppearProgress,
         )

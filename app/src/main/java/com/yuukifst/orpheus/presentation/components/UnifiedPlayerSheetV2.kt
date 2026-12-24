@@ -14,23 +14,31 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,7 +60,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.yuukifst.orpheus.data.preferences.NavBarStyle
 import com.yuukifst.orpheus.data.preferences.sanitizeNavBarCornerRadius
+import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.presentation.components.scoped.PlayerAlbumNavigationEffect
 import com.yuukifst.orpheus.presentation.components.scoped.PlayerArtistNavigationEffect
 import com.yuukifst.orpheus.presentation.components.scoped.PlayerYouTubeChannelSearchEffect
@@ -335,8 +345,6 @@ fun UnifiedPlayerSheetV2(
         navBarStyle = navBarStyle,
         navBarCornerRadiusDp = navBarCornerRadius.dp,
         isNavBarHidden = isNavBarHidden,
-        isPlaying = playerSheetShell.isPlaying,
-        hasCurrentSong = playerSheetShell.currentSong != null,
         swipeDismissProgress = swipeDismissProgress
     )
     val currentBottomPadding = sheetVisualState.currentBottomPadding
@@ -469,21 +477,14 @@ fun UnifiedPlayerSheetV2(
         isFullPlayerVisible = { playerContentExpansionFraction.value > 0.01f },
     )
     val isPreparingPlayback = sheetThemeState.isPreparingPlayback
-    val isDragging = sheetBackAndDragState.isDragging
-    val visualCardShadowElevation by remember(showQueueSheet, sheetThemeState, isDragging) {
-        derivedStateOf {
-            if (
-                showQueueSheet ||
-                isDragging ||
-                playerContentExpansionFraction.isRunning ||
-                playerContentExpansionFraction.value > 0.18f
-            ) {
-                0.dp
-            } else {
-                (3f * sheetThemeState.miniReadyAlpha).dp
-            }
-        }
+    val dockColor = MaterialTheme.colorScheme.surfaceContainer
+    // A dock without navigation under it reaches down over the gesture bar instead of floating above it.
+    val dockFillBelowPx = if (navBarStyle == NavBarStyle.FULL_WIDTH && isNavBarHidden) {
+        WindowInsets.navigationBars.getBottom(density).toFloat()
+    } else {
+        0f
     }
+    val totalDurationState = playerViewModel.stablePlayerState.collectSliceAsState { it.totalDuration }
 
     val sheetInteractionState = rememberSheetInteractionState(
         scope = scope,
@@ -528,13 +529,14 @@ fun UnifiedPlayerSheetV2(
             (playerSheetShell.currentSong?.title ?: "")
     }
 
-    Surface(
+    // Not a Surface: it would clip the progress line that sits across the dock's top edge.
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .offset { IntOffset(0, visualSheetTranslationYProvider().roundToInt()) }
-            .height(containerHeight),
-        shadowElevation = 0.dp,
-        color = Color.Transparent
+            .height(containerHeight)
+            .semantics(mergeDescendants = false) { isTraversalGroup = true }
+            .pointerInput(Unit) {}
     ) {
         Box(
             modifier = Modifier
@@ -576,20 +578,23 @@ fun UnifiedPlayerSheetV2(
                                     placeable.placeRelative(startPaddingPx, 0)
                                 }
                             }
-                            // Modifier.shadow as a layer block: the elevation flips at the start and end of every
-                            // open and close, and a layer read redraws where a composition read rebuilt the sheet.
-                            .graphicsLayer {
-                                shadowElevation = visualCardShadowElevation.toPx()
-                                shape = sheetInteractionState.playerShadowShape
-                                clip = false
-                            }
-                            // Same fill as background(color, shape), read in draw so a color change redraws instead of recomposing the sheet.
+                            // The dock color while collapsed, the page of the player's scheme once open; read in draw,
+                            // so the open and close redraw instead of recomposing the sheet.
                             .drawBehind {
+                                val fraction = playerContentExpansionFraction.value.coerceIn(0f, 1f)
+                                val fill = lerp(dockColor, sheetThemeState.albumColorScheme.surface, fraction)
                                 drawOutline(
                                     outline = sheetInteractionState.playerShadowShape
                                         .createOutline(size, layoutDirection, this),
-                                    color = sheetThemeState.playerAreaBackground
+                                    color = fill
                                 )
+                                if (dockFillBelowPx > 0f && fraction < 1f) {
+                                    drawRect(
+                                        color = fill,
+                                        topLeft = Offset(0f, size.height),
+                                        size = Size(size.width, dockFillBelowPx * (1f - fraction))
+                                    )
+                                }
                             }
                             .clip(sheetInteractionState.playerShadowShape)
                             .layout { measurable, constraints ->
@@ -625,7 +630,6 @@ fun UnifiedPlayerSheetV2(
                     ) {
                         UnifiedPlayerMiniAndFullLayers(
                             currentSong = playerSheetShell.currentSong,
-                            miniPlayerSchemeProvider = { sheetThemeState.miniPlayerScheme },
                             isPreparingPlayback = isPreparingPlayback,
                             playerContentExpansionFraction = playerContentExpansionFraction,
                             albumColorSchemeProvider = { sheetThemeState.albumColorScheme },
@@ -651,6 +655,38 @@ fun UnifiedPlayerSheetV2(
                     }
                 }
 
+            }
+
+            if (showPlayerContentArea) {
+                DockProgressLine(
+                    songId = playerSheetShell.currentSong?.id,
+                    isPlaying = playerSheetShell.isPlaying,
+                    progress = {
+                        val duration = totalDurationState.value
+                            .takeIf { it > 0L } ?: playerSheetShell.currentSong?.duration ?: 0L
+                        if (duration > 0L) currentPositionState.value.toFloat() / duration else 0f
+                    },
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .layout { measurable, constraints ->
+                            val lineHeight = DockProgressLineHeight.roundToPx()
+                            // Inside the dock's rounded top corners, so the line never runs past the curve.
+                            val corner = overallSheetTopCornerRadiusProvider().roundToPx()
+                            val start = currentHorizontalPaddingStartPxProvider().toInt() + corner
+                            val end = currentHorizontalPaddingEndPxProvider().toInt() + corner
+                            val width = (constraints.maxWidth - start - end).coerceAtLeast(0)
+                            val placeable = measurable.measure(Constraints.fixed(width, lineHeight))
+                            layout(constraints.maxWidth, lineHeight) {
+                                placeable.place(start, -lineHeight / 2)
+                            }
+                        }
+                        .graphicsLayer {
+                            translationX = offsetAnimatable.value
+                            alpha = sheetThemeState.miniReadyAlpha *
+                                (1f - playerContentExpansionFraction.value * 4f).coerceIn(0f, 1f)
+                        }
+                )
             }
 
             BackHandler(enabled = isQueueVisible && !internalIsKeyboardVisible) {
@@ -687,5 +723,26 @@ fun UnifiedPlayerSheetV2(
     UnifiedPlayerSaveQueueLayer(
         pendingOverlay = pendingSaveQueueOverlay,
         onDismissOverlay = { sheetModalOverlayController.dismissSaveQueueOverlay() }
+    )
+}
+
+private val DockProgressLineHeight = 20.dp
+
+/** The progress along the dock's top edge: it plucks when the song changes and each time playback starts. */
+@Composable
+private fun DockProgressLine(
+    songId: String?,
+    isPlaying: Boolean,
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    var plays by remember { mutableIntStateOf(0) }
+    LaunchedEffect(isPlaying) { if (isPlaying) plays++ }
+    PluckedProgressLine(
+        progress = progress,
+        pluckKey = songId to plays,
+        played = MaterialTheme.colorScheme.primary,
+        rest = MaterialTheme.colorScheme.outline,
+        modifier = modifier,
     )
 }

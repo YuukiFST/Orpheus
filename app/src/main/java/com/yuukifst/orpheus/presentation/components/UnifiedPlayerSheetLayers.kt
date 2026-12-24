@@ -40,7 +40,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 @Composable
 internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     currentSong: Song?,
-    miniPlayerSchemeProvider: () -> ColorScheme,
     isPreparingPlayback: Boolean,
     playerContentExpansionFraction: Animatable<Float, AnimationVector1D>,
     albumColorSchemeProvider: () -> ColorScheme,
@@ -66,39 +65,31 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     val playerControls by playerViewModel.stablePlayerControlsSlice.collectAsStateWithLifecycle()
     val infrequentPlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     currentSong?.let { currentSongNonNull ->
-        CompositionLocalProvider(
-            LocalMaterialTheme provides miniPlayerSchemeProvider()
+        val miniPlayerZIndex by remember {
+            derivedStateOf {
+                if (playerContentExpansionFraction.value < 0.5f) 1f else 0f
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(MiniPlayerHeight)
+                .graphicsLayer {
+                    alpha = (1f - playerContentExpansionFraction.value * 2f)
+                        .coerceIn(0f, 1f)
+                }
+                .zIndex(miniPlayerZIndex)
         ) {
-            val miniPlayerZIndex by remember {
-                derivedStateOf {
-                    if (playerContentExpansionFraction.value < 0.5f) 1f else 0f
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(MiniPlayerHeight)
-                    .graphicsLayer {
-                        alpha = (1f - playerContentExpansionFraction.value * 2f)
-                            .coerceIn(0f, 1f)
-                    }
-                    .zIndex(miniPlayerZIndex)
-            ) {
-                val isMiniPlayerVisible by remember {
-                    derivedStateOf { playerContentExpansionFraction.value < 0.01f }
-                }
-                MiniPlayerContentInternal(
-                    song = currentSongNonNull,
-                    isPlaying = playerControls.isPlaying,
-                    isPreparingPlayback = isPreparingPlayback,
-                    onPlayPause = { playerViewModel.playPause() },
-                    onPrevious = { playerViewModel.previousSong() },
-                    onNext = { playerViewModel.nextSong() },
-                    canScroll = isMiniPlayerVisible && playerControls.isPlaying,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            MiniPlayerContentInternal(
+                song = currentSongNonNull,
+                isPlaying = playerControls.isPlaying,
+                isPreparingPlayback = isPreparingPlayback,
+                onPlayPause = { playerViewModel.playPause() },
+                onPrevious = { playerViewModel.previousSong() },
+                onNext = { playerViewModel.nextSong() },
+                modifier = Modifier.fillMaxSize()
+            )
         }
 
         if (shouldRenderFullPlayer) {

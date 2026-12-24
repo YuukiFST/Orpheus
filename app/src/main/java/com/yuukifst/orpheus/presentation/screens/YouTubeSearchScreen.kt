@@ -1,15 +1,7 @@
 package com.yuukifst.orpheus.presentation.screens
-import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
-import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
-import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.terminalBorder
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +13,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,9 +22,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Downloading
 import androidx.compose.material.icons.rounded.Favorite
@@ -40,70 +33,79 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Surface
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.DockedSearchBar
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import com.yuukifst.orpheus.R
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yuukifst.orpheus.R
+import com.yuukifst.orpheus.data.model.Playlist
 import com.yuukifst.orpheus.data.model.SearchHistoryItem
 import com.yuukifst.orpheus.data.model.isSmartPlaylist
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
 import com.yuukifst.orpheus.data.youtube.queue.ActiveDownloadProgress
-import com.yuukifst.orpheus.presentation.viewmodel.TrackDownloadStatus
-import kotlinx.coroutines.flow.StateFlow
 import com.yuukifst.orpheus.presentation.components.CreatePlaylistDialogRedesigned
-import com.yuukifst.orpheus.presentation.components.SmartImage
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.material.icons.rounded.Search
 import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
 import com.yuukifst.orpheus.presentation.components.ShimmerBox
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-import kotlinx.coroutines.launch
+import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.SmartImageYouTubeListTargetSize
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
+import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
+import com.yuukifst.orpheus.presentation.viewmodel.TrackDownloadStatus
 import com.yuukifst.orpheus.presentation.viewmodel.YouTubeSearchViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.toPlaybackSong
+import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import com.yuukifst.orpheus.ui.theme.rememberReduceMotion
 import com.yuukifst.orpheus.utils.formatDuration
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+private val ResultRowHeight = 64.dp
+private val ResultArtSize = 48.dp
+private val PlainRowHeight = 48.dp
+private val SearchFieldHeight = 52.dp
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YouTubeSearchScreen(
     paddingValues: PaddingValues,
@@ -120,10 +122,13 @@ fun YouTubeSearchScreen(
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
+    val currentSongId by playerViewModel.stablePlayerState.collectSliceAsState { it.currentSong?.id }
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode)
+    val listBottomPadding = bottomBarHeightDp + OrpheusSpacing.md
     val listenLaterPlaylistName = stringResource(R.string.listen_later_playlist_name)
     val undoLabel = stringResource(R.string.action_undo)
     val scope = rememberCoroutineScope()
+    val reduceMotion = rememberReduceMotion()
 
     LaunchedEffect(Unit) {
         onSearchBarActiveChange(false)
@@ -152,92 +157,33 @@ fun YouTubeSearchScreen(
             .padding(paddingValues),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = OrpheusSpacing.lg,
-                        top = statusBarTopInset + OrpheusSpacing.sm,
-                        end = OrpheusSpacing.lg,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val searchBarShape = OrpheusSearchBarShape
-                val showTerminalChrome = LocalTerminalChrome.current
-                DockedSearchBar(
-                    inputField = {
-                        SearchBarDefaults.InputField(
-                            query = searchQuery,
-                            onQueryChange = {
-                                searchQuery = it
-                                viewModel.updateQuery(it)
-                            },
-                            onSearch = { viewModel.search(searchQuery) },
-                            expanded = false,
-                            onExpandedChange = {},
-                            placeholder = { Text("Search YouTube") },
-                            leadingIcon = {
-                                Text(
-                                    text = ">",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .padding(start = 4.dp)
-                                        .clearAndSetSemantics {}
-                                )
-                            },
-                            trailingIcon = {
-                                if (searchQuery.isNotBlank()) {
-                                    IconButton(
-                                        onClick = {
-                                            searchQuery = ""
-                                            viewModel.updateQuery("")
-                                        },
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.cd_clear_search_query),
-                                        )
-                                    }
-                                }
-                            },
-                            colors = SearchBarDefaults.inputFieldColors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                            ),
-                        )
-                    },
-                    expanded = false,
-                    onExpandedChange = {},
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (showTerminalChrome) {
-                                Modifier.border(1.dp, MaterialTheme.colorScheme.outline, searchBarShape)
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .clip(searchBarShape),
-                    shape = searchBarShape,
-                    colors = SearchBarDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                    ),
-                ) {}
-            }
+            YouTubeSearchField(
+                query = searchQuery,
+                onQueryChange = {
+                    searchQuery = it
+                    viewModel.updateQuery(it)
+                },
+                onSearch = { viewModel.search(searchQuery) },
+                modifier = Modifier.padding(
+                    start = OrpheusSpacing.md,
+                    top = statusBarTopInset + OrpheusSpacing.xs,
+                    end = OrpheusSpacing.md,
+                    bottom = OrpheusSpacing.xs,
+                ),
+            )
 
             when {
                 uiState.error != null -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = OrpheusSpacing.lg),
+                            .padding(horizontal = OrpheusSpacing.md),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.md, Alignment.CenterVertically),
                     ) {
                         Text(
                             text = uiState.error.orEmpty(),
-                            color = MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyLarge,
                             textAlign = TextAlign.Center,
                         )
@@ -248,14 +194,14 @@ fun YouTubeSearchScreen(
                 }
                 uiState.results.isNotEmpty() -> {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        if (uiState.isLoading) {
+                        if (uiState.isLoading && !reduceMotion) {
                             LinearProgressIndicator(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(
-                                        horizontal = OrpheusSpacing.lg,
-                                        vertical = OrpheusSpacing.xs,
-                                    ),
+                                    .padding(horizontal = OrpheusSpacing.md)
+                                    .height(2.dp),
+                                trackColor = Color.Transparent,
+                                gapSize = 0.dp,
                             )
                         }
                         LazyColumn(
@@ -276,96 +222,75 @@ fun YouTubeSearchScreen(
                                         Modifier
                                     },
                                 ),
-                        contentPadding = PaddingValues(
-                            start = OrpheusSpacing.lg,
-                            end = OrpheusSpacing.lg,
-                            top = OrpheusSpacing.sm,
-                            bottom = bottomBarHeightDp + OrpheusSpacing.md,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
-                    ) {
-                        items(uiState.results, key = { it.videoId }) { track ->
-                            YouTubeSearchResultItem(
-                                track = track,
-                                downloadStatus = downloadStatuses[track.videoId],
-                                downloadProgress = viewModel.downloadProgress,
-                                isFavorite = track.mediaId in favoriteSongIds,
-                                onPlay = { viewModel.playOnce(track) },
-                                onToggleFavorite = {
-                                    playerViewModel.toggleFavoriteSpecificSong(track.toPlaybackSong())
-                                },
-                                onAddToQueue = { viewModel.addToQueue(track) },
-                                onAddToPlaylist = { showPlaylistPickerForTrack = track },
-                                onSaveToListenLater = {
-                                    viewModel.saveToListenLater(track, listenLaterPlaylistName)
-                                },
-                                onDownload = { viewModel.download(track) },
-                                onDownloadNext = { viewModel.download(track, next = true) },
-                                onBlockChannel = { confirmation ->
-                                    viewModel.blockChannel(track)
-                                    scope.launch {
-                                        val result = snackbarHostState.showSnackbar(
-                                            message = confirmation,
-                                            actionLabel = undoLabel,
-                                        )
-                                        if (result == SnackbarResult.ActionPerformed) {
-                                            viewModel.unblockChannel(track)
+                            contentPadding = PaddingValues(bottom = listBottomPadding),
+                        ) {
+                            items(
+                                uiState.results,
+                                key = { it.videoId },
+                                contentType = { "youtube_result" },
+                            ) { track ->
+                                YouTubeSearchResultItem(
+                                    track = track,
+                                    isCurrent = track.mediaId == currentSongId,
+                                    downloadStatus = downloadStatuses[track.videoId],
+                                    downloadProgress = viewModel.downloadProgress,
+                                    isFavorite = track.mediaId in favoriteSongIds,
+                                    onPlay = { viewModel.playOnce(track) },
+                                    onToggleFavorite = {
+                                        playerViewModel.toggleFavoriteSpecificSong(track.toPlaybackSong())
+                                    },
+                                    onAddToQueue = { viewModel.addToQueue(track) },
+                                    onAddToPlaylist = { showPlaylistPickerForTrack = track },
+                                    onSaveToListenLater = {
+                                        viewModel.saveToListenLater(track, listenLaterPlaylistName)
+                                    },
+                                    onDownload = { viewModel.download(track) },
+                                    onDownloadNext = { viewModel.download(track, next = true) },
+                                    onBlockChannel = { confirmation ->
+                                        viewModel.blockChannel(track)
+                                        scope.launch {
+                                            val result = snackbarHostState.showSnackbar(
+                                                message = confirmation,
+                                                actionLabel = undoLabel,
+                                            )
+                                            if (result == SnackbarResult.ActionPerformed) {
+                                                viewModel.unblockChannel(track)
+                                            }
                                         }
-                                    }
-                                },
-                                onChannelClick = { channelName ->
-                                    searchQuery = channelName
-                                    viewModel.searchChannel(channelName)
-                                },
-                            )
+                                    },
+                                    onChannelClick = { channelName ->
+                                        searchQuery = channelName
+                                        viewModel.searchChannel(channelName)
+                                    },
+                                )
+                            }
                         }
-                    }
                     }
                 }
                 uiState.suggestions.isNotEmpty() -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = OrpheusSpacing.lg,
-                            end = OrpheusSpacing.lg,
-                            top = OrpheusSpacing.sm,
-                            bottom = bottomBarHeightDp + OrpheusSpacing.md,
-                        ),
-                    ) {
-                        if (uiState.isLoading) {
-                            item {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = 8.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                                }
-                            }
-                        }
-                        items(uiState.suggestions, key = { it }) { suggestion ->
-                            Row(
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (uiState.isLoading && !reduceMotion) {
+                            LinearProgressIndicator(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .padding(horizontal = OrpheusSpacing.md)
+                                    .height(2.dp),
+                                trackColor = Color.Transparent,
+                                gapSize = 0.dp,
+                            )
+                        }
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = listBottomPadding),
+                        ) {
+                            items(uiState.suggestions, key = { it }, contentType = { "suggestion" }) { suggestion ->
+                                PlainSearchRow(
+                                    icon = Icons.Rounded.Search,
+                                    text = suggestion,
+                                    onClick = {
                                         searchQuery = suggestion
                                         viewModel.searchSuggestion(suggestion)
-                                    }
-                                    .padding(horizontal = OrpheusSpacing.xs, vertical = OrpheusSpacing.sm),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    Icons.Rounded.History,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = suggestion,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    },
                                 )
                             }
                         }
@@ -375,15 +300,9 @@ fun YouTubeSearchScreen(
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         userScrollEnabled = false,
-                        contentPadding = PaddingValues(
-                            start = OrpheusSpacing.lg,
-                            end = OrpheusSpacing.lg,
-                            top = OrpheusSpacing.sm,
-                            bottom = bottomBarHeightDp + OrpheusSpacing.md,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
+                        contentPadding = PaddingValues(bottom = listBottomPadding),
                     ) {
-                        items(6, key = { "youtube_skeleton_$it" }) {
+                        items(8, key = { "youtube_skeleton_$it" }, contentType = { "skeleton" }) {
                             YouTubeSearchResultSkeleton()
                         }
                     }
@@ -392,7 +311,7 @@ fun YouTubeSearchScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = OrpheusSpacing.lg),
+                            .padding(horizontal = OrpheusSpacing.md),
                         contentAlignment = Alignment.Center,
                     ) {
                         OrpheusEmptyState(
@@ -405,7 +324,7 @@ fun YouTubeSearchScreen(
                 else -> {
                     YouTubeSearchHistorySection(
                         historyItems = uiState.searchHistory,
-                        bottomPadding = bottomBarHeightDp + OrpheusSpacing.md,
+                        bottomPadding = listBottomPadding,
                         onHistoryClick = { query ->
                             searchQuery = query
                             viewModel.search(query)
@@ -439,84 +358,156 @@ fun YouTubeSearchScreen(
     }
 }
 
+/** The screen's header: the field itself, with no page title above it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun YouTubeSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    SearchBarDefaults.InputField(
+        query = query,
+        onQueryChange = onQueryChange,
+        onSearch = { onSearch() },
+        expanded = false,
+        onExpandedChange = {},
+        placeholder = {
+            Text(
+                text = "Search YouTube",
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+            )
+        },
+        trailingIcon = {
+            if (query.isNotBlank()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.cd_clear_search_query),
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        colors = SearchBarDefaults.inputFieldColors(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            focusedPlaceholderColor = colors.onSurfaceVariant,
+            unfocusedPlaceholderColor = colors.onSurfaceVariant,
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = SearchFieldHeight)
+            .clip(OrpheusSearchBarShape)
+            .background(colors.surfaceContainerHigh),
+    )
+}
+
+/** A recent search or a suggestion: icon, text and an optional trailing control on the page itself. */
+@Composable
+private fun PlainSearchRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    onClick: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = PlainRowHeight)
+            .clickable(onClick = onClick)
+            .padding(start = OrpheusSpacing.md, end = if (trailing == null) OrpheusSpacing.md else OrpheusSpacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.width(OrpheusSpacing.md))
+        Text(
+            text = text,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        trailing?.invoke()
+    }
+}
+
 @Composable
 private fun YouTubeSearchHistorySection(
     historyItems: List<SearchHistoryItem>,
-    bottomPadding: androidx.compose.ui.unit.Dp,
+    bottomPadding: Dp,
     onHistoryClick: (String) -> Unit,
     onHistoryDelete: (String) -> Unit,
     onClearAllHistory: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = OrpheusSpacing.lg, vertical = OrpheusSpacing.sm),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Recent searches",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            if (historyItems.isNotEmpty()) {
+    if (historyItems.isEmpty()) return
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = bottomPadding),
+    ) {
+        item(key = "history_header", contentType = "history_header") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = PlainRowHeight)
+                    .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.xxs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Recent searches",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 OrpheusTextButton(onClick = onClearAllHistory) {
                     Text(stringResource(R.string.clear_all))
                 }
             }
         }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = OrpheusSpacing.lg,
-                end = OrpheusSpacing.lg,
-                bottom = bottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs),
-        ) {
-            items(historyItems, key = { "history_${it.id ?: it.query}" }) { item ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pointerInput(item.query) {
-                            detectTapGestures(onTap = { onHistoryClick(item.query) })
-                        }
-                        .padding(horizontal = OrpheusSpacing.xs, vertical = OrpheusSpacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.History,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = item.query,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        items(
+            historyItems,
+            key = { "history_${it.id ?: it.query}" },
+            contentType = { "history" },
+        ) { item ->
+            PlainSearchRow(
+                icon = Icons.Rounded.History,
+                text = item.query,
+                onClick = { onHistoryClick(item.query) },
+                trailing = {
                     IconButton(onClick = { onHistoryDelete(item.query) }) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.cd_delete_search_history_item),
+                            modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
-            }
+                },
+            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun YouTubeSearchResultItem(
     track: YouTubeTrack,
+    isCurrent: Boolean,
     downloadStatus: TrackDownloadStatus?,
     downloadProgress: StateFlow<ActiveDownloadProgress?>,
     isFavorite: Boolean,
@@ -531,78 +522,87 @@ private fun YouTubeSearchResultItem(
     onChannelClick: (String) -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val tint = colors.primary.copy(alpha = 0.12f)
 
-    Surface(
-        onClick = onPlay,
-        shape = TerminalCornerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .terminalBorder(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+            .heightIn(min = ResultRowHeight)
+            .then(
+                if (isCurrent) {
+                    Modifier.drawBehind {
+                        drawRect(Brush.horizontalGradient(listOf(tint, Color.Transparent)))
+                    }
+                } else {
+                    Modifier
+                },
+            )
+            .clickable(onClick = onPlay)
+            .padding(start = OrpheusSpacing.md, top = OrpheusSpacing.xxs, bottom = OrpheusSpacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(OrpheusSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
         SmartImage(
             model = track.thumbnailUrl,
             contentDescription = track.effectiveTitle,
-            modifier = Modifier
-                .size(72.dp)
-                .clip(TerminalCornerShape),
+            modifier = Modifier.size(ResultArtSize),
+            shape = TerminalCornerShape,
             targetSize = SmartImageYouTubeListTargetSize,
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = track.effectiveTitle,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (isCurrent) colors.primary else colors.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = track.channelName,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clickable {
-                    onChannelClick(track.channelName)
-                },
-            )
-            if (track.durationMs > 0L) {
+            if (track.channelName.isNotBlank()) {
                 Text(
-                    text = formatDuration(track.durationMs),
+                    text = track.channelName,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable { onChannelClick(track.channelName) },
                 )
             }
         }
-        if (downloadStatus != null) {
-            YouTubeDownloadStatusIndicator(
-                videoId = track.videoId,
-                status = downloadStatus,
-                downloadProgress = downloadProgress,
-            )
+        Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
+        // Fixed lanes, so duration, download state and the menu line up on every row.
+        Text(
+            text = if (track.durationMs > 0L) formatDuration(track.durationMs) else "",
+            modifier = Modifier.width(44.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+        )
+        Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            if (downloadStatus != null) {
+                YouTubeDownloadStatusIndicator(
+                    videoId = track.videoId,
+                    status = downloadStatus,
+                    downloadProgress = downloadProgress,
+                )
+            }
         }
         Box {
             IconButton(onClick = { showMenu = true }) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.downloads_cd_more_actions))
+                Icon(
+                    Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(R.string.downloads_cd_more_actions),
+                    modifier = Modifier.size(20.dp),
+                    tint = colors.onSurfaceVariant,
+                )
             }
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                 DropdownMenuItem(
                     text = {
                         Text(
                             stringResource(
-                                if (isFavorite) {
-                                    R.string.cd_remove_from_favorites
-                                } else {
-                                    R.string.cd_add_to_favorites
-                                },
+                                if (isFavorite) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites,
                             ),
                         )
                     },
@@ -623,9 +623,7 @@ private fun YouTubeSearchResultItem(
                         showMenu = false
                         onAddToQueue()
                     },
-                    leadingIcon = {
-                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null)
-                    },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null) },
                 )
                 DropdownMenuItem(
                     text = { Text("Add to playlist") },
@@ -676,7 +674,6 @@ private fun YouTubeSearchResultItem(
                 }
             }
         }
-        }
     }
 }
 
@@ -685,16 +682,19 @@ private fun YouTubeSearchResultSkeleton() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(OrpheusSpacing.sm),
+            .height(ResultRowHeight)
+            .padding(horizontal = OrpheusSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ShimmerBox(Modifier.size(72.dp).clip(TerminalCornerShape))
+        ShimmerBox(Modifier.size(ResultArtSize).clip(TerminalCornerShape))
         Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
-            ShimmerBox(Modifier.fillMaxWidth(0.8f).height(16.dp).clip(TerminalCornerShape))
-            Spacer(modifier = Modifier.height(OrpheusSpacing.xxs))
-            ShimmerBox(Modifier.fillMaxWidth(0.5f).height(14.dp).clip(TerminalCornerShape))
+            ShimmerBox(Modifier.fillMaxWidth(0.75f).height(14.dp).clip(TerminalCornerShape))
+            Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
+            ShimmerBox(Modifier.fillMaxWidth(0.45f).height(11.dp).clip(TerminalCornerShape))
         }
+        Spacer(modifier = Modifier.width(OrpheusSpacing.md))
+        ShimmerBox(Modifier.width(32.dp).height(11.dp).clip(TerminalCornerShape))
     }
 }
 
@@ -702,7 +702,7 @@ private fun YouTubeSearchResultSkeleton() {
 @Composable
 private fun YouTubePlaylistPickerSheet(
     track: YouTubeTrack,
-    playlists: List<com.yuukifst.orpheus.data.model.Playlist>,
+    playlists: List<Playlist>,
     viewModel: YouTubeSearchViewModel,
     onDismiss: () -> Unit,
     onPlaylistSelected: (String) -> Unit,
@@ -713,32 +713,37 @@ private fun YouTubePlaylistPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp),
+                .padding(bottom = OrpheusSpacing.lg),
         ) {
             Text(
                 text = "Add to playlist",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs),
             )
-            Spacer(modifier = Modifier.height(12.dp))
             playlists.forEach { playlist ->
                 Text(
                     text = playlist.name,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = PlainRowHeight)
                         .clickable { onPlaylistSelected(playlist.id) }
-                        .padding(vertical = 14.dp),
+                        .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.sm),
                     style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            OrpheusTextButton(onClick = { showCreate = true }) {
+            OrpheusTextButton(
+                onClick = { showCreate = true },
+                modifier = Modifier.padding(horizontal = OrpheusSpacing.xs),
+            ) {
                 Text(stringResource(R.string.presentation_batch_e_create_playlist_title))
             }
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 

@@ -1,10 +1,15 @@
 package com.yuukifst.orpheus.presentation.components
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-import com.yuukifst.orpheus.ui.theme.OrpheusOutlinedButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonDefaults
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.model.Lyrics
@@ -12,10 +17,8 @@ import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.components.scoped.LyricsPredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import com.yuukifst.orpheus.presentation.components.player.MorphingPlayPauseIcon
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.ContentScale
 import com.yuukifst.orpheus.presentation.components.SmartImage
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.util.lerp
@@ -27,7 +30,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -57,7 +59,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -77,7 +78,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import kotlinx.coroutines.delay
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -114,7 +114,6 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.text.style.TextOverflow
-import com.yuukifst.orpheus.presentation.components.subcomps.PlayingEqIcon
 import com.yuukifst.orpheus.utils.MultiLangRomanizer
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -122,39 +121,30 @@ import kotlinx.collections.immutable.toImmutableList
 internal data class LyricsSheetColors(
     val container: Color,
     val content: Color,
+    val quiet: Color,
     val controlContainer: Color,
-    val controlContent: Color,
     val accent: Color,
     val accentContent: Color,
-    val lyricHighlight: Color,
-    val playPauseContainer: Color,
-    val playPauseContent: Color,
-    val syncButtonContainer: Color,
-    val syncButtonContent: Color
+    val link: Color
 )
 
 internal fun lyricsSheetColors(colorScheme: ColorScheme): LyricsSheetColors {
-    val container = colorScheme.primaryContainer
-    val content = colorScheme.onPrimaryContainer
+    val container = colorScheme.surface
+    val content = colorScheme.onSurface
     val accent = colorScheme.primary
-    val accentContent = colorScheme.onPrimary
 
     return LyricsSheetColors(
         container = container,
         content = content,
-        controlContainer = colorScheme.surfaceContainerLowest,
-        controlContent = colorScheme.onSurface,
+        quiet = colorScheme.onSurfaceVariant,
+        controlContainer = colorScheme.surfaceContainerHigh,
         accent = accent,
-        accentContent = accentContent,
-        lyricHighlight = preferredContrastColor(
+        accentContent = colorScheme.onPrimary,
+        link = preferredContrastColor(
             background = container,
             preferred = accent,
             fallback = content
-        ),
-        playPauseContainer = colorScheme.tertiaryFixedDim,
-        playPauseContent = colorScheme.onTertiaryFixed,
-        syncButtonContainer = colorScheme.secondaryFixedDim,
-        syncButtonContent = colorScheme.onSecondaryFixed
+        )
     )
 }
 
@@ -239,10 +229,7 @@ fun LyricsSheet(
         val anim = Animatable(1f)
         anim.animateTo(
             targetValue = 0f,
-            animationSpec = spring(
-                stiffness = Spring.StiffnessMediumLow,
-                dampingRatio = Spring.DampingRatioLowBouncy
-            )
+            animationSpec = OrpheusMotion.openTween()
         ) { backProgress = value }
     }
 
@@ -253,15 +240,11 @@ fun LyricsSheet(
 
     val stablePlayerState by stablePlayerStateFlow.collectAsStateWithLifecycle()
     val sheetColors = remember(colorScheme) { lyricsSheetColors(colorScheme) }
-    val backgroundColor = sheetColors.controlContainer
-    val onBackgroundColor = sheetColors.controlContent
     val containerColor = sheetColors.container
     val contentColor = sheetColors.content
+    val quietColor = sheetColors.quiet
     val accentColor = sheetColors.accent
     val onAccentColor = sheetColors.accentContent
-    val lyricHighlightColor = sheetColors.lyricHighlight
-    val playPauseColor = sheetColors.playPauseContainer
-    val onPlayPauseColor = sheetColors.playPauseContent
 
     val isLoadingLyrics by remember(stablePlayerState) { derivedStateOf { stablePlayerState.isLoadingLyrics } }
     val lyrics by remember(stablePlayerState) { derivedStateOf { stablePlayerState.lyrics } }
@@ -323,29 +306,6 @@ fun LyricsSheet(
 
     val view = LocalView.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-
-    DisposableEffect(keepScreenOn, lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && keepScreenOn) {
-                keepScreenOn = false
-                coroutineScope.launch {
-                    context.dataStore.edit { prefs ->
-                        prefs[booleanPreferencesKey("keep_screen_on_lyrics")] = false
-                    }
-                }
-            }
-        }
-
-        if (keepScreenOn) {
-            view.keepScreenOn = true
-        }
-
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            view.keepScreenOn = false
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
 
     DisposableEffect(keepScreenOn, lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -442,7 +402,7 @@ fun LyricsSheet(
     }
 
     val fontScale by animateFloatAsState(
-        targetValue = if (immersiveMode) 1.4f else 1f,
+        targetValue = if (immersiveMode) 1.25f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "fontScale"
     )
@@ -502,9 +462,9 @@ fun LyricsSheet(
             text = {
                 Column {
                     Text(stringResource(R.string.save_lyrics_dialog_message))
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(OrpheusSpacing.md))
                     if (hasSynced) {
-                        OrpheusFilledTonalButton(
+                        OrpheusButton(
                             onClick = {
                                 showSaveLyricsDialog = false
                                 onSaveLyricsToFile(
@@ -513,14 +473,15 @@ fun LyricsSheet(
                                     true
                                 )
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            elevation = null
                         ) {
                             Text(stringResource(R.string.save_synced_lyrics))
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
                     }
                     if (hasPlain) {
-                        OrpheusOutlinedButton(
+                        OrpheusButton(
                             onClick = {
                                 showSaveLyricsDialog = false
                                 onSaveLyricsToFile(
@@ -529,7 +490,9 @@ fun LyricsSheet(
                                     false
                                 )
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OrpheusButtonDefaults.filledTonalColors(),
+                            elevation = null
                         ) {
                             Text(stringResource(R.string.save_plain_lyrics))
                         }
@@ -537,6 +500,7 @@ fun LyricsSheet(
                 }
             },
             confirmButton = {},
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             dismissButton = {
                 OrpheusTextButton(onClick = { showSaveLyricsDialog = false }) {
                     Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -629,70 +593,51 @@ fun LyricsSheet(
             )
             val staticListState = rememberLazyListState()
 
+            AnimatedContent(
+                targetState = currentSong,
+                transitionSpec = {
+                    (fadeIn(OrpheusMotion.openTween()) +
+                     scaleIn(initialScale = OrpheusMotion.ContentSwapScale, animationSpec = OrpheusMotion.openTween()))
+                    .togetherWith(fadeOut(OrpheusMotion.closeTween()))
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = "headerAnimation"
+            ) { song ->
+                LyricsTrackInfo(
+                    song = song,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs),
+                    contentColor = contentColor,
+                    quietColor = quietColor
+                )
+            }
+
             Box(
                 modifier = Modifier
                     .align(Alignment.Start)
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                AnimatedContent(
-                    targetState = currentSong,
-                    transitionSpec = {
-                        (fadeIn(OrpheusMotion.openTween()) +
-                         scaleIn(initialScale = OrpheusMotion.ContentSwapScale, animationSpec = OrpheusMotion.openTween()))
-                        .togetherWith(fadeOut(OrpheusMotion.closeTween()))
-                    },
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .zIndex(2f)
-                        .wrapContentWidth(),
-                    label = "headerAnimation"
-                ) { song ->
-                    LyricsTrackInfo(
-                        song = song,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(
-                                top = 4.dp, bottom = 24.dp, start = 18.dp, end = 18.dp
-                            )
-                            .background(
-                                color = backgroundColor,
-                                shape = TerminalCornerShape
-                            )
-                            .wrapContentWidth()
-                            .animateContentSize(),
-                        contentColor = onBackgroundColor,
-                        isPlaying = isPlaying
-                    )
-                }
-
                 when (showSyncedLyrics) {
                     null -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 110.dp, bottom = 24.dp, start = 24.dp, end = 24.dp)
-                        ) {
-                            item(key = "loader_or_empty") {
-                                Box(
-                                    modifier = Modifier
-                                        .fillParentMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (isLoadingLyrics) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(
-                                                text = context.resources.getString(R.string.loading_lyrics),
-                                                style = MaterialTheme.typography.titleMedium
-                                            )
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            LinearWavyProgressIndicator(
-                                                trackColor = accentColor.copy(alpha = 0.4f),
-                                                color = accentColor,
-                                                modifier = Modifier.width(100.dp)
-                                            )
-                                        }
-                                    }
-                                }
+                        if (isLoadingLyrics) {
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .padding(horizontal = OrpheusSpacing.md),
+                                verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.loading_lyrics),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = quietColor
+                                )
+                                LinearProgressIndicator(
+                                    color = accentColor,
+                                    trackColor = colorScheme.outlineVariant,
+                                    modifier = Modifier.width(120.dp)
+                                )
                             }
                         }
                     }
@@ -703,14 +648,15 @@ fun LyricsSheet(
                             SyncedLyricsList(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = 24.dp),
-                                contentPadding = PaddingValues(top = 130.dp, bottom = 100.dp),
+                                    .padding(horizontal = OrpheusSpacing.md),
+                                contentPadding = PaddingValues(top = 48.dp, bottom = 100.dp),
                                 lines = syncedLines,
                                 listState = syncedListState,
                                 playbackPositionFlow = playbackPositionFlow,
                                 lyricsSyncOffset = lyricsSyncOffset,
                                 positionOverrideMs = previewSeekPositionMs,
-                                accentColor = lyricHighlightColor,
+                                highlightColor = contentColor,
+                                quietColor = quietColor,
                                 textStyle = scaledTextStyle,
                                 onLineClick = { syncedLine ->
                                     onSeekTo(
@@ -735,11 +681,11 @@ fun LyricsSheet(
                                             ProviderText(
                                                 providerText = context.resources.getString(R.string.lyrics_provided_by),
                                                 uri = context.resources.getString(R.string.lrclib_uri),
-                                                textAlign = TextAlign.Center,
-                                                accentColor = lyricHighlightColor,
+                                                textAlign = TextAlign.Start,
+                                                accentColor = sheetColors.link,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(vertical = 16.dp)
+                                                    .padding(vertical = OrpheusSpacing.md)
                                             )
                                         }
                                     }
@@ -754,10 +700,10 @@ fun LyricsSheet(
                                 modifier = Modifier.fillMaxSize(),
                                 state = staticListState,
                                 contentPadding = PaddingValues(
-                                    start = 24.dp,
-                                    end = 24.dp,
-                                    top = 130.dp,
-                                    bottom = 24.dp
+                                    start = OrpheusSpacing.md,
+                                    end = OrpheusSpacing.md,
+                                    top = OrpheusSpacing.lg,
+                                    bottom = OrpheusSpacing.lg
                                 )
                             ) {
                                 itemsIndexed(
@@ -767,41 +713,18 @@ fun LyricsSheet(
                                     PlainLyricsLine(
                                         line = line,
                                         style = lyricsTextStyle,
+                                        quietColor = quietColor,
                                         lyricsAlignment = lyricsAlignment,
                                         showTranslation = if (hasTranslatedLyrics) showLyricsTranslation else true,
                                         showRomanization = if (hasRomanizedLyrics) showLyricsRomanization else true,
                                         modifier = Modifier.fillMaxWidth()
                                     )
-                                    Spacer(modifier = Modifier.height(16.dp))
+                                    Spacer(modifier = Modifier.height(OrpheusSpacing.md))
                                 }
                             }
                         }
                     }
                 }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(130.dp)
-                        .align(Alignment.TopCenter)
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(containerColor, Color.Transparent)
-                            )
-                        )
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(80.dp)
-                        .align(Alignment.BottomCenter)
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, containerColor)
-                            )
-                        )
-                )
             }
 
             AnimatedVisibility(
@@ -813,7 +736,7 @@ fun LyricsSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(containerColor)
-                        .padding(bottom = paddingValues.calculateBottomPadding() + 10.dp, end = 16.dp, start = 16.dp)
+                        .padding(bottom = paddingValues.calculateBottomPadding() + OrpheusSpacing.xs, end = OrpheusSpacing.md, start = OrpheusSpacing.md)
                         .pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) {
@@ -833,47 +756,49 @@ fun LyricsSheet(
                     LyricsSyncControls(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 8.dp),
+                            .padding(bottom = OrpheusSpacing.xs),
                         offsetMillis = lyricsSyncOffset,
                         onOffsetChange = onLyricsSyncOffsetChange,
-                        backgroundColor = backgroundColor,
-                        accentColor = sheetColors.syncButtonContainer,
-                        onAccentColor = sheetColors.syncButtonContent,
-                        onBackgroundColor = onBackgroundColor
+                        backgroundColor = sheetColors.controlContainer,
+                        accentColor = accentColor,
+                        onAccentColor = onAccentColor,
+                        onBackgroundColor = contentColor
                     )
                 }
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 0.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
                 ) {
+                    val playPauseLabel = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play)
                     Box(
                         modifier = Modifier
-                            .size(78.dp)
-                            .clip(TerminalCornerShape)
-                            .background(playPauseColor)
-                            .clickable {
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(accentColor)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = playPauseLabel
+                            ) {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onPlayPause()
-                            },
+                            }
+                            .semantics { contentDescription = playPauseLabel },
                         contentAlignment = Alignment.Center
                     ) {
                         MorphingPlayPauseIcon(
                             isPlaying = isPlaying,
-                            tint = onPlayPauseColor,
-                            size = 32.dp
+                            tint = onAccentColor,
+                            size = 26.dp
                         )
                     }
 
                     LyricsPlaybackSeekBar(
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp),
+                            .height(48.dp),
                         playbackPositionFlow = playbackPositionFlow,
-                        backgroundColor = backgroundColor,
                         accentColor = accentColor,
                         totalDuration = stablePlayerState.totalDuration,
                         onSeekTo = onSeekTo,
@@ -882,10 +807,7 @@ fun LyricsSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
                 LyricsFloatingToolbar(
-                    modifier = Modifier.padding(horizontal = 0.dp),
                     showSyncedLyrics = showSyncedLyrics,
                     hasSyncedLyrics = hasSyncedLyrics,
                     onShowSyncedLyricsChange = { showSyncedLyrics = it },
@@ -893,8 +815,8 @@ fun LyricsSheet(
                         onBackClick()
                     },
                     onMoreClick = { showMoreSheet = true },
-                    backgroundColor = backgroundColor,
-                    onBackgroundColor = onBackgroundColor,
+                    contentColor = contentColor,
+                    quietColor = quietColor,
                     accentColor = accentColor,
                     onAccentColor = onAccentColor,
                     backProgressProvider = { backProgressProvider.value },
@@ -1014,35 +936,21 @@ fun LyricsSheet(
            val overlayAlignment = if (isNext) Alignment.CenterEnd else Alignment.CenterStart
            val icon = if (isNext) Icons.Rounded.SkipNext else Icons.Rounded.SkipPrevious
 
-           Box(
+           Icon(
+               imageVector = icon,
+               contentDescription = null,
+               tint = accentColor,
                modifier = Modifier
                    .align(overlayAlignment)
-                   .size(100.dp)
-                   .padding(
-                       start = if(isNext) 0.dp else 6.dp,
-                       end = if(isNext) 6.dp else 0.dp
-                   )
+                   .padding(horizontal = OrpheusSpacing.md)
+                   .size(48.dp)
                    .graphicsLayer {
                         val widthPx = size.width
                         val initialOffset = if(isNext) widthPx else -widthPx
                         translationX = initialOffset * (1f - swipeProgress.value)
-
-                        scaleX = 0.8f + (swipeProgress.value * 0.2f)
-                        scaleY = 0.8f + (swipeProgress.value * 0.2f)
+                        alpha = swipeProgress.value
                    }
-                   .background(
-                        color = accentColor,
-                        shape = TerminalCornerShape
-                   ),
-               contentAlignment = Alignment.Center
-           ) {
-               Icon(
-                   imageVector = icon,
-                   contentDescription = null,
-                   modifier = Modifier.size(48.dp),
-                   tint = onAccentColor
-               )
-           }
+           )
        }
       }
     }
@@ -1051,7 +959,6 @@ fun LyricsSheet(
 @Composable
 private fun LyricsPlaybackSeekBar(
     playbackPositionFlow: StateFlow<Long>,
-    backgroundColor: Color,
     accentColor: Color,
     totalDuration: Long,
     onSeekTo: (Long) -> Unit,
@@ -1062,7 +969,7 @@ private fun LyricsPlaybackSeekBar(
     val playbackPosition by playbackPositionFlow.collectAsStateWithLifecycle()
 
     PlayerSeekBar(
-        backgroundColor = backgroundColor,
+        backgroundColor = Color.Transparent,
         primaryColor = accentColor,
         currentPosition = playbackPosition,
         totalDuration = totalDuration,
@@ -1081,7 +988,8 @@ fun SyncedLyricsList(
     playbackPositionFlow: StateFlow<Long>,
     lyricsSyncOffset: Int,
     positionOverrideMs: Long? = null,
-    accentColor: Color,
+    highlightColor: Color,
+    quietColor: Color,
     textStyle: TextStyle,
     onLineClick: (SyncedLine) -> Unit,
     autoscrollAnimationSpec: AnimationSpec<Float>,
@@ -1241,7 +1149,8 @@ fun SyncedLyricsList(
                             lyricsAlignment = lyricsAlignment,
                             showTranslation = showTranslation,
                             showRomanization = showRomanization,
-                            accentColor = accentColor,
+                            highlightColor = highlightColor,
+                            quietColor = quietColor,
                             style = textStyle,
                             modifier = parallaxModifier
                                 .fillMaxWidth()
@@ -1252,7 +1161,7 @@ fun SyncedLyricsList(
                         BubblesLine(
                             positionFlow = playbackPositionFlow,
                             time = line.time,
-                            color = LocalContentColor.current.copy(alpha = 0.6f),
+                            color = quietColor,
                             nextTime = nextTime,
                             modifier = parallaxModifier
                                 .fillMaxWidth()
@@ -1280,7 +1189,8 @@ fun LyricLineRow(
     lyricsAlignment: String = "left",
     showTranslation: Boolean = true,
     showRomanization: Boolean = true,
-    accentColor: Color,
+    highlightColor: Color,
+    quietColor: Color,
     style: TextStyle,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -1298,9 +1208,9 @@ fun LyricLineRow(
     val isCurrentLine by remember(position, line.time, lineEndTime) {
         derivedStateOf { position in line.time.toLong()..<lineEndTime }
     }
-    val unhighlightedColor = LocalContentColor.current.copy(alpha = 0.45f)
+    val unhighlightedColor = quietColor
     val lineColor by animateColorAsState(
-        targetValue = if (isCurrentLine) accentColor else unhighlightedColor,
+        targetValue = if (isCurrentLine) highlightColor else unhighlightedColor,
         animationSpec = OrpheusMotion.openColorTween(),
         label = "lineColor"
     )
@@ -1385,14 +1295,11 @@ fun LyricLineRow(
     val romanizationText = line.romanization
 
     val secondaryStyle = remember(style) {
-        style.copy(
-            fontSize = (style.fontSize.value * 0.75f).sp,
-            fontWeight = FontWeight.Normal
-        )
+        style.copy(fontSize = (style.fontSize.value * 0.75f).sp)
     }
 
-    val romanizationColor = lineColor.copy(alpha = lineColor.alpha * 0.85f)
-    val translationColor = lineColor.copy(alpha = lineColor.alpha * 0.55f)
+    val romanizationColor = lineColor
+    val translationColor = quietColor
 
     val horizontalAlignment = when (lyricsAlignment) {
         "center" -> Alignment.CenterHorizontally
@@ -1406,37 +1313,22 @@ fun LyricLineRow(
         else -> TextAlign.Left
     }
 
-    val boxAlignment = when (lyricsAlignment) {
-        "center" -> Alignment.TopCenter
-        "right" -> Alignment.TopEnd
-        else -> Alignment.TopStart
-    }
-
     if (sanitizedWordClusters.isNullOrEmpty()) {
         Column(
             modifier = animatedModifier
                 .fillMaxWidth()
                 .clip(TerminalCornerShape)
                 .clickable { onClick() }
-                .padding(vertical = verticalPadding, horizontal = 2.dp),
+                .padding(vertical = verticalPadding),
             horizontalAlignment = horizontalAlignment
         ) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = boxAlignment) {
-                Text(
-                    text = sanitizedLine,
-                    style = style,
-                    color = Color.Transparent,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = textAlign
-                )
-                Text(
-                    text = sanitizedLine,
-                    style = style,
-                    color = lineColor,
-                    fontWeight = if (isCurrentLine) FontWeight.Bold else FontWeight.Normal,
-                    textAlign = textAlign
-                )
-            }
+            Text(
+                text = sanitizedLine,
+                style = style,
+                color = lineColor,
+                textAlign = textAlign,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             if (showRomanization && !romanizationText.isNullOrBlank()) {
                 Text(
@@ -1475,7 +1367,7 @@ fun LyricLineRow(
                 .fillMaxWidth()
                 .clip(TerminalCornerShape)
                 .clickable { onClick() }
-                .padding(vertical = verticalPadding, horizontal = 2.dp),
+                .padding(vertical = verticalPadding),
             horizontalAlignment = horizontalAlignment
         ) {
             FlowRow(
@@ -1496,7 +1388,7 @@ fun LyricLineRow(
                                 isHighlighted = isCurrentLine && wordIndex == highlightedWordIndex,
                                 useAnimatedLyrics = useAnimatedLyrics,
                                 style = style,
-                                highlightedColor = accentColor,
+                                highlightedColor = highlightColor,
                                 unhighlightedColor = unhighlightedColor
                             )
                         }
@@ -1559,34 +1451,23 @@ fun LyricWordSpan(
         label = "wordAlpha"
     )
 
-    Box(
-        modifier = Modifier,
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = word.word,
-            style = style,
-            color = Color.Transparent,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = word.word,
-            style = style,
-            color = color,
-            fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                this.alpha = alpha
-            }
-        )
-    }
+    Text(
+        text = word.word,
+        style = style,
+        color = color,
+        modifier = Modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            this.alpha = alpha
+        }
+    )
 }
 
 @Composable
 fun PlainLyricsLine(
     line: String,
     style: TextStyle,
+    quietColor: Color,
     lyricsAlignment: String = "left",
     showTranslation: Boolean = true,
     showRomanization: Boolean = true,
@@ -1633,16 +1514,13 @@ fun PlainLyricsLine(
     }
 
     val translationStyle = remember(style) {
-        style.copy(
-            fontSize = (style.fontSize.value * 0.75f).sp,
-            fontWeight = FontWeight.Normal
-        )
+        style.copy(fontSize = (style.fontSize.value * 0.75f).sp)
     }
-    val translationColor = LocalContentColor.current.copy(alpha = 0.45f)
+    val translationColor = quietColor
 
     Column(modifier = modifier, horizontalAlignment = horizontalAlignment) {
         if (primaryText.isNotBlank()) {
-            Text(text = primaryText, style = style, color = LocalContentColor.current.copy(alpha = 0.7f), textAlign = textAlign)
+            Text(text = primaryText, style = style, color = LocalContentColor.current, textAlign = textAlign)
 
             if (showRomanization && romanizationText.isNotBlank()) {
                 Text(
@@ -1834,76 +1712,40 @@ private fun LyricsTrackInfo(
     song: Song?,
     modifier: Modifier = Modifier,
     contentColor: Color,
-    isPlaying: Boolean
+    quietColor: Color
 ) {
     if (song == null) return
-
-    val currentRotation = remember { Animatable(0f) }
-
-    LaunchedEffect(isPlaying) {
-        if (isPlaying) {
-            while (true) {
-                currentRotation.animateTo(
-                    targetValue = currentRotation.value + 360f,
-                    animationSpec = tween(8000, easing = LinearEasing)
-                )
-            }
-        } else {
-             currentRotation.stop()
-        }
-    }
 
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
     ) {
         SmartImage(
             model = song.albumArtUriString ?: R.drawable.rounded_album_24,
             shape = TerminalCornerShape,
             contentDescription = stringResource(R.string.cd_cover_art),
             modifier = Modifier
-                .size(66.dp)
-                .padding(6.dp)
-                .graphicsLayer {
-                    rotationZ = currentRotation.value % 360f
-                }
+                .size(48.dp)
                 .clip(TerminalCornerShape),
             contentScale = ContentScale.Crop
         )
 
-        Column(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .padding(vertical = 6.dp)
-                .padding(end = 6.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = song.title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = contentColor,
-                ),
+                style = MaterialTheme.typography.titleMedium,
+                color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = song.displayArtist,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = contentColor.copy(alpha = 0.7f),
-                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = quietColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-
-        PlayingEqIcon(
-            modifier = Modifier
-                .padding(start = 8.dp, end = 18.dp)
-                .size(width = 18.dp, height = 16.dp),
-            color = contentColor,
-            isPlaying = isPlaying
-        )
     }
 }

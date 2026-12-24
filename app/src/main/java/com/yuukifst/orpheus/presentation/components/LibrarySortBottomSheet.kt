@@ -1,37 +1,27 @@
 package com.yuukifst.orpheus.presentation.components
 
-import androidx.compose.animation.animateColor
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
-import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,20 +29,143 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.SortDirection
 import com.yuukifst.orpheus.data.model.SortOption
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
 import kotlinx.collections.immutable.ImmutableList
+
+/** The title every library sheet opens with, on the 16 dp edge. */
+@Composable
+internal fun LibrarySheetTitle(text: String, subtitle: String? = null) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.md, bottom = OrpheusSpacing.xs)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** A quiet label above a group of sheet rows. */
+@Composable
+internal fun LibrarySheetSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(
+            start = OrpheusSpacing.md,
+            end = OrpheusSpacing.md,
+            top = OrpheusSpacing.md,
+            bottom = OrpheusSpacing.xxs
+        )
+    )
+}
+
+/** One sheet option: a plain 56 dp row, marked with the accent and a check while selected. */
+@Composable
+internal fun LibrarySheetOption(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: Painter? = null,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    role: Role = Role.Button,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    val textColor = if (selected) accent else contentColor
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .semantics { this.selected = selected }
+            .clickable(enabled = enabled, role = role, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.5f)
+            .padding(horizontal = OrpheusSpacing.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = if (selected) accent else if (contentColor == MaterialTheme.colorScheme.onSurface) MaterialTheme.colorScheme.onSurfaceVariant else contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(OrpheusSpacing.md))
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = textColor,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        when {
+            trailing != null -> trailing()
+            selected -> Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/** The one main action of a sheet: a full-width accent button. */
+@Composable
+internal fun LibrarySheetPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    OrpheusButton(
+        onClick = onClick,
+        enabled = enabled,
+        elevation = null,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = OrpheusSpacing.md)
+            .heightIn(min = 52.dp)
+    ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
+        }
+        Text(text = text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,7 +178,7 @@ fun LibrarySortBottomSheet(
     onDirectionToggle: (SortOption) -> Unit = onOptionSelected,
     showViewToggle: Boolean = false,
     viewSectionTitle: String = "View",
-    viewToggleLabel: String = "Playlist View",
+    viewToggleLabel: String = "Playlist view",
     viewToggleChecked: Boolean = false,
     onViewToggleChange: (Boolean) -> Unit = {},
     viewToggleContent: (@Composable () -> Unit)? = null,
@@ -74,34 +187,19 @@ fun LibrarySortBottomSheet(
 ) {
     val sheetState = rememberModalSheetState()
 
-    val selectedColor = MaterialTheme.colorScheme.secondaryContainer
-    val unselectedColor = MaterialTheme.colorScheme.surfaceContainerLow
-
-    val boxBackgroundColor by animateColorAsState(
-        targetValue = if (viewToggleChecked) MaterialTheme.colorScheme.tertiary else unselectedColor,
-        label = "boxBackgroundColorAnimation"
-    )
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 8.dp
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 0.dp)
-                .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = OrpheusSpacing.lg)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 2.dp, top = 0.dp, bottom = 16.dp)
-            )
+            LibrarySheetTitle(text = title)
 
             @Suppress("UNCHECKED_CAST")
             val safeOptions = remember(options) {
@@ -122,290 +220,120 @@ fun LibrarySortBottomSheet(
                 methodOptions.any { it.canFlipDirection }
             }
 
+            Column(modifier = Modifier.selectableGroup()) {
+                methodOptions.forEach { option ->
+                    val isSelected = resolvedSelectedOption?.methodKey == option.methodKey
+                    LibrarySheetOption(
+                        label = option.methodLabel,
+                        selected = isSelected,
+                        role = Role.RadioButton,
+                        onClick = { onOptionSelected(option.resolveForDirection(selectedDirection)) }
+                    )
+                }
+            }
+
             if (shouldShowDirectionToggle && resolvedSelectedOption != null) {
                 val directionLabel = when (selectedDirection) {
                     SortDirection.Descending -> stringResource(R.string.presentation_batch_g_sort_descending)
                     SortDirection.Ascending -> stringResource(R.string.presentation_batch_g_sort_ascending)
                     null -> stringResource(R.string.presentation_batch_g_sort_original_order)
                 }
-                val isDescending = selectedDirection == SortDirection.Descending
-
-                LibrarySheetSortDirectionCard(
-                    modifier = Modifier.padding(bottom = 12.dp),
+                SortDirectionRow(
                     label = directionLabel,
-                    isDescending = isDescending,
+                    isDescending = selectedDirection == SortDirection.Descending,
                     enabled = resolvedSelectedOption.canFlipDirection,
-                    onClick = {
-                        onDirectionToggle(resolvedSelectedOption.flipDirection())
-                    }
+                    onClick = { onDirectionToggle(resolvedSelectedOption.flipDirection()) }
                 )
-            }
-
-            Column(
-                modifier = Modifier
-                    .clip(
-                        shape = TerminalCornerShape
-                    ),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                methodOptions.forEach { option ->
-                    val isSelected = resolvedSelectedOption?.methodKey == option.methodKey
-                    val containerColor = remember(isSelected) {
-                        if (isSelected) selectedColor else unselectedColor
-                    }
-
-                    Surface(
-                        color = containerColor,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 0.dp)
-                            .clip(
-                                shape = TerminalCornerShape
-                            )
-                            .selectable(
-                                selected = isSelected,
-                                onClick = {
-                                    onOptionSelected(option.resolveForDirection(selectedDirection))
-                                },
-                                role = Role.RadioButton
-                            )
-                            .semantics { this.selected = isSelected }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = option.methodLabel,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
-                            )
-                            RadioButton(
-                                selected = isSelected,
-                                onClick = null
-                            )
-                        }
-                    }
-                }
             }
 
             if (showViewToggle || viewToggleContent != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = viewSectionTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 8.dp)
-                )
-
+                LibrarySheetSectionLabel(text = viewSectionTitle)
                 if (viewToggleContent != null) {
-                    viewToggleContent()
+                    Column(modifier = Modifier.padding(horizontal = OrpheusSpacing.md)) { viewToggleContent() }
                 } else {
                     LibrarySheetToggleCard(
                         label = viewToggleLabel,
                         checked = viewToggleChecked,
-                        boxBackgroundColor = boxBackgroundColor,
                         onCheckedChange = onViewToggleChange
                     )
                 }
             }
 
             if (sourceToggleContent != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.presentation_batch_g_sort_source),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 8.dp)
-                )
-                sourceToggleContent()
+                LibrarySheetSectionLabel(text = stringResource(R.string.presentation_batch_g_sort_source))
+                Column(modifier = Modifier.padding(horizontal = OrpheusSpacing.md)) { sourceToggleContent() }
             }
 
             if (extraContent != null) {
-                Spacer(modifier = Modifier.height(12.dp))
                 extraContent()
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun LibrarySheetSortDirectionCard(
-    modifier: Modifier = Modifier,
+private fun SortDirectionRow(
     label: String,
     isDescending: Boolean,
     enabled: Boolean,
     onClick: () -> Unit
 ) {
-    val transition = updateTransition(
-        targetState = isDescending,
-        label = "sortDirectionTransition"
+    val rotation by animateFloatAsState(
+        targetValue = if (isDescending) 0f else 180f,
+        animationSpec = tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut),
+        label = "sortDirectionRotation"
     )
-    val containerColor by transition.animateColor(
-        transitionSpec = {
-            spring(
-                dampingRatio = 0.82f,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        },
-        label = "sortDirectionContainerColor"
-    ) { descending ->
-        when {
-            !enabled -> MaterialTheme.colorScheme.surfaceContainerLow
-            descending -> MaterialTheme.colorScheme.tertiaryContainer
-            else -> MaterialTheme.colorScheme.primaryContainer
-        }
-    }
-    val contentColor by transition.animateColor(
-        transitionSpec = {
-            spring(
-                dampingRatio = 0.86f,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        },
-        label = "sortDirectionContentColor"
-    ) { descending ->
-        when {
-            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-            descending -> MaterialTheme.colorScheme.onTertiaryContainer
-            else -> MaterialTheme.colorScheme.onPrimaryContainer
-        }
-    }
-    val iconContainerColor by animateColorAsState(
-        targetValue = contentColor.copy(alpha = if (enabled) 0.16f else 0.1f),
-        label = "sortDirectionIconContainerColor"
-    )
-    val iconRotation by transition.animateFloat(
-        transitionSpec = {
-            spring(
-                dampingRatio = 0.7f,
-                stiffness = Spring.StiffnessLow
-            )
-        },
-        label = "sortDirectionIconRotation"
-    ) { descending ->
-        if (descending) 0f else 180f
-    }
-    val iconScale by transition.animateFloat(
-        transitionSpec = {
-            spring(
-                dampingRatio = 0.62f,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        },
-        label = "sortDirectionIconScale"
-    ) { descending ->
-        if (descending) 1f else 1.08f
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.72f)
-            .clip(TerminalCornerShape)
-            .background(containerColor)
-            .clickable(enabled = enabled, onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(TerminalCornerShape)
-                    .background(iconContainerColor),
-                contentAlignment = Alignment.Center
-            ) {
+    LibrarySheetOption(
+        label = stringResource(R.string.presentation_batch_g_sort_order),
+        enabled = enabled,
+        onClick = onClick,
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
                 Icon(
                     imageVector = Icons.Rounded.ArrowDownward,
                     contentDescription = null,
-                    tint = contentColor,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
-                        .size(24.dp)
-                        .rotate(iconRotation)
-                        .scale(iconScale)
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.presentation_batch_g_sort_order),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = contentColor.copy(alpha = 0.82f)
-                )
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = contentColor
+                        .size(20.dp)
+                        .rotate(rotation)
                 )
             }
         }
-    }
+    )
 }
 
+/** A sheet row that flips a setting: the label and a switch, the whole row toggles it. */
 @Composable
 internal fun LibrarySheetToggleCard(
     label: String,
     checked: Boolean,
-    boxBackgroundColor: Color,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 0.dp)
-            .clip(
-                TerminalCornerShape
-            )
-            .background(color = boxBackgroundColor)
-            .clickable(onClick = { onCheckedChange(!checked) })
+            .heightIn(min = 56.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = OrpheusSpacing.md),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        Text(
+            text = label,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = label,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 6.dp, end = 8.dp),
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (checked) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface
-            )
-            OrpheusSwitch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onTertiary,
-                    checkedTrackColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    checkedIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                ),
-                thumbContent = if (checked) {
-                    {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.presentation_batch_g_cd_switch_on),
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    }
-                } else {
-                    null
-                }
-            )
-        }
+                .weight(1f)
+                .padding(end = OrpheusSpacing.xs),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        OrpheusSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
     }
 }

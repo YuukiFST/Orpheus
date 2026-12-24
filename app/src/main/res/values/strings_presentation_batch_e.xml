@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="presentation_batch_e_queue_empty">Queue is empty.</string>
-    <string name="presentation_batch_e_cd_queue_actions">Queue actions</string>
+    <string name="presentation_batch_e_queue_empty">Queue is empty</string>
     <string name="presentation_batch_e_action_clear_queue">Clear queue</string>
     <string name="presentation_batch_e_action_save_as_playlist">Save as playlist</string>
     <string name="presentation_batch_e_action_locate_current_song">Locate current song</string>
@@ -10,7 +9,6 @@
     <string name="presentation_batch_e_removed">removed</string>
     <string name="presentation_batch_e_clear_queue_dialog_title">Clear queue?</string>
     <string name="presentation_batch_e_next_up">Next up</string>
-    <string name="presentation_batch_e_queue_subtitle_empty">Queue is empty for now.</string>
     <string name="presentation_batch_e_queue_source_fallback">Queue</string>
     <string name="presentation_batch_e_cd_toggle_shuffle">Toggle shuffle</string>
     <string name="presentation_batch_e_cd_toggle_repeat">Toggle repeat</string>
@@ -27,8 +25,8 @@
     <string name="presentation_batch_e_more_options_for_song">More options for %1$s</string>
 
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
-        <item quantity="one">1 track lined up.</item>
-        <item quantity="other">%d tracks lined up.</item>
+        <item quantity="one">1 song</item>
+        <item quantity="other">%d songs</item>
     </plurals>
     <plurals name="presentation_batch_e_n_songs_selected">
         <item quantity="one">%d song selected</item>

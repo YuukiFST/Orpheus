@@ -40,7 +40,7 @@ internal fun YouTubeDownloadStatusIndicator(
                 imageVector = Icons.Rounded.DownloadDone,
                 contentDescription = stringResource(R.string.downloads_cd_downloaded),
                 modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TrackDownloadStatus.DOWNLOADING -> {
                 val active by downloadProgress.collectAsStateWithLifecycle()

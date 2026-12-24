@@ -1,5 +1,6 @@
 package com.yuukifst.orpheus.presentation.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -22,24 +23,26 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.UnfoldMore
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.abs
+
+private val ScrollTouchStripWidth = 16.dp
+private val ScrollHandleIdleWidth = 3.dp
+private val ScrollHandleActiveWidth = 6.dp
+private val ScrollHandleEndInset = 4.dp
 
 private data class ScrollMetrics(
     val progress: Float,
@@ -221,29 +224,23 @@ fun ExpressiveScrollBar(
     val displayedProgress = remember { Animatable(0f) }
     var hasSyncedDisplayedProgress by remember { mutableStateOf(false) }
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val surfaceVariantColor = MaterialTheme.colorScheme.secondaryContainer
-    val innerIcon = Icons.Rounded.UnfoldMore
-    val expandedIndicatorWidth = (24.dp + 4.dp).coerceAtLeast(8.dp)
-
     val isInteracting = isPressed || isDragging
 
     val animatedWidth by animateDpAsState(
-        targetValue = if (isInteracting) expandedIndicatorWidth else 8.dp,
+        targetValue = if (isInteracting) ScrollHandleActiveWidth else ScrollHandleIdleWidth,
         animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
         label = "WidthAnimation"
     )
-
-    val iconAlpha by animateFloatAsState(
-        targetValue = if (isInteracting) 1f else 0f,
+    val handleColor by animateColorAsState(
+        targetValue = if (isInteracting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
-        label = "IconAlpha"
+        label = "HandleColor"
     )
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxHeight()
-            .width(expandedIndicatorWidth + 4.dp)
+            .width(ScrollTouchStripWidth)
     ) {
         val density = LocalDensity.current
         val constraintsMaxWidth = maxWidth
@@ -499,16 +496,6 @@ fun ExpressiveScrollBar(
             animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
             label = "DragLabelAlpha"
         )
-        val dragLabelScale by animateFloatAsState(
-            targetValue = if (showDragLabel) 1f else 0.82f,
-            animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
-            label = "DragLabelScale"
-        )
-        val dragLabelSlide by animateDpAsState(
-            targetValue = if (showDragLabel) 0.dp else 8.dp,
-            animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
-            label = "DragLabelSlide"
-        )
 
         Box(
             modifier = Modifier
@@ -570,9 +557,6 @@ fun ExpressiveScrollBar(
                     )
                 }
         ) {
-            val rightAnchorX = with(density) { (constraintsMaxWidth - 4.dp).toPx() }
-            val trackX = rightAnchorX - with(density) { 8.dp.toPx() / 2 }
-
             Canvas(modifier = Modifier.fillMaxSize()) {
                 // Same value getScrollStats() returns, without re-reading the list layout on every draw.
                 val scrollableHeight = (constraintsMaxHeight.toPx() - 48.dp.toPx()).coerceAtLeast(1f)
@@ -581,75 +565,14 @@ fun ExpressiveScrollBar(
                 val displayProgress = if (isDragging && dragProgress >= 0f) dragProgress else visualProgress
                 val handleY = displayProgress * scrollableHeight
                 val handleHeightPx = 48.dp.toPx()
-
-                val trackStrokeWidth = 8.dp.toPx()
                 val indicatorWidthPx = animatedWidth.toPx()
-                val gapPx = 8.dp.toPx()
 
-                val currentIndicatorX = rightAnchorX - indicatorWidthPx
-
-                if (handleY > gapPx) {
-                    drawLine(
-                        color = surfaceVariantColor,
-                        start = Offset(trackX, 0f),
-                        end = Offset(trackX, handleY - gapPx),
-                        strokeWidth = trackStrokeWidth,
-                        cap = androidx.compose.ui.graphics.StrokeCap.Square
-                    )
-                }
-
-                if (handleY + handleHeightPx + gapPx < size.height) {
-                    drawLine(
-                        color = surfaceVariantColor,
-                        start = Offset(trackX, handleY + handleHeightPx + gapPx),
-                        end = Offset(trackX, size.height),
-                        strokeWidth = trackStrokeWidth,
-                        cap = androidx.compose.ui.graphics.StrokeCap.Square
-                    )
-                }
-
-                drawRect(
-                    color = primaryColor,
-                    topLeft = Offset(currentIndicatorX, handleY),
-                    size = Size(indicatorWidthPx, handleHeightPx)
+                drawRoundRect(
+                    color = handleColor,
+                    topLeft = Offset(size.width - ScrollHandleEndInset.toPx() - indicatorWidthPx, handleY),
+                    size = Size(indicatorWidthPx, handleHeightPx),
+                    cornerRadius = CornerRadius(indicatorWidthPx / 2f)
                 )
-            }
-
-            if (iconAlpha > 0f) {
-               Box(
-                   modifier = Modifier
-                       .offset {
-                           val stats = getScrollStats()
-                           val scrollableHeight = stats.scrollableHeight
-                           val visualProgress = displayedProgress.value
-                           val displayProgress = if (isDragging && dragProgress >= 0f) dragProgress else visualProgress
-                           val handleY = displayProgress * scrollableHeight
-                           val handleHeightPx = with(density) { 48.dp.toPx() }
-
-                           val iconSizePx = with(density) { 24.dp.toPx() }
-                           val paddingEndPx = with(density) { 4.dp.toPx() }
-                           val animatedWidthPx = with(density) { animatedWidth.toPx() }
-                           val maxWidthPx = with(density) { constraintsMaxWidth.toPx() }
-
-                           val x = maxWidthPx - paddingEndPx - (animatedWidthPx / 2) - (iconSizePx / 2)
-                           val y = handleY + (handleHeightPx / 2) - (iconSizePx / 2)
-
-                           androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt())
-                       }
-                       .size(24.dp)
-                       .graphicsLayer {
-                           alpha = iconAlpha
-                           scaleX = iconAlpha
-                           scaleY = iconAlpha
-                       }
-               ) {
-                   Icon(
-                       imageVector = innerIcon,
-                       contentDescription = null,
-                       tint = MaterialTheme.colorScheme.onPrimary,
-                       modifier = Modifier.fillMaxSize()
-                   )
-               }
             }
 
             val displayedDragLabel = activeDragLabel ?: retainedDragLabel
@@ -665,28 +588,21 @@ fun ExpressiveScrollBar(
                             val handleHeightPx = with(density) { 48.dp.toPx() }
                             val dragLabelSizePx = with(density) { 40.dp.toPx() }
                             val dragLabelGapPx = with(density) { 10.dp.toPx() }
-                            val dragLabelSlidePx = with(density) { dragLabelSlide.toPx() }
-                            val paddingEndPx = with(density) { 4.dp.toPx() }
+                            val paddingEndPx = with(density) { ScrollHandleEndInset.toPx() }
                             val animatedWidthPx = with(density) { animatedWidth.toPx() }
                             val maxWidthPx = with(density) { constraintsMaxWidth.toPx() }
 
                             val indicatorX = maxWidthPx - paddingEndPx - animatedWidthPx
-                            val x = indicatorX - dragLabelSizePx - dragLabelGapPx - dragLabelSlidePx
+                            val x = indicatorX - dragLabelSizePx - dragLabelGapPx
                             val y = handleY + (handleHeightPx / 2f) - (dragLabelSizePx / 2f)
 
                             androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt())
                         }
                         .size(40.dp)
-                        .graphicsLayer {
-                            alpha = dragLabelAlpha
-                            scaleX = dragLabelScale
-                            scaleY = dragLabelScale
-                        },
+                        .graphicsLayer { alpha = dragLabelAlpha },
                     shape = TerminalCornerShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 2.dp
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -694,8 +610,8 @@ fun ExpressiveScrollBar(
                     ) {
                         Text(
                             text = displayedDragLabel,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1
                         )
                     }
                 }

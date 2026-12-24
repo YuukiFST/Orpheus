@@ -36,8 +36,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.components.LocalMaterialTheme
-import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
-import com.yuukifst.orpheus.ui.theme.terminalPressScale
 
 @Composable
 fun ToggleSegmentButton(
@@ -195,13 +193,11 @@ private fun ToggleSegmentButtonContainer(
     val stateOn = stringResource(R.string.a11y_toggle_on)
     val stateOff = stringResource(R.string.a11y_toggle_off)
     val interactionSource = remember { MutableInteractionSource() }
-    val showTerminalChrome = LocalTerminalChrome.current
-    val pressIndication = if (showTerminalChrome) null else remember { ripple(bounded = true) }
+    val pressIndication = remember { ripple(bounded = true) }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .terminalPressScale(interactionSource)
             .clip(TerminalCornerShape)
             .background(bgColor)
             .clickable(

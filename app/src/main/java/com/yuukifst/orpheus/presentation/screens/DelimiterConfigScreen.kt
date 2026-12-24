@@ -1,12 +1,8 @@
 package com.yuukifst.orpheus.presentation.screens
 
 import android.content.Context
-import androidx.annotation.StringRes
-import androidx.compose.ui.text.TextStyle
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import android.widget.Toast
-import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,13 +11,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
@@ -30,41 +26,46 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository
 import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
+import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
+import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import com.yuukifst.orpheus.presentation.viewmodel.ArtistSettingsViewModel
-import androidx.compose.ui.text.style.TextOverflow
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSearchBarShape
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 
 private class DelimiterEditorText(
     @StringRes val screenTitle: Int,
@@ -122,7 +123,7 @@ fun DelimiterConfigScreen(
     DelimiterEditorScreen(
         navController = navController,
         text = ArtistDelimiterText,
-        helpText = UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS.joinToString("  •  ") { "\"$it\"" },
+        helpText = UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS.joinToString("  ·  ") { "\"$it\"" },
         helpStyle = MaterialTheme.typography.bodyMedium,
         onAdd = viewModel::addDelimiter,
         onReset = viewModel::resetDelimitersToDefault,
@@ -160,7 +161,7 @@ fun WordDelimiterConfigScreen(
             Text(
                 text = stringResource(R.string.word_delimiter_empty),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             DelimiterChips(
@@ -177,6 +178,7 @@ private fun Context.shortToast(@StringRes message: Int) {
     Toast.makeText(this, getString(message), Toast.LENGTH_SHORT).show()
 }
 
+/** Current delimiters, the field to add one (the screen's accent action) and how they work, on the page. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DelimiterEditorScreen(
@@ -192,13 +194,11 @@ private fun DelimiterEditorScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     var newDelimiter by remember { mutableStateOf("") }
+    var showResetDialog by remember { mutableStateOf(false) }
 
     val lazyListState = rememberLazyListState()
-
     val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 180.dp)
     val collapseFraction by header::collapseFraction
-
-    var showResetDialog by remember { mutableStateOf(false) }
 
     val submit = {
         if (newDelimiter.isNotBlank()) {
@@ -223,128 +223,72 @@ private fun DelimiterEditorScreen(
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = currentTopBarHeightDp + 8.dp, start = 16.dp, end = 16.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(
+                top = currentTopBarHeightDp,
+                start = OrpheusSpacing.md,
+                end = OrpheusSpacing.md,
+                bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + OrpheusSpacing.md
+            )
         ) {
-            item {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                    shape = TerminalCornerShape,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            text = stringResource(text.sectionTitle),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = stringResource(text.sectionSubtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        chips()
-                    }
+            item(key = "current") {
+                Column(verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)) {
+                    SettingsGroupHeading(stringResource(text.sectionTitle))
+                    Text(
+                        text = stringResource(text.sectionSubtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    chips()
                 }
             }
 
-            item {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                    shape = TerminalCornerShape,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
+            item(key = "add") {
+                Column {
+                    SettingsGroupHeading(stringResource(text.addTitle))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = stringResource(text.addTitle),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                        TextField(
+                            value = newDelimiter,
+                            onValueChange = { newDelimiter = it },
+                            placeholder = { Text(stringResource(text.hint)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { submit() }),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                            shape = OrpheusSearchBarShape,
+                            modifier = Modifier.weight(1f)
                         )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
+                        OrpheusFilledIconButton(
+                            onClick = submit,
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            TextField(
-                                value = newDelimiter,
-                                onValueChange = { newDelimiter = it },
-                                placeholder = {
-                                    Text(
-                                        text = stringResource(text.hint),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                    )
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(
-                                    onDone = { submit() }
-                                ),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                                ),
-                                shape = TerminalCornerShape,
-                                modifier = Modifier.weight(1f)
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = stringResource(text.addDescription)
                             )
-
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            OrpheusFilledIconButton(
-                                onClick = submit,
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                ),
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Add,
-                                    contentDescription = stringResource(text.addDescription)
-                                )
-                            }
                         }
                     }
                 }
             }
 
-            item {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f),
-                    shape = TerminalCornerShape,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            text = stringResource(text.helpTitle),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = helpText,
-                            style = helpStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+            item(key = "help") {
+                Column {
+                    SettingsGroupHeading(stringResource(text.helpTitle))
+                    Text(
+                        text = helpText,
+                        style = helpStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -355,81 +299,47 @@ private fun DelimiterEditorScreen(
             headerHeight = currentTopBarHeightDp,
             onBackClick = { navController.popBackStack() },
             actions = {
-                Box(
-                    modifier = Modifier
-                        .height(48.dp)
-                        .padding(end = 16.dp),
-                    contentAlignment = Alignment.Center
+                IconButton(
+                    onClick = { showResetDialog = true },
+                    modifier = Modifier.padding(end = OrpheusSpacing.sm)
                 ) {
-                    OrpheusFilledIconButton(
-                        onClick = { showResetDialog = true },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                        ),
-                        modifier = Modifier
-                            .width(52.dp)
-                            .height(36.dp),
-                        shape = TerminalCornerShape
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.RestartAlt,
-                            contentDescription = stringResource(R.string.cd_reset_defaults),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.RestartAlt,
+                        contentDescription = stringResource(R.string.cd_reset_defaults),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         )
 
         if (showResetDialog) {
-            androidx.compose.material3.AlertDialog(
+            AlertDialog(
                 onDismissRequest = { showResetDialog = false },
-                title = {
-                    Text(
-                        text = stringResource(text.resetTitle),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
+                title = { Text(stringResource(text.resetTitle)) },
                 text = {
                     Text(
                         text = stringResource(text.resetMessage),
-                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
-                icon = {
-                    Icon(
-                        imageVector = Icons.Rounded.RestartAlt,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                },
                 confirmButton = {
-                    OrpheusButton(
+                    OrpheusTextButton(
                         onClick = {
                             onReset()
                             context.shortToast(text.resetDone)
                             showResetDialog = false
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        )
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
                         Text(stringResource(R.string.action_reset))
                     }
                 },
                 dismissButton = {
-                    OrpheusTextButton(
-                        onClick = { showResetDialog = false }
-                    ) {
+                    OrpheusTextButton(onClick = { showResetDialog = false }) {
                         Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = TerminalCornerShape
+                containerColor = MaterialTheme.colorScheme.surfaceContainer
             )
         }
     }
@@ -444,18 +354,16 @@ private fun DelimiterChips(
     onRemove: (String) -> Unit,
 ) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp)
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm),
     ) {
         delimiters.forEach { delimiter ->
             InputChip(
-                selected = true,
+                selected = false,
                 onClick = { onRemove(delimiter) },
                 label = {
                     Text(
                         text = label(delimiter),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
+                        style = MaterialTheme.typography.labelMedium
                     )
                 },
                 trailingIcon = if (canRemove) {
@@ -468,9 +376,9 @@ private fun DelimiterChips(
                     }
                 } else null,
                 colors = InputChipDefaults.inputChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    labelColor = MaterialTheme.colorScheme.onSurface,
+                    trailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 border = null
             )

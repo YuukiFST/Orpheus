@@ -36,8 +36,6 @@ internal fun rememberSheetVisualState(
     navBarStyle: String,
     navBarCornerRadiusDp: Dp,
     isNavBarHidden: Boolean,
-    isPlaying: Boolean,
-    hasCurrentSong: Boolean,
     swipeDismissProgress: Float
 ): SheetVisualState {
     val density = LocalDensity.current
@@ -80,110 +78,53 @@ internal fun rememberSheetVisualState(
         }
     }
 
+    // The full-width dock is square at every edge; the floating bar keeps the user's radius on top.
+    val isDock = navBarStyle == NavBarStyle.FULL_WIDTH
+    val collapsedTopRadius = if (isDock) 0.dp else navBarCornerRadiusDp
+    val collapsedBottomRadius = if (isDock || !isNavBarHidden) 0.dp else navBarCornerRadiusDp
+
     val overallSheetTopCornerRadiusProvider: () -> Dp = remember(
         showPlayerContentArea,
         playerContentExpansionFraction,
         predictiveBackCollapseProgress,
-        navBarStyle,
-        navBarCornerRadiusDp,
-        isNavBarHidden,
-        swipeDismissProgress,
-        currentSheetContentState
+        collapsedTopRadius
     ) {
         {
-            val collapsedCornerTarget = if (isNavBarHidden) {
-                navBarCornerRadiusDp
-            } else if (navBarStyle == NavBarStyle.DEFAULT) {
-                navBarCornerRadiusDp
-            } else if (navBarStyle == NavBarStyle.FULL_WIDTH) {
-                0.dp
+            if (showPlayerContentArea) {
+                val effectiveFraction = playerContentExpansionFraction.value * (1f - predictiveBackCollapseProgress)
+                lerp(collapsedTopRadius, 0.dp, effectiveFraction)
             } else {
-                navBarCornerRadiusDp
+                collapsedTopRadius
             }
-
-            val effectiveFraction = playerContentExpansionFraction.value * (1f - predictiveBackCollapseProgress)
-            val expandedTarget = 0.dp
-            val calculatedNormally = if (showPlayerContentArea) {
-                lerp(collapsedCornerTarget, expandedTarget, effectiveFraction)
-            } else {
-                if (navBarStyle == NavBarStyle.DEFAULT) {
-                    navBarCornerRadiusDp
-                } else if (navBarStyle == NavBarStyle.FULL_WIDTH) {
-                    0.dp
-                } else if (isNavBarHidden) {
-                    navBarCornerRadiusDp
-                } else {
-                    navBarCornerRadiusDp
-                }
-            }
-
-            calculatedNormally
         }
     }
 
-    val isPlayingState = rememberUpdatedState(isPlaying)
-    val hasCurrentSongState = rememberUpdatedState(hasCurrentSong)
     val playerContentActualBottomRadiusProvider: () -> Dp = remember(
-        navBarStyle,
+        isDock,
         showPlayerContentArea,
         playerContentExpansionFraction,
         predictiveBackCollapseProgress,
         swipeDismissProgress,
-        isNavBarHidden,
         navBarCornerRadiusDp,
+        collapsedBottomRadius,
         currentSheetContentState
     ) {
         {
-            val collapsedRadius = if (isNavBarHidden) {
-                navBarCornerRadiusDp
-            } else if (navBarStyle == NavBarStyle.DEFAULT) {
-                0.dp
-            } else if (navBarStyle == NavBarStyle.FULL_WIDTH) {
-                0.dp
-            } else {
-                navBarCornerRadiusDp
-            }
-
             val effectiveFraction = playerContentExpansionFraction.value * (1f - predictiveBackCollapseProgress)
-            val calculatedNormally =
-                if (showPlayerContentArea) {
-                    val expandedTarget = 0.dp
-                    lerp(collapsedRadius, expandedTarget, effectiveFraction)
-                } else {
-                    if (!isPlayingState.value || !hasCurrentSongState.value) {
-                        if (isNavBarHidden) {
-                            navBarCornerRadiusDp
-                        } else if (navBarStyle == NavBarStyle.DEFAULT) {
-                            0.dp
-                        } else {
-                            navBarCornerRadiusDp
-                        }
-                    } else {
-                        collapsedRadius
-                    }
-                }
-
-            if (isNavBarHidden) {
-                calculatedNormally
-            } else if (currentSheetContentState == PlayerSheetState.COLLAPSED &&
+            val isSwipingAway = !isDock &&
+                currentSheetContentState == PlayerSheetState.COLLAPSED &&
                 swipeDismissProgress > 0f &&
                 showPlayerContentArea &&
                 playerContentExpansionFraction.value < 0.01f
-            ) {
-                if (navBarStyle == NavBarStyle.DEFAULT) {
-                    lerp(0.dp, navBarCornerRadiusDp, swipeDismissProgress)
-                } else {
-                    val baseCollapsedRadius = navBarCornerRadiusDp
-                    lerp(baseCollapsedRadius, navBarCornerRadiusDp, swipeDismissProgress)
-                }
-            } else {
-                calculatedNormally
+            when {
+                isSwipingAway -> lerp(collapsedBottomRadius, navBarCornerRadiusDp, swipeDismissProgress)
+                showPlayerContentArea -> lerp(collapsedBottomRadius, 0.dp, effectiveFraction)
+                else -> collapsedBottomRadius
             }
         }
     }
 
-    val actualCollapsedStateHorizontalPadding =
-        if (navBarStyle == NavBarStyle.FULL_WIDTH) 14.dp else collapsedStateHorizontalPadding
+    val actualCollapsedStateHorizontalPadding = if (isDock) 0.dp else collapsedStateHorizontalPadding
     val collapsedStateHorizontalPaddingPx = remember(actualCollapsedStateHorizontalPadding, density) {
         with(density) { actualCollapsedStateHorizontalPadding.toPx() }
     }

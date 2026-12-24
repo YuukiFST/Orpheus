@@ -1184,7 +1184,7 @@ constructor(
 
     val navBarStyleFlow: Flow<String> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.NAV_BAR_STYLE] ?: NavBarStyle.DEFAULT
+                preferences[PreferencesKeys.NAV_BAR_STYLE] ?: NavBarStyle.FULL_WIDTH
             }
 
     suspend fun setNavBarStyle(style: String) {

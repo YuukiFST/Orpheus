@@ -1,7 +1,5 @@
 package com.yuukifst.orpheus.presentation.screens
 
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.ui.theme.OrpheusOutlinedButton
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -14,38 +12,25 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,43 +38,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.lazy.LazyColumn
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,63 +63,60 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.backup.model.BackupSection
-import com.yuukifst.orpheus.data.preferences.AppThemeMode
-import com.yuukifst.orpheus.presentation.components.PermissionIconCollage
 import com.yuukifst.orpheus.presentation.components.BackupModuleSelectionDialog
-import com.yuukifst.orpheus.presentation.components.PlaylistConflictResolveDialog
-import com.yuukifst.orpheus.presentation.components.subcomps.MaterialYouVectorDrawable
-import com.yuukifst.orpheus.presentation.components.subcomps.SineWaveLine
 import com.yuukifst.orpheus.presentation.components.FileExplorerDialog
+import com.yuukifst.orpheus.presentation.components.PlaylistConflictResolveDialog
 import com.yuukifst.orpheus.presentation.viewmodel.DirectoryEntry
 import com.yuukifst.orpheus.presentation.viewmodel.SetupEvent
 import com.yuukifst.orpheus.presentation.viewmodel.SetupUiState
 import com.yuukifst.orpheus.presentation.viewmodel.SetupViewModel
-import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
+import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.ui.theme.OrpheusButtonDefaults
+import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
+import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.ui.theme.terminalBorder
-import androidx.compose.ui.text.TextStyle
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
+import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
+import com.yuukifst.orpheus.ui.theme.rememberReduceMotion
 import com.yuukifst.orpheus.utils.StorageInfo
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import java.io.File
-import androidx.compose.ui.text.style.TextOverflow
+import kotlin.math.cos
+import kotlin.math.exp
 
-@OptIn(ExperimentalPermissionsApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun SetupScreen(
     setupViewModel: SetupViewModel = hiltViewModel(),
     onSetupComplete: () -> Unit
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by setupViewModel.uiState.collectAsStateWithLifecycle()
     val currentPath by setupViewModel.currentPath.collectAsStateWithLifecycle()
     val directoryChildren by setupViewModel.currentDirectoryChildren.collectAsStateWithLifecycle()
@@ -186,9 +149,7 @@ fun SetupScreen(
         }
     }
 
-    val pages = remember {
-        buildSetupPages()
-    }
+    val pages = remember { buildSetupPages() }
 
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
@@ -257,6 +218,7 @@ fun SetupScreen(
         }
     }
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             SetupBottomBar(
                 pagerState = pagerState,
@@ -296,19 +258,18 @@ fun SetupScreen(
                 .padding(paddingValues)
         ) { pageIndex ->
             val page = pages[pageIndex]
-            val pageOffset = pagerState.currentPageOffsetFraction
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
+                        val pageOffset = pagerState.currentPageOffsetFraction
                         alpha = 1f - pageOffset.coerceIn(0f, 1f)
                         translationX = size.width * pageOffset
-                    },
-                contentAlignment = Alignment.Center
+                    }
             ) {
                 when (page) {
-                    SetupPage.Welcome -> WelcomePage()
+                    SetupPage.Welcome -> WelcomePage(isCurrent = pagerState.currentPage == pageIndex)
                     SetupPage.Permissions -> PermissionsPage(
                         uiState = uiState,
                         onPermissionStateUpdated = { setupViewModel.checkPermissions(context) }
@@ -354,7 +315,7 @@ fun SetupScreen(
                         onExternalLyricsChanged = setupViewModel::setExternalLyricsEnabled,
                         onExternalArtistImagesChanged = setupViewModel::setExternalArtistImagesEnabled
                     )
-                    SetupPage.Finish -> FinishPage()
+                    SetupPage.Finish -> FinishPage(isCurrent = pagerState.currentPage == pageIndex)
                     SetupPage.LibraryLayout -> LibraryLayoutPage(
                         uiState = uiState,
                         onModeSelected = setupViewModel::setLibraryNavigationMode
@@ -415,96 +376,6 @@ fun SetupScreen(
             }
         )
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DirectorySelectionPage(
-    uiState: SetupUiState,
-    currentPath: File,
-    directoryChildren: ImmutableList<DirectoryEntry>,
-    availableStorages: ImmutableList<StorageInfo>,
-    selectedStorageIndex: Int,
-    isExplorerPriming: Boolean,
-    isExplorerReady: Boolean,
-    isCurrentDirectoryResolved: Boolean,
-    isAtRoot: Boolean,
-    explorerRoot: File,
-    onOpenExplorer: () -> Unit,
-    onNavigateTo: (File) -> Unit,
-    onNavigateUp: () -> Unit,
-    onRefresh: () -> Unit,
-    onPrimeExplorer: () -> Unit,
-    onSkip: () -> Unit,
-    onToggleAllowed: (File) -> Unit,
-    onSelectionFinished: () -> Unit,
-    onStorageSelected: (Int) -> Unit
-) {
-    var showDirectoryPicker by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-
-    val hasMediaPermission = uiState.mediaPermissionGranted
-    val canOpenDirectoryPicker = hasMediaPermission
-
-    LaunchedEffect(canOpenDirectoryPicker) {
-        if (canOpenDirectoryPicker) {
-            onPrimeExplorer()
-        }
-    }
-
-    PermissionPageLayout(
-        title = stringResource(R.string.setup_excluded_folders_title),
-        description = stringResource(R.string.setup_excluded_folders_description),
-        buttonText = stringResource(R.string.setup_choose_folders_ignore),
-        buttonEnabled = canOpenDirectoryPicker,
-        onGrantClicked = {
-            if (canOpenDirectoryPicker) {
-                showDirectoryPicker = true
-                onOpenExplorer()
-            } else {
-                Toast.makeText(context, context.getString(R.string.toast_grant_storage_first), Toast.LENGTH_SHORT).show()
-            }
-        },
-        icons = persistentListOf(
-            R.drawable.rounded_folder_24,
-            R.drawable.rounded_music_note_24,
-            R.drawable.rounded_create_new_folder_24,
-            R.drawable.rounded_folder_open_24,
-            R.drawable.rounded_audio_file_24
-        )
-    ) {
-        OrpheusOutlinedButton(onClick = onSkip) {
-            Text(stringResource(R.string.skip_for_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-
-    FileExplorerDialog(
-        visible = showDirectoryPicker,
-        currentPath = currentPath,
-        directoryChildren = directoryChildren,
-        availableStorages = availableStorages,
-        selectedStorageIndex = selectedStorageIndex,
-        isLoading = uiState.isLoadingDirectories,
-        isPriming = isExplorerPriming,
-        isReady = isExplorerReady,
-        isCurrentDirectoryResolved = isCurrentDirectoryResolved,
-        isAtRoot = isAtRoot,
-        rootDirectory = explorerRoot,
-        onNavigateTo = onNavigateTo,
-        onNavigateUp = onNavigateUp,
-        onNavigateHome = { onNavigateTo(explorerRoot) },
-        onToggleAllowed = onToggleAllowed,
-        onRefresh = onRefresh,
-        onStorageSelected = onStorageSelected,
-        onDone = {
-            onSelectionFinished()
-            showDirectoryPicker = false
-        },
-        onDismiss = {
-            onSelectionFinished()
-            showDirectoryPicker = false
-        }
-    )
 }
 
 sealed class SetupPage {
@@ -573,100 +444,109 @@ private fun hasMediaPermissionNow(context: Context): Boolean {
     return ContextCompat.checkSelfPermission(context, mediaPermission) == PackageManager.PERMISSION_GRANTED
 }
 
+/**
+ * One idea per page: a large heading in the theme's voice at the left edge, one quiet line, then the
+ * controls. [scrollable] lets a long page scroll under large system text instead of clipping.
+ */
 @Composable
-fun WelcomePage() {
+private fun SetupPageLayout(
+    title: String,
+    line: String,
+    scrollable: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = OrpheusSpacing.lg, vertical = OrpheusSpacing.md)
+            .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .padding(horizontal = OrpheusSpacing.md)
+            .padding(top = OrpheusSpacing.lg, bottom = OrpheusSpacing.md)
     ) {
-        Column(
+        Text(
+            text = title,
+            style = MaterialTheme.typography.displaySmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
+        Text(
+            text = line,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(OrpheusSpacing.lg))
+        content()
+    }
+}
+
+@Composable
+private fun SetupFooter(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = OrpheusSpacing.md)
+    )
+}
+
+/**
+ * The mark of Orpheus: seven strings of a lyre, shortest to longest. They are plucked once when
+ * [pluck] turns true and then rest, so the page costs no frames after the first second.
+ */
+@Composable
+private fun LyreStrings(pluck: Boolean, modifier: Modifier = Modifier) {
+    val reduceMotion = rememberReduceMotion()
+    val time = remember { Animatable(1f) }
+    LaunchedEffect(pluck) {
+        if (!pluck || reduceMotion) return@LaunchedEffect
+        time.snapTo(0f)
+        time.animateTo(1f, tween(LyrePluckMs, easing = LinearEasing))
+    }
+    val accent = MaterialTheme.colorScheme.primary
+    val string = MaterialTheme.colorScheme.onSurfaceVariant
+    val path = remember { Path() }
+    Canvas(modifier = modifier) {
+        val t = time.value
+        val gap = 22.dp.toPx()
+        val stroke = 1.5.dp.toPx()
+        repeat(LyreStringCount) { index ->
+            val x = gap / 2f + index * gap
+            val length = size.height * (0.56f + 0.44f * index / (LyreStringCount - 1))
+            val top = size.height - length
+            // Strummed from the first string to the last, each one dying out on its own.
+            val local = ((t * LyrePluckMs - index * LyreStrumStepMs) / 1000f).coerceAtLeast(0f)
+            val started = t * LyrePluckMs >= index * LyreStrumStepMs
+            val swing = if (started && t < 1f) exp(-local * 4.5f) * cos(local * (34f - index * 2f)) else 0f
+            val reach = 6.dp.toPx() * swing
+            path.rewind()
+            path.moveTo(x, top)
+            path.quadraticTo(x + reach * 2f, top + length / 2f, x, size.height)
+            drawPath(
+                path = path,
+                color = if (index == LyreStringCount / 2) accent else string,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+        }
+    }
+}
+
+private const val LyreStringCount = 7
+private const val LyrePluckMs = 1_600
+private const val LyreStrumStepMs = 70
+
+@Composable
+fun WelcomePage(isCurrent: Boolean = true) {
+    SetupPageLayout(
+        title = stringResource(R.string.app_name),
+        line = stringResource(R.string.setup_intro_body),
+        scrollable = false
+    ) {
+        LyreStrings(
+            pluck = isCurrent,
             modifier = Modifier
-                .padding(horizontal = 8.dp)
-                .padding(top = OrpheusSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.setup_welcome_prefix),
-                style = setupHeroPrefixStyle(),
-            )
-            Text(
-                text = stringResource(R.string.app_name),
-                style = setupHeroTitleStyle(),
-            )
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        Surface(
-            shape = TerminalCornerShape,
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 2.dp,
-            shadowElevation = 0.dp,
-            modifier = Modifier.setupOutline(),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = OrpheusSpacing.sm, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.setup_beta_symbol),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = stringResource(R.string.setup_beta_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(240.dp)
-                .clip(TerminalCornerShape)
-        ){
-            MaterialYouVectorDrawable(
-                modifier = Modifier.fillMaxSize(),
-                drawableResId = R.drawable.welcome_art
-            )
-            SineWaveLine(
-                modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .height(32.dp)
-                .padding(horizontal = 8.dp)
-                .padding(bottom = 4.dp),
-                color = MaterialTheme.colorScheme.surface,
-                strokeWidth = 16.dp
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .height(22.dp)
-                    .background(color = MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 8.dp)
-                    .padding(bottom = 4.dp)
-            ){
-            }
-            SineWaveLine(
-                modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .height(32.dp)
-                .padding(horizontal = 8.dp)
-                .padding(bottom = 4.dp),
-                color = MaterialTheme.colorScheme.primary,
-                strokeWidth = 4.dp
-            )
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(text = stringResource(R.string.setup_intro_body), style = MaterialTheme.typography.bodyLarge)
+                .weight(1f)
+                .width(22.dp * LyreStringCount)
+                .padding(bottom = OrpheusSpacing.lg)
+        )
     }
 }
 
@@ -707,101 +587,70 @@ fun PermissionsPage(
     val hasPendingRuntimePermissions = !mediaGranted ||
         (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationsGranted)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = OrpheusSpacing.lg, vertical = OrpheusSpacing.md)
+    SetupPageLayout(
+        title = stringResource(R.string.setup_permissions_title),
+        line = stringResource(R.string.setup_permissions_subtitle)
     ) {
-        Text(
-            text = stringResource(R.string.setup_permissions_title),
-            style = setupPageTitleStyle(),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
+        PermissionRow(
+            title = stringResource(R.string.setup_permission_media_title),
+            description = stringResource(R.string.setup_permission_media_description),
+            required = true,
+            granted = mediaGranted,
+            iconRes = R.drawable.rounded_library_music_24,
+            grantLabel = stringResource(R.string.setup_grant_media_permission),
+            onGrantClicked = {
+                if (!mediaGranted) {
+                    mediaPermissionState.launchMultiplePermissionRequest()
+                }
+            }
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.setup_permissions_subtitle),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(20.dp))
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            item {
-                PermissionOptionCard(
-                    title = stringResource(R.string.setup_permission_media_title),
-                    description = stringResource(R.string.setup_permission_media_description),
-                    required = true,
-                    granted = mediaGranted,
-                    iconRes = R.drawable.rounded_library_music_24,
-                    grantLabel = stringResource(R.string.setup_grant_media_permission),
-                    onGrantClicked = {
-                        if (!mediaGranted) {
-                            mediaPermissionState.launchMultiplePermissionRequest()
-                        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            PermissionRow(
+                title = stringResource(R.string.setup_permission_notifications_title),
+                description = stringResource(R.string.setup_permission_notifications_description),
+                required = true,
+                granted = notificationsGranted,
+                iconRes = R.drawable.rounded_circle_notifications_24,
+                grantLabel = stringResource(R.string.setup_enable_notifications),
+                onGrantClicked = {
+                    if (!notificationsGranted) {
+                        notificationsPermissionState.launchMultiplePermissionRequest()
                     }
-                )
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                item {
-                    PermissionOptionCard(
-                        title = stringResource(R.string.setup_permission_notifications_title),
-                        description = stringResource(R.string.setup_permission_notifications_description),
-                        required = true,
-                        granted = notificationsGranted,
-                        iconRes = R.drawable.rounded_circle_notifications_24,
-                        grantLabel = stringResource(R.string.setup_enable_notifications),
-                        onGrantClicked = {
-                            if (!notificationsGranted) {
-                                notificationsPermissionState.launchMultiplePermissionRequest()
-                            }
-                        }
-                    )
                 }
-            }
+            )
+        }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                item {
-                    PermissionOptionCard(
-                        title = stringResource(R.string.setup_permission_alarms_title),
-                        description = stringResource(R.string.setup_permission_alarms_description),
-                        required = false,
-                        granted = alarmsGranted,
-                        iconRes = R.drawable.rounded_alarm_24,
-                        grantLabel = stringResource(R.string.setup_grant_permission_generic),
-                        onGrantClicked = {
-                            if (!alarmsGranted) {
-                                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                                intent.data = "package:${context.packageName}".toUri()
-                                context.startActivity(intent)
-                            }
-                        }
-                    )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PermissionRow(
+                title = stringResource(R.string.setup_permission_alarms_title),
+                description = stringResource(R.string.setup_permission_alarms_description),
+                required = false,
+                granted = alarmsGranted,
+                iconRes = R.drawable.rounded_alarm_24,
+                grantLabel = stringResource(R.string.setup_grant_permission_generic),
+                onGrantClicked = {
+                    if (!alarmsGranted) {
+                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                        intent.data = "package:${context.packageName}".toUri()
+                        context.startActivity(intent)
+                    }
                 }
-            }
+            )
         }
 
         if (hasPendingRuntimePermissions) {
-            Spacer(modifier = Modifier.height(12.dp))
-            OrpheusButton(
-                onClick = { batchPermissionState.launchMultiplePermissionRequest() },
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = 14.dp)
-            ) {
+            Spacer(modifier = Modifier.height(OrpheusSpacing.md))
+            OrpheusButton(onClick = { batchPermissionState.launchMultiplePermissionRequest() }) {
                 Text(stringResource(R.string.setup_grant_all_required_permissions))
             }
         }
     }
 }
 
+/** A permission as a plain row: what it is, whether it is needed, and either a check or a button. */
 @Composable
-private fun PermissionOptionCard(
+private fun PermissionRow(
     title: String,
     description: String,
     required: Boolean,
@@ -810,79 +659,53 @@ private fun PermissionOptionCard(
     grantLabel: String,
     onGrantClicked: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        shape = TerminalCornerShape,
-        modifier = Modifier.fillMaxWidth().setupOutline()
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = OrpheusSpacing.sm)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(OrpheusSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
-            ) {
-                Surface(
-                    shape = TerminalCornerShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(8.dp)
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(
-                            if (required) R.string.setup_permission_required else R.string.setup_permission_optional
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (required) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-                if (granted) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = stringResource(R.string.setup_permission_granted),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp).size(24.dp)
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(
+                    if (required) R.string.setup_permission_required else R.string.setup_permission_optional
+                ),
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (!granted) {
-                OrpheusFilledTonalButton(
-                    onClick = onGrantClicked,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(grantLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (granted) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = stringResource(R.string.setup_permission_granted),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        } else {
+            OrpheusFilledTonalButton(onClick = onGrantClicked) {
+                Text(grantLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BackupRestorePage(
     uiState: SetupUiState,
@@ -892,262 +715,155 @@ fun BackupRestorePage(
     val isBusy = uiState.isInspectingBackup || uiState.isRestoringBackup
     val progress = uiState.backupTransferProgress
 
-    PermissionPageLayout(
+    SetupPageLayout(
         title = stringResource(R.string.setup_backup_have_title),
-        description = stringResource(R.string.setup_backup_have_description),
-        buttonText = when {
-            uiState.isInspectingBackup -> stringResource(R.string.setup_inspecting_backup)
-            uiState.isRestoringBackup -> stringResource(R.string.setup_restoring_backup)
-            else -> stringResource(R.string.setup_import_backup)
-        },
-        buttonEnabled = !isBusy,
-        icons = persistentListOf(
-            R.drawable.rounded_upload_file_24,
-            R.drawable.rounded_playlist_play_24,
-            R.drawable.rounded_settings_24,
-            R.drawable.rounded_lyrics_24,
-            R.drawable.rounded_monitoring_24
-        ),
-        onGrantClicked = onImportClicked
-    ) {
-        AnimatedVisibility(
-            visible = uiState.isInspectingBackup || progress != null
-        ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = TerminalCornerShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateContentSize()
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = OrpheusSpacing.md, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (uiState.isInspectingBackup && progress == null) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            LoadingIndicator(modifier = Modifier.size(20.dp))
-                            Text(
-                                text = stringResource(R.string.setup_checking_backup),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    if (progress != null) {
-                        Text(
-                            text = progress.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = progress.detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        LinearWavyProgressIndicator(
-                            progress = { progress.progress },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-        }
-
-        OrpheusOutlinedButton(
-            onClick = onSkip,
-            enabled = !uiState.isRestoringBackup
-        ) {
-            Text(stringResource(R.string.skip_not_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-private data class ThemeOptionItem(
-    val mode: String,
-    val title: String,
-    val description: String,
-    val icon: ImageVector
-)
-
-@OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)
-@Composable
-fun ThemeSelectionPage(
-    uiState: SetupUiState,
-    onModeSelected: (String) -> Unit
-) {
-    val themeOptions = listOf(
-        ThemeOptionItem(
-            mode = AppThemeMode.LYRE,
-            title = stringResource(R.string.setup_theme_dark_title),
-            description = stringResource(R.string.setup_theme_dark_description),
-            icon = Icons.Rounded.DarkMode
-        ),
-        ThemeOptionItem(
-            mode = AppThemeMode.LIGHT,
-            title = stringResource(R.string.setup_theme_light_title),
-            description = stringResource(R.string.setup_theme_light_description),
-            icon = Icons.Outlined.LightMode
-        ),
-        ThemeOptionItem(
-            mode = AppThemeMode.FOLLOW_SYSTEM,
-            title = stringResource(R.string.setup_theme_follow_title),
-            description = stringResource(R.string.setup_theme_follow_description),
-            icon = Icons.Rounded.PhoneAndroid
-        )
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(OrpheusSpacing.lg)
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(modifier = Modifier.height(OrpheusSpacing.sm))
-            Text(
-                text = stringResource(R.string.setup_theme_title),
-                style = setupPageTitleStyle(),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.setup_theme_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            themeOptions.forEach { option ->
-                ThemeModeOptionCard(
-                    option = option,
-                    selected = uiState.appThemeMode == option.mode,
-                    onClick = { onModeSelected(option.mode) }
-                )
-            }
-
-            Text(
-                text = stringResource(R.string.setup_theme_footer),
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = OrpheusSpacing.sm, vertical = 6.dp)
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ThemeModeOptionCard(
-    option: ThemeOptionItem,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Card(
-        onClick = onClick,
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            }
-        ),
-        shape = TerminalCornerShape,
-        modifier = Modifier.fillMaxWidth().setupOutline()
+        line = stringResource(R.string.setup_backup_have_description)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = OrpheusSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.Top
+            horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.secondaryContainer
-                },
-                shape = TerminalCornerShape,
-                modifier = Modifier.size(46.dp)
+            OrpheusButton(onClick = onImportClicked, enabled = !isBusy) {
+                Text(
+                    text = when {
+                        uiState.isInspectingBackup -> stringResource(R.string.setup_inspecting_backup)
+                        uiState.isRestoringBackup -> stringResource(R.string.setup_restoring_backup)
+                        else -> stringResource(R.string.setup_import_backup)
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            OrpheusTextButton(onClick = onSkip, enabled = !uiState.isRestoringBackup) {
+                Text(stringResource(R.string.skip_not_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+
+        AnimatedVisibility(visible = uiState.isInspectingBackup || progress != null) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = OrpheusSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = option.icon,
-                        contentDescription = null,
-                        tint = if (selected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        }
+                if (progress != null) {
+                    Text(
+                        text = progress.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = progress.detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LinearProgressIndicator(
+                        progress = { progress.progress },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.setup_checking_backup),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     )
                 }
             }
+        }
+    }
+}
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = option.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = option.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+@Composable
+fun DirectorySelectionPage(
+    uiState: SetupUiState,
+    currentPath: File,
+    directoryChildren: ImmutableList<DirectoryEntry>,
+    availableStorages: ImmutableList<StorageInfo>,
+    selectedStorageIndex: Int,
+    isExplorerPriming: Boolean,
+    isExplorerReady: Boolean,
+    isCurrentDirectoryResolved: Boolean,
+    isAtRoot: Boolean,
+    explorerRoot: File,
+    onOpenExplorer: () -> Unit,
+    onNavigateTo: (File) -> Unit,
+    onNavigateUp: () -> Unit,
+    onRefresh: () -> Unit,
+    onPrimeExplorer: () -> Unit,
+    onSkip: () -> Unit,
+    onToggleAllowed: (File) -> Unit,
+    onSelectionFinished: () -> Unit,
+    onStorageSelected: (Int) -> Unit
+) {
+    var showDirectoryPicker by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val canOpenDirectoryPicker = uiState.mediaPermissionGranted
 
-            Surface(
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                },
-                contentColor = if (selected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                shape = TerminalCornerShape
-            ) {
-                Box(
-                    modifier = Modifier.size(28.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (selected) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
+    LaunchedEffect(canOpenDirectoryPicker) {
+        if (canOpenDirectoryPicker) {
+            onPrimeExplorer()
+        }
+    }
+
+    SetupPageLayout(
+        title = stringResource(R.string.setup_excluded_folders_title),
+        line = stringResource(R.string.setup_excluded_folders_description)
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OrpheusButton(
+                onClick = {
+                    if (canOpenDirectoryPicker) {
+                        showDirectoryPicker = true
+                        onOpenExplorer()
                     } else {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(TerminalCornerShape)
-                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-                        )
+                        Toast.makeText(context, context.getString(R.string.toast_grant_storage_first), Toast.LENGTH_SHORT).show()
                     }
-                }
+                },
+                enabled = canOpenDirectoryPicker
+            ) {
+                Text(stringResource(R.string.setup_choose_folders_ignore), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            OrpheusTextButton(onClick = onSkip) {
+                Text(stringResource(R.string.skip_for_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
+
+    FileExplorerDialog(
+        visible = showDirectoryPicker,
+        currentPath = currentPath,
+        directoryChildren = directoryChildren,
+        availableStorages = availableStorages,
+        selectedStorageIndex = selectedStorageIndex,
+        isLoading = uiState.isLoadingDirectories,
+        isPriming = isExplorerPriming,
+        isReady = isExplorerReady,
+        isCurrentDirectoryResolved = isCurrentDirectoryResolved,
+        isAtRoot = isAtRoot,
+        rootDirectory = explorerRoot,
+        onNavigateTo = onNavigateTo,
+        onNavigateUp = onNavigateUp,
+        onNavigateHome = { onNavigateTo(explorerRoot) },
+        onToggleAllowed = onToggleAllowed,
+        onRefresh = onRefresh,
+        onStorageSelected = onStorageSelected,
+        onDone = {
+            onSelectionFinished()
+            showDirectoryPicker = false
+        },
+        onDismiss = {
+            onSelectionFinished()
+            showDirectoryPicker = false
+        }
+    )
 }
 
 @Composable
@@ -1156,126 +872,42 @@ fun ExternalServicesPage(
     onExternalLyricsChanged: (Boolean) -> Unit,
     onExternalArtistImagesChanged: (Boolean) -> Unit
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(OrpheusSpacing.lg)
+    SetupPageLayout(
+        title = stringResource(R.string.setup_external_services_title),
+        line = stringResource(R.string.setup_external_services_subtitle)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(modifier = Modifier.height(OrpheusSpacing.sm))
-            Text(
-                text = stringResource(R.string.setup_external_services_title),
-                style = setupPageTitleStyle(),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.setup_external_services_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            ExternalServiceToggleCard(
-                title = stringResource(R.string.setup_external_lyrics_title),
-                description = stringResource(R.string.setup_external_lyrics_description),
-                checked = uiState.externalLyricsEnabled,
-                onCheckedChange = onExternalLyricsChanged,
-                icon = { Icon(painterResource(R.drawable.rounded_lyrics_24), null) }
-            )
-            ExternalServiceToggleCard(
-                title = stringResource(R.string.setup_external_artist_images_title),
-                description = stringResource(R.string.setup_external_artist_images_description),
-                checked = uiState.externalArtistImagesEnabled,
-                onCheckedChange = onExternalArtistImagesChanged,
-                icon = { Icon(painterResource(R.drawable.rounded_artist_24), null) }
-            )
-
-            Text(
-                text = stringResource(R.string.setup_external_services_footer),
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = OrpheusSpacing.sm, vertical = 6.dp)
-            )
-        }
+        SwitchSettingItem(
+            title = stringResource(R.string.setup_external_lyrics_title),
+            subtitle = stringResource(R.string.setup_external_lyrics_description),
+            checked = uiState.externalLyricsEnabled,
+            onCheckedChange = onExternalLyricsChanged,
+            leadingIcon = { Icon(painterResource(R.drawable.rounded_lyrics_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.setup_external_artist_images_title),
+            subtitle = stringResource(R.string.setup_external_artist_images_description),
+            checked = uiState.externalArtistImagesEnabled,
+            onCheckedChange = onExternalArtistImagesChanged,
+            leadingIcon = { Icon(painterResource(R.drawable.rounded_artist_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        )
+        SetupFooter(stringResource(R.string.setup_external_services_footer))
     }
 }
 
 @Composable
-private fun ExternalServiceToggleCard(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    icon: @Composable () -> Unit
+fun ThemeSelectionPage(
+    uiState: SetupUiState,
+    onModeSelected: (String) -> Unit
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = TerminalCornerShape,
-        modifier = Modifier.fillMaxWidth().setupOutline()
+    SetupPageLayout(
+        title = stringResource(R.string.setup_theme_title),
+        line = stringResource(R.string.setup_theme_subtitle)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onCheckedChange(!checked) }
-                .padding(horizontal = 18.dp, vertical = OrpheusSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                color = if (checked) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.secondaryContainer
-                },
-                contentColor = if (checked) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                },
-                shape = TerminalCornerShape,
-                modifier = Modifier.size(46.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    icon()
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            OrpheusSwitch(
-                checked = checked,
-                onCheckedChange = onCheckedChange
-            )
-        }
+        ThemeTileGrid(selectedMode = uiState.appThemeMode, onSelect = onModeSelected)
+        SetupFooter(stringResource(R.string.setup_theme_footer))
     }
 }
 
-@OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun LibraryLayoutPage(
     uiState: SetupUiState,
@@ -1283,262 +915,69 @@ fun LibraryLayoutPage(
 ) {
     val isCompact = uiState.libraryNavigationMode == "compact_pill"
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(OrpheusSpacing.lg)
+    SetupPageLayout(
+        title = stringResource(R.string.setup_library_layout_title),
+        line = stringResource(R.string.setup_library_layout_subtitle)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(modifier = Modifier.height(OrpheusSpacing.md))
-            Text(
-                text = stringResource(R.string.setup_library_layout_title),
-                style = setupPageTitleStyle(),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.setup_library_layout_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.Center
-        ) {
-            LibraryHeaderPreview(isCompact = isCompact)
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
-                shape = TerminalCornerShape,
-                modifier = Modifier.fillMaxWidth().setupOutline(),
-                onClick = { onModeSelected(if (isCompact) "tab_row" else "compact_pill") }
-            ) {
-                Row(
-                   modifier = Modifier
-                       .padding(horizontal = OrpheusSpacing.lg, vertical = OrpheusSpacing.md)
-                       .fillMaxWidth(),
-                   verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.setup_compact_mode),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (isCompact) stringResource(R.string.setup_compact_mode_pill_hint) else stringResource(R.string.setup_compact_mode_tab_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    OrpheusSwitch(
-                        checked = isCompact,
-                        onCheckedChange = { checked ->
-                            onModeSelected(if (checked) "compact_pill" else "tab_row")
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.setup_library_layout_footer),
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
-            )
-
-            Spacer(modifier = Modifier.height(OrpheusSpacing.lg))
-        }
+        LibraryHeaderPreview(isCompact = isCompact)
+        Spacer(modifier = Modifier.height(OrpheusSpacing.sm))
+        SwitchSettingItem(
+            title = stringResource(R.string.setup_compact_mode),
+            subtitle = if (isCompact) stringResource(R.string.setup_compact_mode_pill_hint) else stringResource(R.string.setup_compact_mode_tab_hint),
+            checked = isCompact,
+            onCheckedChange = { checked -> onModeSelected(if (checked) "compact_pill" else "tab_row") }
+        )
+        SetupFooter(stringResource(R.string.setup_library_layout_footer))
     }
 }
 
+/** A still sketch of the library header in the chosen layout, drawn with the screen's own type. */
 @Composable
 fun LibraryHeaderPreview(isCompact: Boolean) {
-    val showTerminalChrome = LocalTerminalChrome.current
-    val gradientColors = listOf(
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
-        Color.Transparent
-    )
-
-    Card(
-        shape = TerminalCornerShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .setupOutline()
+            .height(132.dp)
+            .clip(TerminalCornerShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(OrpheusSpacing.md)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-                .background(Brush.verticalGradient(gradientColors))
-        ) {
-            AnimatedContent(
-                targetState = isCompact,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(OrpheusMotion.DurationSlow, easing = OrpheusMotion.EaseSmoothOut)) + scaleIn(initialScale = 0.95f))
-                        .togetherWith(fadeOut(animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)) + scaleOut(targetScale = 0.95f))
-                },
-                label = "HeaderPreviewAnim"
-            ) { compact ->
-                if (compact) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Row(
-                            modifier = Modifier
-                                .padding(top = 24.dp, start = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            LibraryNavigationPillSetupShow(
-                                title = stringResource(R.string.setup_preview_songs_label),
-                                iconRes = R.drawable.rounded_music_note_24,
-                                pageIndex = 0,
-                                onClick = {},
-                                onArrowClick = {}
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = 24.dp, start = 20.dp, end = 20.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.tab_library),
-                            style = if (showTerminalChrome) {
-                                MaterialTheme.typography.displaySmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    letterSpacing = 1.sp
-                                )
-                            } else {
-                                MaterialTheme.typography.displayLarge.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontSize = 40.sp,
-                                    letterSpacing = 1.sp
-                                )
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(18.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .setupOutline()
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceContainerLowest,
-                                            shape = TerminalCornerShape
-                                        )
-                                ) {
-                                    Text(
-                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 14.dp),
-                                        text = stringResource(R.string.tab_songs),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.sp),
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .width(20.dp)
-                                        .height(3.dp)
-                                        .background(
-                                            MaterialTheme.colorScheme.primary,
-                                            TerminalCornerShape
-                                        )
-                                )
-                            }
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .setupOutline()
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceContainerLowest,
-                                            shape = TerminalCornerShape
-                                        )
-                                ) {
-                                    Text(
-                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 14.dp),
-                                        text = stringResource(R.string.tab_albums),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.sp),
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .width(20.dp)
-                                        .height(3.dp)
-                                        .background(
-                                            Color.Transparent,
-                                            TerminalCornerShape
-                                        )
-                                )
-                            }
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .setupOutline()
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceContainerLowest,
-                                            shape = TerminalCornerShape
-                                        )
-                                ) {
-                                    Text(
-                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 14.dp),
-                                        text = stringResource(R.string.tab_artists),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.sp),
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .width(20.dp)
-                                        .height(3.dp)
-                                        .background(
-                                            Color.Transparent,
-                                            TerminalCornerShape
-                                        )
-                                )
-                            }
-                        }
+        AnimatedContent(
+            targetState = isCompact,
+            transitionSpec = { fadeIn(OrpheusMotion.openTween()) togetherWith fadeOut(OrpheusMotion.closeTween()) },
+            label = "HeaderPreviewAnim"
+        ) { compact ->
+            if (compact) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs),
+                    modifier = Modifier
+                        .clip(TerminalCornerShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(horizontal = OrpheusSpacing.sm, vertical = OrpheusSpacing.xs)
+                ) {
+                    Text(
+                        text = stringResource(R.string.setup_preview_songs_label),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)) {
+                    Text(
+                        text = stringResource(R.string.tab_library),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)) {
+                        PreviewTab(stringResource(R.string.tab_songs), selected = true)
+                        PreviewTab(stringResource(R.string.tab_albums), selected = false)
+                        PreviewTab(stringResource(R.string.tab_artists), selected = false)
                     }
                 }
             }
@@ -1547,211 +986,110 @@ fun LibraryHeaderPreview(isCompact: Boolean) {
 }
 
 @Composable
-fun FinishPage() {
-    val finishIcons = persistentListOf(
-        R.drawable.rounded_check_circle_24,
-        R.drawable.round_favorite_24,
-        R.drawable.rounded_celebration_24,
-        R.drawable.round_favorite_24,
-        R.drawable.rounded_explosion_24
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = OrpheusSpacing.lg, vertical = OrpheusSpacing.md)
-    ) {
-        Text(text = stringResource(R.string.setup_all_set_title), style = MaterialTheme.typography.headlineLarge)
-        Spacer(modifier = Modifier.height(16.dp))
-        PermissionIconCollage(
-            modifier = Modifier.height(230.dp),
-            icons = finishIcons
+private fun PreviewTab(label: String, selected: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(text = stringResource(R.string.setup_all_set_body), style = MaterialTheme.typography.bodyLarge)
+        Box(
+            modifier = Modifier
+                .width(20.dp)
+                .height(2.dp)
+                .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow)
+        )
     }
 }
 
 @Composable
-fun PermissionPageLayout(
-    title: String,
-    description: String,
-    buttonText: String,
-    icons: ImmutableList<Int>,
-    buttonEnabled: Boolean = true,
-    onGrantClicked: () -> Unit,
-    content: @Composable () -> Unit = {}
+fun NavBarLayoutPage(
+    uiState: SetupUiState,
+    onModeSelected: (String) -> Unit
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(OrpheusSpacing.lg)
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-             Spacer(modifier = Modifier.height(OrpheusSpacing.md))
-            Text(
-                text = title,
-                style = setupPageTitleStyle(),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+    val isDefault = uiState.navBarStyle != "full_width"
 
-        Box(
+    SetupPageLayout(
+        title = stringResource(R.string.setup_app_navigation_title),
+        line = stringResource(R.string.setup_app_navigation_subtitle)
+    ) {
+        NavBarPreview(isDefault = isDefault)
+        Spacer(modifier = Modifier.height(OrpheusSpacing.sm))
+        SwitchSettingItem(
+            title = stringResource(R.string.setup_navbar_default_style),
+            subtitle = if (isDefault) stringResource(R.string.setup_nav_floating_pill_description) else stringResource(R.string.setup_nav_full_width_description),
+            checked = isDefault,
+            onCheckedChange = { checked -> onModeSelected(if (checked) "default" else "full_width") }
+        )
+        SetupFooter(stringResource(R.string.setup_navbar_footer))
+    }
+}
+
+/** A still sketch of a page with the dock, floating or full width. */
+@Composable
+fun NavBarPreview(isDefault: Boolean) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(168.dp)
+            .clip(TerminalCornerShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(OrpheusSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
+        ) {
+            repeat(3) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(if (it == 1) 0.7f else 1f)
+                        .height(8.dp)
+                        .clip(TerminalCornerShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                )
+            }
+        }
+        AnimatedContent(
+            targetState = isDefault,
+            transitionSpec = { fadeIn(OrpheusMotion.openTween()) togetherWith fadeOut(OrpheusMotion.closeTween()) },
+            modifier = Modifier.align(Alignment.BottomCenter),
+            label = "NavbarPreviewAnim"
+        ) { floating ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (floating) Modifier.padding(OrpheusSpacing.sm).clip(TerminalCornerShape) else Modifier)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .height(56.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(painterResource(R.drawable.rounded_home_24), null, tint = MaterialTheme.colorScheme.primary)
+                Icon(painterResource(R.drawable.rounded_search_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(painterResource(R.drawable.rounded_library_music_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+fun FinishPage(isCurrent: Boolean = true) {
+    SetupPageLayout(
+        title = stringResource(R.string.setup_all_set_title),
+        line = stringResource(R.string.setup_all_set_body),
+        scrollable = false
+    ) {
+        LyreStrings(
+            pluck = isCurrent,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            PermissionIconCollage(
-                modifier = Modifier.height(220.dp),
-                icons = icons
-            )
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            content()
-            Spacer(modifier = Modifier.height(16.dp))
-            OrpheusButton(
-                onClick = onGrantClicked,
-                enabled = buttonEnabled,
-                contentPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp)
-            ) {
-                AnimatedContent(targetState = false, label = "ButtonAnim") { isGranted ->
-                    if (isGranted) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Check, null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(buttonText)
-                        }
-                    } else {
-                        Text(
-                            text = buttonText,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-        }
+                .width(22.dp * LyreStringCount)
+                .padding(bottom = OrpheusSpacing.lg)
+        )
     }
 }
 
-@OptIn(ExperimentalAnimationApi::class)
-@Composable
-fun LibraryNavigationPillSetupShow(
-    title: String,
-    iconRes: Int,
-    pageIndex: Int,
-    onClick: () -> Unit,
-    onArrowClick: () -> Unit
-) {
-    data class PillState(val pageIndex: Int, val iconRes: Int, val title: String)
-
-    val arrowRotation by animateFloatAsState(
-        targetValue = 0f,
-        label = "ArrowRotation"
-    )
-
-    Row(
-        modifier = Modifier
-            .padding(start = 4.dp)
-            .height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Surface(
-            shape = TerminalCornerShape,
-            tonalElevation = 8.dp,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier
-                .fillMaxHeight()
-                .clip(
-                    TerminalCornerShape
-                )
-                .clickable(onClick = onClick)
-        ) {
-            Box(
-                modifier = Modifier.padding(start = 18.dp, end = 14.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                AnimatedContent(
-                    targetState = PillState(pageIndex = pageIndex, iconRes = iconRes, title = title),
-                    transitionSpec = {
-                        val direction = targetState.pageIndex.compareTo(initialState.pageIndex).coerceIn(-1, 1)
-                        val slideIn = slideInHorizontally { fullWidth -> if (direction >= 0) fullWidth else -fullWidth } + fadeIn()
-                        val slideOut = slideOutHorizontally { fullWidth -> if (direction >= 0) -fullWidth else fullWidth } + fadeOut()
-                        slideIn.togetherWith(slideOut)
-                    },
-                    label = "LibraryPillTitle"
-                ) { targetState ->
-                    Row(
-                        modifier = Modifier.padding(vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(id = targetState.iconRes),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = targetState.title,
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp),
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-            }
-        }
-
-        Surface(
-            shape = TerminalCornerShape,
-            tonalElevation = 8.dp,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier
-                .fillMaxHeight()
-                .clip(
-                    TerminalCornerShape
-                )
-                .clickable(
-                    indication = ripple(),
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = onArrowClick
-                )
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 10.dp)
-                    .width(36.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    modifier = Modifier.rotate(arrowRotation),
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = stringResource(R.string.cd_expand_menu),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
+/** Back, where you are, and the one way forward; flat on the page. */
 @Composable
 fun SetupBottomBar(
     pagerState: PagerState,
@@ -1761,370 +1099,72 @@ fun SetupBottomBar(
     isNextButtonEnabled: Boolean,
     isFinishButtonEnabled: Boolean
 ) {
-    val iconDistancePx = with(LocalDensity.current) { OrpheusMotion.DistanceBase.roundToPx() }
-    val setupNavIconTransition: AnimatedContentTransitionScope<Int>.() -> ContentTransform = {
-        if (targetState > initialState) {
-            (slideInHorizontally { iconDistancePx } + fadeIn(
-                tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut)
-            )).togetherWith(
-                slideOutHorizontally { -iconDistancePx } + fadeOut(tween(OrpheusMotion.DurationQuick))
-            )
-        } else {
-            (slideInHorizontally { -iconDistancePx } + fadeIn(
-                tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut)
-            )).togetherWith(
-                slideOutHorizontally { iconDistancePx } + fadeOut(tween(OrpheusMotion.DurationQuick))
-            )
-        }.using(SizeTransform(clip = false))
-    }
+    val currentPage = pagerState.currentPage
+    val lastPage = pagerState.pageCount - 1
+    val isLastPage = currentPage == lastPage
+    val isPrimaryButtonEnabled = if (isLastPage) isFinishButtonEnabled else isNextButtonEnabled
 
-    Surface(
-        modifier = Modifier
-            .navigationBarsPadding()
-            .shadow(elevation = 8.dp, shape = TerminalCornerShape, clip = true)
-            .setupOutline(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = TerminalCornerShape
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 14.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(OrpheusSpacing.sm),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (pagerState.currentPage > 0) {
-                    IconButton(onClick = onBackClicked) {
-                        AnimatedContent(
-                            targetState = pagerState.currentPage,
-                            transitionSpec = setupNavIconTransition,
-                            label = "BackIconAnimation",
-                        ) { targetPage ->
-                            key(targetPage) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = stringResource(R.string.cd_previous_step),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-                AnimatedContent(
-                    targetState = pagerState.currentPage,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = if (pagerState.currentPage > 0) 0.dp else 16.dp),
-                    transitionSpec = {
-                        if (targetState > initialState) {
-                            (slideInVertically { height -> height } + fadeIn()).togetherWith(slideOutVertically { height -> -height } + fadeOut())
-                        } else {
-                            (slideInVertically { height -> -height } + fadeIn()).togetherWith(slideOutVertically { height -> height } + fadeOut())
-                        }.using(SizeTransform(clip = false))
-                    },
-                    label = "StepTextAnimation"
-                ) { targetPage ->
-                    if (targetPage == 0) {
-                        Text(
-                            text = stringResource(R.string.setup_lets_go),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(
-                                R.string.setup_step_format,
-                                targetPage,
-                                pagerState.pageCount - 1
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                val isLastPage = pagerState.currentPage == pagerState.pageCount - 1
-                val isPrimaryButtonEnabled = if (isLastPage) isFinishButtonEnabled else isNextButtonEnabled
-                val containerColor = if (!isPrimaryButtonEnabled) {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                } else {
-                    MaterialTheme.colorScheme.primaryContainer
-                }
-                val contentColor = if (!isPrimaryButtonEnabled) {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f)
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                }
-
-                OrpheusFilledIconButton(
-                    onClick = if (isLastPage) onFinishClicked else onNextClicked,
-                    enabled = isPrimaryButtonEnabled,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = containerColor,
-                        contentColor = contentColor,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f),
-                    ),
-                ) {
-                    AnimatedContent(
-                        targetState = pagerState.currentPage,
-                        transitionSpec = setupNavIconTransition,
-                        label = "AnimatedNextIcon",
-                    ) { targetPage ->
-                        if (targetPage < pagerState.pageCount - 1) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = stringResource(R.string.cd_next_step))
-                        } else if (isFinishButtonEnabled) {
-                            Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.cd_finish))
-                        } else {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_close))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalAnimationApi::class)
-@Composable
-fun NavBarLayoutPage(
-    uiState: SetupUiState,
-    onModeSelected: (String) -> Unit
-) {
-    val isDefault = uiState.navBarStyle != "full_width"
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(OrpheusSpacing.lg)
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(modifier = Modifier.height(OrpheusSpacing.md))
-            Text(
-                text = stringResource(R.string.setup_app_navigation_title),
-                style = setupPageTitleStyle(),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.setup_app_navigation_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.Center
-        ) {
-            NavBarPreview(isDefault = isDefault)
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
-                shape = TerminalCornerShape,
-                modifier = Modifier.fillMaxWidth().setupOutline(),
-                onClick = { onModeSelected(if (isDefault) "full_width" else "default") }
-            ) {
-                Column(
-                    modifier = Modifier
-                       .padding(horizontal = OrpheusSpacing.lg, vertical = OrpheusSpacing.md)
-                       .fillMaxWidth()
-                ) {
-                    Row(
-                       modifier = Modifier.fillMaxWidth(),
-                       verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.setup_navbar_default_style),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = if (isDefault) stringResource(R.string.setup_nav_floating_pill_description) else stringResource(R.string.setup_nav_full_width_description),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        OrpheusSwitch(
-                            checked = isDefault,
-                            onCheckedChange = { checked ->
-                                onModeSelected(if (checked) "default" else "full_width")
-                            }
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.setup_navbar_footer),
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.padding(horizontal = OrpheusSpacing.md)
-            )
-
-            Spacer(modifier = Modifier.height(OrpheusSpacing.lg))
-        }
-    }
-}
-
-@Composable
-fun NavBarPreview(isDefault: Boolean) {
-    Card(
-        shape = TerminalCornerShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceBright
-        ),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp)
-            .padding(horizontal = 8.dp)
-            .setupOutline()
+            .navigationBarsPadding()
+            .heightIn(min = 64.dp)
+            .padding(horizontal = OrpheusSpacing.xs, vertical = OrpheusSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(OrpheusSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)
-            ) {
-                 repeat(3) {
-                     Box(
-                         modifier = Modifier
-                             .fillMaxWidth(if(it==1) 0.7f else 1f)
-                             .height(12.dp)
-                             .clip(TerminalCornerShape)
-                             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                     )
-                 }
+        if (currentPage > 0) {
+            IconButton(onClick = onBackClicked) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_previous_step),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        } else {
+            Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
+        }
 
-            Box(
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                AnimatedContent(
-                    targetState = isDefault,
-                    transitionSpec = {
-                        (fadeIn(animationSpec = tween(OrpheusMotion.DurationSlow, easing = OrpheusMotion.EaseSmoothOut)) + slideInVertically { it })
-                            .togetherWith(fadeOut(animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)) + slideOutVertically { it })
-                    },
-                    label = "NavbarPreviewAnim"
-                ) { default ->
-                    if (default) {
-                         Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(OrpheusSpacing.md)
-                                .height(80.dp),
-                            shape = TerminalCornerShape,
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            tonalElevation = 6.dp
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(painterResource(R.drawable.rounded_home_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Icon(painterResource(R.drawable.rounded_search_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Icon(painterResource(R.drawable.rounded_library_music_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    } else {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(80.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            tonalElevation = 6.dp,
-                            shape = TerminalCornerShape
-                        ) {
-                             Row(
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(painterResource(R.drawable.rounded_home_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Icon(painterResource(R.drawable.rounded_search_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Icon(painterResource(R.drawable.rounded_library_music_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
+        Column(modifier = Modifier.weight(1f).padding(horizontal = OrpheusSpacing.xs)) {
+            Text(
+                text = if (currentPage == 0) {
+                    stringResource(R.string.setup_lets_go)
+                } else {
+                    stringResource(R.string.setup_step_format, currentPage, lastPage)
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (currentPage > 0) {
+                Spacer(modifier = Modifier.height(OrpheusSpacing.xxs))
+                SetupStepLine(step = currentPage, steps = lastPage)
+            }
+        }
+
+        OrpheusFilledIconButton(
+            onClick = if (isLastPage) onFinishClicked else onNextClicked,
+            enabled = isPrimaryButtonEnabled,
+            colors = OrpheusButtonDefaults.filledIconColors(),
+            modifier = Modifier.padding(end = OrpheusSpacing.xs)
+        ) {
+            when {
+                !isLastPage -> Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = stringResource(R.string.cd_next_step))
+                isFinishButtonEnabled -> Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.cd_finish))
+                else -> Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_close))
             }
         }
     }
 }
 
+/** How far through setup: the done part of a short line in the accent, the rest a hairline. */
 @Composable
-private fun setupPageTitleStyle(): TextStyle {
-    val showTerminalChrome = LocalTerminalChrome.current
-    return if (showTerminalChrome) {
-        MaterialTheme.typography.headlineMedium
-    } else {
-        MaterialTheme.typography.displayMedium.copy(
-            fontSize = 32.sp
-        )
+private fun SetupStepLine(step: Int, steps: Int) {
+    val done = MaterialTheme.colorScheme.primary
+    val rest = MaterialTheme.colorScheme.surfaceContainerHighest
+    Canvas(modifier = Modifier.width(96.dp).height(4.dp)) {
+        val y = size.height / 2f
+        val head = size.width * (step.toFloat() / steps.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val stroke = 2.dp.toPx()
+        drawLine(rest, Offset(head, y), Offset(size.width, y), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(done, Offset(0f, y), Offset(head, y), strokeWidth = stroke, cap = StrokeCap.Round)
     }
 }
-
-@Composable
-private fun setupHeroPrefixStyle(): TextStyle {
-    val showTerminalChrome = LocalTerminalChrome.current
-    return if (showTerminalChrome) {
-        MaterialTheme.typography.headlineSmall
-    } else {
-        MaterialTheme.typography.displayMedium.copy(
-            fontSize = 42.sp,
-            lineHeight = 1.1.em
-        )
-    }
-}
-
-@Composable
-private fun setupHeroTitleStyle(): TextStyle {
-    val showTerminalChrome = LocalTerminalChrome.current
-    return if (showTerminalChrome) {
-        MaterialTheme.typography.displaySmall.copy(
-            color = MaterialTheme.colorScheme.primary,
-            lineHeight = 1.1.em
-        )
-    } else {
-        MaterialTheme.typography.displayLarge.copy(
-            fontSize = 46.sp,
-            color = MaterialTheme.colorScheme.primary,
-            lineHeight = 1.1.em
-        )
-    }
-}
-
-@Composable
-private fun Modifier.setupOutline(): Modifier =
-    terminalBorder(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))

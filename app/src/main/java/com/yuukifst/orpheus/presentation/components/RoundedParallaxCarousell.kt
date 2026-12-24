@@ -43,6 +43,7 @@ import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMapIndexed
 import kotlin.math.*
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateMeasurement
@@ -207,7 +208,8 @@ fun RoundedHorizontalMultiBrowseCarousel(
         contentPadding = PaddingValues(0.dp),
         maxNonFocalVisibleItemCount = maxNonFocalItems,
         modifier = modifier,
-        itemSpacing = 8.dp,
+        // Without peeks the pager is one full-width cover after another, edge to edge.
+        itemSpacing = if (carouselStyle == CarouselStyle.NO_PEEK) 0.dp else 8.dp,
         flingBehavior = flingBehavior,
         carouselStyle = carouselStyle,
         itemKey = itemKey,
@@ -254,7 +256,8 @@ private fun RoundedCarousel(
     ) { page ->
         val carouselItemInfo = remember { CarouselItemDrawInfo() }
 
-        val clipShape = remember(TerminalCornerShape) {
+        val itemShape: Shape = if (carouselStyle == CarouselStyle.NO_PEEK) RectangleShape else TerminalCornerShape
+        val clipShape = remember(itemShape) {
             object : Shape {
                 override fun createOutline(
                     size: Size,
@@ -265,7 +268,7 @@ private fun RoundedCarousel(
                     val rect = carouselItemInfo.maskRect.intersect(layerBounds).inflate(0.5f)
 
                     val localSize = Size(rect.width, rect.height)
-                    val baseOutline = TerminalCornerShape.createOutline(localSize, layoutDirection, density)
+                    val baseOutline = itemShape.createOutline(localSize, layoutDirection, density)
 
                     val path = Path().apply {
                         addOutline(baseOutline)

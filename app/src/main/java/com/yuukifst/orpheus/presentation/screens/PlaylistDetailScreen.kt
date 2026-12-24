@@ -1,69 +1,54 @@
 package com.yuukifst.orpheus.presentation.screens
 
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
-import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
-import com.yuukifst.orpheus.presentation.navigation.navigateSafely
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DragIndicator
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,51 +57,69 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import coil.size.Size
+import coil.size.pxOrElse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.yuukifst.orpheus.R
+import com.yuukifst.orpheus.data.model.Playlist
+import com.yuukifst.orpheus.data.model.PlaylistShapeType
 import com.yuukifst.orpheus.data.model.Song
-import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
-import com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet
-import com.yuukifst.orpheus.presentation.components.QueuePlaylistSongItem
-import com.yuukifst.orpheus.presentation.components.SongPickerBottomSheet
+import com.yuukifst.orpheus.data.model.SortOption
+import com.yuukifst.orpheus.data.model.isSmartPlaylist
+import com.yuukifst.orpheus.presentation.components.DetailHero
+import com.yuukifst.orpheus.presentation.components.DetailHeroHeight
+import com.yuukifst.orpheus.presentation.components.DetailTopBar
 import com.yuukifst.orpheus.presentation.components.ExpressiveScrollBar
+import com.yuukifst.orpheus.presentation.components.LibrarySortBottomSheet
+import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
 import com.yuukifst.orpheus.presentation.components.OrpheusEmptyStateSize
+import com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet
+import com.yuukifst.orpheus.presentation.components.SmartImage
+import com.yuukifst.orpheus.presentation.components.SongPickerBottomSheet
+import com.yuukifst.orpheus.presentation.components.detailListBottomPadding
 import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
+import com.yuukifst.orpheus.presentation.components.rememberDetailHeroCollapsed
+import com.yuukifst.orpheus.presentation.components.rememberModalSheetState
 import com.yuukifst.orpheus.presentation.components.resolveNavBarOccupiedHeight
+import com.yuukifst.orpheus.presentation.components.subcomps.EnhancedSongListItem
 import com.yuukifst.orpheus.presentation.navigation.Screen
-import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
-import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
-import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel.Companion.FOLDER_PLAYLIST_PREFIX
+import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
+import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistSongsOrderMode
+import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
+import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel.Companion.FOLDER_PLAYLIST_PREFIX
+import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.utils.formatSongCount
 import com.yuukifst.orpheus.utils.formatTotalDuration
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import com.yuukifst.orpheus.presentation.components.LibrarySortBottomSheet
-import com.yuukifst.orpheus.data.model.SortOption
-import com.yuukifst.orpheus.data.model.PlaylistShapeType
-import com.yuukifst.orpheus.data.model.isSmartPlaylist
-import kotlinx.coroutines.launch
-import com.yuukifst.orpheus.presentation.components.rememberModalSheetState
-import kotlinx.collections.immutable.persistentListOf
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(
@@ -133,16 +136,10 @@ fun PlaylistDetailScreen(
     navController: NavController
 ) {
     val uiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-    val playerStableState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-    val hasCurrentSong by remember {
-        derivedStateOf { playerStableState.currentSong != null }
-    }
     val context = LocalContext.current
     val fallbackPlaylistName = stringResource(R.string.shortcut_playlist_short)
     val sortSongsLabel = stringResource(R.string.presentation_batch_b_sort_songs)
     val moreOptionsLabel = stringResource(R.string.presentation_batch_b_more_options)
-    val playItLabel = stringResource(R.string.presentation_batch_b_play_it)
-    val shuffleLabel = stringResource(R.string.shortcut_shuffle_short)
     val addSongsCd = stringResource(R.string.presentation_batch_b_add_songs)
     val addLabel = stringResource(R.string.presentation_batch_b_add)
     val removeLabel = stringResource(R.string.cd_remove)
@@ -215,16 +212,20 @@ fun PlaylistDetailScreen(
     var lastMovedFrom by remember { mutableStateOf<Int?>(null) }
     var lastMovedTo by remember { mutableStateOf<Int?>(null) }
 
+    // The hero is the first list item, so moves are matched to songs by key, not by list index.
     val reorderableState = rememberReorderableLazyListState(
         lazyListState = listState,
         onMove = { from, to ->
+            val fromIndex = localReorderableSongs.indexOfFirst { it.id == from.key }
+            val toIndex = localReorderableSongs.indexOfFirst { it.id == to.key }
+            if (fromIndex < 0 || toIndex < 0) return@rememberReorderableLazyListState
             localReorderableSongs = localReorderableSongs.toMutableList().apply {
-                add(to.index, removeAt(from.index))
+                add(toIndex, removeAt(fromIndex))
             }
             if (lastMovedFrom == null) {
-                lastMovedFrom = from.index
+                lastMovedFrom = fromIndex
             }
-            lastMovedTo = to.index
+            lastMovedTo = toIndex
         }
     )
 
@@ -241,137 +242,64 @@ fun PlaylistDetailScreen(
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val heroImageSize = remember(configuration.screenWidthDp, density.density) {
+        with(density) { Size(configuration.screenWidthDp.dp.roundToPx(), DetailHeroHeight.roundToPx()) }
+    }
+    val collageArts = remember(songsInPlaylist) {
+        songsInPlaylist.asSequence()
+            .mapNotNull { it.albumArtUriString?.takeIf { uri -> uri.isNotBlank() } }
+            .distinct()
+            .take(4)
+            .toList()
+    }
+    val hasArtwork = currentPlaylist != null &&
+        (currentPlaylist.coverImageUri != null || currentPlaylist.coverColorArgb != null || collageArts.isNotEmpty())
+    val collapsed by rememberDetailHeroCollapsed(listState, hasArtwork = hasArtwork)
 
-    Scaffold(
+    Box(
         modifier = Modifier
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(
-                        modifier = Modifier.padding(start = 8.dp),
-                        text = currentPlaylist?.name ?: fallbackPlaylistName,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    scrolledContainerColor = Color.Transparent,
-                    containerColor = Color.Transparent
-                ),
-                subtitle = {
-                    Text(
-                        modifier = Modifier.padding(start = 8.dp),
-                        text = stringResource(
-                            R.string.presentation_batch_f_status_bullet_step,
-                            formatSongCount(songsInPlaylist.size),
-                            formatTotalDuration(songsInPlaylist)
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        modifier = Modifier.padding(start = 10.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        onClick = onBackClick
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.auth_cd_back))
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            playerViewModel.showSortingSheet()
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.Sort,
-                            contentDescription = sortSongsLabel
-                        )
-                    }
-                    if (!isFolderPlaylist) {
-                        FilledTonalIconButton(
-                            modifier = Modifier.padding(end = 10.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            onClick = { showPlaylistOptionsSheet = true }
-                        ) { Icon(Icons.Filled.MoreVert, moreOptionsLabel) }
-                    }
-                },
-                scrollBehavior = scrollBehavior
-            )
-        }
-    ) { innerPadding ->
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
         val waitingForPlaylist = currentPlaylist == null && (uiState.isLoading || !uiState.playlistNotFound)
         val showSpinner = rememberDelayedLoading(waitingForPlaylist)
         if (waitingForPlaylist || showSpinner) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding()), Alignment.Center
-            ) { if (showSpinner) ContainedLoadingIndicator() }
+            Box(Modifier.fillMaxSize(), Alignment.Center) { if (showSpinner) ContainedLoadingIndicator() }
         } else if (uiState.playlistNotFound) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding()), Alignment.Center
-            ) { Text(stringResource(id = R.string.playlist_not_found)) }
-        } else if (currentPlaylist == null) {
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding())
-            ) {
-                val actionButtonsHeight = 42.dp
-                val playbackControlBottomPadding = if (isFolderPlaylist) 8.dp else 6.dp
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(62.dp)
-                        .padding(horizontal = 20.dp)
-                        .padding(bottom = playbackControlBottomPadding),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OrpheusButton(
-                        onClick = {
-                            if (songsInPlaylist.isNotEmpty()) {
-                                if (hasYouTubeTracks) {
-                                    playlistViewModel.playCurrentPlaylist(0)
-                                } else {
-                                    playerViewModel.playSongs(
-                                        localReorderableSongs,
-                                        localReorderableSongs.first(),
-                                        currentPlaylist.name
-                                    )
-                                    if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(76.dp),
-                        enabled = songsInPlaylist.isNotEmpty(),
-                        shape = TerminalCornerShape
-                    ) {
-                        Icon(
-                            Icons.Rounded.PlayArrow,
-                            contentDescription = stringResource(R.string.cd_play),
-                            modifier = Modifier.size(20.dp)
+            Box(Modifier.fillMaxSize(), Alignment.Center) {
+                Text(
+                    text = stringResource(id = R.string.playlist_not_found),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        } else if (currentPlaylist != null) {
+            val playAll = {
+                if (songsInPlaylist.isNotEmpty()) {
+                    if (hasYouTubeTracks) {
+                        playlistViewModel.playCurrentPlaylist(0)
+                    } else {
+                        playerViewModel.playSongs(
+                            localReorderableSongs,
+                            localReorderableSongs.first(),
+                            currentPlaylist.name
                         )
-                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                        Text(playItLabel)
+                        if (playerViewModel.stablePlayerState.value.isShuffleEnabled) playerViewModel.toggleShuffle()
                     }
-                    OrpheusFilledTonalButton(
-                        onClick = {
+                }
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = detailListBottomPadding())
+            ) {
+                item(key = "playlist_hero", contentType = "detail_hero") {
+                    DetailHero(
+                        title = currentPlaylist.name,
+                        onPlay = { playAll() },
+                        onShuffle = {
                             if (localReorderableSongs.isNotEmpty()) {
                                 playerViewModel.playSongsShuffled(
                                     songsToPlay = localReorderableSongs,
@@ -380,277 +308,211 @@ fun PlaylistDetailScreen(
                                 )
                             }
                         },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(76.dp),
-                        enabled = localReorderableSongs.isNotEmpty(),
-                        shape = TerminalCornerShape
-                    ) {
-                        Icon(
-                            Icons.Rounded.Shuffle,
-                            contentDescription = shuffleLabel,
-                            modifier = Modifier.size(ButtonDefaults.IconSize)
-                        )
-                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                        Text(shuffleLabel)
-                    }
+                        playEnabled = songsInPlaylist.isNotEmpty(),
+                        artwork = if (!hasArtwork) null else {
+                            { PlaylistHeroArtwork(currentPlaylist, collageArts, heroImageSize) }
+                        },
+                        details = {
+                            Text(
+                                text = stringResource(
+                                    R.string.presentation_batch_f_status_bullet_step,
+                                    formatSongCount(songsInPlaylist.size),
+                                    formatTotalDuration(songsInPlaylist)
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    )
                 }
 
                 if (isEditablePlaylist) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 20.dp, end = 20.dp, bottom = 8.dp, top = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val reorderButtonColor by animateColorAsState(
-                            targetValue = if (isReorderModeEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            label = "reorderButtonColor"
-                        )
-                        val reorderIconColor by animateColorAsState(
-                            targetValue = if (isReorderModeEnabled) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface,
-                            label = "reorderIconColor"
-                        )
-
-                        val removeButtonColor by animateColorAsState(
-                            targetValue = if (isRemoveModeEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            label = "removeButtonColor"
-                        )
-                        val removeIconColor by animateColorAsState(
-                            targetValue = if (isRemoveModeEnabled) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface,
-                            label = "removeIconColor"
-                        )
-
-                        OrpheusButton(
-                            onClick = { showAddSongsSheet = true },
-                            shape = TerminalCornerShape,
-                            contentPadding = PaddingValues(horizontal = 12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                            ),
+                    item(key = "playlist_edit_row", contentType = "playlist_edit_row") {
+                        Row(
                             modifier = Modifier
-                                .weight(0.75f)
-                                .height(actionButtonsHeight)
-                                .animateContentSize()
+                                .fillMaxWidth()
+                                .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.md, bottom = OrpheusSpacing.sm),
+                            horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
+                            PlaylistEditToggle(
+                                label = addLabel,
                                 contentDescription = addSongsCd,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = addLabel,
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-
-                        OrpheusButton(
-                            onClick = { isRemoveModeEnabled = !isRemoveModeEnabled },
-                            shape = TerminalCornerShape,
-                            contentPadding = PaddingValues(horizontal = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = removeButtonColor,
-                                contentColor = removeIconColor
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(actionButtonsHeight)
-                                .animateContentSize()
-                                .clip(TerminalCornerShape)
-                        ) {
-                            Icon(
-                                modifier = Modifier.size(18.dp),
-                                imageVector = Icons.Default.RemoveCircleOutline,
+                                selected = false,
+                                onClick = { showAddSongsSheet = true }
+                            ) { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            PlaylistEditToggle(
+                                label = removeLabel,
                                 contentDescription = removeSongsCd,
-                                tint = removeIconColor
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                modifier = Modifier.padding(end = 4.dp),
-                                text = removeLabel,
-                                color = removeIconColor,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-
-                        OrpheusButton(
-                            onClick = { isReorderModeEnabled = !isReorderModeEnabled },
-                            shape = TerminalCornerShape,
-                            contentPadding = PaddingValues(horizontal = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = reorderButtonColor,
-                                contentColor = reorderIconColor
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(actionButtonsHeight)
-                                .animateContentSize()
-                                .clip(TerminalCornerShape)
-                        ) {
-                            Icon(
-                                modifier = Modifier.size(22.dp),
-                                painter = painterResource(R.drawable.drag_order_icon),
+                                selected = isRemoveModeEnabled,
+                                onClick = { isRemoveModeEnabled = !isRemoveModeEnabled }
+                            ) {
+                                Icon(Icons.Default.RemoveCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                            PlaylistEditToggle(
+                                label = reorderLabel,
                                 contentDescription = reorderSongsCd,
-                                tint = reorderIconColor
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                modifier = Modifier.padding(end = 4.dp),
-                                text = reorderLabel,
-                                color = reorderIconColor,
-                                style = MaterialTheme.typography.labelMedium
-                            )
+                                selected = isReorderModeEnabled,
+                                onClick = { isReorderModeEnabled = !isReorderModeEnabled }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.drag_order_icon),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
 
                 if (localReorderableSongs.isEmpty()) {
-                    Box(Modifier
-                        .fillMaxSize()
-                        .weight(1f)
-                        .padding(horizontal = OrpheusSpacing.md), Alignment.Center) {
+                    item(key = "playlist_empty", contentType = "playlist_empty") {
                         val emptyMessage = when {
                             isFolderPlaylist -> playlistEmptyFolder
                             isSmartPlaylist -> stringResource(R.string.presentation_batch_b_playlist_empty_smart_body)
                             else -> playlistEmptyAddHint
                         }
-                        OrpheusEmptyState(
-                            title = playlistEmptyTitle,
-                            body = emptyMessage,
-                            icon = Icons.Filled.MusicOff,
-                            actionLabel = if (isEditablePlaylist) addSongsCd else null,
-                            onAction = if (isEditablePlaylist) ({ showAddSongsSheet = true }) else null,
-                            size = OrpheusEmptyStateSize.Page
-                        )
+                        Box(Modifier.padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.lg)) {
+                            OrpheusEmptyState(
+                                title = playlistEmptyTitle,
+                                body = emptyMessage,
+                                icon = Icons.Filled.MusicOff,
+                                actionLabel = if (isEditablePlaylist) addSongsCd else null,
+                                onAction = if (isEditablePlaylist) ({ showAddSongsSheet = true }) else null,
+                                size = OrpheusEmptyStateSize.Card
+                            )
+                        }
                     }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .weight(1f)
-                    ) {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(
-                                    TerminalCornerShape
-                                )
-                                .background(color = MaterialTheme.colorScheme.surfaceContainerHigh),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(
-                                top = 12.dp,
-                                bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
-                                end = if (listState.canScrollForward || listState.canScrollBackward) 24.dp else 0.dp
-                            ).let {
-                                PaddingValues(
-                                    top = it.calculateTopPadding(),
-                                    bottom = it.calculateBottomPadding(),
-                                    start = it.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                                    end = if (listState.canScrollForward || listState.canScrollBackward) 24.dp else 0.dp
-                                )
-                            }
-                        ) {
-                            itemsIndexed(
-                                localReorderableSongs,
-                                key = { _, item -> item.id },
-                                contentType = { _, _ -> "playlist_song" }) { _, song ->
-                                val playbackUiState by rememberSongPlaybackUiState(song.id, playerViewModel)
-                                ReorderableItem(
-                                    state = reorderableState,
-                                    key = song.id,
-                                ) { isDragging ->
-                                    val scale by animateFloatAsState(
-                                        if (isDragging) 1.05f else 1f,
-                                        label = "scale"
-                                    )
+                }
 
-                                    QueuePlaylistSongItem(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 0.dp)
-                                            .graphicsLayer {
-                                                scaleX = scale
-                                                scaleY = scale
+                items(
+                    items = localReorderableSongs,
+                    key = { item -> item.id },
+                    contentType = { "playlist_song" }
+                ) { song ->
+                    val playbackUiState by rememberSongPlaybackUiState(song.id, playerViewModel)
+                    ReorderableItem(
+                        state = reorderableState,
+                        key = song.id,
+                    ) { isDragging ->
+                        val scale by animateFloatAsState(if (isDragging) 1.03f else 1f, label = "scale")
+                        val showHandle = isReorderModeEnabled && isEditablePlaylist
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
+                                .then(
+                                    if (isDragging) Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+                                    else Modifier
+                                ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AnimatedVisibility(visible = showHandle) {
+                                IconButton(
+                                    onClick = {},
+                                    modifier = Modifier
+                                        .padding(start = OrpheusSpacing.xxs)
+                                        .draggableHandle(
+                                            onDragStarted = {
+                                                performAppCompatHapticFeedback(
+                                                    view,
+                                                    appHapticsConfig,
+                                                    HapticFeedbackConstantsCompat.GESTURE_START
+                                                )
                                             },
-                                        onClick = {
-                                            if (hasYouTubeTracks) {
-                                                val index = songsInPlaylist.indexOf(song).coerceAtLeast(0)
-                                                playlistViewModel.playCurrentPlaylist(index)
-                                            } else {
-                                                playerViewModel.playSongs(
-                                                    localReorderableSongs,
-                                                    song,
-                                                    currentPlaylist.name,
-                                                    currentPlaylist.id
+                                            onDragStopped = {
+                                                performAppCompatHapticFeedback(
+                                                    view,
+                                                    appHapticsConfig,
+                                                    HapticFeedbackConstantsCompat.GESTURE_END
                                                 )
                                             }
-                                        },
-                                        song = song,
-                                        isCurrentSong = playbackUiState.isCurrentSong,
-                                        isPlaying = playbackUiState.isPlaying,
-                                        isDragging = isDragging,
-                                        onRemoveClick = {
-                                            if (isEditablePlaylist) {
-                                                currentPlaylist.let {
-                                                    playlistViewModel.removeSongFromPlaylist(it.id, song.id)
-                                                }
-                                            }
-                                        },
-                                        isDragHandleVisible = isReorderModeEnabled && isEditablePlaylist,
-                                        isRemoveButtonVisible = isRemoveModeEnabled && isEditablePlaylist,
-                                        onMoreOptionsClick = stableOnMoreOptionsClick,
-                                        dragHandle = {
-                                            IconButton(
-                                                onClick = {},
-                                                modifier = Modifier
-                                                    .draggableHandle(
-                                                        onDragStarted = {
-                                                            performAppCompatHapticFeedback(
-                                                                view,
-                                                                appHapticsConfig,
-                                                                HapticFeedbackConstantsCompat.GESTURE_START
-                                                            )
-                                                        },
-                                                        onDragStopped = {
-                                                            performAppCompatHapticFeedback(
-                                                                view,
-                                                                appHapticsConfig,
-                                                                HapticFeedbackConstantsCompat.GESTURE_END
-                                                            )
-                                                        }
-                                                    )
-                                                    .size(40.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.DragIndicator,
-                                                    contentDescription = reorderSongCd,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                        }
+                                        )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DragIndicator,
+                                        contentDescription = reorderSongCd,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            EnhancedSongListItem(
+                                modifier = Modifier.weight(1f),
+                                song = song,
+                                isPlaying = playbackUiState.isPlaying,
+                                isCurrentSong = playbackUiState.isCurrentSong,
+                                onMoreOptionsClick = stableOnMoreOptionsClick,
+                                onClick = {
+                                    if (hasYouTubeTracks) {
+                                        val index = songsInPlaylist.indexOf(song).coerceAtLeast(0)
+                                        playlistViewModel.playCurrentPlaylist(index)
+                                    } else {
+                                        playerViewModel.playSongs(
+                                            localReorderableSongs,
+                                            song,
+                                            currentPlaylist.name,
+                                            currentPlaylist.id
+                                        )
+                                    }
+                                }
+                            )
+                            AnimatedVisibility(visible = isRemoveModeEnabled && isEditablePlaylist) {
+                                IconButton(
+                                    onClick = { playlistViewModel.removeSongFromPlaylist(currentPlaylist.id, song.id) },
+                                    modifier = Modifier.padding(end = OrpheusSpacing.xxs)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.RemoveCircleOutline,
+                                        contentDescription = removeLabel,
+                                        tint = MaterialTheme.colorScheme.error
                                     )
                                 }
                             }
                         }
-
-                        ExpressiveScrollBar(
-                            listState = listState,
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(
-                                    bottom = if (hasCurrentSong) MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 20.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
-                                    end = 14.dp,
-                                    top = 18.dp
-                                )
-                        )
                     }
                 }
             }
+
+            if (collapsed && (listState.canScrollForward || listState.canScrollBackward)) {
+                ExpressiveScrollBar(
+                    listState = listState,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .statusBarsPadding()
+                        .padding(top = 72.dp, bottom = detailListBottomPadding())
+                )
+            }
         }
+
+        DetailTopBar(
+            title = currentPlaylist?.name ?: fallbackPlaylistName,
+            collapsed = collapsed,
+            onBack = onBackClick,
+            onPlay = if (songsInPlaylist.isNotEmpty() && currentPlaylist != null) {
+                {
+                    if (hasYouTubeTracks) {
+                        playlistViewModel.playCurrentPlaylist(0)
+                    } else {
+                        playerViewModel.playSongs(localReorderableSongs, localReorderableSongs.first(), currentPlaylist.name)
+                        if (playerViewModel.stablePlayerState.value.isShuffleEnabled) playerViewModel.toggleShuffle()
+                    }
+                }
+            } else null,
+            actions = {
+                if (currentPlaylist != null) {
+                    IconButton(onClick = { playerViewModel.showSortingSheet() }) {
+                        Icon(imageVector = Icons.AutoMirrored.Rounded.Sort, contentDescription = sortSongsLabel)
+                    }
+                }
+                if (currentPlaylist != null && !isFolderPlaylist) {
+                    IconButton(onClick = { showPlaylistOptionsSheet = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = moreOptionsLabel)
+                    }
+                }
+            }
+        )
     }
 
     if (showAddSongsSheet && currentPlaylist != null && isEditablePlaylist) {
@@ -669,18 +531,18 @@ fun PlaylistDetailScreen(
         ModalBottomSheet(
             onDismissRequest = { showPlaylistOptionsSheet = false },
             sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 4.dp,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp)
+                    .padding(bottom = OrpheusSpacing.sm)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 8.dp),
+                        .padding(horizontal = OrpheusSpacing.md, vertical = OrpheusSpacing.xs),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
@@ -794,7 +656,8 @@ fun PlaylistDetailScreen(
                         playlistViewModel.deletePlaylist(currentPlaylist.id)
                         onDeletePlayListClick()
                         showDeleteConfirmation = false
-                    }
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
                     Text(deletePlaylistLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -905,36 +768,108 @@ fun PlaylistDetailScreen(
 private fun PlaylistActionItem(
     icon: Painter,
     label: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(TerminalCornerShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .heightIn(min = 56.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = OrpheusSpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(TerminalCornerShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = icon,
-                contentDescription = label,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-        Spacer(modifier = Modifier.width(14.dp))
+        Icon(
+            painter = icon,
+            contentDescription = null,
+            tint = if (color == MaterialTheme.colorScheme.onSurface) MaterialTheme.colorScheme.onSurfaceVariant else color
+        )
+        Spacer(modifier = Modifier.width(OrpheusSpacing.md))
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = color
+        )
+    }
+}
+
+/** One of the playlist's edit controls: quiet until [selected], then in the accent. */
+@Composable
+private fun RowScope.PlaylistEditToggle(
+    label: String,
+    contentDescription: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+) {
+    val colors: ButtonColors = if (selected) {
+        ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        )
+    } else {
+        ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        )
+    }
+    OrpheusFilledTonalButton(
+        onClick = onClick,
+        colors = colors,
+        contentPadding = PaddingValues(horizontal = OrpheusSpacing.xs),
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 44.dp)
+            .semantics(mergeDescendants = true) {
+                this.contentDescription = contentDescription
+                this.selected = selected
+            }
+    ) {
+        icon()
+        Spacer(Modifier.width(6.dp))
+        Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The playlist's own cover, its color, or a 2 x 2 collage of its first album covers, bled to the hero's edges. */
+@Composable
+private fun BoxScope.PlaylistHeroArtwork(playlist: Playlist, collageArts: List<String>, targetSize: Size) {
+    val coverUri = playlist.coverImageUri
+    val coverColor = playlist.coverColorArgb
+    when {
+        coverUri != null -> SmartImage(
+            model = coverUri,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            targetSize = targetSize,
+            allowHardware = true,
+            modifier = Modifier.matchParentSize()
+        )
+        coverColor != null -> Box(Modifier.matchParentSize().background(Color(coverColor)))
+        collageArts.size >= 4 -> Column(Modifier.matchParentSize()) {
+            val half = Size(targetSize.width.pxOrElse { 512 } / 2, targetSize.height.pxOrElse { 512 } / 2)
+            collageArts.chunked(2).forEach { pair ->
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    pair.forEach { uri ->
+                        SmartImage(
+                            model = uri,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            targetSize = half,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
+                }
+            }
+        }
+        collageArts.isNotEmpty() -> SmartImage(
+            model = collageArts.first(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            targetSize = targetSize,
+            allowHardware = true,
+            placeholderCacheKey = collageArts.first(),
+            modifier = Modifier.matchParentSize()
         )
     }
 }

@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.StrokeCap
+import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
+import com.yuukifst.orpheus.ui.theme.rememberReduceMotion
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -90,31 +94,6 @@ internal fun LazyListScope.downloadQueueSections(
     reorderableState: ReorderableLazyListState,
     actions: DownloadQueueActions,
 ) {
-    if (failed.isNotEmpty()) {
-        item(key = "header_failed") {
-            DownloadSectionHeader(stringResource(R.string.downloads_section_failed, failed.size)) {
-                OrpheusTextButton(onClick = actions.onRetryAll) {
-                    Text(stringResource(R.string.downloads_action_retry_all))
-                }
-            }
-        }
-        items(failed, key = { "failed_${it.track.videoId}" }) { failure ->
-            DownloadQueueRow(
-                track = failure.track,
-                modifier = downloadRowAnimation(),
-                subtitle = failure.errorMessage.ifBlank { stringResource(R.string.downloads_failed_unknown_error) },
-                subtitleColor = MaterialTheme.colorScheme.error,
-            ) {
-                IconButton(onClick = { actions.onRetry(failure.track.videoId) }) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.downloads_action_retry))
-                }
-                IconButton(onClick = { actions.onRemove(failure.track.videoId) }) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.downloads_action_remove))
-                }
-            }
-        }
-    }
-
     if (current != null) {
         item(key = "header_downloading") {
             DownloadSectionHeader(stringResource(R.string.downloads_section_downloading))
@@ -168,6 +147,31 @@ internal fun LazyListScope.downloadQueueSections(
             }
         }
     }
+
+    if (failed.isNotEmpty()) {
+        item(key = "header_failed") {
+            DownloadSectionHeader(stringResource(R.string.downloads_section_failed, failed.size)) {
+                OrpheusTextButton(onClick = actions.onRetryAll) {
+                    Text(stringResource(R.string.downloads_action_retry_all))
+                }
+            }
+        }
+        items(failed, key = { "failed_${it.track.videoId}" }) { failure ->
+            DownloadQueueRow(
+                track = failure.track,
+                modifier = downloadRowAnimation(),
+                subtitle = failure.errorMessage.ifBlank { stringResource(R.string.downloads_failed_unknown_error) },
+                subtitleColor = MaterialTheme.colorScheme.error,
+            ) {
+                IconButton(onClick = { actions.onRetry(failure.track.videoId) }) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.downloads_action_retry))
+                }
+                IconButton(onClick = { actions.onRemove(failure.track.videoId) }) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.downloads_action_remove))
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -178,13 +182,14 @@ internal fun DownloadSectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, top = 8.dp),
+            .heightIn(min = 44.dp)
+            .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.xxs, top = OrpheusSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         action()
@@ -198,43 +203,45 @@ private fun DownloadQueueRow(
     subtitle: String = track.channelName,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     background: Color = Color.Transparent,
-    details: @Composable () -> Unit = {},
+    details: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(TerminalCornerShape)
+            .heightIn(min = 64.dp)
             .background(background)
-            .padding(8.dp),
+            .padding(start = OrpheusSpacing.md, end = OrpheusSpacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SmartImage(
             model = track.thumbnailUrl,
             contentDescription = track.effectiveTitle,
             modifier = Modifier
-                .size(56.dp)
+                .size(48.dp)
                 .clip(TerminalCornerShape),
             targetSize = SmartImageYouTubeListTargetSize,
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(OrpheusSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = track.effectiveTitle,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = subtitleColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            details()
+            if (details != null) {
+                details()
+            } else {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = subtitleColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         actions()
     }
@@ -262,22 +269,36 @@ private fun CurrentDownloadProgress(
         stringResource(R.string.downloads_progress_without_total, Formatter.formatShortFileSize(context, downloaded), speed)
     }
 
-    Column(modifier = Modifier.padding(top = 8.dp)) {
-        if (total != null) {
-            LinearProgressIndicator(
-                progress = { (downloaded.toFloat() / total).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+    Text(
+        text = label,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    val lineModifier = Modifier
+        .padding(top = OrpheusSpacing.xs)
+        .fillMaxWidth()
+        .height(2.dp)
+    val accent = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.outlineVariant
+    when {
+        total != null -> LinearProgressIndicator(
+            progress = { (downloaded.toFloat() / total).coerceIn(0f, 1f) },
+            modifier = lineModifier,
+            color = accent,
+            trackColor = track,
+            strokeCap = StrokeCap.Butt,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
+        rememberReduceMotion() -> Box(lineModifier.background(track))
+        else -> LinearProgressIndicator(
+            modifier = lineModifier,
+            color = accent,
+            trackColor = track,
+            strokeCap = StrokeCap.Butt,
+            gapSize = 0.dp,
         )
     }
 }
@@ -291,7 +312,11 @@ private fun PendingDownloadMenu(
     var showMenu by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { showMenu = true }) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.downloads_cd_more_actions))
+            Icon(
+                Icons.Rounded.MoreVert,
+                contentDescription = stringResource(R.string.downloads_cd_more_actions),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
             DropdownMenuItem(
