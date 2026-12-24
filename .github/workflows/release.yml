@@ -23,42 +23,38 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Resolve CI keystore password
+      # Android only updates an installed app when the new APK has the same signature,
+      # so every release uses this one key and the build stops without it.
+      - name: Restore the release signing key
         env:
-          CI_KEYSTORE_PASSWORD: ${{ secrets.CI_KEYSTORE_PASSWORD }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$CI_KEYSTORE_PASSWORD" ]; then
-            echo "KEYSTORE_PASSWORD=$CI_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "CI_KEYSTORE_SECRET_SET=true" >> "$GITHUB_ENV"
-          else
-            echo "KEYSTORE_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
-            echo "CI_KEYSTORE_SECRET_SET=false" >> "$GITHUB_ENV"
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$RELEASE_KEYSTORE_PASSWORD" ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 or RELEASE_KEYSTORE_PASSWORD is missing from the repository secrets."
+            exit 1
           fi
-
-      - name: Cache keystore
-        id: cache-keystore
-        if: env.CI_KEYSTORE_SECRET_SET == 'true'
-        uses: actions/cache@v6
-        with:
-          path: orpheus-ci.jks
-          key: ${{ runner.os }}-keystore-orpheus
-
-      - name: Generate keystore if not cached
-        if: steps.cache-keystore.outputs.cache-hit != 'true'
-        run: |
-          keytool -genkey -v -keystore orpheus-ci.jks -alias orpheus-key -keyalg RSA -keysize 4096 -validity 10000 \
-            -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
-            -dname "CN=Orpheus, OU=Dev, O=Orpheus, L=World, S=World, C=US"
-
-      - name: Create keystore.properties
-        run: |
-          echo "storeFile=orpheus-ci.jks" > keystore.properties
-          echo "storePassword=$KEYSTORE_PASSWORD" >> keystore.properties
-          echo "keyAlias=orpheus-key" >> keystore.properties
-          echo "keyPassword=$KEYSTORE_PASSWORD" >> keystore.properties
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > orpheus-release.jks
+          {
+            echo "storeFile=orpheus-release.jks"
+            echo "storePassword=$RELEASE_KEYSTORE_PASSWORD"
+            echo "keyAlias=orpheus-key"
+            echo "keyPassword=$RELEASE_KEYSTORE_PASSWORD"
+          } > keystore.properties
 
       - name: Build release APKs
         run: ./gradlew :app:assembleRelease -Porpheus.enableAbiSplits=true
+
+      - name: Check that the APKs carry the release key
+        env:
+          RELEASE_CERT_SHA256: cb9714ea4cdffcb30bb4978a2d0d16525792ece8aab3e5286a704aab907671c0
+        run: |
+          BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          for apk in app/build/outputs/apk/release/app-*-release.apk; do
+            "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner" verify --print-certs "$apk" |
+              grep -q "certificate SHA-256 digest: $RELEASE_CERT_SHA256" ||
+              { echo "::error::$apk is not signed with the release key."; exit 1; }
+          done
 
       - name: Rename APKs for Obtainium
         run: |
