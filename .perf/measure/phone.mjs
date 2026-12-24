@@ -115,7 +115,7 @@ function withMutedPlayback(run) {
     sleep(SETTLE_MS);
     if (!isPlaying()) {
       openSongsTab();
-      tap(x(0.4), y(0.5));
+      tap(x(0.4), y(0.54)); // the middle of a row; y 0.5 falls in the gap between two
     }
     waitForPlaying(true);
     sleep(3_000);
@@ -128,6 +128,10 @@ function withMutedPlayback(run) {
 
 const scenarios = {
   startup() {
+    // The app reopens on the last library tab, so every run starts from the songs tab.
+    launch();
+    sleep(2_000);
+    openSongsTab();
     const cold_first_frame_us = coldLaunch();
     const cold_content_us = fullyDrawnUs();
     sleep(SETTLE_MS);
