@@ -17,6 +17,8 @@ import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
 
 import com.yuukifst.orpheus.utils.traceSection
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ReportDrawn
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -114,6 +116,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
@@ -1043,10 +1047,15 @@ fun LibraryScreen(
                                     tabCount = tabTitles.size,
                                     compactMode = isCompactNavigation
                                 )
-                                when (tabTitles.getOrNull(tabIndex)?.toLibraryTabIdOrNull()) {
+                                val pageTabId = tabTitles.getOrNull(tabIndex)?.toLibraryTabIdOrNull()
+                                if (pageTabId != LibraryTabId.SONGS && pageTabId != LibraryTabId.LIKED) {
+                                    ReportDrawn()
+                                }
+                                when (pageTabId) {
                                     LibraryTabId.SONGS -> {
                                         val allSongsLazyPagingItems =
                                             libraryViewModel.songsPagingFlow.collectAsLazyPagingItems()
+                                        ReportDrawnWhen { allSongsLazyPagingItems.isFirstPageSettled() }
                                         LibrarySongsTab(
                                             songs = allSongsLazyPagingItems,
                                             isLoading = isLibraryLoading,
@@ -1146,6 +1155,7 @@ fun LibraryScreen(
                                     LibraryTabId.LIKED -> {
                                         val favoritePagingItems =
                                             libraryViewModel.favoritesPagingFlow.collectAsLazyPagingItems()
+                                        ReportDrawnWhen { favoritePagingItems.isFirstPageSettled() }
                                         val youtubeFavoriteSongs by libraryViewModel.youtubeFavoriteSongsFlow
                                             .collectAsStateWithLifecycle(initialValue = persistentListOf())
                                         LaunchedEffect(youtubeFavoriteSongs) {
@@ -2158,12 +2168,12 @@ fun LibraryFoldersTab(
                 showPlaylistCards -> flattenedFolders
                 activeFolder != null -> sortMusicFoldersByOption(activeFolder.subFolders, currentSortOption)
                 else -> sortMusicFoldersByOption(folders, currentSortOption)
-            }
-        }.toImmutableList()
+            }.toImmutableList()
+        }
 
         val songsToShow = remember(activeFolder, currentSortOption) {
-            sortSongsForFolderView(activeFolder?.songs ?: emptyList(), currentSortOption)
-        }.toImmutableList()
+            sortSongsForFolderView(activeFolder?.songs ?: emptyList(), currentSortOption).toImmutableList()
+        }
         val currentSong = stablePlayerState.currentSong
         val currentSongId = currentSong?.id
         val currentSongIndexInSongs = remember(songsToShow, currentSongId) {
@@ -2460,6 +2470,13 @@ fun FolderListItem(folder: MusicFolder, onClick: () -> Unit) {
             }
         }
     }
+}
+
+/** True once the first page has loaded (with items or empty) or failed, so the launch tab can report fully drawn. */
+private fun LazyPagingItems<*>.isFirstPageSettled(): Boolean {
+    val refresh = loadState.refresh
+    if (refresh is LoadState.Error) return true
+    return refresh is LoadState.NotLoading && (itemCount > 0 || loadState.append.endOfPaginationReached)
 }
 
 private fun flattenFolders(folders: List<MusicFolder>): List<MusicFolder> {

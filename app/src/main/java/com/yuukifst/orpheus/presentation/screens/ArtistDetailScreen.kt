@@ -209,7 +209,6 @@ fun ArtistDetailScreen(
                 uiState.artist != null -> {
                     val artist = uiState.artist!!
                     val songs = uiState.songs
-                    val currentTopBarHeightDp = header.height
 
                     val albumSections = uiState.albumSections
                     val expandedSections = remember { mutableStateMapOf<String, Boolean>() }
@@ -331,7 +330,7 @@ fun ArtistDetailScreen(
                         }
                     }
 
-                    if (collapseFraction > 0.95f) {
+                    if (showScrollBar) {
                         ExpressiveScrollBar(
                             listState = lazyListState,
                             modifier = Modifier
@@ -347,8 +346,8 @@ fun ArtistDetailScreen(
                         artist = artist,
                         effectiveImageUrl = uiState.effectiveImageUrl,
                         songsCount = songs.size,
-                        collapseFraction = collapseFraction,
-                        headerHeight = currentTopBarHeightDp,
+                        collapseFractionProvider = { collapseFraction },
+                        headerHeightProvider = { header.height },
                         headerImageRequestSize = headerImageRequestSize,
                         hasCustomImage = !artist.customImageUri.isNullOrBlank(),
                         onBackPressed = navigateBackFromArtistDetail,
@@ -551,8 +550,8 @@ private fun SharedArtistTopBarProbe(
     artist: Artist,
     effectiveImageUrl: String?,
     songsCount: Int,
-    collapseFraction: Float,
-    headerHeight: Dp,
+    collapseFractionProvider: () -> Float,
+    headerHeightProvider: () -> Dp,
     headerImageRequestSize: Size,
     hasCustomImage: Boolean,
     onBackPressed: () -> Unit,
@@ -560,6 +559,9 @@ private fun SharedArtistTopBarProbe(
     onChangeImage: () -> Unit,
     onClearCustomImage: () -> Unit
 ) {
+    // Read the scroll-driven values here so header collapse recomposes only this header, not the whole screen.
+    val collapseFraction = collapseFractionProvider()
+    val headerHeight = headerHeightProvider()
     var showImageMenu by remember { mutableStateOf(false) }
     val surfaceColor = MaterialTheme.colorScheme.surface
     val statusBarColor =

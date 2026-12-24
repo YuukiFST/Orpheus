@@ -574,8 +574,8 @@ fun ExpressiveScrollBar(
             val trackX = rightAnchorX - with(density) { 8.dp.toPx() / 2 }
 
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val stats = getScrollStats()
-                val scrollableHeight = stats.scrollableHeight
+                // Same value getScrollStats() returns, without re-reading the list layout on every draw.
+                val scrollableHeight = (constraintsMaxHeight.toPx() - 48.dp.toPx()).coerceAtLeast(1f)
 
                 val visualProgress = displayedProgress.value
                 val displayProgress = if (isDragging && dragProgress >= 0f) dragProgress else visualProgress

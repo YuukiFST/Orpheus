@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import com.yuukifst.orpheus.data.model.Song
 import timber.log.Timber
 import com.yuukifst.orpheus.utils.QueueUtils
@@ -501,7 +502,12 @@ class PlaybackStateHolder @Inject constructor(
                                 }
                             }
                         }
-                        delay(tickMs)
+                        if (_sliderUiMounted.value) {
+                            delay(tickMs)
+                        } else {
+                            // Wakes early so the slider shows the current position as soon as the player opens.
+                            withTimeoutOrNull(tickMs) { _sliderUiMounted.first { it } }
+                        }
                     }
                 }
             }

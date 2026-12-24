@@ -368,6 +368,7 @@ fun EnhancedSongListItem(
                             text = song.title,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             gradientEdgeColor = containerColor,
+                            canScroll = isPlaying,
                         )
                     } else {
                         Text(

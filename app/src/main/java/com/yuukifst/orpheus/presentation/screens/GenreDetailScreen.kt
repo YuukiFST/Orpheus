@@ -245,7 +245,6 @@ fun GenreDetailScreen(
                 .nestedScroll(nestedScrollConnection)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
 
             LazyColumn(
                 state = lazyListState,
@@ -337,8 +336,8 @@ fun GenreDetailScreen(
 
             GenreCollapsibleTopBar(
                 title = genreDisplayName,
-                collapseFraction = collapseFraction,
-                headerHeight = currentTopBarHeightDp,
+                collapseFractionProvider = { collapseFraction },
+                headerHeightProvider = { with(density) { topBarHeight.value.toDp() } },
                 onBackPressed = { navController.popBackStack() },
                 startColor = startColor,
                 contentColor = contentColor,
@@ -512,14 +511,17 @@ private fun GenreDetailListItem.fastScrollLabel(sortOption: SortOption): String?
 @Composable
 fun GenreCollapsibleTopBar(
     title: String,
-    collapseFraction: Float,
-    headerHeight: Dp,
+    collapseFractionProvider: () -> Float,
+    headerHeightProvider: () -> Dp,
     onBackPressed: () -> Unit,
     startColor: Color,
     containerColor: Color,
     contentColor: Color,
     collapsedContentColor: Color
 ) {
+    // Read the scroll-driven values here so header collapse recomposes only this header, not the whole screen.
+    val collapseFraction = collapseFractionProvider()
+    val headerHeight = headerHeightProvider()
     val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
     val animatedContentColor = androidx.compose.ui.graphics.lerp(
         start = contentColor,

@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -119,6 +121,8 @@ class ThemeStateHolder @Inject constructor(
     private val emptyAlbumColorScheme = MutableStateFlow<ColorSchemePair?>(null).asStateFlow()
     private val pendingAlbumColorSchemeLock = Any()
     private val pendingAlbumColorSchemeTargets = mutableMapOf<String, MutableSet<MutableStateFlow<ColorSchemePair?>>>()
+    // Album lists request one scheme per visible cover; unbounded, a cold fling runs dozens of extractions against the UI thread.
+    private val albumColorSchemeGenerationPermits = Semaphore(2)
 
     private fun requestAlbumColorSchemeGeneration(
         uriString: String,
@@ -150,11 +154,13 @@ class ThemeStateHolder @Inject constructor(
         requestScope.launch(Dispatchers.IO) {
             var scheme: ColorSchemePair? = null
             try {
-                scheme = colorSchemeProcessor.getOrGenerateColorScheme(
-                    albumArtUri = uriString,
-                    paletteStyle = currentPaletteStyle,
-                    colorAccuracyLevel = currentPaletteAccuracy
-                )
+                scheme = albumColorSchemeGenerationPermits.withPermit {
+                    colorSchemeProcessor.getOrGenerateColorScheme(
+                        albumArtUri = uriString,
+                        paletteStyle = currentPaletteStyle,
+                        colorAccuracyLevel = currentPaletteAccuracy
+                    )
+                }
             } catch (_: Exception) {
             } finally {
                 val targets = synchronized(pendingAlbumColorSchemeLock) {

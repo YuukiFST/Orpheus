@@ -1225,10 +1225,14 @@ fun SyncedLyricsList(
                     } else Modifier
 
                     if (line.line.isNotBlank()) {
+                        // Only a line whose time range holds the position needs it; the rest get a value outside
+                        // every range, so their arguments stay equal between ticks and they skip recomposition.
+                        val lineEndTime = resolveLineEndTimeMs(line, nextTime)
+                        val rowPosition = if (position in line.time.toLong()..<lineEndTime) position else Long.MIN_VALUE
                         LyricLineRow(
                             line = line,
                             nextTime = nextTime,
-                            position = position,
+                            position = rowPosition,
                             distanceFromCurrent = distanceFromCurrent,
                             useAnimatedLyrics = useAnimatedLyrics,
                             animatedLyricsBlurEnabled = animatedLyricsBlurEnabled,

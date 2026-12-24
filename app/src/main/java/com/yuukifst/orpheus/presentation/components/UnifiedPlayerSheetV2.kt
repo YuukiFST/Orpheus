@@ -232,7 +232,7 @@ fun UnifiedPlayerSheetV2(
     val playerContentExpansionFraction = playerViewModel.playerContentExpansionFraction
     val prewarmFullPlayer = rememberPrewarmFullPlayer(
         currentSongId = playerSheetShell.currentSong?.id,
-        sheetExpansionFraction = playerContentExpansionFraction.value,
+        sheetExpansionFraction = playerContentExpansionFraction,
     )
     val visualOvershootScaleY = remember { Animatable(1f) }
     val initialFullPlayerOffsetY = remember(density) { with(density) { 24.dp.toPx() } }
@@ -293,8 +293,13 @@ fun UnifiedPlayerSheetV2(
     )
     val shouldRenderFullPlayer = fullPlayerCompositionPolicy.shouldRenderFullPlayer
 
-    DisposableEffect(shouldRenderFullPlayer) {
-        playerViewModel.setSliderUiMounted(shouldRenderFullPlayer)
+    val isSliderVisible by remember(playerContentExpansionFraction) {
+        derivedStateOf { playerContentExpansionFraction.value > 0.01f }
+    }
+    val isSliderMounted = shouldRenderFullPlayer && isSliderVisible
+
+    DisposableEffect(isSliderMounted) {
+        playerViewModel.setSliderUiMounted(isSliderMounted)
         onDispose { playerViewModel.setSliderUiMounted(false) }
     }
 
