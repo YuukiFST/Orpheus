@@ -91,8 +91,14 @@ constructor(
         context.getSharedPreferences(STARTUP_MIRROR_PREFS, Context.MODE_PRIVATE)
     }
 
+    private val playbackQueueSnapshotStore by lazy {
+        // noBackupFilesDir: the queue lived in settings.preferences_pb, which the backup rules exclude.
+        PlaybackQueueSnapshotStore(context.noBackupFilesDir, json)
+    }
+
     private val backupExcludedKeyNames = setOf(
         PreferencesKeys.INITIAL_SETUP_DONE.name,
+        PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT.name,
         "listenbrainz_token",
         "lastfm_session_key"
     )
@@ -363,25 +369,22 @@ constructor(
         dataStore.edit { preferences -> preferences[PreferencesKeys.PERSISTENT_SHUFFLE_ENABLED] = enabled }
     }
 
-    val playbackQueueSnapshotFlow: Flow<PlaybackQueueSnapshot?> =
-            dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT]?.let { raw ->
-                    runCatching { json.decodeFromString<PlaybackQueueSnapshot>(raw) }.getOrNull()
-                }
-            }
-
-    suspend fun getPlaybackQueueSnapshotOnce(): PlaybackQueueSnapshot? {
-        return playbackQueueSnapshotFlow.first()
-    }
+    suspend fun getPlaybackQueueSnapshotOnce(): PlaybackQueueSnapshot? =
+        playbackQueueSnapshotStore.read(
+            readLegacy = { dataStore.data.first()[PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT] },
+            removeLegacy = ::removeLegacyPlaybackQueueSnapshot,
+        )
 
     suspend fun setPlaybackQueueSnapshot(snapshot: PlaybackQueueSnapshot?) {
-        dataStore.edit { preferences ->
-            if (snapshot == null || snapshot.items.isEmpty()) {
-                preferences.remove(PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT)
-            } else {
-                preferences[PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT] = json.encodeToString(snapshot)
-            }
-        }
+        playbackQueueSnapshotStore.write(snapshot, removeLegacy = ::removeLegacyPlaybackQueueSnapshot)
+    }
+
+    /** Saves only the current item and position; false means the full queue must be saved instead. */
+    suspend fun setPlaybackQueuePosition(position: PlaybackQueuePosition): Boolean =
+        playbackQueueSnapshotStore.writePosition(position)
+
+    private suspend fun removeLegacyPlaybackQueueSnapshot() {
+        dataStore.edit { preferences -> preferences.remove(PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT) }
     }
 
     val artistDelimitersFlow: Flow<List<String>> =
@@ -915,6 +918,11 @@ constructor(
         return startupMirror.getString(KEY_LAUNCH_TAB, null)
     }
 
+    private fun readLastLibraryTabIndexSync(): Int = startupMirror.getInt(KEY_LAST_LIBRARY_TAB_INDEX, 0)
+
+    fun readLibraryNavigationModeSync(): String =
+        startupMirror.getString(KEY_LIBRARY_NAVIGATION_MODE, null) ?: LibraryNavigationMode.TAB_ROW
+
     suspend fun refreshStartupMirrorFromDataStore() {
         val preferences = dataStore.data.first()
         writeInitialSetupDoneMirror(preferences[PreferencesKeys.INITIAL_SETUP_DONE] ?: false)
@@ -923,6 +931,11 @@ constructor(
             .putBoolean(
                 KEY_LEGACY_FAVORITES_MIGRATION_DONE,
                 preferences[PreferencesKeys.LEGACY_FAVORITES_MIGRATION_DONE] ?: false,
+            )
+            .putInt(KEY_LAST_LIBRARY_TAB_INDEX, preferences[PreferencesKeys.LAST_LIBRARY_TAB_INDEX] ?: 0)
+            .putString(
+                KEY_LIBRARY_NAVIGATION_MODE,
+                preferences[PreferencesKeys.LIBRARY_NAVIGATION_MODE] ?: LibraryNavigationMode.TAB_ROW,
             )
             .apply()
     }
@@ -1111,9 +1124,11 @@ constructor(
             }
 
     suspend fun saveLastLibraryTabIndex(tabIndex: Int) {
+        if (readLastLibraryTabIndexSync() == tabIndex) return
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.LAST_LIBRARY_TAB_INDEX] = tabIndex
         }
+        startupMirror.edit().putInt(KEY_LAST_LIBRARY_TAB_INDEX, tabIndex).apply()
     }
 
     val lastStorageFilterFlow: Flow<StorageFilter> =
@@ -1140,6 +1155,8 @@ constructor(
         private const val STARTUP_MIRROR_PREFS = "orpheus_startup_mirror"
         private const val KEY_INITIAL_SETUP_DONE = "initial_setup_done"
         private const val KEY_LAUNCH_TAB = "launch_tab"
+        private const val KEY_LAST_LIBRARY_TAB_INDEX = "last_library_tab_index"
+        private const val KEY_LIBRARY_NAVIGATION_MODE = "library_navigation_mode"
         private const val KEY_LEGACY_FAVORITES_MIGRATION_DONE = "legacy_favorites_migration_done"
 
         val DEFAULT_ARTIST_DELIMITERS = listOf("/", ";", ",", "+", "&")
@@ -1191,6 +1208,7 @@ constructor(
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.LIBRARY_NAVIGATION_MODE] = mode
         }
+        startupMirror.edit().putString(KEY_LIBRARY_NAVIGATION_MODE, mode).apply()
     }
 
     val carouselStyleFlow: Flow<String> =

@@ -18,6 +18,8 @@ import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.graphics.drawable.toBitmap
+import androidx.glance.GlanceId
+import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.media3.common.C
@@ -44,6 +46,7 @@ import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.PlayerInfo
 import com.yuukifst.orpheus.data.model.PlaybackQueueItemSnapshot
 import com.yuukifst.orpheus.data.model.PlaybackQueueSnapshot
+import com.yuukifst.orpheus.data.preferences.PlaybackQueuePosition
 import com.yuukifst.orpheus.data.preferences.EqualizerPreferencesRepository
 import com.yuukifst.orpheus.data.preferences.ThemePreferencesRepository
 import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository
@@ -1410,17 +1413,44 @@ class MusicService : MediaLibraryService() {
 
     private suspend fun persistPlaybackSnapshot() {
         if (isRestoringPlaybackSnapshot) return
-        val snapshot = capturePlaybackSnapshot()
         runCatching {
+            val position = capturePlaybackPositionIfQueueUnchanged()
+            if (position != null && userPreferencesRepository.setPlaybackQueuePosition(position)) {
+                return
+            }
+            val (snapshot, timeline) = capturePlaybackSnapshot()
             userPreferencesRepository.setPlaybackQueueSnapshot(snapshot)
+            lastPersistedQueueTimeline = timeline
         }.onFailure { e ->
             Timber.tag(TAG).w(e, "Failed to persist playback snapshot")
         }
     }
 
-    private suspend fun capturePlaybackSnapshot(): PlaybackQueueSnapshot? =
+    // ExoPlayer publishes a new Timeline object on every playlist change, so the same object means the saved queue is current.
+    private var lastPersistedQueueTimeline: Timeline? = null
+
+    private suspend fun capturePlaybackPositionIfQueueUnchanged(): PlaybackQueuePosition? =
         withContext(Dispatchers.Main.immediate) {
-            capturePlaybackSnapshotFromPlayer(null)
+            val player = engine.masterPlayer
+            val mediaId = player.currentMediaItem?.mediaId
+            if (mediaId == null || player.currentTimeline !== lastPersistedQueueTimeline) {
+                return@withContext null
+            }
+            PlaybackQueuePosition(
+                currentMediaId = mediaId,
+                currentIndex = player.currentMediaItemIndex,
+                currentPositionMs = player.currentPosition.coerceAtLeast(0L),
+                playWhenReady = player.playWhenReady,
+                repeatMode = player.repeatMode
+                    .takeIf { it in Player.REPEAT_MODE_OFF..Player.REPEAT_MODE_ALL }
+                    ?: Player.REPEAT_MODE_OFF,
+                shuffleEnabled = isManualShuffleEnabled,
+            )
+        }
+
+    private suspend fun capturePlaybackSnapshot(): Pair<PlaybackQueueSnapshot?, Timeline> =
+        withContext(Dispatchers.Main.immediate) {
+            capturePlaybackSnapshotFromPlayer(null) to engine.masterPlayer.currentTimeline
         }
 
     private fun capturePlaybackSnapshotFromPlayer(
@@ -1674,15 +1704,34 @@ class MusicService : MediaLibraryService() {
     }
 
     private suspend fun processWidgetUpdateInternal() {
+        val widgets = placedGlanceWidgets()
+        if (widgets.isEmpty()) {
+            // buildPlayerInfo downloads artwork and builds a palette, which only widgets use.
+            lastWidgetPlayerInfo = null
+            return
+        }
         val playerInfo = buildPlayerInfo()
         val oldInfo = lastWidgetPlayerInfo
 
         val shouldUpdateWidgets = oldInfo == null || shouldUpdateWidget(oldInfo, playerInfo)
         if (shouldUpdateWidgets) {
             lastWidgetPlayerInfo = playerInfo
-            updateGlanceWidgets(playerInfo)
+            updateGlanceWidgets(playerInfo, widgets)
         }
     }
+
+    private suspend fun placedGlanceWidgets(): List<Pair<GlanceAppWidget, List<GlanceId>>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val glanceManager = GlanceAppWidgetManager(applicationContext)
+                listOf(OrpheusGlanceWidget(), BarWidget4x1(), ControlWidget4x2(), GridWidget2x2())
+                    .map { widget -> widget to glanceManager.getGlanceIds(widget.javaClass) }
+                    .filter { (_, ids) -> ids.isNotEmpty() }
+            }.getOrElse { error ->
+                Timber.tag(TAG).e(error, "Error listing widgets")
+                emptyList()
+            }
+        }
 
     private suspend fun buildPlayerInfo(): PlayerInfo {
         val player = engine.masterPlayer
@@ -2066,41 +2115,22 @@ class MusicService : MediaLibraryService() {
         return output.toByteArray().takeIf { it.isNotEmpty() }
     }
 
-    private suspend fun updateGlanceWidgets(playerInfo: PlayerInfo) = withContext(Dispatchers.IO) {
+    private suspend fun updateGlanceWidgets(
+        playerInfo: PlayerInfo,
+        widgets: List<Pair<GlanceAppWidget, List<GlanceId>>>,
+    ) = withContext(Dispatchers.IO) {
         try {
-            val glanceManager = GlanceAppWidgetManager(applicationContext)
             val widgetPlayerInfo = playerInfo.toWidgetTransportState()
-
-            val glanceIds = glanceManager.getGlanceIds(OrpheusGlanceWidget::class.java)
-            glanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                OrpheusGlanceWidget().update(applicationContext, id)
+            // PlayerInfoStateDefinition returns one DataStore for every widget id, so one write serves them all.
+            updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, widgets.first().second.first()) {
+                widgetPlayerInfo
             }
-
-            val barGlanceIds = glanceManager.getGlanceIds(BarWidget4x1::class.java)
-            barGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                BarWidget4x1().update(applicationContext, id)
+            widgets.forEach { (widget, ids) ->
+                ids.forEach { id -> widget.update(applicationContext, id) }
             }
-
-            val controlGlanceIds = glanceManager.getGlanceIds(ControlWidget4x2::class.java)
-            controlGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                ControlWidget4x2().update(applicationContext, id)
-            }
-
-            val gridGlanceIds = glanceManager.getGlanceIds(GridWidget2x2::class.java)
-            gridGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                GridWidget2x2().update(applicationContext, id)
-            }
-
-            if (glanceIds.isNotEmpty() || barGlanceIds.isNotEmpty() || controlGlanceIds.isNotEmpty() || gridGlanceIds.isNotEmpty()) {
-                Timber.tag(TAG)
-                    .d("Widgets updated: ${playerInfo.songTitle} (Original: ${glanceIds.size}, Bar: ${barGlanceIds.size}, Control: ${controlGlanceIds.size})")
-            } else {
-                Timber.tag(TAG).w("No widgets found to update")
-            }
+            Timber.tag(TAG).d(
+                "Widgets updated: ${playerInfo.songTitle} (${widgets.joinToString { (widget, ids) -> "${widget.javaClass.simpleName}: ${ids.size}" }})"
+            )
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error updating the widget")
         }
