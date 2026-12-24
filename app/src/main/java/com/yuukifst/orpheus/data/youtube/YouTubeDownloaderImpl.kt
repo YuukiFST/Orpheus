@@ -1,5 +1,7 @@
 package com.yuukifst.orpheus.data.youtube
 
+import com.yuukifst.orpheus.data.youtube.download.YouTubeAudioExtractRequests
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.downloader.Downloader
@@ -16,15 +18,20 @@ class YouTubeDownloaderImpl @Inject constructor(
     sharedClient: OkHttpClient,
 ) : Downloader() {
     private val client: OkHttpClient = sharedClient.newBuilder()
+        // The shared pool drops idle sockets after 30 s, so a tap after a pause paid two TLS handshakes.
+        .connectionPool(ConnectionPool(5, 5, TimeUnit.MINUTES))
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    private val requestScope = ThreadLocal.withInitial { YouTubeHttpScope.STREAM }
+    private val requestScope = ThreadLocal<YouTubeHttpScope?>()
     private val activeCalls = ConcurrentHashMap<okhttp3.Call, YouTubeHttpScope>()
 
     override fun execute(request: Request): Response {
+        if (requestScope.get() == YouTubeHttpScope.STREAM) {
+            YouTubeAudioExtractRequests.answerLocally(request)?.let { return it }
+        }
         val httpRequest = okhttp3.Request.Builder()
             .url(request.url())
             .method(request.httpMethod(), request.dataToSend()?.toRequestBody())
@@ -89,15 +96,22 @@ class YouTubeDownloaderImpl @Inject constructor(
         }
     }
 
+    /** Opens connections to both hosts a stream extract calls: the player API and www.youtube.com. */
     fun warmUpConnection() {
-        runCatching {
-            client.newCall(
-                okhttp3.Request.Builder()
-                    .url("https://www.youtube.com")
-                    .head()
-                    .build(),
-            ).execute().close()
+        WARM_UP_URLS.forEach { url ->
+            runCatching {
+                client.newCall(
+                    okhttp3.Request.Builder()
+                        .url(url)
+                        .head()
+                        .build(),
+                ).execute().close()
+            }
         }
+    }
+
+    private companion object {
+        val WARM_UP_URLS = listOf("https://youtubei.googleapis.com", "https://www.youtube.com")
     }
 }
 

@@ -1,3 +1,4 @@
+import com.yuukifst.orpheus.data.youtube.download.YouTubeAudioExtractRequests
 import com.yuukifst.orpheus.data.youtube.download.YouTubeAudioTransfer
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -12,11 +13,17 @@ import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 private const val FIXTURE_VIDEO_ID = "dQw4w9WgXcQ"
+private const val WARM_FIXTURE_VIDEO_ID = "jNQXAC9IVRw"
 
 private class BenchDownloader(private val client: OkHttpClient) : Downloader() {
+    val requests = AtomicInteger()
+
     override fun execute(request: Request): Response {
+        YouTubeAudioExtractRequests.answerLocally(request)?.let { return it }
+        requests.incrementAndGet()
         val httpRequest = okhttp3.Request.Builder()
             .url(request.url())
             .method(request.httpMethod(), request.dataToSend()?.toRequestBody())
@@ -32,12 +39,18 @@ private class BenchDownloader(private val client: OkHttpClient) : Downloader() {
     }
 }
 
-private fun extractFixtureStream(): AudioStream {
-    val info = StreamInfo.getInfo("https://www.youtube.com/watch?v=$FIXTURE_VIDEO_ID")
+private fun extractFixtureStream(videoId: String = FIXTURE_VIDEO_ID): AudioStream {
+    val info = StreamInfo.getInfo("https://www.youtube.com/watch?v=$videoId")
     val original = info.audioStreams.filter { it.audioTrackType == AudioTrackType.ORIGINAL }
         .ifEmpty { info.audioStreams }
     return original.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
-        ?: error("No M4A audio stream for $FIXTURE_VIDEO_ID")
+        ?: error("No M4A audio stream for $videoId")
+}
+
+private fun timeUs(block: () -> Unit): Long {
+    val start = System.nanoTime()
+    block()
+    return (System.nanoTime() - start) / 1_000
 }
 
 fun main() {
@@ -45,11 +58,13 @@ fun main() {
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
-    NewPipe.init(BenchDownloader(extractClient))
+    val downloader = BenchDownloader(extractClient)
+    NewPipe.init(downloader)
 
     val extractStart = System.nanoTime()
     val stream = extractFixtureStream()
     val extractUs = (System.nanoTime() - extractStart) / 1_000
+    val extractRequests = downloader.requests.get()
     val expectedBytes = stream.itagItem?.contentLength?.takeIf { it > 0 }
 
     val dir = Files.createTempDirectory("download-bench").toFile()
@@ -77,7 +92,11 @@ fun main() {
         check(expectedBytes == null || target.length() == expectedBytes) {
             "Downloaded ${target.length()} bytes, the stream reports $expectedBytes"
         }
-        println("""{"extract_us":$extractUs,"transfer_us":$transferUs,"bytes":${target.length()}}""")
+        val extractWarmUs = timeUs { extractFixtureStream(WARM_FIXTURE_VIDEO_ID) }
+        println(
+            """{"extract_us":$extractUs,"transfer_us":$transferUs,"bytes":${target.length()},""" +
+                """"extract_warm_us":$extractWarmUs,"extract_requests":$extractRequests}""",
+        )
     } finally {
         dir.deleteRecursively()
         downloadClient.dispatcher.executorService.shutdown()
