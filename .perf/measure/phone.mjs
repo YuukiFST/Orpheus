@@ -1,5 +1,5 @@
 // Drives a phone over adb and prints one JSON line of metrics for one scenario:
-//   node .perf/measure/phone.mjs <startup|library|sheet|idle|memory>
+//   node .perf/measure/phone.mjs <startup|library|play|youtube|navigate|sheet|idle|memory>
 // The phone must be unlocked, with music on it and the app already installed.
 // PERF_PACKAGE picks the build, so two builds installed side by side (-Porpheus.appIdSuffix) can be compared.
 import { execFileSync } from "node:child_process";
@@ -25,8 +25,19 @@ function match(text, pattern, what) {
 const [width, height] = match(shell("wm size"), /(\d+x\d+)\s*$/, "screen size").split("x").map(Number);
 const x = (share) => Math.round(width * share);
 const y = (share) => Math.round(height * share);
-const swipe = (x1, y1, x2, y2, ms) => shell(`input swipe ${x(x1)} ${y(y1)} ${x(x2)} ${y(y2)} ${ms}`);
-const tap = (px, py) => shell(`input tap ${px} ${py}`);
+function swipe(x1, y1, x2, y2, ms) {
+  requireFocus();
+  shell(`input swipe ${x(x1)} ${y(y1)} ${x(x2)} ${y(y2)} ${ms}`);
+}
+// A notification shade or another app on top would take the touch, so nothing is sent unless the app has focus.
+function requireFocus() {
+  const focus = shell("dumpsys window 2>/dev/null | grep mCurrentFocus; true");
+  if (!focus.includes(`${PACKAGE}/`)) throw new Error(`the app is not in front: ${focus.trim()}`);
+}
+function tap(px, py) {
+  requireFocus();
+  shell(`input tap ${px} ${py}`);
+}
 
 const ticksPerSecond = Number(shell("getconf CLK_TCK"));
 const pid = () => match(shell(`pidof ${PACKAGE}`), /^(\d+)/, "app process");
@@ -84,9 +95,10 @@ const prefixed = (prefix, values) =>
   Object.fromEntries(Object.entries(values).map(([key, value]) => [`${prefix}_${key}`, value]));
 
 function nodeCenter(description) {
+  const exact = /^\^.*\$$/.test(description);
   shell("uiautomator dump /data/local/tmp/orpheus-ui.xml");
   const xml = shell("cat /data/local/tmp/orpheus-ui.xml");
-  const node = xml.match(new RegExp(`<node[^>]*(?:content-desc|text)="[^"]*(?:${description})[^"]*"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, "i"));
+  const node = xml.match(new RegExp(`<node[^>]*(?:content-desc|text)="${exact ? description.slice(1, -1) : `[^"]*(?:${description})[^"]*`}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, "i"));
   if (!node) return null;
   const [left, top, right, bottom] = node.slice(1).map(Number);
   return [Math.round((left + right) / 2), Math.round((top + bottom) / 2)];
@@ -104,6 +116,31 @@ function waitForPlaying(expected) {
     sleep(300);
   }
   throw new Error(`playback never became ${expected ? "playing" : "paused"}: ${playbackState()}`);
+}
+
+const median = (values) => [...values].sort((a, b) => a - b)[values.length >> 1];
+
+// Tap until the media session reports the new song playing. Both ends read the phone's boot clock; the start
+// includes the ~50 ms `input` needs to inject the tap, the same for every build.
+function tapToPlayingUs(px, py) {
+  requireFocus();
+  const out = shell(`
+    session() { dumpsys media_session | grep -A16 "package=${PACKAGE}\$" | grep -E "^ +state=|description="; }
+    before=$(session | grep -o "description=.*")
+    start=$(cut -d" " -f1 /proc/uptime)
+    input tap ${px} ${py}
+    i=0
+    while [ $i -lt 1200 ]; do
+      now=$(session)
+      case "$now" in *PLAYING*) [ "$(echo "$now" | grep -o "description=.*")" != "$before" ] && break;; esac
+      i=$((i+1))
+    done
+    echo "start=$start $now"`);
+  const start = Number(match(out, /start=([\d.]+)/, "tap time")) * 1000;
+  const [, position, updated] = out.match(/PLAYING\(3\), position=(\d+),.*?updated=(\d+)/) ?? [];
+  if (!updated) throw new Error(`the tapped song never played:
+${out}`);
+  return Math.round(Number(updated) - Number(position) - start) * 1000;
 }
 
 // Muted for the whole run, volume restored at the end.
@@ -157,6 +194,58 @@ const scenarios = {
       for (let i = 0; i < 4; i++) swipe(0.1, 0.5, 0.9, 0.5, 150), sleep(700);
     });
     return { ...prefixed("fling", fling), ...prefixed("tabs", tabs) };
+  },
+
+  play() {
+    return withMutedPlayback(() => {
+      const rows = [0.45, 0.62, 0.37, 0.54, 0.45, 0.62, 0.37];
+      return { local_start_us: median(rows.map((row) => (sleep(2_500), tapToPlayingUs(x(0.4), y(row))))) };
+    });
+  },
+
+  youtube() {
+    return withMutedPlayback(() => {
+      shell("input keyevent MEDIA_PAUSE");
+      tap(...nodeCenter("^Search$"));
+      sleep(2_000);
+      tap(...nodeCenter("Search YouTube"));
+      sleep(1_000);
+      requireFocus();
+      shell("input text 'big%sbuck%sbunny'; input keyevent ENTER; sleep 6; input keyevent BACK");
+      sleep(1_500);
+      const [first, second, third] = [0.215, 0.335, 0.455].map((row) => {
+        const us = tapToPlayingUs(x(0.5), y(row));
+        sleep(4_000);
+        return us;
+      });
+      return { top_result_us: first, second_result_us: second, third_result_us: third };
+    });
+  },
+
+  navigate() {
+    coldLaunch();
+    sleep(SETTLE_MS);
+    openSongsTab();
+    const openAndBack = () => {
+      const row = [x(0.4), y(0.54)];
+      for (let i = 0; i < 4; i++) {
+        tap(...row);
+        sleep(900);
+        shell("input keyevent BACK");
+        sleep(900);
+      }
+    };
+    swipe(0.9, 0.5, 0.1, 0.5, 150);
+    sleep(1_500);
+    const album = measureFrames(openAndBack);
+    swipe(0.9, 0.5, 0.1, 0.5, 150);
+    sleep(1_500);
+    const artist = measureFrames(openAndBack);
+    const bar = ["Search", "Downloads", "Library"].map((tab) => nodeCenter(`^${tab}$`));
+    const tabs = measureFrames(() => {
+      for (let i = 0; i < 3; i++) for (const tab of bar) tap(...tab), sleep(700);
+    });
+    return { ...prefixed("album", album), ...prefixed("artist", artist), ...prefixed("tabs", tabs) };
   },
 
   sheet() {
