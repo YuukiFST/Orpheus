@@ -77,8 +77,8 @@ class BaselineProfileGenerator {
     private fun MacrobenchmarkScope.browseLibrary() {
         click("Offline")
         scrollDownAndUp()
-        repeat(2) { // Albums, then Artists
-            swipe(0.9f, 0.5f, 0.1f, 0.5f, steps = 12)
+        listOf("Albums", "Artists").forEach { tab ->
+            click(tab)
             scrollDownAndUp()
             openRow()
             scrollDownAndUp()
