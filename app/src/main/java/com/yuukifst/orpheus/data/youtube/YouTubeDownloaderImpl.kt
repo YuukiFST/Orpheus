@@ -30,8 +30,12 @@ class YouTubeDownloaderImpl @Inject constructor(
 
     override fun execute(request: Request): Response {
         if (requestScope.get() == YouTubeHttpScope.STREAM) {
-            YouTubeAudioExtractRequests.answerLocally(request)?.let { return it }
+            return YouTubeAudioExtractRequests.execute(request, ::executeOverNetwork)
         }
+        return executeOverNetwork(request)
+    }
+
+    private fun executeOverNetwork(request: Request): Response {
         val httpRequest = okhttp3.Request.Builder()
             .url(request.url())
             .method(request.httpMethod(), request.dataToSend()?.toRequestBody())
@@ -96,22 +100,24 @@ class YouTubeDownloaderImpl @Inject constructor(
         }
     }
 
-    /** Opens connections to both hosts a stream extract calls: the player API and www.youtube.com. */
+    /** Opens connections, all at once, to the hosts search, suggestions and a stream extract call. */
     fun warmUpConnection() {
         WARM_UP_URLS.forEach { url ->
-            runCatching {
-                client.newCall(
-                    okhttp3.Request.Builder()
-                        .url(url)
-                        .head()
-                        .build(),
-                ).execute().close()
-            }
+            client.newCall(okhttp3.Request.Builder().url(url).head().build()).enqueue(
+                object : okhttp3.Callback {
+                    override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) = response.close()
+                    override fun onFailure(call: okhttp3.Call, e: java.io.IOException) = Unit
+                },
+            )
         }
     }
 
     private companion object {
-        val WARM_UP_URLS = listOf("https://youtubei.googleapis.com", "https://www.youtube.com")
+        val WARM_UP_URLS = listOf(
+            "https://youtubei.googleapis.com",
+            "https://www.youtube.com",
+            "https://suggestqueries-clients6.youtube.com",
+        )
     }
 }
 

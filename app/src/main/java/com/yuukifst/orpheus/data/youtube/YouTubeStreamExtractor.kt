@@ -3,6 +3,7 @@ package com.yuukifst.orpheus.data.youtube
 import android.util.LruCache
 import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository
 import com.yuukifst.orpheus.data.preferences.YouTubeAudioQuality
+import com.yuukifst.orpheus.data.youtube.download.YouTubeAudioExtractRequests
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +92,7 @@ class YouTubeStreamExtractor @Inject constructor(
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
+            YouTubeAudioExtractRequests.forgetVisitorData()
             kotlinx.coroutines.delay(250)
             extract()
         }
@@ -98,10 +100,10 @@ class YouTubeStreamExtractor @Inject constructor(
 
     suspend fun prefetchBestAudio(videoId: String): Boolean {
         if (videoId.isBlank()) return false
-        if (isCached(videoId)) return true
         return runCatching { extractBestAudio(videoId) }
             .onFailure { error ->
                 if (error is CancellationException) throw error
+                YouTubeAudioExtractRequests.forgetVisitorData()
                 Timber.tag("YouTubeStreamExtractor").w("Prefetch failed for %s", videoId)
             }
             .isSuccess
@@ -111,13 +113,6 @@ class YouTubeStreamExtractor @Inject constructor(
         YouTubeAudioQuality.entries.forEach { quality ->
             streamCache.remove(streamCacheKey(videoId, quality))
             streamCache.remove(downloadCacheKey(videoId, quality))
-        }
-    }
-
-    internal fun isCached(videoId: String): Boolean {
-        val now = System.currentTimeMillis()
-        return YouTubeAudioQuality.entries.any { quality ->
-            streamCache.get(streamCacheKey(videoId, quality))?.isValid(now) == true
         }
     }
 
@@ -131,15 +126,9 @@ class YouTubeStreamExtractor @Inject constructor(
         val download: YouTubeStreamResult?,
     )
 
-    private data class CachedStreamResult(
-        val result: YouTubeStreamResult,
-        val cachedAtMs: Long,
-    ) {
-        fun isValid(now: Long): Boolean = now - cachedAtMs < STREAM_CACHE_TTL_MS
-    }
-
-    internal companion object {
-        private const val STREAM_CACHE_TTL_MS = 2 * 60 * 60 * 1000L
+    private class CachedStreamResult(val result: YouTubeStreamResult, cachedAtMs: Long) {
+        private val validUntilMs = youtubeStreamValidUntilMs(result.streamUrl, cachedAtMs)
+        fun isValid(now: Long): Boolean = now < validUntilMs
     }
 }
 
@@ -149,6 +138,20 @@ private fun AudioStream.toStreamResult() = YouTubeStreamResult(
     formatId = id.orEmpty(),
     contentLength = itagItem?.contentLength?.takeIf { it > 0 },
 )
+
+private const val STREAM_CACHE_FALLBACK_TTL_MS = 2 * 60 * 60 * 1000L
+
+// A track that starts just before the margin still finishes on the same URL.
+private const val STREAM_EXPIRY_MARGIN_MS = 30 * 60 * 1000L
+
+private val STREAM_EXPIRE_PARAM = Regex("[?&]expire=([0-9]+)")
+
+/** Stream URLs carry their expiry (about 6 h after the extract) as `expire`, in epoch seconds. */
+internal fun youtubeStreamValidUntilMs(streamUrl: String, cachedAtMs: Long): Long {
+    val expireMs = STREAM_EXPIRE_PARAM.find(streamUrl)?.groupValues?.get(1)?.toLongOrNull()?.times(1000)
+        ?: return cachedAtMs + STREAM_CACHE_FALLBACK_TTL_MS
+    return expireMs - STREAM_EXPIRY_MARGIN_MS
+}
 
 internal fun streamCacheKey(videoId: String, quality: YouTubeAudioQuality): String =
     "${videoId.trim()}:${quality.name}"

@@ -21,8 +21,9 @@ private const val WARM_FIXTURE_VIDEO_ID = "jNQXAC9IVRw"
 private class BenchDownloader(private val client: OkHttpClient) : Downloader() {
     val requests = AtomicInteger()
 
-    override fun execute(request: Request): Response {
-        YouTubeAudioExtractRequests.answerLocally(request)?.let { return it }
+    override fun execute(request: Request): Response = YouTubeAudioExtractRequests.execute(request, ::send)
+
+    private fun send(request: Request): Response {
         requests.incrementAndGet()
         val httpRequest = okhttp3.Request.Builder()
             .url(request.url())

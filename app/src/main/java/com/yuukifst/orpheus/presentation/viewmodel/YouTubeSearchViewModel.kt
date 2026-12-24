@@ -107,6 +107,9 @@ class YouTubeSearchViewModel @Inject constructor(
         const val SEARCH_DEBOUNCE_CACHED_MS = 0L
         const val SUGGESTION_DEBOUNCE_MS = 150L
         const val MIN_QUERY_LENGTH = 2
+        const val PREFETCH_RESULT_COUNT = 3
+        // Results that stay up this long are being read, not typed past; only then the next rows are prefetched.
+        const val PREFETCH_MORE_RESULTS_AFTER_MS = 1_000L
     }
 
     init {
@@ -254,9 +257,7 @@ class YouTubeSearchViewModel @Inject constructor(
     }
 
     fun warmUpConnection() {
-        viewModelScope.launch(Dispatchers.IO) {
-            searchRepository.warmUpConnection()
-        }
+        searchRepository.warmUpConnection()
     }
 
     private suspend fun executeSearch(trimmed: String, saveHistory: Boolean) {
@@ -273,7 +274,7 @@ class YouTubeSearchViewModel @Inject constructor(
                     suggestions = emptyList(),
                 )
             }
-            prefetchTopResult(cached)
+            prefetchTopResults(cached)
             if (saveHistory) {
                 persistSearchHistory(trimmed)
             }
@@ -296,7 +297,7 @@ class YouTubeSearchViewModel @Inject constructor(
                 val firstId = results.firstOrNull()?.videoId
                 if (firstId != null && firstId != prefetchedVideoId) {
                     prefetchedVideoId = firstId
-                    prefetchTopResult(results)
+                    prefetchTopResults(results)
                 }
             }
             if (requestId != latestSearchRequestId.get()) return
@@ -326,11 +327,14 @@ class YouTubeSearchViewModel @Inject constructor(
         }
     }
 
-    private fun prefetchTopResult(results: List<YouTubeTrack>) {
-        val videoId = results.firstOrNull()?.videoId ?: return
+    private fun prefetchTopResults(results: List<YouTubeTrack>) {
         prefetchJob?.cancel()
+        val videoIds = results.take(PREFETCH_RESULT_COUNT).map { it.videoId }
+        if (videoIds.isEmpty()) return
         prefetchJob = viewModelScope.launch(Dispatchers.IO) {
-            streamExtractor.prefetchBestAudio(videoId)
+            streamExtractor.prefetchBestAudio(videoIds.first())
+            delay(PREFETCH_MORE_RESULTS_AFTER_MS)
+            videoIds.drop(1).forEach { streamExtractor.prefetchBestAudio(it) }
         }
     }
 
