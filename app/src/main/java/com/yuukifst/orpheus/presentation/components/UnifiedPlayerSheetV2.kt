@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatorMutex
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -27,11 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -64,7 +65,6 @@ import com.yuukifst.orpheus.presentation.components.MiniPlayerVisibilityPolicy
 import com.yuukifst.orpheus.presentation.components.scoped.rememberFullPlayerCompositionPolicy
 import com.yuukifst.orpheus.presentation.components.scoped.rememberFullPlayerVisualState
 import com.yuukifst.orpheus.presentation.components.scoped.rememberMiniPlayerDismissGestureHandler
-import com.yuukifst.orpheus.presentation.components.scoped.rememberPrewarmFullPlayer
 import com.yuukifst.orpheus.presentation.components.scoped.rememberQueueSheetState
 import com.yuukifst.orpheus.presentation.components.scoped.rememberSheetActionHandlers
 import com.yuukifst.orpheus.presentation.components.scoped.rememberSheetBackAndDragState
@@ -230,10 +230,6 @@ fun UnifiedPlayerSheetV2(
     }
 
     val playerContentExpansionFraction = playerViewModel.playerContentExpansionFraction
-    val prewarmFullPlayer = rememberPrewarmFullPlayer(
-        currentSongId = playerSheetShell.currentSong?.id,
-        sheetExpansionFraction = playerContentExpansionFraction,
-    )
     val visualOvershootScaleY = remember { Animatable(1f) }
     val initialFullPlayerOffsetY = remember(density) { with(density) { 24.dp.toPx() } }
     val sheetAnimationSpec = remember {
@@ -293,13 +289,13 @@ fun UnifiedPlayerSheetV2(
     )
     val shouldRenderFullPlayer = fullPlayerCompositionPolicy.shouldRenderFullPlayer
 
-    val isSliderVisible by remember(playerContentExpansionFraction) {
-        derivedStateOf { playerContentExpansionFraction.value > 0.01f }
+    // Watched in an effect, not read here: a read in this body recomposed the whole sheet on every open and close.
+    val latestShouldRenderFullPlayer by rememberUpdatedState(shouldRenderFullPlayer)
+    LaunchedEffect(playerContentExpansionFraction) {
+        snapshotFlow { latestShouldRenderFullPlayer && playerContentExpansionFraction.value > 0.01f }
+            .collect { isSliderMounted -> playerViewModel.setSliderUiMounted(isSliderMounted) }
     }
-    val isSliderMounted = shouldRenderFullPlayer && isSliderVisible
-
-    DisposableEffect(isSliderMounted) {
-        playerViewModel.setSliderUiMounted(isSliderMounted)
+    DisposableEffect(Unit) {
         onDispose { playerViewModel.setSliderUiMounted(false) }
     }
 
@@ -469,16 +465,12 @@ fun UnifiedPlayerSheetV2(
         themedAlbumArtUri = themedAlbumArtUri,
         preparingSongId = preparingSongId,
         suppressPreparingIndicator = suppressPreparingIndicator,
-        systemColorScheme = MaterialTheme.colorScheme
+        systemColorScheme = MaterialTheme.colorScheme,
+        isFullPlayerVisible = { playerContentExpansionFraction.value > 0.01f },
     )
-    val albumColorScheme = sheetThemeState.albumColorScheme
-    val miniPlayerScheme = sheetThemeState.miniPlayerScheme
     val isPreparingPlayback = sheetThemeState.isPreparingPlayback
-    val miniReadyAlpha = sheetThemeState.miniReadyAlpha
-    val miniAppearScale = sheetThemeState.miniAppearScale
-    val playerAreaBackground = sheetThemeState.playerAreaBackground
     val isDragging = sheetBackAndDragState.isDragging
-    val visualCardShadowElevation by remember(showQueueSheet, miniReadyAlpha, isDragging) {
+    val visualCardShadowElevation by remember(showQueueSheet, sheetThemeState, isDragging) {
         derivedStateOf {
             if (
                 showQueueSheet ||
@@ -488,7 +480,7 @@ fun UnifiedPlayerSheetV2(
             ) {
                 0.dp
             } else {
-                (3f * miniReadyAlpha).dp
+                (3f * sheetThemeState.miniReadyAlpha).dp
             }
         }
     }
@@ -556,9 +548,10 @@ fun UnifiedPlayerSheetV2(
                             .fillMaxWidth()
                             .graphicsLayer {
                                 translationX = offsetAnimatable.value
+                                val miniAppearScale = sheetThemeState.miniAppearScale
                                 scaleX = miniAppearScale
                                 scaleY = visualOvershootScaleY.value * miniAppearScale
-                                alpha = miniReadyAlpha
+                                alpha = sheetThemeState.miniReadyAlpha
                                 transformOrigin = TransformOrigin(0.5f, 1f)
                             }
                             .layout { measurable, constraints ->
@@ -583,15 +576,21 @@ fun UnifiedPlayerSheetV2(
                                     placeable.placeRelative(startPaddingPx, 0)
                                 }
                             }
-                            .shadow(
-                                elevation = visualCardShadowElevation,
-                                shape = sheetInteractionState.playerShadowShape,
-                                clip = false
-                            )
-                            .background(
-                                color = playerAreaBackground,
+                            // Modifier.shadow as a layer block: the elevation flips at the start and end of every
+                            // open and close, and a layer read redraws where a composition read rebuilt the sheet.
+                            .graphicsLayer {
+                                shadowElevation = visualCardShadowElevation.toPx()
                                 shape = sheetInteractionState.playerShadowShape
-                            )
+                                clip = false
+                            }
+                            // Same fill as background(color, shape), read in draw so a color change redraws instead of recomposing the sheet.
+                            .drawBehind {
+                                drawOutline(
+                                    outline = sheetInteractionState.playerShadowShape
+                                        .createOutline(size, layoutDirection, this),
+                                    color = sheetThemeState.playerAreaBackground
+                                )
+                            }
                             .clip(sheetInteractionState.playerShadowShape)
                             .layout { measurable, constraints ->
                                 val targetContentHeightPx = containerHeight.roundToPx()
@@ -626,10 +625,12 @@ fun UnifiedPlayerSheetV2(
                     ) {
                         UnifiedPlayerMiniAndFullLayers(
                             currentSong = playerSheetShell.currentSong,
-                            miniPlayerScheme = miniPlayerScheme,
+                            miniPlayerSchemeProvider = { sheetThemeState.miniPlayerScheme },
                             isPreparingPlayback = isPreparingPlayback,
                             playerContentExpansionFraction = playerContentExpansionFraction,
-                            albumColorScheme = albumColorScheme,
+                            albumColorSchemeProvider = { sheetThemeState.albumColorScheme },
+                            horizontalPaddingStartPxProvider = currentHorizontalPaddingStartPxProvider,
+                            horizontalPaddingEndPxProvider = currentHorizontalPaddingEndPxProvider,
                             bottomSheetOpenFraction = bottomSheetOpenFraction,
                             fullPlayerVisualState = fullPlayerVisualState,
                             containerHeight = containerHeight,
@@ -650,22 +651,6 @@ fun UnifiedPlayerSheetV2(
                     }
                 }
 
-                UnifiedPlayerPrewarmLayer(
-                    prewarmFullPlayer = prewarmFullPlayer && !shouldRenderFullPlayer,
-                    currentSong = playerSheetShell.currentSong,
-                    containerHeight = containerHeight,
-                    albumColorScheme = albumColorScheme,
-                    currentQueueSourceName = currentQueueSourceName,
-                    carouselStyle = carouselStyle,
-                    fullPlayerLoadingTweaks = fullPlayerLoadingTweaks,
-                    playerViewModel = playerViewModel,
-                    currentPositionProvider = positionToDisplayProvider,
-                    isFavorite = isFavorite,
-                    onShowQueueClicked = sheetActionHandlers.openQueueSheet,
-                    onQueueDragStart = sheetActionHandlers.beginQueueDrag,
-                    onQueueDrag = sheetActionHandlers.dragQueueBy,
-                    onQueueRelease = sheetActionHandlers.endQueueDrag
-                )
             }
 
             BackHandler(enabled = isQueueVisible && !internalIsKeyboardVisible) {
@@ -677,7 +662,7 @@ fun UnifiedPlayerSheetV2(
                 keepQueueSheetWarm = currentSheetContentState == PlayerSheetState.EXPANDED &&
                     !internalIsKeyboardVisible,
                 isQueueTelemetryActive = isQueueTelemetryActive,
-                albumColorScheme = albumColorScheme,
+                albumColorScheme = sheetThemeState.albumColorScheme,
                 queueScrimAlpha = queueScrimAlpha,
                 showQueueSheet = showQueueSheet,
                 queueSheetOffset = queueSheetOffset,

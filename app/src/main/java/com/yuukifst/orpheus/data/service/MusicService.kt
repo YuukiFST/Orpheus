@@ -1227,7 +1227,10 @@ class MusicService : MediaLibraryService() {
         val useAlbumGain = replayGainUseAlbumGain
 
         if (!engine.isTransitionRunning()) {
-            lastAppliedReplayGainVolume?.let { setPlayerVolume(engine.masterPlayer, it) }
+            // The next track's gain is prefetched; applying it now keeps its first notes off the previous track's gain.
+            val cachedVolume = replayGainManager.getCachedReplayGain(filePath)
+                ?.let { replayGainManager.getVolumeMultiplier(it, useAlbumGain = useAlbumGain) }
+            (cachedVolume ?: lastAppliedReplayGainVolume)?.let { setPlayerVolume(engine.masterPlayer, it) }
         }
 
         replayGainJob = serviceScope.launch {

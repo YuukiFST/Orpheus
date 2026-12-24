@@ -121,7 +121,6 @@ import com.yuukifst.orpheus.utils.ValidatedLyricsImport
 import com.yuukifst.orpheus.utils.formatDuration
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.Locale
@@ -919,6 +918,7 @@ private fun FullPlayerAlbumCoverSection(
                     },
                 albumArtQuality = albumArtQuality,
                 playerViewModel = playerViewModel,
+                isVisibleProvider = { expansionFractionProvider() > 0.01f },
             )
         }
     }
@@ -1764,16 +1764,10 @@ private fun DelayedContent(
         }
 
         if (switchOnDragRelease) {
-            if (isSheetDragGestureActive) {
-                return@LaunchedEffect
-            }
-
-            if (isExpandedOverride) {
+            // Once composed, the content stays composed while collapsed: closing the gate disposed it at the
+            // end of every close and rebuilt it on the first frame of every open.
+            if (!isSheetDragGestureActive && isExpandedOverride) {
                 isDelayGateOpen = true
-            } else {
-                snapshotFlow { expansionFractionProvider().coerceIn(0f, 1f) }
-                    .first { fraction -> fraction <= 0.001f }
-                isDelayGateOpen = false
             }
             return@LaunchedEffect
         }

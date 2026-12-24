@@ -42,6 +42,7 @@ fun AlbumCarouselSection(
     carouselStyle: String = CarouselStyle.NO_PEEK,
     albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM,
     playerViewModel: PlayerViewModel? = null,
+    isVisibleProvider: () -> Boolean = { true },
 ) {
     if (queue.isEmpty()) return
 
@@ -106,7 +107,8 @@ fun AlbumCarouselSection(
                               currentSong.id == lastSettledSongId &&
                               requestedTargetIndex == null
 
-            if (isShiftOnly) {
+            // A collapsed player jumps to the new song; animating a carousel nobody sees costs frames on every skip.
+            if (isShiftOnly || (requestedTargetIndex == null && !isVisibleProvider())) {
                 carouselState.pagerState.scrollToPage(effectiveTargetIndex)
             } else {
                 if (requestedTargetIndex != null) {

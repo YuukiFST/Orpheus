@@ -19,9 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.lerp
@@ -41,10 +40,12 @@ import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 @Composable
 internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     currentSong: Song?,
-    miniPlayerScheme: ColorScheme?,
+    miniPlayerSchemeProvider: () -> ColorScheme,
     isPreparingPlayback: Boolean,
     playerContentExpansionFraction: Animatable<Float, AnimationVector1D>,
-    albumColorScheme: ColorScheme,
+    albumColorSchemeProvider: () -> ColorScheme,
+    horizontalPaddingStartPxProvider: () -> Float,
+    horizontalPaddingEndPxProvider: () -> Float,
     bottomSheetOpenFraction: Float,
     fullPlayerVisualState: FullPlayerVisualState,
     containerHeight: Dp,
@@ -65,46 +66,44 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     val playerControls by playerViewModel.stablePlayerControlsSlice.collectAsStateWithLifecycle()
     val infrequentPlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     currentSong?.let { currentSongNonNull ->
-        miniPlayerScheme?.let { readyScheme ->
-            CompositionLocalProvider(
-                LocalMaterialTheme provides readyScheme
+        CompositionLocalProvider(
+            LocalMaterialTheme provides miniPlayerSchemeProvider()
+        ) {
+            val miniPlayerZIndex by remember {
+                derivedStateOf {
+                    if (playerContentExpansionFraction.value < 0.5f) 1f else 0f
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .graphicsLayer {
+                        alpha = (1f - playerContentExpansionFraction.value * 2f)
+                            .coerceIn(0f, 1f)
+                    }
+                    .zIndex(miniPlayerZIndex)
             ) {
-                val miniPlayerZIndex by remember {
-                    derivedStateOf {
-                        if (playerContentExpansionFraction.value < 0.5f) 1f else 0f
-                    }
+                val isMiniPlayerVisible by remember {
+                    derivedStateOf { playerContentExpansionFraction.value < 0.01f }
                 }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(MiniPlayerHeight)
-                        .graphicsLayer {
-                            alpha = (1f - playerContentExpansionFraction.value * 2f)
-                                .coerceIn(0f, 1f)
-                        }
-                        .zIndex(miniPlayerZIndex)
-                ) {
-                    val isMiniPlayerVisible by remember {
-                        derivedStateOf { playerContentExpansionFraction.value < 0.01f }
-                    }
-                    MiniPlayerContentInternal(
-                        song = currentSongNonNull,
-                        isPlaying = playerControls.isPlaying,
-                        isPreparingPlayback = isPreparingPlayback,
-                        onPlayPause = { playerViewModel.playPause() },
-                        onPrevious = { playerViewModel.previousSong() },
-                        onNext = { playerViewModel.nextSong() },
-                        canScroll = isMiniPlayerVisible && playerControls.isPlaying,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                MiniPlayerContentInternal(
+                    song = currentSongNonNull,
+                    isPlaying = playerControls.isPlaying,
+                    isPreparingPlayback = isPreparingPlayback,
+                    onPlayPause = { playerViewModel.playPause() },
+                    onPrevious = { playerViewModel.previousSong() },
+                    onNext = { playerViewModel.nextSong() },
+                    canScroll = isMiniPlayerVisible && playerControls.isPlaying,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
 
         if (shouldRenderFullPlayer) {
             CompositionLocalProvider(
-                LocalMaterialTheme provides albumColorScheme
+                LocalMaterialTheme provides albumColorSchemeProvider()
             ) {
                 val fullPlayerScale by remember(bottomSheetOpenFraction) {
                     derivedStateOf { lerp(1f, 0.972f, bottomSheetOpenFraction) }
@@ -132,7 +131,19 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
 
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        // Measured at the sheet's full width while the card's side padding animates, so the
+                        // full player is not re-measured, and its BoxWithConstraints recomposed, every frame.
+                        .layout { measurable, constraints ->
+                            val startPx = horizontalPaddingStartPxProvider().toInt().coerceAtLeast(0)
+                            val endPx = horizontalPaddingEndPxProvider().toInt().coerceAtLeast(0)
+                            val fullWidth = constraints.maxWidth + startPx + endPx
+                            val placeable = measurable.measure(
+                                constraints.copy(minWidth = fullWidth, maxWidth = fullWidth)
+                            )
+                            layout(constraints.maxWidth, placeable.height) {
+                                placeable.placeRelative(-startPx, 0)
+                            }
+                        }
                         .requiredHeight(containerHeight)
                         .graphicsLayer {
                             alpha = fullPlayerVisualState.contentAlpha
@@ -219,96 +230,6 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         onFavoriteToggle = onFavoriteToggle
                     )
                 }
-            }
-        }
-    }
-}
-
-@OptIn(UnstableApi::class)
-@Composable
-internal fun UnifiedPlayerPrewarmLayer(
-    prewarmFullPlayer: Boolean,
-    currentSong: Song?,
-    containerHeight: Dp,
-    albumColorScheme: ColorScheme,
-    currentQueueSourceName: String,
-    carouselStyle: String,
-    fullPlayerLoadingTweaks: FullPlayerLoadingTweaks,
-    playerViewModel: PlayerViewModel,
-    currentPositionProvider: () -> Long,
-    isFavorite: Boolean,
-    onShowQueueClicked: () -> Unit,
-    onQueueDragStart: () -> Unit,
-    onQueueDrag: (Float) -> Unit,
-    onQueueRelease: (Float, Float) -> Unit
-) {
-    val playerControls by playerViewModel.stablePlayerControlsSlice.collectAsStateWithLifecycle()
-    val infrequentPlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-    if (prewarmFullPlayer && currentSong != null) {
-        val currentPlaybackQueue by playerViewModel.queueFlow
-            .collectAsStateWithLifecycle()
-        CompositionLocalProvider(
-            LocalMaterialTheme provides albumColorScheme
-        ) {
-            Box(
-                modifier = Modifier
-                    .height(containerHeight)
-                    .fillMaxWidth()
-                    .alpha(0f)
-                    .clipToBounds()
-            ) {
-                val latestInfrequentPlayerState = rememberUpdatedState(infrequentPlayerState)
-                val latestIsFavorite = rememberUpdatedState(isFavorite)
-                val isPlayingProvider = remember { { latestInfrequentPlayerState.value.isPlaying } }
-                val playWhenReadyProvider = remember { { latestInfrequentPlayerState.value.playWhenReady } }
-                val repeatModeProvider = remember { { latestInfrequentPlayerState.value.repeatMode } }
-                val isShuffleEnabledProvider = remember { { latestInfrequentPlayerState.value.isShuffleEnabled } }
-                val totalDurationProvider = remember { { latestInfrequentPlayerState.value.totalDuration } }
-                val lyricsProvider = remember { { latestInfrequentPlayerState.value.lyrics } }
-                val isFavoriteProvider = remember { { latestIsFavorite.value } }
-                val onPlayPause = remember(playerViewModel) { playerViewModel::playPause }
-                val onSeek = remember(playerViewModel) { playerViewModel::seekTo }
-                val onNext = remember(playerViewModel) { playerViewModel::nextSong }
-                val onPrevious = remember(playerViewModel) { playerViewModel::previousSong }
-                val onShuffleToggle = remember(playerViewModel) { { playerViewModel.toggleShuffle() } }
-                val onRepeatToggle = remember(playerViewModel) { playerViewModel::cycleRepeatMode }
-                val onFavoriteToggle = remember(playerViewModel) { playerViewModel::toggleFavorite }
-
-                FullPlayerContent(
-                    currentSong = currentSong,
-                    currentPlaybackQueue = currentPlaybackQueue,
-                    currentQueueSourceName = currentQueueSourceName,
-                    currentMediaItemIndex = playerControls.currentMediaItemIndex,
-                    isShuffleEnabled = playerControls.isShuffleEnabled,
-                    shuffleTransitionInProgress = playerControls.isShuffleTransitionInProgress,
-                    repeatMode = playerControls.repeatMode,
-                    allowRealtimeUpdates = false,
-                    expansionFractionProvider = { 1f },
-                    currentSheetState = PlayerSheetState.EXPANDED,
-                    carouselStyle = carouselStyle,
-                    loadingTweaks = fullPlayerLoadingTweaks,
-                    playerViewModel = playerViewModel,
-                    currentPositionProvider = currentPositionProvider,
-                    isPlayingProvider = isPlayingProvider,
-                    playWhenReadyProvider = playWhenReadyProvider,
-                    repeatModeProvider = repeatModeProvider,
-                    isShuffleEnabledProvider = isShuffleEnabledProvider,
-                    totalDurationProvider = totalDurationProvider,
-                    lyricsProvider = lyricsProvider,
-                    isFavoriteProvider = isFavoriteProvider,
-                    onShowQueueClicked = onShowQueueClicked,
-                    onQueueDragStart = onQueueDragStart,
-                    onQueueDrag = onQueueDrag,
-                    onQueueRelease = onQueueRelease,
-                    onPlayPause = onPlayPause,
-                    onSeek = onSeek,
-                    onNext = onNext,
-                    onPrevious = onPrevious,
-                    onCollapse = {},
-                    onShuffleToggle = onShuffleToggle,
-                    onRepeatToggle = onRepeatToggle,
-                    onFavoriteToggle = onFavoriteToggle
-                )
             }
         }
     }

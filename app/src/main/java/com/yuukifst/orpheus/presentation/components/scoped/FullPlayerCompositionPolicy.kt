@@ -24,7 +24,8 @@ internal fun rememberFullPlayerCompositionPolicy(
     currentSheetState: PlayerSheetState,
     expansionFraction: Animatable<Float, AnimationVector1D>
 ): FullPlayerCompositionPolicy {
-    var keepFullPlayerComposed by remember(currentSongId) { mutableStateOf(false) }
+    // Not keyed on the song: a reset on every skip disposed the hidden full player and rebuilt it 650 ms later.
+    var keepFullPlayerComposed by remember { mutableStateOf(false) }
 
     LaunchedEffect(currentSongId, currentSheetState) {
         if (currentSongId == null) {

@@ -2,12 +2,14 @@ package com.yuukifst.orpheus.presentation.components.scoped
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,14 +23,20 @@ import com.yuukifst.orpheus.data.preferences.ThemePreference
 import com.yuukifst.orpheus.presentation.viewmodel.ColorSchemePair
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 
-internal data class SheetThemeState(
-    val albumColorScheme: ColorScheme,
-    val miniPlayerScheme: ColorScheme,
+// Getters read the animated states, so only the scope that reads a color recomposes while it animates,
+// not the whole sheet that builds this object.
+internal class SheetThemeState(
+    private val albumColorSchemeState: State<ColorScheme>,
+    private val miniPlayerSchemeState: State<ColorScheme>,
     val isPreparingPlayback: Boolean,
-    val miniReadyAlpha: Float,
-    val miniAppearScale: Float,
-    val playerAreaBackground: Color
-)
+    private val miniAppearProgress: Animatable<Float, AnimationVector1D>,
+) {
+    val albumColorScheme: ColorScheme get() = albumColorSchemeState.value
+    val miniPlayerScheme: ColorScheme get() = miniPlayerSchemeState.value
+    val miniReadyAlpha: Float get() = miniAppearProgress.value
+    val miniAppearScale: Float get() = lerp(0.985f, 1f, miniAppearProgress.value)
+    val playerAreaBackground: Color get() = miniPlayerScheme.primaryContainer
+}
 
 internal fun resolvePlayerSheetTargetScheme(
     isAlbumArtTheme: Boolean,
@@ -54,7 +62,8 @@ internal fun rememberSheetThemeState(
     themedAlbumArtUri: String?,
     preparingSongId: String?,
     suppressPreparingIndicator: Boolean = false,
-    systemColorScheme: ColorScheme
+    systemColorScheme: ColorScheme,
+    isFullPlayerVisible: () -> Boolean = { true },
 ): SheetThemeState {
     val isAlbumArtTheme = playerThemePreference == ThemePreference.ALBUM_ART
     val hasAlbumArt = !currentSong?.albumArtUriString.isNullOrBlank()
@@ -117,7 +126,11 @@ internal fun rememberSheetThemeState(
         systemColorScheme = systemColorScheme
     )
 
-    val albumColorScheme = rememberBatchAnimatedColorScheme(rawAlbumColorScheme)
+    // Animating the hidden full player recomposes it every frame for nobody; it snaps while collapsed.
+    val albumColorScheme = rememberBatchAnimatedColorScheme(
+        target = rawAlbumColorScheme,
+        shouldAnimate = isFullPlayerVisible,
+    )
     val miniPlayerScheme = rememberBatchAnimatedColorScheme(
         target = rawMiniPlayerScheme,
         animationSpec = tween(durationMillis = 120, easing = OrpheusMotion.EaseSmoothOut),
@@ -138,31 +151,34 @@ internal fun rememberSheetThemeState(
         }
     }
 
-    val miniReadyAlpha = miniAppearProgress.value
-    val miniAppearScale = lerp(0.985f, 1f, miniAppearProgress.value)
-    val playerAreaBackground = miniPlayerScheme.primaryContainer
-
-    return SheetThemeState(
-        albumColorScheme = albumColorScheme,
-        miniPlayerScheme = miniPlayerScheme,
-        isPreparingPlayback = isPreparingPlayback,
-        miniReadyAlpha = miniReadyAlpha,
-        miniAppearScale = miniAppearScale,
-        playerAreaBackground = playerAreaBackground
-    )
+    return remember(albumColorScheme, miniPlayerScheme, isPreparingPlayback, miniAppearProgress) {
+        SheetThemeState(
+            albumColorSchemeState = albumColorScheme,
+            miniPlayerSchemeState = miniPlayerScheme,
+            isPreparingPlayback = isPreparingPlayback,
+            miniAppearProgress = miniAppearProgress,
+        )
+    }
 }
 
 @Composable
 private fun rememberBatchAnimatedColorScheme(
     target: ColorScheme,
     animationSpec: AnimationSpec<Float> = spring(stiffness = Spring.StiffnessLow),
-): ColorScheme {
+    shouldAnimate: () -> Boolean = { true },
+): State<ColorScheme> {
     val progress = remember { Animatable(1f) }
     var fromScheme by remember { mutableStateOf(target) }
     var toScheme by remember { mutableStateOf(target) }
 
     LaunchedEffect(target) {
         if (toScheme == target) return@LaunchedEffect
+        if (!shouldAnimate()) {
+            fromScheme = target
+            toScheme = target
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
         fromScheme = lerpColorScheme(fromScheme, toScheme, progress.value)
         toScheme = target
         progress.snapTo(0f)
@@ -172,10 +188,9 @@ private fun rememberBatchAnimatedColorScheme(
         )
     }
 
-    val interpolated by remember {
+    return remember {
         derivedStateOf { lerpColorScheme(fromScheme, toScheme, progress.value) }
     }
-    return interpolated
 }
 
 private fun lerpColorScheme(from: ColorScheme, to: ColorScheme, t: Float): ColorScheme =

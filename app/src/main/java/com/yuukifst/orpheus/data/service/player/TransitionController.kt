@@ -23,9 +23,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
 
 @OptIn(UnstableApi::class)
 @Singleton
@@ -58,6 +60,9 @@ class TransitionController @Inject constructor(
                         }
                     }
                 }
+            } else {
+                // A job parked on the old player would never wake; resume reschedules on the new one.
+                transitionSchedulerJob?.cancel()
             }
         }
     }
@@ -198,7 +203,7 @@ class TransitionController @Inject constructor(
 
                 var duration = player.duration
                 while ((duration == C.TIME_UNSET || duration <= 0) && isActive) {
-                    delay(500)
+                    if (player.isPlaying) delay(500) else awaitPlaying(player)
                     duration = player.duration
                     Timber.tag("TransitionDebug").v("Waiting for duration... (%d)", duration)
                 }
@@ -245,6 +250,11 @@ class TransitionController @Inject constructor(
                 }
 
                 while (player.currentPosition < transitionPoint && isActive) {
+                    // Paused or buffering: the position cannot move, so sleep until playback resumes.
+                    if (!player.isPlaying) {
+                        awaitPlaying(player)
+                        continue
+                    }
                     val remaining = transitionPoint - player.currentPosition
                     val sleep = when {
                         remaining > 5000 -> 1000L
@@ -273,6 +283,22 @@ class TransitionController @Inject constructor(
                     engine.setPauseAtEndOfMediaItems(shouldPause = false)
                 }
             }
+        }
+    }
+
+    private suspend fun awaitPlaying(player: Player) {
+        if (player.isPlaying) return
+        suspendCancellableCoroutine { cont ->
+            val listener = object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    if (isPlaying) {
+                        player.removeListener(this)
+                        if (cont.isActive) cont.resume(Unit)
+                    }
+                }
+            }
+            player.addListener(listener)
+            cont.invokeOnCancellation { player.removeListener(listener) }
         }
     }
 
