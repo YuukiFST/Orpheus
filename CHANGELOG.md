@@ -4,6 +4,21 @@ All notable changes to Orpheus will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.50] - 2026-12-24
+
+### Changed
+- The first three YouTube search results start playing in about 0.3 s; the second and third used to take about 0.85 s.
+- Opening and closing the player is smoother: about half as many late frames.
+- The songs list, its scrolling and "play all" read a large library many times faster, and liking a song no longer reloads the lists.
+- Switching between Library, Search and Downloads is smoother and takes about 19% less processor time.
+- Screens open with their content already in place instead of flashing an empty state or losing the scroll position.
+- The small equalizer beside the current song moves at full smoothness again; 1.0.49 had cut it to 20 frames a second.
+- The app download is about 3 MB smaller: the Japanese dictionary for lyrics keeps only what the app reads, with the same result.
+
+### Fixed
+- "Rebuild database" in Settings no longer deletes your likes, saved lyrics and artist pictures.
+- The volume adjustment of a song applies from its first note after a skip.
+
 ## [1.0.49] - 2026-12-24
 
 ### Changed
