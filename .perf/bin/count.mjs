@@ -1,4 +1,15 @@
 #!/usr/bin/env node
+// Count the instructions or heap allocations of one program run under Valgrind
+// (Linux only) and print one JSON line for ratchet.mjs. Valgrind runs the program
+// on a simulated CPU, so the count barely moves between runs of the same binary,
+// input and toolchain: a low-noise metric where wall time is noisy, and one that
+// gates in CI, whose VMs expose no hardware counters to `perf`.
+//
+//   node count.mjs instructions -- <program> [args...]  {"instructions":N}
+//   node count.mjs heap -- <program> [args...]          {"heap_bytes":N,"heap_blocks":N,"heap_peak_bytes":N}
+//
+// The program runs directly, without a shell, and child processes are not counted:
+// point it at the binary doing the work, not at a launcher script.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -9,6 +20,7 @@ function die(message) {
   process.exit(2);
 }
 
+// Thrown once the scratch dir exists, so the finally below always removes it.
 class CountError extends Error {}
 const fail = (message) => {
   throw new CountError(message);
@@ -40,6 +52,8 @@ try {
   fs.rmSync(scratch, { recursive: true, force: true });
 }
 
+// Callgrind counts only instruction reads ("Ir") unless cache simulation is on, so
+// the profile's summary (or totals) line holds the total instruction count.
 function instructions(file) {
   const profile = fs.readFileSync(file, "utf8");
   const total = profile.match(/^(?:summary|totals):\s*(\d+)/m);
@@ -47,6 +61,7 @@ function instructions(file) {
   return { instructions: Number(total[1]) };
 }
 
+// DHAT's end-of-run report, on stderr: "Total: 823,849,731 bytes in 3,929,133 blocks".
 function heap(stderr) {
   const num = (s) => Number(s.replaceAll(",", ""));
   const total = stderr.match(/Total:\s+([\d,]+) bytes in ([\d,]+) blocks/);

@@ -1,5 +1,215 @@
 {
   "buckets": {
+    "da0c2932f16e": {
+      "env": {
+        "arch": "x64",
+        "cores": 12,
+        "cpu": "AMD Ryzen 5 5500",
+        "memGB": 16,
+        "platform": "win32",
+        "profile": "release"
+      },
+      "metrics": {
+        "download.extract_requests": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 8,
+            "noise": 0,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 8,
+          "noise": 0,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            8,
+            8,
+            8,
+            8,
+            8
+          ],
+          "unit": "calls"
+        },
+        "download.extract_us": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 2515974,
+            "noise": 101470.62659999999,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 2515974,
+          "noise": 101470.62659999999,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            2529512,
+            2584415,
+            2515974,
+            2415007,
+            2447328
+          ],
+          "unit": "us"
+        },
+        "download.extract_warm_us": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 1310988,
+            "noise": 170712.4944,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 1310988,
+          "noise": 170712.4944,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            1306546,
+            1440462,
+            1484331,
+            1195844,
+            1310988
+          ],
+          "unit": "us"
+        },
+        "download.transfer_us": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 187592,
+            "noise": 1033.3722,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 187592,
+          "noise": 1033.3722,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            257294,
+            187264,
+            187592,
+            186895,
+            305943
+          ],
+          "unit": "us"
+        },
+        "sql.albums_filtered_us": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 26852,
+            "noise": 274.281,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 26852,
+          "noise": 274.281,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            27037,
+            26852,
+            26360
+          ],
+          "unit": "us"
+        },
+        "sql.albums_unfiltered_us": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 2993,
+            "noise": 0,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 2993,
+          "noise": 0,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            2993,
+            2993,
+            2984
+          ],
+          "unit": "us"
+        },
+        "sql.artists_filtered_us": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 13363,
+            "noise": 68.19959999999999,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 13363,
+          "noise": 68.19959999999999,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            13363,
+            13409,
+            13130
+          ],
+          "unit": "us"
+        },
+        "sql.artists_unfiltered_us": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 10604,
+            "noise": 330.6198,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 10604,
+          "noise": 330.6198,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            10827,
+            8312,
+            10604
+          ],
+          "unit": "us"
+        },
+        "sql.songs_count_us": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 15340,
+            "noise": 272.79839999999996,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 15340,
+          "noise": 272.79839999999996,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            18717,
+            15340,
+            15156
+          ],
+          "unit": "us"
+        },
+        "sql.songs_first_page_us": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 6269,
+            "noise": 63.751799999999996,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 6269,
+          "noise": 63.751799999999996,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            6269,
+            5151,
+            6312
+          ],
+          "unit": "us"
+        }
+      }
+    },
     "f0288ecdecc5": {
       "env": {
         "arch": "x64",
@@ -51,6 +261,62 @@
             414430
           ],
           "unit": "us"
+        }
+      }
+    },
+    "stable": {
+      "env": "machine-independent",
+      "metrics": {
+        "size.apk_bytes": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 41598301,
+            "noise": 0,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 41598301,
+          "noise": 0,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            41598301
+          ],
+          "unit": "bytes"
+        },
+        "size.dex_bytes": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 12914296,
+            "noise": 0,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 12914296,
+          "noise": 0,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            12914296
+          ],
+          "unit": "bytes"
+        },
+        "size.font_bytes": {
+          "better": "lower",
+          "date": "2026-12-24T14:06:03.708Z",
+          "first": {
+            "date": "2026-12-24T14:06:03.708Z",
+            "median": 9038584,
+            "noise": 0,
+            "ref": "c1e0614-dirty"
+          },
+          "median": 9038584,
+          "noise": 0,
+          "ref": "c1e0614-dirty",
+          "samples": [
+            9038584
+          ],
+          "unit": "bytes"
         }
       }
     }

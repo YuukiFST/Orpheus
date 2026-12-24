@@ -2,3 +2,4 @@ runs/
 measure/download-bench/build/
 measure/download-bench/.gradle/
 measure/download-bench/.kotlin/
+measure/__pycache__/

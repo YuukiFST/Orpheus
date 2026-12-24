@@ -69,7 +69,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.yuukifst.orpheus"
+        applicationId = "com.yuukifst.orpheus" +
+            providers.gradleProperty("orpheus.appIdSuffix").getOrElse("")
         minSdk = 30
         targetSdk = 37
         versionCode = (project.findProperty("APP_VERSION_CODE") as? String)?.toInt() ?: 1

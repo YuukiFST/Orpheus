@@ -18,6 +18,384 @@
       "unit": "us",
       "better": "lower",
       "runs": 5
+    },
+    {
+      "id": "download.extract_warm_us",
+      "description": "Second extract in the same JVM, another fixture video: only the per-video API calls",
+      "command": "node .perf/measure/download.mjs",
+      "pick": "extract_warm_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5
+    },
+    {
+      "id": "download.extract_requests",
+      "description": "HTTP calls the first extract makes",
+      "command": "node .perf/measure/download.mjs",
+      "pick": "extract_requests",
+      "unit": "calls",
+      "better": "lower",
+      "runs": 5
+    },
+    {
+      "id": "size.apk_bytes",
+      "description": "arm64 release APK, the file a phone downloads",
+      "command": "node .perf/measure/apk.mjs",
+      "pick": "apk_bytes",
+      "unit": "bytes",
+      "better": "lower",
+      "stable": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "size.font_bytes",
+      "description": "compressed fonts inside it",
+      "command": "node .perf/measure/apk.mjs",
+      "pick": "font_bytes",
+      "unit": "bytes",
+      "better": "lower",
+      "stable": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "size.dex_bytes",
+      "description": "dex code inside it",
+      "command": "node .perf/measure/apk.mjs",
+      "pick": "dex_bytes",
+      "unit": "bytes",
+      "better": "lower",
+      "stable": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "phone.startup.cold_first_frame_us",
+      "description": "Process start to the first frame (am start -W TotalTime), process killed before",
+      "command": "node .perf/measure/phone.mjs startup",
+      "pick": "cold_first_frame_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 9,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.startup.cold_content_us",
+      "description": "Process start to the launch tab's first page on screen (reportFullyDrawn)",
+      "command": "node .perf/measure/phone.mjs startup",
+      "pick": "cold_content_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 9,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.startup.cold_cpu_us",
+      "description": "CPU time of the app from process start until 6 s after the content",
+      "command": "node .perf/measure/phone.mjs startup",
+      "pick": "cold_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 9,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.startup.hot_first_frame_us",
+      "description": "Back from the launcher with the process alive to the first frame",
+      "command": "node .perf/measure/phone.mjs startup",
+      "pick": "hot_first_frame_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 9,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.library.fling_frame_us_p95",
+      "description": "95th percentile frame time: 5 flings down and 5 up the songs list",
+      "command": "node .perf/measure/phone.mjs library",
+      "pick": "fling_frame_us_p95",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.library.fling_frame_us_p99",
+      "description": "99th percentile frame time: 5 flings down and 5 up the songs list",
+      "command": "node .perf/measure/phone.mjs library",
+      "pick": "fling_frame_us_p99",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.library.fling_missed_deadlines",
+      "description": "Frames past their deadline: 5 flings down and 5 up the songs list",
+      "command": "node .perf/measure/phone.mjs library",
+      "pick": "fling_missed_deadlines",
+      "unit": "frames",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 2
+    },
+    {
+      "id": "phone.library.fling_cpu_us",
+      "description": "App CPU time: 5 flings down and 5 up the songs list",
+      "command": "node .perf/measure/phone.mjs library",
+      "pick": "fling_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.library.tabs_frame_us_p95",
+      "description": "95th percentile frame time: 4 swipes right and 4 left through the library tabs",
+      "command": "node .perf/measure/phone.mjs library",
+      "pick": "tabs_frame_us_p95",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.library.tabs_frame_us_p99",
+      "description": "99th percentile frame time: 4 swipes right and 4 left through the library tabs",
+      "command": "node .perf/measure/phone.mjs library",
+      "pick": "tabs_frame_us_p99",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.library.tabs_missed_deadlines",
+      "description": "Frames past their deadline: 4 swipes right and 4 left through the library tabs",
+      "command": "node .perf/measure/phone.mjs library",
+      "pick": "tabs_missed_deadlines",
+      "unit": "frames",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 2
+    },
+    {
+      "id": "phone.library.tabs_cpu_us",
+      "description": "App CPU time: 4 swipes right and 4 left through the library tabs",
+      "command": "node .perf/measure/phone.mjs library",
+      "pick": "tabs_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.sheet.open_close_frame_us_p95",
+      "description": "95th percentile frame time: player sheet opened by tap and closed by swipe 4 times while playing",
+      "command": "node .perf/measure/phone.mjs sheet",
+      "pick": "open_close_frame_us_p95",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.sheet.open_close_missed_deadlines",
+      "description": "Frames past their deadline: player sheet opened by tap and closed by swipe 4 times while playing",
+      "command": "node .perf/measure/phone.mjs sheet",
+      "pick": "open_close_missed_deadlines",
+      "unit": "frames",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 2
+    },
+    {
+      "id": "phone.sheet.open_close_cpu_us",
+      "description": "App CPU time: player sheet opened by tap and closed by swipe 4 times while playing",
+      "command": "node .perf/measure/phone.mjs sheet",
+      "pick": "open_close_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.sheet.skip_frame_us_p95",
+      "description": "95th percentile frame time: 5 skips with the full player open",
+      "command": "node .perf/measure/phone.mjs sheet",
+      "pick": "skip_frame_us_p95",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.sheet.skip_missed_deadlines",
+      "description": "Frames past their deadline: 5 skips with the full player open",
+      "command": "node .perf/measure/phone.mjs sheet",
+      "pick": "skip_missed_deadlines",
+      "unit": "frames",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 2
+    },
+    {
+      "id": "phone.sheet.skip_cpu_us",
+      "description": "App CPU time: 5 skips with the full player open",
+      "command": "node .perf/measure/phone.mjs sheet",
+      "pick": "skip_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.idle.playing_frames",
+      "description": "Frames drawn in 20 s with the library on screen and music playing",
+      "command": "node .perf/measure/phone.mjs idle",
+      "pick": "playing_frames",
+      "unit": "frames",
+      "better": "lower",
+      "runs": 3,
+      "resolution": 5
+    },
+    {
+      "id": "phone.idle.playing_cpu_us",
+      "description": "App CPU time in 20 s with the library on screen and music playing",
+      "command": "node .perf/measure/phone.mjs idle",
+      "pick": "playing_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 3,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.idle.background_playing_cpu_us",
+      "description": "App CPU time in 20 s playing behind the launcher",
+      "command": "node .perf/measure/phone.mjs idle",
+      "pick": "background_playing_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 3,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.idle.paused_frames",
+      "description": "Frames drawn in 20 s with the library on screen and music paused",
+      "command": "node .perf/measure/phone.mjs idle",
+      "pick": "paused_frames",
+      "unit": "frames",
+      "better": "lower",
+      "runs": 3,
+      "resolution": 5
+    },
+    {
+      "id": "phone.idle.paused_cpu_us",
+      "description": "App CPU time in 20 s with the library on screen and music paused",
+      "command": "node .perf/measure/phone.mjs idle",
+      "pick": "paused_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 3,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.memory.total_pss_mb",
+      "description": "12 s after a cold launch (dumpsys meminfo)",
+      "command": "node .perf/measure/phone.mjs memory",
+      "pick": "total_pss_mb",
+      "unit": "MB",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1
+    },
+    {
+      "id": "phone.memory.java_heap_mb",
+      "description": "12 s after a cold launch (dumpsys meminfo)",
+      "command": "node .perf/measure/phone.mjs memory",
+      "pick": "java_heap_mb",
+      "unit": "MB",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1
+    },
+    {
+      "id": "phone.memory.native_heap_mb",
+      "description": "12 s after a cold launch (dumpsys meminfo)",
+      "command": "node .perf/measure/phone.mjs memory",
+      "pick": "native_heap_mb",
+      "unit": "MB",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1
+    },
+    {
+      "id": "phone.memory.graphics_mb",
+      "description": "12 s after a cold launch (dumpsys meminfo)",
+      "command": "node .perf/measure/phone.mjs memory",
+      "pick": "graphics_mb",
+      "unit": "MB",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1
+    },
+    {
+      "id": "sql.albums_filtered_us",
+      "description": "Albums tab query, 400 of 500 folders allowed (real MusicDao SQL, 10,000 seeded songs, host SQLite)",
+      "command": "python .perf/measure/sql.py",
+      "pick": "albums_filtered_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 7,
+      "tolerance": 0.1
+    },
+    {
+      "id": "sql.albums_unfiltered_us",
+      "description": "Albums tab query, no folder filter (real MusicDao SQL, 10,000 seeded songs, host SQLite)",
+      "command": "python .perf/measure/sql.py",
+      "pick": "albums_unfiltered_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 7,
+      "tolerance": 0.1
+    },
+    {
+      "id": "sql.artists_filtered_us",
+      "description": "Artists tab query, 400 of 500 folders allowed (real MusicDao SQL, 10,000 seeded songs, host SQLite)",
+      "command": "python .perf/measure/sql.py",
+      "pick": "artists_filtered_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 7,
+      "tolerance": 0.1
+    },
+    {
+      "id": "sql.artists_unfiltered_us",
+      "description": "Artists tab query, no folder filter (real MusicDao SQL, 10,000 seeded songs, host SQLite)",
+      "command": "python .perf/measure/sql.py",
+      "pick": "artists_unfiltered_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 7,
+      "tolerance": 0.1
+    },
+    {
+      "id": "sql.songs_count_us",
+      "description": "Paging count of the songs list (real MusicDao SQL, 10,000 seeded songs, host SQLite)",
+      "command": "python .perf/measure/sql.py",
+      "pick": "songs_count_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 7,
+      "tolerance": 0.1
+    },
+    {
+      "id": "sql.songs_first_page_us",
+      "description": "First page of the songs list (real MusicDao SQL, 10,000 seeded songs, host SQLite)",
+      "command": "python .perf/measure/sql.py",
+      "pick": "songs_first_page_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 7,
+      "tolerance": 0.1
     }
   ]
 }
