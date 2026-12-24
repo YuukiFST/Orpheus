@@ -4,10 +4,13 @@ All notable changes to Orpheus will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.49] - 2026-12-24
+
 ### Changed
 - The app download is about 19% smaller (33.8 MB instead of 41.6 MB on 64-bit phones): the bundled fonts no longer carry thousands of icons the app never shows. Text looks the same.
-- A YouTube track starts and downloads sooner: finding its audio takes about 1.2 s instead of 2.5 s the first time and 0.5 s instead of 1.3 s after that, because the app no longer waits for related videos it does not show.
-- The Albums tab loads about 6x faster and the Artists tab about 1.5x faster when only some folders are allowed.
+- A YouTube track starts and downloads sooner: finding its audio takes about 1.5 s instead of 2.5 s the first time and 0.6 s instead of 1.3 s after that, because the app no longer waits for related videos it does not show.
+- The Albums tab loads about 8x faster and the Artists tab about 1.4x faster when only some folders are allowed.
+- The app shows its first screen about 17% sooner and holds about 11 MB less memory once open.
 - The library reads the first songs page once at startup instead of up to twice, and loads the rest of the library after it.
 - Playing music with the library open uses less than half the processor time: the small equalizer beside the current song redrew the screen 60 times a second and now does it 20 times.
 - Less work while music plays: the saved queue is rewritten only when it changes, widgets cost nothing when none is placed, and the position updates once per second while the player is closed.
