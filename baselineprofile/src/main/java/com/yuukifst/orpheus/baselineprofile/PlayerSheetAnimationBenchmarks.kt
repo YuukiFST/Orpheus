@@ -56,8 +56,8 @@ class PlayerSheetAnimationBenchmarks {
                 }
                 ensureSongIsReady()
                 libraryRebuiltForThisRun = true
-                openHomeTab()
-                waitForSheetState(SHEET_COLLAPSED_PATTERN, "setup after opening Home")
+                openLibraryTab()
+                waitForSheetState(SHEET_COLLAPSED_PATTERN, "setup after opening the library")
                 device.waitForIdle(IDLE_WAIT_MS)
             }
         ) {
@@ -205,33 +205,13 @@ class PlayerSheetAnimationBenchmarks {
         pressBack()
     }
 
-    private fun androidx.benchmark.macro.MacrobenchmarkScope.openHomeTab() {
-        findByTextOrDescription(HOME_TAB_PATTERN, SHORT_WAIT_MS)?.let {
-            click(it)
-            Thread.sleep(DEFAULT_WAIT_MS)
-            return
-        }
-        repeat(4) {
-            if (!hasTextOrDescription(BACK_PATTERN)) return@repeat
-            device.pressKeyCode(KeyEvent.KEYCODE_BACK)
-            Thread.sleep(DEFAULT_WAIT_MS)
-            findByTextOrDescription(HOME_TAB_PATTERN, TINY_WAIT_MS)?.let { home ->
-                click(home)
-                Thread.sleep(DEFAULT_WAIT_MS)
-                return
-            }
-        }
-        tap((device.displayWidth * 0.18f).toInt(), (device.displayHeight * 0.94f).toInt())
-        Thread.sleep(DEFAULT_WAIT_MS)
-    }
-
     private fun androidx.benchmark.macro.MacrobenchmarkScope.openLibraryTab() {
         findByTextOrDescription(LIBRARY_TAB_PATTERN, SHORT_WAIT_MS)?.let {
             click(it)
             Thread.sleep(DEFAULT_WAIT_MS)
             return
         }
-        tap((device.displayWidth * 0.82f).toInt(), (device.displayHeight * 0.94f).toInt())
+        tap((device.displayWidth * 0.2f).toInt(), (device.displayHeight * 0.94f).toInt())
         Thread.sleep(DEFAULT_WAIT_MS)
     }
 
@@ -376,7 +356,6 @@ class PlayerSheetAnimationBenchmarks {
         private const val SHEET_STATE_WAIT_MS = 3_000L
 
         private var libraryRebuiltForThisRun = false
-        private const val BENCHMARK_REBUILD_DATABASE_EXTRA = "benchmark_rebuild_database"
 
         private val SHEET_COLLAPSED_PATTERN = pattern("Orpheus player sheet collapsed")
         private val SHEET_EXPANDED_PATTERN = pattern(
@@ -385,9 +364,7 @@ class PlayerSheetAnimationBenchmarks {
         private val COLLAPSED_PLAYER_ANCHOR_PATTERN = pattern(
             "Orpheus player sheet collapsed|Album art of|Car[aá]tula de|Anterior|Pausar|Reproducir|Siguiente"
         )
-        private val HOME_TAB_PATTERN = pattern("Home|Inicio")
-        private val BACK_PATTERN = exactPattern("Back|Atr[aá]s")
-        private val LIBRARY_TAB_PATTERN = pattern("Library|Biblioteca")
+        private val LIBRARY_TAB_PATTERN = exactPattern("Library")
         private val COLLAPSE_PLAYER_PATTERN = exactPattern("Collapse player|Contraer reproductor")
         private val DISMISS_DIALOG_PATTERN = exactPattern("Got it|Entendido|Aceptar|OK")
         private val EMPTY_LIBRARY_PATTERN = pattern(

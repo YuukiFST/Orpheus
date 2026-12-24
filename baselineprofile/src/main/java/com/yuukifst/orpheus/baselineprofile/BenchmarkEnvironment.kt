@@ -10,6 +10,7 @@ import androidx.test.uiautomator.Until
 
 internal const val TARGET_APP_ID = "com.yuukifst.orpheus"
 internal const val BENCHMARK_EXTRA = "is_benchmark"
+internal const val BENCHMARK_REBUILD_DATABASE_EXTRA = "benchmark_rebuild_database"
 
 private const val TAG = "BenchmarkEnvironment"
 private const val DEFAULT_FOREGROUND_TIMEOUT_MS = 15_000L
@@ -88,15 +89,6 @@ private fun requiredRuntimePermissions(): List<String> = buildList {
         add(Manifest.permission.POST_NOTIFICATIONS)
     } else {
         add(Manifest.permission.READ_EXTERNAL_STORAGE)
-    }
-
-    if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) {
-        add(Manifest.permission.ACCESS_FINE_LOCATION)
-    }
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        add(Manifest.permission.BLUETOOTH_CONNECT)
-        add(Manifest.permission.BLUETOOTH_SCAN)
     }
 }
 
