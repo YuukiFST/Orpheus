@@ -102,7 +102,7 @@ class BaselineProfileGenerator {
     }
 
     private fun MacrobenchmarkScope.openPlayer() {
-        click("Album art of .*")
+        click("Orpheus player sheet collapsed.*")
         find("Collapse player")
     }
 
