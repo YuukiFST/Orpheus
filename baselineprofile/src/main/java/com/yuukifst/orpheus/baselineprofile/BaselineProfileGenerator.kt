@@ -80,12 +80,21 @@ class BaselineProfileGenerator {
         repeat(2) { // Albums, then Artists
             swipe(0.9f, 0.5f, 0.1f, 0.5f, steps = 12)
             scrollDownAndUp()
-            tap(0.4f, 0.54f)
+            openRow()
             scrollDownAndUp()
             back()
         }
         repeat(4) { swipe(0.1f, 0.5f, 0.9f, 0.5f, steps = 12) }
         click("Offline")
+    }
+
+    // After a scroll the same height may fall between two rows, so the next height is tried.
+    private fun MacrobenchmarkScope.openRow() {
+        for (y in listOf(0.54f, 0.5f, 0.58f)) {
+            tap(0.4f, y)
+            if (!device.hasObject(By.desc(pattern("Settings")))) return
+        }
+        throw IllegalStateException("No album or artist opened; the journey no longer matches the app")
     }
 
     private fun MacrobenchmarkScope.useLocalPlayer() {
