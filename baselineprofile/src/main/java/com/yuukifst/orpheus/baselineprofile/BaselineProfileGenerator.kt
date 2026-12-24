@@ -73,11 +73,11 @@ class BaselineProfileGenerator {
         settle()
     }
 
-    /** The library pages sit in the order Liked, Playlists, Offline, Albums, Artists. */
+    /** The library pages sit in the order Liked, Playlists, Offline, Albums, Artist, Folders. */
     private fun MacrobenchmarkScope.browseLibrary() {
         click("Offline")
         scrollDownAndUp()
-        listOf("Albums", "Artists").forEach { tab ->
+        listOf("Albums", "Artist").forEach { tab ->
             click(tab)
             scrollDownAndUp()
             openRow()
