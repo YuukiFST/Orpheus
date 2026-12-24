@@ -68,7 +68,6 @@ data class RestorePlan(
     val moduleDetails: Map<BackupSection, ModuleRestoreDetail>,
     val warnings: List<String> = emptyList(),
     val playlistConflicts: List<PlaylistConflict> = emptyList(),
-    /** Keyed by [PlaylistConflict.backupPlaylistId]. Required for every conflict when Playlists is restored. */
     val playlistConflictDecisions: Map<String, PlaylistConflictAction> = emptyMap()
 )
 
@@ -86,8 +85,6 @@ sealed class BackupValidationResult {
         val warnings: List<ValidationError>
             get() = errors.filter { it.severity == Severity.WARNING }
     }
-
-    fun isValid(): Boolean = this is Valid || (this is Invalid && fatalErrors.isEmpty())
 }
 
 data class ValidationError(

@@ -1,6 +1,5 @@
 package com.yuukifst.orpheus.presentation.components
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
@@ -36,13 +35,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragIndicator
-import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Topic
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -82,7 +77,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.ContentScale
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
@@ -94,10 +88,8 @@ import com.yuukifst.orpheus.data.model.isSmartPlaylist
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
 import com.yuukifst.orpheus.presentation.navigation.Screen
-import com.yuukifst.orpheus.presentation.screens.PlayerSheetCollapsedCornerRadius
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistUiState
-import com.yuukifst.orpheus.presentation.viewmodel.PlaylistSelectionStateHolder
 import com.yuukifst.orpheus.utils.formatSongCount
 import kotlinx.coroutines.flow.map
 import kotlinx.collections.immutable.ImmutableList
@@ -124,11 +116,9 @@ fun PlaylistContainer(
     selectedPlaylistIds: Set<String> = emptySet(),
     onPlaylistLongPress: (Playlist) -> Unit = {},
     onPlaylistSelectionToggle: (Playlist) -> Unit = {},
-    playlistSelectionStateHolder: PlaylistSelectionStateHolder? = null,
     isReorderModeEnabled: Boolean = false,
     onReorderPersist: (List<String>) -> Unit = {},
 ) {
-
     Column(modifier = Modifier.fillMaxSize()) {
         val waitingForPlaylists = playlistUiState.isLoading && filteredPlaylists.isEmpty()
         val showPlaylistSpinner = rememberDelayedLoading(waitingForPlaylists)
@@ -424,10 +414,10 @@ fun PlaylistItems(
                 )
             }
         }
-        
-        val bottomPadding = if (stablePlayerState.currentSong != null && stablePlayerState.currentSong != Song.emptySong()) 
-            bottomBarHeight + MiniPlayerHeight + 16.dp 
-        else 
+
+        val bottomPadding = if (stablePlayerState.currentSong != null && stablePlayerState.currentSong != Song.emptySong())
+            bottomBarHeight + MiniPlayerHeight + 16.dp
+        else
             bottomBarHeight + 16.dp
 
         ExpressiveScrollBar(

@@ -13,11 +13,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.collections.immutable.toImmutableList
 
-/**
- * Owns transient overlay state that is coupled to the sheet scene:
- * - save queue modal
- * - song info modal selection
- */
 internal class SheetModalOverlayController(
     private val scope: CoroutineScope,
     private val queueSheetControllerProvider: () -> QueueSheetController,

@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
@@ -37,15 +36,12 @@ import com.yuukifst.orpheus.presentation.components.scoped.FullPlayerVisualState
 import com.yuukifst.orpheus.presentation.components.scoped.rememberFullPlayerRuntimePolicy
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerSheetState
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
-import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerState
 
 @OptIn(UnstableApi::class)
 @Composable
 internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     currentSong: Song?,
     miniPlayerScheme: ColorScheme?,
-    overallSheetTopCornerRadiusProvider: () -> Dp,
-    isOutputConnecting: Boolean,
     isPreparingPlayback: Boolean,
     playerContentExpansionFraction: Animatable<Float, AnimationVector1D>,
     albumColorScheme: ColorScheme,
@@ -84,8 +80,6 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         .fillMaxWidth()
                         .height(MiniPlayerHeight)
                         .graphicsLayer {
-                            // Compute miniAlpha in the draw phase from the Animatable,
-                            // avoiding per-frame recomposition during gestures.
                             alpha = (1f - playerContentExpansionFraction.value * 2f)
                                 .coerceIn(0f, 1f)
                         }
@@ -97,7 +91,6 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                     MiniPlayerContentInternal(
                         song = currentSongNonNull,
                         isPlaying = playerControls.isPlaying,
-                        isOutputConnecting = isOutputConnecting,
                         isPreparingPlayback = isPreparingPlayback,
                         onPlayPause = { playerViewModel.playPause() },
                         onPrevious = { playerViewModel.previousSong() },
@@ -114,7 +107,6 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                 LocalMaterialTheme provides albumColorScheme
             ) {
                 val fullPlayerScale by remember(bottomSheetOpenFraction) {
-                    // Keep the depth effect, but avoid aggressive full-screen rescaling on every frame.
                     derivedStateOf { lerp(1f, 0.972f, bottomSheetOpenFraction) }
                 }
 
@@ -135,9 +127,6 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                     bottomSheetOpenFraction = bottomSheetOpenFraction
                 )
 
-                // Scoped queue collection: only the FullPlayer subtree observes
-                // the queue. Sibling MiniPlayer composable and the whole
-                // UnifiedPlayerSheetV2 caller are insulated from queue churn.
                 val currentPlaybackQueue by playerViewModel.queueFlow
                     .collectAsStateWithLifecycle()
 
@@ -146,8 +135,6 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         .fillMaxWidth()
                         .requiredHeight(containerHeight)
                         .graphicsLayer {
-                            // Read from FullPlayerVisualState lazy getters in the draw phase;
-                            // these read Animatable.value internally → re-draw only, no recomposition.
                             alpha = fullPlayerVisualState.contentAlpha
                             translationY = fullPlayerVisualState.translationY
                             scaleX = fullPlayerScale
@@ -217,7 +204,6 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         isShuffleEnabledProvider = isShuffleEnabledProvider,
                         totalDurationProvider = totalDurationProvider,
                         lyricsProvider = lyricsProvider,
-                        isOutputConnecting = isOutputConnecting,
                         isFavoriteProvider = isFavoriteProvider,
                         onPlayPause = onPlayPause,
                         onSeek = onSeek,
@@ -250,7 +236,6 @@ internal fun UnifiedPlayerPrewarmLayer(
     fullPlayerLoadingTweaks: FullPlayerLoadingTweaks,
     playerViewModel: PlayerViewModel,
     currentPositionProvider: () -> Long,
-    isOutputConnecting: Boolean,
     isFavorite: Boolean,
     onShowQueueClicked: () -> Unit,
     onQueueDragStart: () -> Unit,
@@ -260,8 +245,6 @@ internal fun UnifiedPlayerPrewarmLayer(
     val playerControls by playerViewModel.stablePlayerControlsSlice.collectAsStateWithLifecycle()
     val infrequentPlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     if (prewarmFullPlayer && currentSong != null) {
-        // Scoped queue collection: the prewarmed FullPlayer owns its own
-        // subscription, keeping the queue out of the outer sheet's state.
         val currentPlaybackQueue by playerViewModel.queueFlow
             .collectAsStateWithLifecycle()
         CompositionLocalProvider(
@@ -274,8 +257,6 @@ internal fun UnifiedPlayerPrewarmLayer(
                     .alpha(0f)
                     .clipToBounds()
             ) {
-                // Memoize closures the same way the main layer does to avoid creating
-                // new lambda instances on every recomposition.
                 val latestInfrequentPlayerState = rememberUpdatedState(infrequentPlayerState)
                 val latestIsFavorite = rememberUpdatedState(isFavorite)
                 val isPlayingProvider = remember { { latestInfrequentPlayerState.value.isPlaying } }
@@ -314,7 +295,6 @@ internal fun UnifiedPlayerPrewarmLayer(
                     isShuffleEnabledProvider = isShuffleEnabledProvider,
                     totalDurationProvider = totalDurationProvider,
                     lyricsProvider = lyricsProvider,
-                    isOutputConnecting = isOutputConnecting,
                     isFavoriteProvider = isFavoriteProvider,
                     onShowQueueClicked = onShowQueueClicked,
                     onQueueDragStart = onQueueDragStart,

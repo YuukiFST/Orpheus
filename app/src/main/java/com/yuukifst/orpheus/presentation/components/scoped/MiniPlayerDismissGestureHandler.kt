@@ -27,17 +27,13 @@ import kotlin.math.sign
 
 private enum class MiniDismissDragPhase { IDLE, TENSION, SNAPPING, FREE_DRAG }
 
-/**
- * Keeps mini-player dismiss gesture behavior isolated from the sheet host.
- * Logic is unchanged; this only centralizes gesture transitions and animation dispatch.
- */
 internal class MiniPlayerDismissGestureHandler(
     private val scope: CoroutineScope,
     private val density: Density,
     private val hapticFeedback: HapticFeedback,
     private val offsetAnimatable: Animatable<Float, AnimationVector1D>,
     private val screenWidthPx: Float,
-    private val onDismissPlaylistAndShowUndo: () -> Unit,
+    private val onDismissPlaylist: () -> Unit,
     private val onDismissStarted: () -> Unit = {}
 ) {
     private var dragPhase: MiniDismissDragPhase = MiniDismissDragPhase.IDLE
@@ -115,7 +111,6 @@ internal class MiniPlayerDismissGestureHandler(
         offsetJob?.cancel()
         val dismissThreshold = screenWidthPx * 0.4f
         val velocity = velocityTracker.calculateVelocity().x
-        // A fast throw past the tension zone dismisses even short of the distance threshold.
         val flick = pastTension &&
             abs(velocity) > with(density) { 1000.dp.toPx() } &&
             velocity.sign == accumulatedDragX.sign
@@ -132,9 +127,7 @@ internal class MiniPlayerDismissGestureHandler(
                     ),
                     initialVelocity = velocity
                 )
-                onDismissPlaylistAndShowUndo()
-                // Keep offset off-screen: dismiss clears song async, and snapTo(0)
-                // would flash the mini player behind the undo bar for that race.
+                onDismissPlaylist()
             }
         } else {
             offsetJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -158,10 +151,10 @@ internal fun rememberMiniPlayerDismissGestureHandler(
     hapticFeedback: HapticFeedback,
     offsetAnimatable: Animatable<Float, AnimationVector1D>,
     screenWidthPx: Float,
-    onDismissPlaylistAndShowUndo: () -> Unit,
+    onDismissPlaylist: () -> Unit,
     onDismissStarted: () -> Unit
 ): MiniPlayerDismissGestureHandler {
-    val onDismissPlaylistAndShowUndoState = rememberUpdatedState(onDismissPlaylistAndShowUndo)
+    val onDismissPlaylistState = rememberUpdatedState(onDismissPlaylist)
     val onDismissStartedState = rememberUpdatedState(onDismissStarted)
     return remember(scope, density, hapticFeedback, offsetAnimatable, screenWidthPx) {
         MiniPlayerDismissGestureHandler(
@@ -170,7 +163,7 @@ internal fun rememberMiniPlayerDismissGestureHandler(
             hapticFeedback = hapticFeedback,
             offsetAnimatable = offsetAnimatable,
             screenWidthPx = screenWidthPx,
-            onDismissPlaylistAndShowUndo = { onDismissPlaylistAndShowUndoState.value() },
+            onDismissPlaylist = { onDismissPlaylistState.value() },
             onDismissStarted = { onDismissStartedState.value() }
         )
     }

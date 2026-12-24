@@ -36,7 +36,6 @@ class PlaylistPreferencesRepository @Inject constructor(
         ) { rows, sortKey ->
             val playlists = rows.map { row ->
                 val songIds = row.songs.sortedBy { it.sortOrder }.map { it.songId }
-                // Older versions also stored YouTube tracks as song rows; count those once.
                 val songIdSet = songIds.toSet()
                 row.playlist.toPlaylist(songIds).copy(
                     youtubeTrackCount = row.youtubeVideoIds.count { "youtube_$it" !in songIdSet },
@@ -97,16 +96,6 @@ class PlaylistPreferencesRepository @Inject constructor(
         clearPlaylistSongOrderMode(playlistId)
     }
 
-    suspend fun renamePlaylist(playlistId: String, newName: String) {
-        ensureMigratedIfNeeded()
-        val existing = userPlaylistsFlow.first().find { it.id == playlistId } ?: return
-        val updated = existing.copy(
-            name = newName,
-            lastModified = System.currentTimeMillis()
-        )
-        localPlaylistDao.upsertPlaylist(updated.toEntity())
-    }
-
     suspend fun updatePlaylist(playlist: Playlist) {
         ensureMigratedIfNeeded()
         val updated = playlist.copy(lastModified = System.currentTimeMillis())
@@ -151,18 +140,6 @@ class PlaylistPreferencesRepository @Inject constructor(
         updatePlaylist(existing.copy(songIds = existing.songIds.filterNot { it == songIdToRemove }))
     }
 
-    suspend fun reorderSongsInPlaylist(playlistId: String, newSongOrderIds: List<String>) {
-        ensureMigratedIfNeeded()
-        val existing = userPlaylistsFlow.first().find { it.id == playlistId } ?: return
-        if (existing.isSmartPlaylist) return
-        updatePlaylist(existing.copy(songIds = newSongOrderIds))
-    }
-
-    /**
-     * Bumps playlist metadata after a mixed local/YouTube reorder.
-     * [PlaylistYouTubeMembership.applyMixedOrder] already persisted playlist_songs sort_order;
-     * do not call [replacePlaylistSongs] here or mixed indices are clobbered.
-     */
     suspend fun touchPlaylistAfterMixedReorder(playlistId: String) {
         ensureMigratedIfNeeded()
         val existing = userPlaylistsFlow.first().find { it.id == playlistId } ?: return
@@ -222,11 +199,6 @@ class PlaylistPreferencesRepository @Inject constructor(
                 )
             }
         }
-    }
-
-    suspend fun resetPlaylistPreferencesToDefaults() {
-        setPlaylistSongOrderModes(emptyMap())
-        setPlaylistsSortOption(SortOption.PlaylistNameAZ.storageKey)
     }
 
     private fun sortUserPlaylists(playlists: List<Playlist>, sortOption: SortOption): List<Playlist> {

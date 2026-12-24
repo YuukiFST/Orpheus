@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -28,12 +27,9 @@ class YouTubeSearchRepository @Inject constructor(
     private val youTubeInitializer: YouTubeInitializer,
     private val youTubeDownloader: YouTubeDownloaderImpl,
 ) {
-
     private val searchCache = LruCache<String, List<YouTubeTrack>>(32)
     private val inFlightSearches = mutableMapOf<String, Deferred<List<YouTubeTrack>>>()
     private val inFlightMutex = Mutex()
-
-    suspend fun search(query: String): List<YouTubeTrack> = searchProgressive(query).last()
 
     fun searchProgressive(query: String): Flow<List<YouTubeTrack>> = channelFlow {
         withContext(Dispatchers.IO) {
@@ -88,7 +84,6 @@ class YouTubeSearchRepository @Inject constructor(
     @Volatile
     private var contentCountryCode: String? = null
 
-    /** Applies the Settings region hint; cached results ranked for the old region are dropped. */
     fun setContentCountry(code: String) {
         if (contentCountryCode == code) return
         val hadPrevious = contentCountryCode != null
@@ -104,7 +99,6 @@ class YouTubeSearchRepository @Inject constructor(
     ): List<YouTubeTrack> {
         youTubeInitializer.ensureInitialized()
         val regionAtStart = contentCountryCode
-        // A region change mid-search must not re-cache results ranked for the old region.
         fun cacheIfRegionUnchanged(tracks: List<YouTubeTrack>) {
             if (contentCountryCode == regionAtStart) searchCache.put(cacheKey, tracks)
         }
@@ -138,32 +132,15 @@ class YouTubeSearchRepository @Inject constructor(
         }
     }
 
-    internal fun clearSearchCacheForTests() {
-        searchCache.evictAll()
-    }
-
-    internal fun seedSearchCacheForTests(query: String, results: List<YouTubeTrack>) {
-        searchCache.put(youtubeQueryCacheKey(query), results)
-    }
-
     internal fun searchCachedOnly(query: String): List<YouTubeTrack>? {
         return searchCache.get(youtubeQueryCacheKey(query))
     }
 
     internal companion object {
         private const val MAX_SEARCH_PAGES = 3
-
-        fun createForTests(): YouTubeSearchRepository {
-            val downloader = YouTubeDownloaderImpl.createStandalone()
-            return YouTubeSearchRepository(
-                youTubeInitializer = YouTubeInitializer(downloader),
-                youTubeDownloader = downloader,
-            )
-        }
     }
 }
 
-/** Shared cache key for YouTube search/suggestion memory caches. */
 internal fun youtubeQueryCacheKey(query: String): String = query.trim().lowercase()
 
 internal fun mergeYouTubeSearchTracks(
@@ -199,10 +176,6 @@ private fun InfoItem.toYouTubeTrack(): YouTubeTrack? {
     )
 }
 
-/**
- * YouTube search bylines for collabs concatenate artists ("A and B") while the
- * publishing channel is the first name (matches StreamInfo.uploaderName / uploaderUrl).
- */
 internal fun preferPrimaryYouTubeUploader(uploaderName: String): String {
     if (uploaderName.isBlank()) return uploaderName
     val delimiters = listOf(" and ", " & ", " e ")

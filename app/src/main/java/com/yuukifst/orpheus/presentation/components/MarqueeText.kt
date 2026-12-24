@@ -28,7 +28,6 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
 
@@ -44,8 +43,6 @@ fun AutoScrollingTextOnDemand(
     var overflow by remember(text, style) { mutableStateOf(false) }
     val canStart by remember(text, style) { derivedStateOf { expansionFractionProvider() > 0.99f && overflow } }
 
-
-// Use a "measuring" Text only on the first composition to detect overflow.
     if (!overflow) {
         Text(
             text = text,
@@ -75,7 +72,6 @@ fun AutoScrollingText(
     style: TextStyle,
     textAlign: TextAlign? = null,
     gradientEdgeColor: Color,
-    gradientWidth: Dp = 24.dp,
     canScroll: Boolean = true
 ) {
     SubcomposeLayout(modifier = modifier.clipToBounds()) { constraints ->
@@ -92,7 +88,7 @@ fun AutoScrollingText(
 
                 var isScrolling by remember(text, canScroll) { mutableStateOf(false) }
                 LaunchedEffect(text, canScroll) {
-                    isScrolling = false // Ensure initial state
+                    isScrolling = false
                     kotlinx.coroutines.delay(initialDelayMillis.toLong())
                     isScrolling = true
                 }
@@ -108,9 +104,8 @@ fun AutoScrollingText(
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
-                            val gradientWidthPx = gradientWidth.toPx()
+                            val gradientWidthPx = 24.dp.toPx()
 
-                            // Left fade-in: Animates its color from opaque to transparent
                             drawRect(
                                 brush = Brush.horizontalGradient(
                                     colorStops = *easedFadeStops(from = gradientEdgeColor, to = animatedLeftGradientStartColor, reversed = true),
@@ -119,7 +114,6 @@ fun AutoScrollingText(
                                 ),
                                 blendMode = BlendMode.DstIn
                             )
-                            // Right fade-out: Always visible for overflow
                             drawRect(
                                 brush = Brush.horizontalGradient(
                                     colorStops = *easedFadeStops(from = gradientEdgeColor, to = Color.Transparent),
@@ -137,7 +131,7 @@ fun AutoScrollingText(
                         maxLines = 1,
                         modifier = Modifier.basicMarquee(
                             iterations = Int.MAX_VALUE,
-                            spacing = MarqueeSpacing(gradientWidth + 6.dp),
+                            spacing = MarqueeSpacing(24.dp + 6.dp),
                             velocity = 25.dp,
                             initialDelayMillis = initialDelayMillis
                         )
@@ -150,8 +144,7 @@ fun AutoScrollingText(
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
-                            val gradientWidthPx = gradientWidth.toPx()
-                            // Right fade-out: Always visible for overflow
+                            val gradientWidthPx = 24.dp.toPx()
                             drawRect(
                                 brush = Brush.horizontalGradient(
                                     colorStops = *easedFadeStops(from = gradientEdgeColor, to = Color.Transparent),
@@ -191,10 +184,6 @@ fun AutoScrollingText(
     }
 }
 
-/**
- * Eased fade for a DstIn mask (only alpha matters): stays near [from] longer, then eases into [to],
- * so the fade has no visible start line. [reversed] mirrors it for a left edge, where [to] sits at x = 0.
- */
 private fun easedFadeStops(from: Color, to: Color, reversed: Boolean = false): Array<Pair<Float, Color>> {
     val stops = arrayOf(
         0f to from,

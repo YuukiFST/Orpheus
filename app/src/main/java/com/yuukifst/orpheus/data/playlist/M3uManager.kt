@@ -2,7 +2,6 @@ package com.yuukifst.orpheus.data.playlist
 
 import android.content.Context
 import android.net.Uri
-import com.yuukifst.orpheus.data.model.Playlist
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.repository.MusicRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -16,15 +15,12 @@ class M3uManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val musicRepository: MusicRepository
 ) {
-
     suspend fun parseM3u(uri: Uri): Pair<String, List<String>> {
         val songIds = mutableListOf<String>()
         var playlistName = "Imported Playlist"
 
-        // Load a filtered one-shot snapshot so import respects the current library visibility rules.
         val allSongs = musicRepository.getAllSongsOnce()
-        
-        // Build lookup maps for fast matching
+
         val songsByPath = allSongs.associateBy { it.path }
         val songsByFileName = allSongs.groupBy { it.path.substringAfterLast("/") }
         val songsByContentUriFileName = allSongs.groupBy { it.contentUriString.substringAfterLast("/") }
@@ -35,19 +31,13 @@ class M3uManager @Inject constructor(
                 while (reader.readLine().also { line = it } != null) {
                     val trimmedLine = line?.trim() ?: continue
                     if (trimmedLine.isEmpty() || trimmedLine.startsWith("#")) {
-                        // Handle metadata if needed, e.g., #EXTINF
                         continue
                     }
-                    
-                    // trimmedLine is likely a file path or URI
-                    // We need to find a song in our database that matches this path
-                    
-                    // First try exact path match from pre-loaded map
+
                     val songByPath = songsByPath[trimmedLine]
                     if (songByPath != null) {
                         songIds.add(songByPath.id)
                     } else {
-                        // Try to match by filename if path doesn't match exactly
                         val fileName = trimmedLine.substringAfterLast("/")
                         val matchedSong = songsByFileName[fileName]?.firstOrNull()
                             ?: songsByContentUriFileName[fileName]?.firstOrNull()
@@ -59,7 +49,6 @@ class M3uManager @Inject constructor(
             }
         }
 
-        // Try to get the filename as playlist name
         context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
             val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
             if (nameIndex != -1 && cursor.moveToFirst()) {
@@ -70,7 +59,7 @@ class M3uManager @Inject constructor(
         return Pair(playlistName, songIds)
     }
 
-    fun generateM3u(playlist: Playlist, songs: List<Song>): String {
+    fun generateM3u(songs: List<Song>): String {
         val sb = StringBuilder()
         sb.append("#EXTM3U\n")
         for (song in songs) {

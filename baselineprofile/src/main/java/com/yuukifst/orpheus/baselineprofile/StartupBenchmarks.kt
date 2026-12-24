@@ -11,15 +11,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Clase de prueba para medir el rendimiento del inicio de la aplicación.
- * Compara el inicio sin optimizaciones ([CompilationMode.None]) frente al
- * inicio optimizado con Baseline Profiles ([CompilationMode.Partial]).
- */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 class StartupBenchmarks {
-
     @get:Rule
     val benchmarkRule = MacrobenchmarkRule()
 
@@ -28,8 +22,6 @@ class StartupBenchmarks {
 
     @Test
     fun startupCompilationBaselineProfiles() = startup(
-        // Usamos UseIfAvailable en lugar de Require para evitar errores de
-        // asunción fallida en dispositivos Samsung/OneUI.
         CompilationMode.Partial(
             baselineProfileMode = BaselineProfileMode.UseIfAvailable
         )

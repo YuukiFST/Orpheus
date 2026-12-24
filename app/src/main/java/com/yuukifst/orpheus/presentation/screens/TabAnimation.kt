@@ -26,13 +26,11 @@ import com.yuukifst.orpheus.ui.theme.terminalPressScale
 
 @Composable
 fun TabAnimation(
-    modifier: Modifier = Modifier,
     index: Int,
     selectedColor: Color = MaterialTheme.colorScheme.primary,
     onSelectedColor: Color = MaterialTheme.colorScheme.onPrimary,
     unselectedColor: Color = MaterialTheme.colorScheme.surface,
     onUnselectedColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
-    title: String,
     selectedIndex: Int,
     onClick: () -> Unit,
     transformOrigin: TransformOrigin = TransformOrigin.Center,
@@ -67,7 +65,7 @@ fun TabAnimation(
     )
 
     Tab(
-        modifier = modifier
+        modifier = Modifier
             .padding(all = OrpheusSpacing.xxs)
             .graphicsLayer {
                 scaleX = scale

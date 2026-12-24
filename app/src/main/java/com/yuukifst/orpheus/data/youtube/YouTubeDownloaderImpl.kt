@@ -15,7 +15,6 @@ import javax.inject.Singleton
 class YouTubeDownloaderImpl @Inject constructor(
     sharedClient: OkHttpClient,
 ) : Downloader() {
-
     private val client: OkHttpClient = sharedClient.newBuilder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
@@ -46,7 +45,7 @@ class YouTubeDownloaderImpl @Inject constructor(
                 throw ReCaptchaException("HTTP 429", request.url())
             }
 
-            val body = httpResponse.body?.string().orEmpty()
+            val body = httpResponse.body.string()
             val responseHeaders = mutableMapOf<String, List<String>>()
             httpResponse.headers.forEach { (name, value) ->
                 responseHeaders[name] = (responseHeaders[name] ?: emptyList()) + value
@@ -78,12 +77,6 @@ class YouTubeDownloaderImpl @Inject constructor(
         }
     }
 
-    /**
-     * Coroutine cancellation does not interrupt a blocking OkHttp `execute()`,
-     * so a superseded query's HTTP work has to be cancelled explicitly.
-     * Only search/suggestion calls are cancelled so in-flight stream extracts
-     * (play/prefetch) are not torn down.
-     */
     fun cancelActiveRequest() {
         cancelCalls(YouTubeHttpScope.SEARCH)
     }
@@ -104,18 +97,6 @@ class YouTubeDownloaderImpl @Inject constructor(
                     .head()
                     .build(),
             ).execute().close()
-        }
-    }
-
-    companion object {
-        internal fun createStandalone(): YouTubeDownloaderImpl {
-            return YouTubeDownloaderImpl(
-                OkHttpClient.Builder()
-                    .connectTimeout(10, TimeUnit.SECONDS)
-                    .readTimeout(15, TimeUnit.SECONDS)
-                    .writeTimeout(15, TimeUnit.SECONDS)
-                    .build(),
-            )
         }
     }
 }

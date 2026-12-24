@@ -8,10 +8,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
 
-/**
- * Hosts lifecycle effects for queue sheet synchronization and haptic feedback.
- * Behavior mirrors the previous inline effects in UnifiedPlayerSheet.
- */
 @Composable
 internal fun QueueSheetRuntimeEffects(
     queueSheetController: QueueSheetController,

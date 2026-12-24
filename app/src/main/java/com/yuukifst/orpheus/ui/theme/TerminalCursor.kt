@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -37,8 +36,6 @@ fun rememberReduceMotion(): Boolean {
 fun TerminalCursorBlink(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
-    charWidth: Dp = 8.dp,
-    charHeight: Dp = 14.dp,
 ) {
     val reduceMotion = rememberReduceMotion()
     val alpha = if (reduceMotion) {
@@ -61,7 +58,7 @@ fun TerminalCursorBlink(
         drawRect(
             color = color.copy(alpha = alpha),
             topLeft = Offset.Zero,
-            size = androidx.compose.ui.geometry.Size(charWidth.toPx(), charHeight.toPx())
+            size = androidx.compose.ui.geometry.Size(8.dp.toPx(), 14.dp.toPx())
         )
     }
 }

@@ -50,11 +50,10 @@ internal fun buildSyncExecutionPlan(
 }
 
 internal fun incrementalFetchTimestampSeconds(
-    lastSyncTimestampMs: Long,
-    overlapSeconds: Long = INCREMENTAL_TIMESTAMP_OVERLAP_SECONDS
+    lastSyncTimestampMs: Long
 ): Long {
     val lastSyncSeconds = TimeUnit.MILLISECONDS.toSeconds(lastSyncTimestampMs)
-    return (lastSyncSeconds - overlapSeconds).coerceAtLeast(0L)
+    return (lastSyncSeconds - INCREMENTAL_TIMESTAMP_OVERLAP_SECONDS).coerceAtLeast(0L)
 }
 
 internal const val INCREMENTAL_TIMESTAMP_OVERLAP_SECONDS = 1L

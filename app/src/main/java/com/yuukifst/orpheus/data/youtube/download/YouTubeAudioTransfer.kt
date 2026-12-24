@@ -23,12 +23,6 @@ import java.nio.file.StandardCopyOption
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
-/**
- * Downloads a resolved YouTube audio URL to a file over parallel HTTP Range requests.
- * googlevideo throttles a long single response to about playback speed, so the body is fetched in
- * chunks of at most [chunkBytes] over up to [connections] concurrent requests.
- * Pure JVM (no android.*) so the download bench compiles this very source.
- */
 class YouTubeAudioTransfer(
     private val client: OkHttpClient,
     private val connections: Int = DEFAULT_CONNECTIONS,
@@ -39,13 +33,6 @@ class YouTubeAudioTransfer(
         require(chunkBytes in 1..MAX_CHUNK_BYTES) { "chunkBytes must be in 1..$MAX_CHUNK_BYTES, was $chunkBytes" }
     }
 
-    /**
-     * Writes the stream at [url] to `<target>.part` and renames it onto [target] once complete.
-     * [knownSize] (bytes) lets every chunk start at once; without it the first chunk's Content-Range
-     * gives the size. After HTTP 403, [refreshUrl] is called once for a fresh URL and the remaining
-     * chunks continue on it. [onProgress] runs at most every 250 ms plus once at completion, from any
-     * thread. On failure or cancellation the `.part` file is deleted and the error is rethrown.
-     */
     suspend fun transfer(
         url: String,
         knownSize: Long?,
@@ -85,7 +72,6 @@ class YouTubeAudioTransfer(
         @Volatile
         private var totalBytes: Long? = null
 
-        /** Returns the file size. Throws [RangedTransferUnusable] when the server ignores Range. */
         suspend fun fetchRanged(channel: FileChannel, knownSize: Long?): Long {
             totalBytes = knownSize
             val size = knownSize ?: fetchChunk(channel, 0, chunkBytes - 1)
@@ -105,7 +91,6 @@ class YouTubeAudioTransfer(
             return size
         }
 
-        /** Fetches bytes [start]..[endInclusive], resuming after a dropped connection; returns the file size. */
         private suspend fun fetchChunk(channel: FileChannel, start: Long, endInclusive: Long): Long {
             val written = AtomicLong(start)
             var failures = 0
@@ -143,7 +128,6 @@ class YouTubeAudioTransfer(
             }
         }
 
-        /** Single plain GET for servers that ignore Range; returns the file size. */
         suspend fun fetchWhole(channel: FileChannel): Long {
             while (true) {
                 val requestUrl = url
@@ -171,7 +155,6 @@ class YouTubeAudioTransfer(
             refreshed = true
         }
 
-        /** Copies the body to [channel] at [written], advancing it, up to [endInclusive]. */
         private fun copyBody(response: Response, channel: FileChannel, written: AtomicLong, endInclusive: Long) {
             val source = response.body.source()
             val buffer = ByteBuffer.allocate(BUFFER_BYTES)
@@ -206,7 +189,6 @@ class YouTubeAudioTransfer(
         }
     }
 
-    /** Runs the request and [read]s its response on OkHttp's thread; cancelling the caller cancels the call. */
     private suspend fun <T> execute(url: String, range: String?, read: (Response) -> T): T {
         val request = Request.Builder().url(url).apply { if (range != null) header("Range", range) }.build()
         val call = client.newCall(request)
@@ -241,7 +223,6 @@ class YouTubeAudioTransfer(
         const val DEFAULT_CONNECTIONS = 4
         const val DEFAULT_CHUNK_BYTES = 1L shl 20
 
-        /** googlevideo throttles responses longer than about 10 MiB. */
         const val MAX_CHUNK_BYTES = 10L shl 20
 
         private const val BUFFER_BYTES = 64 * 1024

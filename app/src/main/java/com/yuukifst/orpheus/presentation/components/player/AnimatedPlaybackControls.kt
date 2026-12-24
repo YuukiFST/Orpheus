@@ -1,10 +1,7 @@
 package com.yuukifst.orpheus.presentation.components.player
 
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -53,13 +50,7 @@ fun AnimatedPlaybackControls(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = 90.dp,
-    baseWeight: Float = 1f,
-    expansionWeight: Float = 1.1f,
-    compressionWeight: Float = 0.65f,
     pressAnimationSpec: AnimationSpec<Float>,
-    releaseDelay: Long = 220L,
-    playPauseCornerPlaying: Dp = 60.dp,
-    playPauseCornerPaused: Dp = 26.dp,
     colorOtherButtons: Color = LocalMaterialTheme.current.secondaryContainer,
     colorPlayPause: Color = LocalMaterialTheme.current.primary,
     tintPlayPauseIcon: Color = LocalMaterialTheme.current.onPrimary,
@@ -68,8 +59,6 @@ fun AnimatedPlaybackControls(
     colorNextButton: Color = colorOtherButtons,
     tintPreviousIcon: Color = tintOtherIcons,
     tintNextIcon: Color = tintOtherIcons,
-    playPauseIconSize: Dp = 36.dp,
-    iconSize: Dp = 32.dp,
 ) {
     val isPlaying = isPlayingProvider()
     var lastClicked by remember { mutableStateOf<PlaybackButtonType?>(null) }
@@ -83,7 +72,7 @@ fun AnimatedPlaybackControls(
 
     LaunchedEffect(lastClicked) {
         if (lastClicked != null) {
-            delay(releaseDelay)
+            delay(220L)
             lastClicked = null
         }
     }
@@ -96,7 +85,7 @@ fun AnimatedPlaybackControls(
 
         val shouldDelay = latestLastClicked != PlaybackButtonType.PLAY_PAUSE
         if (shouldDelay) {
-            delay(releaseDelay)
+            delay(220L)
         }
         if (!latestIsPlayingProvider()) {
             pendingPlayPauseState = false
@@ -123,9 +112,9 @@ fun AnimatedPlaybackControls(
             verticalAlignment = Alignment.CenterVertically
         ) {
             fun weightFor(button: PlaybackButtonType): Float = when (lastClicked) {
-                button -> expansionWeight
-                null -> baseWeight
-                else -> compressionWeight
+                button -> 1.1f
+                null -> 1f
+                else -> 0.65f
             }
 
             val prevWeight by animateFloatAsState(
@@ -149,7 +138,7 @@ fun AnimatedPlaybackControls(
                     imageVector = Icons.Rounded.SkipPrevious,
                     contentDescription = stringResource(R.string.previous_track),
                     tint = tintPreviousIcon,
-                    modifier = Modifier.size(iconSize)
+                    modifier = Modifier.size(32.dp)
                 )
             }
 
@@ -158,27 +147,11 @@ fun AnimatedPlaybackControls(
                 animationSpec = pressAnimationSpec,
                 label = "playWeight"
             )
-            // Bounded tween instead of a spring with StiffnessMedium. The old spring
-            // took ~600 ms to settle and read playCorner in the composition phase,
-            // recomposing AnimatedPlaybackControls every frame for the entire settle.
-            // A 220 ms tween (matching the icon morph's visual beat) keeps the
-            // recomposition window small enough that it doesn't overlap with a
-            // subsequent sheet-collapse gesture. The icon morph itself animates in
-            // the draw phase only, so it doesn't contribute recompositions.
-            val playCorner by animateDpAsState(
-                targetValue = if (!playPauseVisualState) playPauseCornerPlaying else playPauseCornerPaused,
-                animationSpec = tween(
-                    durationMillis = OrpheusMotion.DurationFast,
-                    easing = OrpheusMotion.EaseSmoothOut,
-                ),
-                label = "playCorner"
-            )
-            val playShape = TerminalCornerShape
             Box(
                 modifier = Modifier
                     .weight(playWeight)
                     .fillMaxHeight()
-                    .clip(playShape)
+                    .clip(TerminalCornerShape)
                     .background(colorPlayPause)
                     .clickable(role = Role.Button) {
                         lastClicked = PlaybackButtonType.PLAY_PAUSE
@@ -190,7 +163,7 @@ fun AnimatedPlaybackControls(
                 MorphingPlayPauseIcon(
                     isPlaying = playPauseVisualState,
                     tint = tintPlayPauseIcon,
-                    size = playPauseIconSize
+                    size = 36.dp
                 )
             }
 
@@ -215,10 +188,9 @@ fun AnimatedPlaybackControls(
                     imageVector = Icons.Rounded.SkipNext,
                     contentDescription = stringResource(R.string.next_track),
                     tint = tintNextIcon,
-                    modifier = Modifier.size(iconSize)
+                    modifier = Modifier.size(32.dp)
                 )
             }
         }
     }
 }
-

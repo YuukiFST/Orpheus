@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.MusicNote
@@ -17,8 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -36,17 +33,12 @@ import kotlinx.collections.immutable.ImmutableList
 fun PlaylistCover(
     playlist: Playlist,
     playlistSongs: ImmutableList<Song>,
-    modifier: Modifier = Modifier,
     size: Dp = 48.dp
 ) {
     val shape = remember(playlist.coverShapeType, playlist.coverShapeDetail1, playlist.coverShapeDetail2, playlist.coverShapeDetail3, size) {
         when (playlist.coverShapeType) {
             PlaylistShapeType.Circle.name -> TerminalCornerShape
             PlaylistShapeType.SmoothRect.name -> {
-                val referenceSize = 200f
-                val currentSize = size.value
-                val scale = currentSize / referenceSize
-                val r = ((playlist.coverShapeDetail1 ?: 20f) * scale).dp
                 val s = (playlist.coverShapeDetail2 ?: 60f).toInt()
                 TerminalCornerShape
             }
@@ -64,7 +56,7 @@ fun PlaylistCover(
     } else Modifier
 
     Box(
-        modifier = modifier
+        modifier = Modifier
             .size(size)
             .then(scaleMod)
             .then(shapeMod)

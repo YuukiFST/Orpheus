@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
@@ -33,7 +31,7 @@ import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import coil.size.Size // Import Coil's Size
+import coil.size.Size
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 import com.yuukifst.orpheus.R
@@ -53,13 +51,10 @@ fun SmartImage(
     shape: Shape = RectangleShape,
     contentScale: ContentScale = ContentScale.Crop,
     crossfadeDurationMillis: Int = 300,
-    useDiskCache: Boolean = true,
-    useMemoryCache: Boolean = true,
     allowHardware: Boolean = false,
     targetSize: Size = DefaultSmartImageSize,
     colorFilter: ColorFilter? = null,
     alpha: Float = 1f,
-    placeholderModel: Any? = null,
     placeHolderBackgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     onState: ((AsyncImagePainter.State) -> Unit)? = null
 ) {
@@ -69,7 +64,6 @@ fun SmartImage(
         safeAlbumArtTargetSize(targetSize)
     }
 
-    // Handle direct models (Bitmap, Vector, etc) early to avoid ImageRequest overhead
     if (model == null || model is ImageVector || model is Painter || model is ImageBitmap || model is Bitmap) {
         if (model == null) {
             Placeholder(
@@ -97,8 +91,8 @@ fun SmartImage(
         context,
         model,
         crossfadeDurationMillis,
-        useDiskCache,
-        useMemoryCache,
+        true,
+        true,
         allowHardware,
         requestTargetSize
     ) {
@@ -110,15 +104,15 @@ fun SmartImage(
             ImageRequest.Builder(context)
                 .data(model)
                 .crossfade(crossfadeDurationMillis)
-                .diskCachePolicy(if (useDiskCache) CachePolicy.ENABLED else CachePolicy.DISABLED)
-                .memoryCachePolicy(if (useMemoryCache) CachePolicy.ENABLED else CachePolicy.DISABLED)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .memoryCachePolicy(CachePolicy.ENABLED)
                 .allowHardware(allowHardware)
                 .size(requestTargetSize)
                 .build()
         }
     }
 
-    if (onState != null || placeholderModel != null) {
+    if (onState != null) {
         SubcomposeAsyncImage(
             model = request,
             contentDescription = contentDescription,
@@ -129,7 +123,7 @@ fun SmartImage(
         ) {
             val state = painter.state
             LaunchedEffect(state) {
-                onState?.invoke(state)
+                onState(state)
             }
 
             when (state) {
@@ -137,25 +131,14 @@ fun SmartImage(
                     SubcomposeAsyncImageContent()
                 }
                 is AsyncImagePainter.State.Loading -> {
-                    if (placeholderModel != null) {
-                        AsyncImage(
-                            model = placeholderModel,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = contentScale,
-                            colorFilter = colorFilter,
-                            alpha = alpha
-                        )
-                    } else {
-                        Placeholder(
-                            modifier = Modifier.fillMaxSize(),
-                            drawableResId = placeholderResId,
-                            contentDescription = contentDescription,
-                            containerColor = placeHolderBackgroundColor,
-                            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            alpha = alpha
-                        )
-                    }
+                    Placeholder(
+                        modifier = Modifier.fillMaxSize(),
+                        drawableResId = placeholderResId,
+                        contentDescription = contentDescription,
+                        containerColor = placeHolderBackgroundColor,
+                        iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        alpha = alpha
+                    )
                 }
                 else -> {
                     Placeholder(

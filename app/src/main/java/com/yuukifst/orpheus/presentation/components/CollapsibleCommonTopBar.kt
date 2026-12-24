@@ -34,7 +34,6 @@ fun CollapsibleCommonTopBar(
     collapseFraction: Float,
     headerHeight: Dp,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier,
     subtitle: String? = null,
     collapsedTitleStartPadding: Dp = 68.dp,
     expandedTitleStartPadding: Dp = 20.dp,
@@ -45,37 +44,25 @@ fun CollapsibleCommonTopBar(
     titleScaleRange: Pair<Float, Float> = 1.2f to 0.8f,
     titleFontSizeRange: Pair<TextUnit, TextUnit>? = null,
     maxLines: Int = 1,
-    collapsedSubtitleMaxLines: Int = 1,
     expandedSubtitleMaxLines: Int = 1,
     containerColor: Color? = null,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     fadeSubtitleOnCollapse: Boolean = true,
-    enableCollapsedTitleWidthCompression: Boolean = true,
-    enableExpandedTitleWidthCompression: Boolean = true,
-    titleWidthCompressionThreshold: Dp? = null,
-    titleMinWidthAxis: Float = 78f,
     syncStatusBarWithContainer: Boolean = true,
-    supportingContent: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    // Logic from GenreDetailScreen:
-    // solidAlpha goes from 0 to 1 as collapseFraction goes from 0 to 0.5 (approx).
-    // Actually GenreDetailScreen uses: (collapseFraction * 2f).coerceIn(0f, 1f)
     val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-    
+
     val backgroundColor = containerColor ?: MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = solidAlpha)
     val statusBarFallbackColor = backgroundColor.compositeOver(MaterialTheme.colorScheme.surface)
 
     if (syncStatusBarWithContainer) {
         OrpheusStatusBarStyle(color = statusBarFallbackColor)
     }
-    // We can also fade the content color if we want, but usually onSurface is fine.
-    // GenreDetail interpolates content color, but for standard screens onSurface is usually correct for both states 
-    // (transparent surface vs surfaceContainer).
-    
+
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .height(headerHeight)
             .background(backgroundColor)
@@ -94,7 +81,7 @@ fun CollapsibleCommonTopBar(
                 onClick = onBackClick,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    contentColor = MaterialTheme.colorScheme.onSurface 
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 )
             ) {
                 Icon(
@@ -103,11 +90,10 @@ fun CollapsibleCommonTopBar(
                 )
             }
 
-            // Actions (e.g. Equalizer toggle)
             androidx.compose.foundation.layout.Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 4.dp), // Align with back button
+                    .padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 actions()
@@ -127,16 +113,12 @@ fun CollapsibleCommonTopBar(
                 titleScaleRange = titleScaleRange,
                 titleFontSizeRange = titleFontSizeRange,
                 maxLines = maxLines,
-                collapsedSubtitleMaxLines = collapsedSubtitleMaxLines,
                 expandedSubtitleMaxLines = expandedSubtitleMaxLines,
                 contentColor = contentColor,
                 subtitleColor = subtitleColor,
                 fadeSubtitleOnCollapse = fadeSubtitleOnCollapse,
-                enableCollapsedTitleWidthCompression = enableCollapsedTitleWidthCompression,
-                enableExpandedTitleWidthCompression = enableExpandedTitleWidthCompression,
-                titleWidthCompressionThreshold = titleWidthCompressionThreshold,
-                titleMinWidthAxis = titleMinWidthAxis,
-                supportingContent = supportingContent
+                titleMinWidthAxis = 78f,
+                supportingContent = null
             )
         }
     }

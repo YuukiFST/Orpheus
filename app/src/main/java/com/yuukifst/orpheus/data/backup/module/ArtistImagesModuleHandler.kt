@@ -22,7 +22,6 @@ class ArtistImagesModuleHandler @Inject constructor(
     private val musicDao: MusicDao,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
     override val section = BackupSection.ARTIST_IMAGES
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {
@@ -33,7 +32,6 @@ class ArtistImagesModuleHandler @Inject constructor(
                 val customImageBase64 = artist.customImageUri
                     ?.takeIf { it.isNotBlank() }
                     ?.let { readFileAsBase64(it) }
-                // Skip artists with neither a Deezer URL nor a custom image
                 if (imageUrl == null && customImageBase64 == null) return@mapNotNull null
                 ArtistImageBackupEntry(
                     artistName = artist.name,
@@ -57,11 +55,9 @@ class ArtistImagesModuleHandler @Inject constructor(
         val entries: List<ArtistImageBackupEntry> = gson.fromJson(payload, type)
         entries.forEach { entry ->
             val artistId = musicDao.getArtistIdByName(entry.artistName) ?: return@forEach
-            // Restore Deezer URL
             if (entry.imageUrl.isNotBlank()) {
                 musicDao.updateArtistImageUrl(artistId, entry.imageUrl)
             }
-            // Restore custom image file
             val customBase64 = entry.customImageBase64
             if (customBase64 != null) {
                 try {
@@ -76,12 +72,6 @@ class ArtistImagesModuleHandler @Inject constructor(
         }
     }
 
-    /**
-     * restore() is additive — it never writes blank values — so replaying the snapshot
-     * through it cannot undo image data a failed restore wrote onto artists that had none
-     * before. Rollback instead forces every artist back to exactly its snapshot state,
-     * clearing URLs/custom images for artists absent from the snapshot.
-     */
     override suspend fun rollback(snapshot: String): Unit = withContext(Dispatchers.IO) {
         val type = TypeToken.getParameterized(List::class.java, ArtistImageBackupEntry::class.java).type
         val entries: List<ArtistImageBackupEntry> = gson.fromJson(snapshot, type) ?: emptyList()
@@ -102,7 +92,6 @@ class ArtistImagesModuleHandler @Inject constructor(
                     Timber.tag(TAG).w(e, "Failed to roll back custom image for artist: ${artist.name}")
                 }
             } else {
-                // No custom image in the snapshot — remove anything the failed restore wrote.
                 File(context.filesDir, "artist_art_${artist.id}.jpg").delete()
                 musicDao.updateArtistCustomImage(artist.id, null)
             }

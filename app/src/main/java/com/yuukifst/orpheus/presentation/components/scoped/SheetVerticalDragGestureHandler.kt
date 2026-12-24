@@ -18,10 +18,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/**
- * Encapsulates vertical drag gesture state and target resolution for the player sheet.
- * Behavior is kept identical to the previous inline implementation.
- */
 internal class SheetVerticalDragGestureHandler(
     private val scope: CoroutineScope,
     private val velocityTracker: VelocityTracker,
@@ -33,7 +29,6 @@ internal class SheetVerticalDragGestureHandler(
     private val collapsedYProvider: () -> Float,
     private val miniHeightPxProvider: () -> Float,
     private val currentSheetStateProvider: () -> PlayerSheetState,
-    private val visualOvershootScaleY: Animatable<Float, AnimationVector1D>,
     private val onDraggingChange: (Boolean) -> Unit,
     private val onDraggingPlayerAreaChange: (Boolean) -> Unit,
     private val onAnimateSheet: suspend (

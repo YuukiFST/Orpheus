@@ -4,19 +4,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import timber.log.Timber
 
-/**
- * Checks whether the device's audio stack can actually accept PCM_FLOAT output.
- *
- * Two-stage test:
- *  1. [AudioTrack.getMinBufferSize] — fast, allocation-free. Returns ERROR_BAD_VALUE on
- *     devices that don't support float encoding at all.
- *  2. Attempt to instantiate an [AudioTrack] with ENCODING_PCM_FLOAT. Some devices pass
- *     stage 1 but throw or produce STATE_UNINITIALIZED at creation time (driver bug).
- *
- * Result is cached after the first call; device capabilities don't change at runtime.
- */
 object HiFiCapabilityChecker {
-
     @Volatile private var cachedResult: Boolean? = null
 
     fun isSupported(): Boolean {
@@ -28,7 +16,6 @@ object HiFiCapabilityChecker {
     }
 
     private fun runCheck(): Boolean {
-        // Stage 1: buffer-size probe (no allocation)
         val minBuf = AudioTrack.getMinBufferSize(
             44_100,
             AudioFormat.CHANNEL_OUT_STEREO,
@@ -39,7 +26,6 @@ object HiFiCapabilityChecker {
             return false
         }
 
-        // Stage 2: actual AudioTrack creation (definitive hardware check)
         return try {
             val track = AudioTrack.Builder()
                 .setAudioFormat(

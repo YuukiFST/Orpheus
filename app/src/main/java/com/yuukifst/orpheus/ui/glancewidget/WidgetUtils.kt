@@ -10,7 +10,7 @@ import androidx.glance.unit.ColorProvider
 import com.yuukifst.orpheus.data.model.PlayerInfo
 
 object AlbumArtBitmapCache {
-    private const val CACHE_SIZE_BYTES = 4 * 1024 * 1024 // 4 MiB
+    private const val CACHE_SIZE_BYTES = 4 * 1024 * 1024
     private val lruCache = object : LruCache<String, Bitmap>(CACHE_SIZE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int {
             return value.byteCount
@@ -43,7 +43,7 @@ data class WidgetColors(
 @Composable
 fun PlayerInfo.getWidgetColors(): WidgetColors {
     val theme = this.themeColors
-    
+
     return if (theme != null) {
         WidgetColors(
             surface = ColorProvider(

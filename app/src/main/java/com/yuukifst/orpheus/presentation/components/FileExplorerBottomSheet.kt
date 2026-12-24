@@ -4,11 +4,9 @@ import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 
-
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -35,7 +33,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -54,7 +51,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -79,7 +75,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
@@ -191,8 +186,6 @@ fun FileExplorerContent(
     onStorageSelected: (Int) -> Unit,
     onDone: () -> Unit,
     onDismiss: () -> Unit,
-    title: String = "Excluded folders",
-    leadingContent: @Composable (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -236,10 +229,9 @@ fun FileExplorerContent(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = title,
+                        text = "Excluded folders",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 22.sp,
-//                            textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -301,7 +293,6 @@ fun FileExplorerContent(
                 .fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(7.2.dp)
         ) {
-            // Only show storage tabs if there's more than one storage
             if (availableStorages.size > 1) {
                 PrimaryTabRow(
                     modifier = Modifier
@@ -323,7 +314,6 @@ fun FileExplorerContent(
                     availableStorages.forEachIndexed { index, storage ->
                         TabAnimation(
                             index = index,
-                            title = storage.displayName,
                             selectedIndex = safeSelectedStorageIndex,
                             onClick = { onStorageSelected(index) }
                         ) {
@@ -354,8 +344,7 @@ fun FileExplorerContent(
                 isAtRoot = isAtRoot,
                 onNavigateUp = onNavigateUp,
                 onNavigateHome = onNavigateHome,
-                onNavigateTo = onNavigateTo,
-                navigationEnabled = true
+                onNavigateTo = onNavigateTo
             )
 
             Box(
@@ -386,7 +375,6 @@ fun FileExplorerContent(
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    // Padding horizontal moved to parent Box
                                     .clip(
                                         TerminalCornerShape
                                     ),
@@ -406,8 +394,7 @@ fun FileExplorerContent(
                                         displayName = directoryEntry.displayName,
                                         isBlocked = directoryEntry.isBlocked,
                                         onNavigate = { onNavigateTo(directoryEntry.file) },
-                                        onToggleAllowed = { onToggleAllowed(directoryEntry.file) },
-                                        navigationEnabled = true
+                                        onToggleAllowed = { onToggleAllowed(directoryEntry.file) }
                                     )
                                 }
                                 item { Spacer(modifier = Modifier.height(76.dp)) }
@@ -429,14 +416,14 @@ fun FileExplorerContent(
                             )
                         )
                 )
-                
+
                 ExpressiveScrollBar(
                     listState = listState,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(
-                            top = 6.dp, 
-                            bottom = 88.dp // Match bottom content padding roughly (24) + FAB height (56) + spacing (8)
+                            top = 6.dp,
+                            bottom = 88.dp
                         )
                 )
             }
@@ -511,13 +498,8 @@ private fun FileExplorerItem(
     displayName: String?,
     isBlocked: Boolean,
     onNavigate: () -> Unit,
-    onToggleAllowed: () -> Unit,
-    navigationEnabled: Boolean
+    onToggleAllowed: () -> Unit
 ) {
-    val shape = TerminalCornerShape
-
-    val isAllowed = !isBlocked
-
     val containerColor = if (isBlocked) {
         MaterialTheme.colorScheme.errorContainer
     } else {
@@ -539,9 +521,9 @@ private fun FileExplorerItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(TerminalCornerShape)
             .background(containerColor)
-            .clickable(enabled = navigationEnabled) { onNavigate() }
+            .clickable(enabled = true) { onNavigate() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -549,7 +531,7 @@ private fun FileExplorerItem(
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .clip(shape)
+                .clip(TerminalCornerShape)
                 .background(containerColor),
             contentAlignment = Alignment.Center
         ) {
@@ -601,15 +583,11 @@ private fun FileExplorerItem(
             }
         }
 
-        if (navigationEnabled) {
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = contentColor
-            )
-        } else {
-            Spacer(modifier = Modifier.width(8.dp))
-        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = contentColor
+        )
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -641,10 +619,8 @@ private fun FileExplorerHeader(
     isAtRoot: Boolean,
     onNavigateUp: () -> Unit,
     onNavigateHome: () -> Unit,
-    onNavigateTo: (File) -> Unit,
-    navigationEnabled: Boolean
+    onNavigateTo: (File) -> Unit
 ) {
-    // 1. Switch ScrollState for LazyListState to better handle the items and automatic scrolling
     val listState = rememberLazyListState()
 
     val breadcrumbs by remember(currentPath, rootDirectory) {
@@ -667,7 +643,6 @@ private fun FileExplorerHeader(
         }
     }
 
-    // 2. Logic to detect whether there is content hidden on the sides
     val showStartFade by remember { derivedStateOf { listState.canScrollBackward } }
     val showEndFade by remember { derivedStateOf { listState.canScrollForward } }
 
@@ -680,8 +655,7 @@ private fun FileExplorerHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // "Back" button (Back Arrow) - Stays the same outside the scroll
-            if (!isAtRoot && navigationEnabled) {
+            if (!isAtRoot) {
                 IconButton(
                     onClick = onNavigateUp,
                     colors = IconButtonDefaults.iconButtonColors(
@@ -697,26 +671,22 @@ private fun FileExplorerHeader(
             }
 
             if (!isAtRoot) {
-                // 3. Auto-scroll to the end when the path changes
                 LaunchedEffect(breadcrumbs.size) {
                     if (breadcrumbs.isNotEmpty()) {
                         listState.animateScrollToItem(breadcrumbs.lastIndex)
                     }
                 }
 
-                // 4. Replace the Row + horizontalScroll with LazyRow plus the graphic effect
                 LazyRow(
                     state = listState,
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .weight(1f)
-                        // APPLYING THE GRADIENT EFFECT
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
                             val gradientWidth = 24.dp.toPx()
 
-                            // Left Fade
                             if (showStartFade) {
                                 drawRect(
                                     brush = Brush.horizontalGradient(
@@ -727,7 +697,6 @@ private fun FileExplorerHeader(
                                 )
                             }
 
-                            // Right Fade
                             if (showEndFade) {
                                 drawRect(
                                     brush = Brush.horizontalGradient(
@@ -739,7 +708,6 @@ private fun FileExplorerHeader(
                             }
                         }
                 ) {
-                    // Initial spacer so the first item isn't stuck to the edge or under the fade
                     item { Spacer(modifier = Modifier.width(4.dp)) }
 
                     items(breadcrumbs.size, key = { breadcrumbs[it].path }) { index ->
@@ -752,12 +720,11 @@ private fun FileExplorerHeader(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            // Chip design (Keep your original visual style)
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .clip(TerminalCornerShape)
-                                    .clickable(enabled = !isLast && navigationEnabled) {
+                                    .clickable(enabled = !isLast) {
                                         if (isRoot) onNavigateHome() else onNavigateTo(file)
                                     }
                                     .background(
@@ -795,7 +762,6 @@ private fun FileExplorerHeader(
                                 )
                             }
 
-                            // Separator (Chevron)
                             if (!isLast) {
                                 Icon(
                                     imageVector = Icons.Rounded.ChevronRight,
@@ -807,7 +773,6 @@ private fun FileExplorerHeader(
                         }
                     }
 
-                    // Final spacer to give the last element some breathing room
                     item { Spacer(modifier = Modifier.width(12.dp)) }
                 }
             }

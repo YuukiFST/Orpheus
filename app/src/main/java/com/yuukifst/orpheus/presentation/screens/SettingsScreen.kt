@@ -1,17 +1,11 @@
 package com.yuukifst.orpheus.presentation.screens
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableFloatStateOf
+import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,60 +20,40 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
-import com.yuukifst.orpheus.presentation.components.ExpressiveTopBarContent
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.model.SettingsCategory
 import com.yuukifst.orpheus.presentation.navigation.Screen
-import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SettingsViewModel
-import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import com.yuukifst.orpheus.data.preferences.LaunchTab
 import com.yuukifst.orpheus.data.preferences.AppThemeMode
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -87,94 +61,20 @@ import com.yuukifst.orpheus.data.preferences.AppThemeMode
 @Composable
 fun SettingsScreen(
         navController: NavController,
-        playerViewModel: PlayerViewModel,
         onNavigationIconClick: () -> Unit,
         settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
-
-    val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp 
-
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val launchTab = uiState.launchTab
-    val useSmoothCorners by settingsViewModel.useSmoothCorners.collectAsStateWithLifecycle()
 
-    var showCornerRadiusOverlay by remember { mutableStateOf(false) }
-
-    var topBarHeightPx by remember(maxTopBarHeightPx) { mutableFloatStateOf(maxTopBarHeightPx) }
-
-    val collapseFraction by remember(minTopBarHeightPx, maxTopBarHeightPx) {
-        derivedStateOf {
-            1f -
-                ((topBarHeightPx - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx))
-                    .coerceIn(0f, 1f)
-        }
-    }
-
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                val isScrollingDown = delta < 0
-
-                if (!isScrollingDown &&
-                                (lazyListState.firstVisibleItemIndex > 0 ||
-                                        lazyListState.firstVisibleItemScrollOffset > 0)
-                ) {
-                    return Offset.Zero
-                }
-
-                val previousHeight = topBarHeightPx
-                val newHeight =
-                        (previousHeight + delta).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = newHeight - previousHeight
-
-                if (consumed.roundToInt() != 0) {
-                    topBarHeightPx = newHeight
-                }
-
-                val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
-                return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
-            }
-        }
-    }
-
-    LaunchedEffect(lazyListState.isScrollInProgress) {
-        if (!lazyListState.isScrollInProgress) {
-            val shouldExpand = topBarHeightPx > (minTopBarHeightPx + maxTopBarHeightPx) / 2
-            val canExpand =
-                    lazyListState.firstVisibleItemIndex == 0 &&
-                            lazyListState.firstVisibleItemScrollOffset == 0
-
-            val targetValue =
-                    if (shouldExpand && canExpand) maxTopBarHeightPx else minTopBarHeightPx
-
-            if (topBarHeightPx != targetValue) {
-                coroutineScope.launch {
-                    animate(
-                        initialValue = topBarHeightPx,
-                        targetValue = targetValue,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                    ) { value, _ ->
-                        topBarHeightPx = value
-                    }
-                }
-            }
-        }
-    }
+    val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 180.dp)
+    val collapseFraction by header::collapseFraction
 
     Box(
-            modifier = Modifier.nestedScroll(nestedScrollConnection).fillMaxSize()
+            modifier = Modifier.nestedScroll(header.nestedScrollConnection).fillMaxSize()
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeightPx.toDp() }
+        val currentTopBarHeightDp = header.height
         LazyColumn(
                 state = lazyListState,
                 contentPadding = PaddingValues(
@@ -190,19 +90,11 @@ fun SettingsScreen(
                 val mono = MaterialTheme.colorScheme.surfaceContainerLow to MaterialTheme.colorScheme.onSurface
                 ExpressiveSettingsGroup {
                     val mainCategories = SettingsCategory.entries.filter {
-                        it != SettingsCategory.ABOUT && 
+                        it != SettingsCategory.ABOUT &&
                         it != SettingsCategory.DEVICE_CAPABILITIES
                     }
 
-                    val totalItems = mainCategories.size + 3 // Device + Accounts + About
-                    fun shapeFor(index: Int) =
-                        when {
-                            totalItems == 1 -> TerminalCornerShape
-                            index == 0 -> TerminalCornerShape
-                            index == totalItems - 1 -> TerminalCornerShape
-                            else -> TerminalCornerShape
-                        }
-
+                    val totalItems = mainCategories.size + 3
                     var itemIndex = 0
 
                     mainCategories.forEach { category ->
@@ -217,8 +109,7 @@ fun SettingsScreen(
                                 } else {
                                     navController.navigateSafely(Screen.SettingsCategory.createRoute(category.id))
                                 }
-                            },
-                            shape = shapeFor(itemIndex)
+                            }
                         )
                         if (itemIndex < totalItems - 1) {
                             Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
@@ -233,8 +124,7 @@ fun SettingsScreen(
                             uiState.appThemeMode,
                             mono
                         ),
-                        onClick = { navController.navigateSafely(Screen.DeviceCapabilities.route) },
-                        shape = shapeFor(itemIndex)
+                        onClick = { navController.navigateSafely(Screen.DeviceCapabilities.route) }
                     )
                     if (itemIndex < totalItems - 1) {
                         Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
@@ -250,8 +140,7 @@ fun SettingsScreen(
                         } else {
                             mono
                         },
-                        onClick = { navController.navigateSafely(Screen.Accounts.route) },
-                        shape = shapeFor(itemIndex)
+                        onClick = { navController.navigateSafely(Screen.Accounts.route) }
                     )
                     if (itemIndex < totalItems - 1) {
                         Spacer(modifier = Modifier.height(OrpheusSpacing.xs))
@@ -265,12 +154,10 @@ fun SettingsScreen(
                             uiState.appThemeMode,
                             mono
                         ),
-                        onClick = { navController.navigateSafely("about") },
-                        shape = shapeFor(itemIndex)
+                        onClick = { navController.navigateSafely("about") }
                     )
                 }
 
-                // for player active:
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
@@ -280,7 +167,6 @@ fun SettingsScreen(
                 headerHeight = currentTopBarHeightDp,
                 onBackClick = onNavigationIconClick
         )
-
     }
 }
 
@@ -290,10 +176,9 @@ fun ExpressiveNavigationItem(
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     colors: Pair<Color, Color>,
-    onClick: () -> Unit,
-    shape: androidx.compose.ui.graphics.Shape? = null
+    onClick: () -> Unit
 ) {
-    val itemShape = shape ?: TerminalCornerShape
+    val itemShape = TerminalCornerShape ?: TerminalCornerShape
     Surface(
         onClick = onClick,
         shape = itemShape,
@@ -353,21 +238,19 @@ fun ExpressiveNavigationItem(
 fun ExpressiveCategoryItem(
     category: SettingsCategory,
     onClick: () -> Unit,
-    shape: androidx.compose.ui.graphics.Shape? = null,
     customColors: Pair<Color, Color>? = null
 ) {
-    val itemShape = shape ?: TerminalCornerShape
+    val itemShape = TerminalCornerShape ?: TerminalCornerShape
     Surface(
         onClick = onClick,
         shape = itemShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().height(88.dp) 
+        modifier = Modifier.fillMaxWidth().height(88.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(16.dp).fillMaxSize()
         ) {
-            // Icon Container
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -391,9 +274,9 @@ fun ExpressiveCategoryItem(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.width(16.dp))
-            
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(category.titleRes),

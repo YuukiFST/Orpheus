@@ -50,24 +50,19 @@ fun ExpressiveTopBarContent(
     collapseFraction: Float,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    collapsedTitleStartPadding: Dp = 56.dp, // Default safe for standard Nav Icon
+    collapsedTitleStartPadding: Dp = 56.dp,
     expandedTitleStartPadding: Dp = 16.dp,
     collapsedTitleEndPadding: Dp = 24.dp,
     expandedTitleEndPadding: Dp = 24.dp,
     containerHeightRange: Pair<Dp, Dp> = 88.dp to 56.dp,
-    collapsedTitleVerticalBias: Float = -1f,
     titleStyle: TextStyle = MaterialTheme.typography.headlineMedium,
     titleScaleRange: Pair<Float, Float> = 1.2f to 0.8f,
     titleFontSizeRange: Pair<TextUnit, TextUnit>? = null,
     maxLines: Int = 2,
-    collapsedSubtitleMaxLines: Int = 1,
     expandedSubtitleMaxLines: Int = 1,
     contentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
     subtitleColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
     fadeSubtitleOnCollapse: Boolean = true,
-    enableCollapsedTitleWidthCompression: Boolean = true,
-    enableExpandedTitleWidthCompression: Boolean = true,
-    titleWidthCompressionThreshold: Dp? = null,
     titleMinWidthAxis: Float = DefaultTopBarTitleCompressedWidthAxis,
     supportingContent: (@Composable () -> Unit)? = null
 ) {
@@ -75,17 +70,17 @@ fun ExpressiveTopBarContent(
     val titleScale = lerp(titleScaleRange.first, titleScaleRange.second, clampedFraction)
     val titlePaddingStart = lerp(expandedTitleStartPadding, collapsedTitleStartPadding, clampedFraction)
     val titlePaddingEnd = lerp(expandedTitleEndPadding, collapsedTitleEndPadding, clampedFraction)
-    val titleVerticalBias = lerp(1f, collapsedTitleVerticalBias, clampedFraction)
+    val titleVerticalBias = lerp(1f, (-1f), clampedFraction)
     val animatedTitleAlignment = BiasAlignment(horizontalBias = -1f, verticalBias = titleVerticalBias)
     val titleContainerHeight = lerp(containerHeightRange.first, containerHeightRange.second, clampedFraction)
     val subtitleAlpha = if (fadeSubtitleOnCollapse) 1f - clampedFraction else 1f
-    val subtitleMaxLines = if (clampedFraction < 0.5f) expandedSubtitleMaxLines else collapsedSubtitleMaxLines
+    val subtitleMaxLines = if (clampedFraction < 0.5f) expandedSubtitleMaxLines else 1
     val titleFontSize = (titleFontSizeRange?.let { lerp(it.first, it.second, clampedFraction) } ?: titleStyle.fontSize) * titleScale
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val sanitizedMinWidthAxis = titleMinWidthAxis.coerceIn(1f, DefaultTopBarTitleWidthAxis)
-    val expandedMinWidthAxis = if (enableExpandedTitleWidthCompression) sanitizedMinWidthAxis else DefaultTopBarTitleWidthAxis
-    val collapsedMinWidthAxis = if (enableCollapsedTitleWidthCompression) sanitizedMinWidthAxis else DefaultTopBarTitleWidthAxis
+    val expandedMinWidthAxis = sanitizedMinWidthAxis
+    val collapsedMinWidthAxis = sanitizedMinWidthAxis
     val currentMinWidthAxis = lerp(expandedMinWidthAxis, collapsedMinWidthAxis, clampedFraction)
     val titleFontWeight = FontWeight.Bold
 
@@ -94,17 +89,14 @@ fun ExpressiveTopBarContent(
             (maxWidth - titlePaddingStart - titlePaddingEnd).coerceAtLeast(0.dp).roundToPx()
         }
         val thresholdWidthPx = with(density) {
-            titleWidthCompressionThreshold?.coerceAtLeast(0.dp)?.roundToPx()
+            null
         }
         val compressionTargetWidthPx = thresholdWidthPx
             ?.coerceAtMost(availableTitleWidthPx)
             ?: availableTitleWidthPx
-        // Terminal chrome (Dark/Light) keeps the theme's mono title; the gflex face and its
-        // width-axis compression are Sakura's look.
         val useFlexTitle = !LocalTerminalChrome.current
         val baseTitleStyle = titleStyle.copy(
             fontSize = titleFontSize,
-            // Rounded up to the 4 sp grid.
             lineHeight = (ceil(titleFontSize.value * 1.2f / 4f) * 4f).sp,
         ).let { style ->
             if (useFlexTitle) {
@@ -167,9 +159,7 @@ fun ExpressiveTopBarContent(
                     maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.graphicsLayer {
-                        // Removed scaleX/scaleY scaling from graphicsLayer to allow proper ellipsis during layout.
-                        // Scaling font size directly ensures Text component is measured with correct constraints.
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) // Scale from left center
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                     }
                 )
                 if (!subtitle.isNullOrEmpty()) {

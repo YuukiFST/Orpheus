@@ -3,7 +3,6 @@ package com.yuukifst.orpheus.utils
 import timber.log.Timber
 
 object LogUtils {
-
     private const val MAX_TAG_LENGTH = 23
 
     private fun getTag(instance: Any): String {

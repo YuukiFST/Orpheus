@@ -10,7 +10,6 @@ import timber.log.Timber
 
 @Suppress("DEPRECATION")
 class OrpheusMediaButtonReceiver : MediaButtonReceiver() {
-
     @OptIn(UnstableApi::class)
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MEDIA_BUTTON) {
@@ -22,9 +21,6 @@ class OrpheusMediaButtonReceiver : MediaButtonReceiver() {
         try {
             super.onReceive(context, intent)
         } catch (e: IllegalStateException) {
-            // androidx.media's MediaButtonReceiver only diverts ForegroundServiceStartNotAllowedException;
-            // its sibling BackgroundServiceStartNotAllowedException (thrown when the app is cached)
-            // falls through and rethrows. Nothing actionable here — the click can't be honored.
             MusicService.unmarkPendingMediaButtonForegroundStart()
             Timber.tag(TAG).w(e, "Media button start denied while app cached")
         } catch (throwable: Throwable) {

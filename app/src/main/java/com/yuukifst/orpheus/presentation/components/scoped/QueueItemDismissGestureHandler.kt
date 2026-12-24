@@ -6,10 +6,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -21,24 +19,9 @@ import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.sign
 
 private enum class QueueDismissDragPhase { IDLE, TENSION, SNAPPING, FREE_DRAG }
 
-/**
- * Manages swipe-to-dismiss gesture for queue items with a multi-phase approach
- * that prevents accidental dismisses. Mirrors the MiniPlayer dismiss handler logic:
- *
- * 1. TENSION – drag up to [tensionThresholdDp] (60dp) with dampened visual feedback (max 20dp offset).
- *    The item resists movement, making accidental swipes while scrolling very unlikely.
- * 2. SNAPPING – once the tension threshold is exceeded, haptic fires and the item snaps
- *    to the real drag position with a spring animation.
- * 3. FREE_DRAG – the item tracks the finger 1:1 with a stiff spring.
- * 4. On release, if the accumulated drag exceeds 40% of the item width, or the finger throws
- *    the item left past the tension zone, it is dismissed; otherwise it springs back.
- *
- * Only end-to-start (negative / left) swipes are honoured.
- */
 internal class QueueItemDismissGestureHandler(
     private val scope: CoroutineScope,
     private val density: Density,
@@ -52,11 +35,9 @@ internal class QueueItemDismissGestureHandler(
     private var accumulatedDragX: Float = 0f
     private val velocityTracker = VelocityTracker()
 
-    /** Whether the drag has crossed into the commit zone (past dismiss threshold). */
     var isInDismissZone: Boolean by mutableStateOf(false)
         private set
 
-    /** Whether a dismiss animation is currently running. */
     var isDismissing: Boolean by mutableStateOf(false)
         private set
 
@@ -73,7 +54,6 @@ internal class QueueItemDismissGestureHandler(
         if (isDismissing) return
         accumulatedDragX += dragAmount
         velocityTracker.addPosition(SystemClock.uptimeMillis(), Offset(accumulatedDragX, 0f))
-        // Only allow end-to-start (negative / left) swipes
         if (accumulatedDragX > 0f) {
             accumulatedDragX = 0f
             scope.launch { offsetAnimatable.snapTo(0f) }
@@ -84,7 +64,6 @@ internal class QueueItemDismissGestureHandler(
             QueueDismissDragPhase.TENSION -> {
                 val tensionThresholdPx = 60f * density.density
                 if (abs(accumulatedDragX) < tensionThresholdPx) {
-                    // Dampened feedback: max 20dp visual offset while in tension zone
                     val maxTensionOffsetPx = 20f * density.density
                     val dragFraction = (abs(accumulatedDragX) / tensionThresholdPx).coerceIn(0f, 1f)
                     val tensionOffset = maxTensionOffsetPx * dragFraction
@@ -144,7 +123,6 @@ internal class QueueItemDismissGestureHandler(
         val flick = pastTension && velocity < -with(density) { 1000.dp.toPx() }
 
         if (abs(accumulatedDragX) > dismissThreshold || flick) {
-            // Dismiss: animate off-screen to the left
             isDismissing = true
             performAppCompatHapticFeedback(
                 hapticView,
@@ -161,13 +139,11 @@ internal class QueueItemDismissGestureHandler(
                     initialVelocity = velocity
                 )
                 onDismiss()
-                // Reset after dismiss callback
                 offsetAnimatable.snapTo(0f)
                 isDismissing = false
                 isInDismissZone = false
             }
         } else {
-            // Spring back
             isInDismissZone = false
             scope.launch {
                 offsetAnimatable.animateTo(
@@ -195,28 +171,5 @@ internal class QueueItemDismissGestureHandler(
                 )
             )
         }
-    }
-}
-
-@Composable
-internal fun rememberQueueItemDismissGestureHandler(
-    scope: CoroutineScope,
-    density: Density,
-    hapticView: View,
-    appHapticsConfig: AppHapticsConfig,
-    offsetAnimatable: Animatable<Float, AnimationVector1D>,
-    itemWidthPx: Float,
-    onDismiss: () -> Unit
-): QueueItemDismissGestureHandler {
-    return remember(scope, density, hapticView, appHapticsConfig, offsetAnimatable, itemWidthPx, onDismiss) {
-        QueueItemDismissGestureHandler(
-            scope = scope,
-            density = density,
-            hapticView = hapticView,
-            appHapticsConfig = appHapticsConfig,
-            offsetAnimatable = offsetAnimatable,
-            itemWidthPx = itemWidthPx,
-            onDismiss = onDismiss
-        )
     }
 }

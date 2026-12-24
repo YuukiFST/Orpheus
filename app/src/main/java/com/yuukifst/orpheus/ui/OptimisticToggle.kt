@@ -1,9 +1,5 @@
 package com.yuukifst.orpheus.ui
 
-/** Implied `isPlaying` after a play/pause transport command. */
-internal fun optimisticIsPlayingAfterToggle(wasPlaying: Boolean): Boolean = !wasPlaying
-
-/** Apply pending favorite overrides on top of the Room-backed favorite set. */
 internal fun mergeFavoriteOverrides(
     dbFavoriteIds: Set<String>,
     overrides: Map<String, Boolean>,
@@ -16,7 +12,6 @@ internal fun mergeFavoriteOverrides(
     return result
 }
 
-/** Drop overrides that already agree with the database. */
 internal fun pruneAgreedFavoriteOverrides(
     dbFavoriteIds: Set<String>,
     overrides: Map<String, Boolean>,

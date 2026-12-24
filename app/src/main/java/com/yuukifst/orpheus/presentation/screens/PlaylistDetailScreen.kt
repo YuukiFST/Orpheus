@@ -1,17 +1,16 @@
 package com.yuukifst.orpheus.presentation.screens
 
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
+import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.presentation.navigation.navigateSafely
-import com.yuukifst.orpheus.presentation.navigation.navigateSafelyReplacing
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -32,33 +31,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,10 +57,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -77,7 +66,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,29 +73,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import coil.size.Size
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
@@ -115,8 +95,6 @@ import com.yuukifst.orpheus.presentation.components.PlaylistBottomSheet
 import com.yuukifst.orpheus.presentation.components.QueuePlaylistSongItem
 import com.yuukifst.orpheus.presentation.components.SongPickerBottomSheet
 import com.yuukifst.orpheus.presentation.components.ExpressiveScrollBar
-import com.yuukifst.orpheus.presentation.components.SmartImage
-import com.yuukifst.orpheus.presentation.components.SongInfoBottomSheet
 import com.yuukifst.orpheus.presentation.components.OrpheusEmptyState
 import com.yuukifst.orpheus.presentation.components.OrpheusEmptyStateSize
 import com.yuukifst.orpheus.presentation.components.rememberDelayedLoading
@@ -157,9 +135,6 @@ fun PlaylistDetailScreen(
     navController: NavController
 ) {
     val uiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-    // Only the "is a song loaded" transition matters at screen level — per-song playback
-    // highlighting is isolated per item below so the song list does not recompose
-    // wholesale on every playback-state change.
     val playerStableState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val hasCurrentSong by remember {
         derivedStateOf { playerStableState.currentSong != null }
@@ -191,8 +166,6 @@ fun PlaylistDetailScreen(
     )
     val deletePlaylistConfirmBody = stringResource(R.string.presentation_batch_b_delete_playlist_confirm_body)
     val sortSheetTitle = stringResource(R.string.presentation_batch_b_sort_songs)
-    val toastAddedToQueue = stringResource(R.string.toast_added_to_queue)
-    val toastPlayingNext = stringResource(R.string.toast_playing_next)
     val currentPlaylist = uiState.currentPlaylistDetails
     val isFolderPlaylist = currentPlaylist?.id?.startsWith(FOLDER_PLAYLIST_PREFIX) == true
     val isSmartPlaylist = currentPlaylist?.isSmartPlaylist == true
@@ -224,7 +197,7 @@ fun PlaylistDetailScreen(
     }
 
     val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
-    val favoriteIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle() // Reintroduce favoriteIds here
+    val favoriteIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val stableOnMoreOptionsClick: (Song) -> Unit = remember {
         { song ->
             playerViewModel.selectSongForInfo(song)
@@ -316,7 +289,7 @@ fun PlaylistDetailScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            playerViewModel.showSortingSheet() 
+                            playerViewModel.showSortingSheet()
                         }
                     ) {
                         Icon(
@@ -354,7 +327,6 @@ fun PlaylistDetailScreen(
                     .padding(top = innerPadding.calculateTopPadding()), Alignment.Center
             ) { Text(stringResource(id = R.string.playlist_not_found)) }
         } else if (currentPlaylist == null) {
-            // Never taken (waitingForPlaylist covers it); kept so the else branch smart-casts currentPlaylist.
         } else {
             Column(
                 modifier = Modifier
@@ -407,7 +379,6 @@ fun PlaylistDetailScreen(
                                     songsToPlay = localReorderableSongs,
                                     queueName = currentPlaylist.name,
                                     playlistId = currentPlaylist.id,
-                                    startAtZero = true,
                                 )
                             }
                         },
@@ -435,10 +406,6 @@ fun PlaylistDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val reorderCornerRadius by animateDpAsState(
-                            targetValue = if (isReorderModeEnabled) 24.dp else 12.dp,
-                            label = "reorderCornerRadius"
-                        )
                         val reorderButtonColor by animateColorAsState(
                             targetValue = if (isReorderModeEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHigh,
                             label = "reorderButtonColor"
@@ -448,10 +415,6 @@ fun PlaylistDetailScreen(
                             label = "reorderIconColor"
                         )
 
-                        val removeCornerRadius by animateDpAsState(
-                            targetValue = if (isRemoveModeEnabled) 24.dp else 12.dp,
-                            label = "removeCornerRadius"
-                        )
                         val removeButtonColor by animateColorAsState(
                             targetValue = if (isRemoveModeEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHigh,
                             label = "removeButtonColor"
@@ -597,9 +560,6 @@ fun PlaylistDetailScreen(
                                 localReorderableSongs,
                                 key = { _, item -> item.id },
                                 contentType = { _, _ -> "playlist_song" }) { _, song ->
-                                // Per-item playback observation (same pattern as
-                                // LibraryPlaybackAwareSongItem): keeps a track change from
-                                // recomposing every visible row.
                                 val playbackUiState by remember(song.id, playerViewModel) {
                                     playerViewModel.stablePlayerState
                                         .map { state ->
@@ -652,8 +612,6 @@ fun PlaylistDetailScreen(
                                                 }
                                             }
                                         },
-                                        isFromPlaylist = true,
-                                        isReorderModeEnabled = isReorderModeEnabled,
                                         isDragHandleVisible = isReorderModeEnabled && isEditablePlaylist,
                                         isRemoveButtonVisible = isRemoveModeEnabled && isEditablePlaylist,
                                         onMoreOptionsClick = stableOnMoreOptionsClick,
@@ -698,7 +656,7 @@ fun PlaylistDetailScreen(
                                 .padding(
                                     bottom = if (hasCurrentSong) MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 20.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
                                     end = 14.dp,
-                                    top = 18.dp // Increased to 16.dp as requested
+                                    top = 18.dp
                                 )
                         )
                     }
@@ -718,7 +676,7 @@ fun PlaylistDetailScreen(
         )
     }
     if (showPlaylistOptionsSheet && !isFolderPlaylist) {
-        val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+        val sheetState = rememberModalSheetState()
 
         ModalBottomSheet(
             onDismissRequest = { showPlaylistOptionsSheet = false },
@@ -788,14 +746,14 @@ fun PlaylistDetailScreen(
             }
         }
     }
-    
+
     if (showEditPlaylistDialog && currentPlaylist != null) {
         val initialShapeType = try {
             currentPlaylist.coverShapeType?.let { PlaylistShapeType.valueOf(it) } ?: PlaylistShapeType.Circle
         } catch (e: Exception) {
             PlaylistShapeType.Circle
         }
-        
+
         EditPlaylistDialog(
             visible = showEditPlaylistDialog,
             currentName = currentPlaylist.name,
@@ -874,83 +832,17 @@ fun PlaylistDetailScreen(
         }.value ?: false
 
         if (currentSong != null) {
-            SongInfoBottomSheet(
+            NavigableSongInfoSheet(
                 song = currentSong,
                 isFavorite = isFavorite,
-                onToggleFavorite = {
-                    // Directly use PlayerViewModel's method to toggle, which should handle UserPreferencesRepository
-                    playerViewModel.toggleFavoriteSpecificSong(currentSong) // Assumes such a method exists or will be added to PlayerViewModel
-                },
+                navController = navController,
+                playerViewModel = playerViewModel,
                 onDismiss = { showSongInfoBottomSheet = false },
-                onPlaySong = {
-                    playerViewModel.showAndPlaySong(currentSong)
-                    showSongInfoBottomSheet = false
-                },
-                onAddToQueue = {
-                    playerViewModel.addSongToQueue(currentSong) // Assumes such a method exists or will be added
-                    showSongInfoBottomSheet = false
-                    playerViewModel.sendToast(toastAddedToQueue)
-                },
-                onAddNextToQueue = {
-                    playerViewModel.addSongNextToQueue(currentSong)
-                    showSongInfoBottomSheet = false
-                    playerViewModel.sendToast(toastPlayingNext)
-                },
-                onAddToPlayList = {
-                    showPlaylistBottomSheet = true;
-                },
-                onDeleteFromDevice = playerViewModel::deleteFromDevice,
-                onNavigateToAlbum = {
-                    navController.navigateSafelyReplacing(
-                        route = Screen.AlbumDetail.createRoute(currentSong.albumId),
-                        patternToPop = Screen.AlbumDetail.route
-                    )
-                    showSongInfoBottomSheet = false
-                },
-                onNavigateToArtist = {
-                    navController.navigateSafelyReplacing(
-                        route = Screen.ArtistDetail.createRoute(currentSong.artistId),
-                        patternToPop = Screen.ArtistDetail.route
-                    )
-                    showSongInfoBottomSheet = false
-                },
-                onNavigateToArtistById = { artistId ->
-                    navController.navigateSafelyReplacing(
-                        route = Screen.ArtistDetail.createRoute(artistId),
-                        patternToPop = Screen.ArtistDetail.route
-                    )
-                    showSongInfoBottomSheet = false
-                },
-                onNavigateToGenre = {
-                    currentSong.genre?.let {
-                        navController.navigateSafelyReplacing(
-                            route = Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")),
-                            patternToPop = Screen.GenreDetail.route
-                        )
-                    }
-                    showSongInfoBottomSheet = false
-                },
-                onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate ->
-                    playerViewModel.editSongMetadata(
-                        currentSong,
-                        newTitle,
-                        newArtist,
-                        newAlbum,
-                        newAlbumArtist,
-                        newComposer,
-                        newGenre,
-                        newLyrics,
-                        newTrackNumber,
-                        newDiscNumber,
-                        replayGainTrackGainDb,
-                        replayGainAlbumGainDb,
-                        coverArtUpdate
-                    )
-                },
+                onAddToPlaylist = { showPlaylistBottomSheet = true },
                 removeFromListTrigger = {
                     playlistViewModel.removeSongFromPlaylist(playlistId, currentSong.id)
                 },
-                showRemoveFromPlaylist = true,
+                showRemoveFromPlaylist = true
             )
             if (showPlaylistBottomSheet) {
                 val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
@@ -972,10 +864,8 @@ fun PlaylistDetailScreen(
     val isSortSheetVisible by playerViewModel.isSortingSheetVisible.collectAsStateWithLifecycle()
 
     if (isSortSheetVisible) {
-        // Check if playlist is in Manual mode (which corresponds to Default Order)
         val isManualMode = uiState.playlistSongsOrderMode is PlaylistSongsOrderMode.Manual
         val rawOption = uiState.currentPlaylistSongsSortOption
-        // If in Manual mode, show SongDefaultOrder as selected; otherwise use the stored sort option
         val currentSortOption = if (isManualMode) {
             SortOption.SongDefaultOrder
         } else if (currentPlaylist != null) {
@@ -984,7 +874,6 @@ fun PlaylistDetailScreen(
             SortOption.SongTitleAZ
         }
 
-        // Build options list inline to avoid potential static initialization issues
         val songSortOptions = persistentListOf(
             SortOption.SongDefaultOrder,
             SortOption.SongTitleAZ,
@@ -1007,7 +896,6 @@ fun PlaylistDetailScreen(
             onOptionSelected = { option ->
                  playlistViewModel.sortPlaylistSongs(option)
                  playerViewModel.hideSortingSheet()
-                 // Auto-scroll to first item after sorting (delay to allow list to update)
                  scope.launch {
                      kotlinx.coroutines.delay(100)
                      listState.animateScrollToItem(0)
@@ -1020,11 +908,10 @@ fun PlaylistDetailScreen(
                     listState.animateScrollToItem(0)
                 }
             },
-            showViewToggle = false 
+            showViewToggle = false
         )
     }
 }
-
 
 @Composable
 private fun PlaylistActionItem(
@@ -1062,42 +949,4 @@ private fun PlaylistActionItem(
             color = MaterialTheme.colorScheme.onSurface
         )
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-// SongPickerBottomSheet moved to com.yuukifst.orpheus.presentation.components
-fun RenamePlaylistDialog(currentName: String, onDismiss: () -> Unit, onRename: (String) -> Unit) {
-    var newName by remember { mutableStateOf(TextFieldValue(currentName)) }
-    val renameTitle = stringResource(R.string.presentation_batch_b_rename_playlist_dialog_title)
-    val newNameLabel = stringResource(R.string.presentation_batch_b_new_name)
-    val renameAction = stringResource(R.string.action_rename)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(renameTitle) },
-        text = {
-            OutlinedTextField(
-                value = newName,
-                onValueChange = { newName = it },
-                label = { Text(newNameLabel) },
-                shape = TerminalCornerShape,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { if (newName.text.isNotBlank() && newName.text != currentName) onRename(newName.text) }
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            OrpheusButton(
-                onClick = { if (newName.text.isNotBlank()) onRename(newName.text) },
-                enabled = newName.text.isNotBlank() && newName.text != currentName
-            ) { Text(renameAction, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        },
-        dismissButton = { OrpheusTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
-    )
 }

@@ -2,23 +2,17 @@ package com.yuukifst.orpheus.presentation.viewmodel
 
 import android.net.Uri
 import android.content.ComponentCallbacks2
-import androidx.compose.ui.graphics.Color
 import com.yuukifst.orpheus.data.preferences.AlbumArtColorAccuracy
 import com.yuukifst.orpheus.data.preferences.AlbumArtPaletteStyle
 import com.yuukifst.orpheus.data.preferences.ThemePreferencesRepository
-import com.yuukifst.orpheus.ui.theme.DarkColorScheme
 import com.yuukifst.orpheus.ui.theme.clearExtractedColorCache
 import com.yuukifst.orpheus.utils.traceAsyncSection
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -29,7 +23,6 @@ class ThemeStateHolder @Inject constructor(
     private val colorSchemeProcessor: ColorSchemeProcessor,
     private val themePreferencesRepository: ThemePreferencesRepository
 ) {
-
     private var scope: CoroutineScope? = null
     @Volatile
     private var currentPaletteStyle: AlbumArtPaletteStyle = AlbumArtPaletteStyle.default
@@ -41,9 +34,6 @@ class ThemeStateHolder @Inject constructor(
     private val _currentAlbumArtUri = MutableStateFlow<String?>(null)
     val currentAlbumArtUri: StateFlow<String?> = _currentAlbumArtUri.asStateFlow()
 
-    private val _lavaLampColors = MutableStateFlow<ImmutableList<Color>>(persistentListOf())
-    val lavaLampColors: StateFlow<ImmutableList<Color>> = _lavaLampColors.asStateFlow()
-
     private val playerThemePreference = themePreferencesRepository.playerThemePreferenceFlow
 
     private val _activePlayerColorSchemePair = MutableStateFlow<ColorSchemePair?>(null)
@@ -52,8 +42,6 @@ class ThemeStateHolder @Inject constructor(
     fun initialize(scope: CoroutineScope) {
         this.scope = scope
 
-        // Drive activePlayerColorSchemePair from the proper lifecycle-scoped coroutine
-        // instead of the orphaned placeholder CoroutineScope used during field initialisation.
         scope.launch {
             combine(playerThemePreference, _currentAlbumArtColorSchemePair) { playerPref, albumScheme ->
                 when (playerPref) {
@@ -86,22 +74,15 @@ class ThemeStateHolder @Inject constructor(
                     individualAlbumColorSchemes[uri]?.value = refreshedScheme
                 }
         }
-
-        scope.launch {
-            activePlayerColorSchemePair.collect { schemePair ->
-                 updateLavaLampColors(schemePair)
-            }
-        }
     }
 
     suspend fun extractAndGenerateColorScheme(
         albumArtUriAsUri: Uri?,
-        currentSongUriString: String?,
-        isPreload: Boolean = false
+        currentSongUriString: String?
     ): Unit = traceAsyncSection("ThemeStateHolder.extractAndGenerateColorScheme") {
         try {
             if (albumArtUriAsUri == null) {
-                if (!isPreload && currentSongUriString == null) {
+                if (currentSongUriString == null) {
                     _currentAlbumArtColorSchemePair.value = null
                     _currentAlbumArtUri.value = null
                 }
@@ -109,33 +90,24 @@ class ThemeStateHolder @Inject constructor(
             }
 
             val uriString = albumArtUriAsUri.toString()
-            // Use the optimized ColorSchemeProcessor with LRU cache
             val schemePair = colorSchemeProcessor.getOrGenerateColorScheme(
                 albumArtUri = uriString,
                 paletteStyle = currentPaletteStyle,
                 colorAccuracyLevel = currentPaletteAccuracy
             )
 
-            if (!isPreload && currentSongUriString == uriString) {
+            if (currentSongUriString == uriString) {
                 _currentAlbumArtColorSchemePair.value = schemePair
                 _currentAlbumArtUri.value = uriString
             }
         } catch (e: Exception) {
-            if (!isPreload && albumArtUriAsUri != null && currentSongUriString == albumArtUriAsUri.toString()) {
+            if (albumArtUriAsUri != null && currentSongUriString == albumArtUriAsUri.toString()) {
                 _currentAlbumArtColorSchemePair.value = null
                 _currentAlbumArtUri.value = null
             }
         }
     }
 
-    private fun updateLavaLampColors(schemePair: ColorSchemePair?) {
-        val schemeForLava = schemePair?.dark ?: DarkColorScheme
-        _lavaLampColors.update {
-            listOf(schemeForLava.primary, schemeForLava.secondary, schemeForLava.tertiary).distinct().toImmutableList()
-        }
-    }
-
-    // LRU Cache for individual album schemes
     private val individualAlbumColorSchemes = object : LinkedHashMap<String, MutableStateFlow<ColorSchemePair?>>(
         32, 0.75f, true
     ) {
@@ -184,7 +156,6 @@ class ThemeStateHolder @Inject constructor(
                     colorAccuracyLevel = currentPaletteAccuracy
                 )
             } catch (_: Exception) {
-                // Ignore or log
             } finally {
                 val targets = synchronized(pendingAlbumColorSchemeLock) {
                     pendingAlbumColorSchemeTargets.remove(uriString)?.toList().orEmpty()
@@ -227,7 +198,7 @@ class ThemeStateHolder @Inject constructor(
         if (targetFlow.value != null) return
         requestAlbumColorSchemeGeneration(uriString, targetFlow)
     }
-    
+
     suspend fun getOrGenerateColorScheme(uriString: String): ColorSchemePair? {
          return colorSchemeProcessor.getOrGenerateColorScheme(
              albumArtUri = uriString,
@@ -248,7 +219,7 @@ class ThemeStateHolder @Inject constructor(
 
          Timber.tag("ThemeStateHolder").d("forceRegenerateColorScheme called for: $uriString")
          Timber.tag("ThemeStateHolder").d("Current tracked global URI: ${_currentAlbumArtUri.value}")
-         
+
          colorSchemeProcessor.invalidateScheme(uriString)
 
          val newScheme = if (regenerateAllStyles) {
@@ -274,14 +245,11 @@ class ThemeStateHolder @Inject constructor(
              )
          }
 
-         // Iterate if there is an active flow for this URI and update it
          val activeFlow = individualAlbumColorSchemes[uriString]
          if (activeFlow != null) {
              activeFlow.value = newScheme
          }
-         
-         // Also update the main current album art scheme if it matches the one we are tracking
-         // We use equality check. If they are the same string object or equal content.
+
          if (_currentAlbumArtUri.value == uriString) {
              Timber.tag("ThemeStateHolder").d("Updating global color scheme flow directly.")
              _currentAlbumArtColorSchemePair.value = newScheme
@@ -316,5 +284,4 @@ class ThemeStateHolder @Inject constructor(
     fun onCleared() {
         scope = null
     }
-
 }

@@ -27,10 +27,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/**
- * Minimal fork of the archived Snapper library to keep the wheel-picker behaviour working
- * without depending on the external artifact.
- */
 @RequiresOptIn(message = "Snapper is experimental. The API may change in the future.")
 @Retention(AnnotationRetention.BINARY)
 annotation class ExperimentalSnapperApi
@@ -74,7 +70,6 @@ class LazyListSnapperLayoutInfo internal constructor(
     private val lazyListState: LazyListState,
     private val snapOffsetForItem: (layoutInfo: SnapperLayoutInfo, item: SnapperLayoutItemInfo) -> Int,
 ) : SnapperLayoutInfo() {
-
     override val startScrollOffset: Int = 0
 
     override val endScrollOffset: Int
@@ -190,14 +185,12 @@ fun rememberLazyListSnapperLayoutInfo(
 fun rememberSnapperFlingBehavior(
     layoutInfo: SnapperLayoutInfo,
     decayAnimationSpec: DecayAnimationSpec<Float> = rememberSplineBasedDecay(),
-    springAnimationSpec: AnimationSpec<Float> = SnapperFlingBehaviorDefaults.SpringAnimationSpec,
-    snapIndex: (SnapperLayoutInfo, startIndex: Int, targetIndex: Int) -> Int = SnapperFlingBehaviorDefaults.SnapIndex,
-): SnapperFlingBehavior = remember(layoutInfo, decayAnimationSpec, springAnimationSpec, snapIndex) {
+): SnapperFlingBehavior = remember(layoutInfo, decayAnimationSpec, SnapperFlingBehaviorDefaults.SpringAnimationSpec, SnapperFlingBehaviorDefaults.SnapIndex) {
     SnapperFlingBehavior(
         layoutInfo = layoutInfo,
         decayAnimationSpec = decayAnimationSpec,
-        springAnimationSpec = springAnimationSpec,
-        snapIndex = snapIndex,
+        springAnimationSpec = SnapperFlingBehaviorDefaults.SpringAnimationSpec,
+        snapIndex = SnapperFlingBehaviorDefaults.SnapIndex,
     )
 }
 
@@ -207,7 +200,6 @@ class SnapperFlingBehavior internal constructor(
     private val springAnimationSpec: AnimationSpec<Float>,
     private val snapIndex: (SnapperLayoutInfo, startIndex: Int, targetIndex: Int) -> Int,
 ) : FlingBehavior {
-
     var animationTarget: Int? by mutableStateOf(null)
         private set
 
@@ -255,7 +247,6 @@ class SnapperFlingBehavior internal constructor(
         initialItem: SnapperLayoutItemInfo,
         targetIndex: Int,
         initialVelocity: Float,
-        flingThenSpring: Boolean = true,
     ): Float {
         if (initialItem.index == targetIndex && layoutInfo.distanceToIndexSnap(initialItem.index) == 0) {
             return consumeVelocityIfNotAtScrollEdge(initialVelocity)
@@ -264,7 +255,7 @@ class SnapperFlingBehavior internal constructor(
         var velocityLeft = initialVelocity
         var lastValue = 0f
 
-        val canSpringThenFling = flingThenSpring && abs(targetIndex - initialItem.index) >= 2
+        val canSpringThenFling = abs(targetIndex - initialItem.index) >= 2
 
         try {
             animationTarget = targetIndex
@@ -393,8 +384,4 @@ class SnapperFlingBehavior internal constructor(
         }
         return 0f
     }
-}
-
-private object SnapperLog {
-    inline fun d(message: () -> String) { /* no-op */ }
 }

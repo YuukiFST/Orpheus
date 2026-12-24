@@ -8,7 +8,6 @@ import javax.inject.Inject
 class LibraryViewModel @Inject constructor(
     private val libraryStateHolder: LibraryStateHolder
 ) : ViewModel() {
-
     val songsPagingFlow = libraryStateHolder.songsPagingFlow
 
     val albumsPagingFlow = libraryStateHolder.albumsPagingFlow
@@ -18,8 +17,6 @@ class LibraryViewModel @Inject constructor(
     val favoritesPagingFlow = libraryStateHolder.favoritesPagingFlow
 
     val youtubeFavoriteSongsFlow = libraryStateHolder.youtubeFavoriteSongsFlow
-
-    val favoriteSongCountFlow = libraryStateHolder.favoriteSongCountFlow
 
     val isLoadingLibrary = libraryStateHolder.isLoadingLibrary
 }

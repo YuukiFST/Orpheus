@@ -18,50 +18,32 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Manages sleep timer state and operations.
- * Extracted from PlayerViewModel to improve modularity.
- *
- * Responsibilities:
- * - Duration-based sleep timer with AlarmManager
- * - End-of-track (EOT) timer functionality
- * - Counted play functionality
- * - Timer display state
- */
 @Singleton
 class SleepTimerStateHolder @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    // Timer State
-    private val _sleepTimerEndTimeMillis = MutableStateFlow<Long?>(null)
-
     private val _isEndOfTrackTimerActive = MutableStateFlow(value = false)
     val isEndOfTrackTimerActive: StateFlow<Boolean> = _isEndOfTrackTimerActive.asStateFlow()
 
     private val _activeTimerValueDisplay = MutableStateFlow<String?>(null)
     val activeTimerValueDisplay: StateFlow<String?> = _activeTimerValueDisplay.asStateFlow()
 
-    /** When non-null, a duration-based sleep timer is active with this many minutes (matches [predefinedTimes]). */
     private val _activeTimerDurationMinutes = MutableStateFlow<Int?>(null)
     val activeTimerDurationMinutes: StateFlow<Int?> = _activeTimerDurationMinutes.asStateFlow()
 
     private val _playCount = MutableStateFlow(1f)
     val playCount: StateFlow<Float> = _playCount.asStateFlow()
 
-    // Internal jobs
     private var sleepTimerJob: Job? = null
     private var eotSongMonitorJob: Job? = null
 
-    // Dependencies that will be injected via initialize
     private val alarmManager: AlarmManager =
         context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -84,10 +66,6 @@ class SleepTimerStateHolder @Inject constructor(
         )
     }
 
-    /**
-     * Initialize with dependencies from ViewModel.
-     * Must be called before using timer functions.
-     */
     fun initialize(
         scope: CoroutineScope,
         toastEmitter: suspend (String) -> Unit,
@@ -96,23 +74,15 @@ class SleepTimerStateHolder @Inject constructor(
         songTitleResolver: (String?) -> String
     ) {
         this.scope = scope
-        // Store the suspend lambda as-is: call sites already invoke it inside scope.launch,
-        // so wrapping it in another scope.launch here would nest a second coroutine per toast
-        // and capture this (possibly stale after re-initialize) scope in the closure.
         this.toastEmitter = toastEmitter
         this.mediaControllerProvider = mediaControllerProvider
         this.currentSongIdProvider = currentSongIdProvider
         this.songTitleResolver = songTitleResolver
     }
 
-    /**
-     * Set a duration-based sleep timer.
-     * Uses AlarmManager for reliability + coroutine for UI state clearing.
-     */
     fun setSleepTimer(durationMinutes: Int) {
         val scope = this.scope ?: return
 
-        // Cancel any existing EOT timer first
         if (_isEndOfTrackTimerActive.value) {
             eotSongMonitorJob?.cancel()
             cancelSleepTimer(suppressDefaultToast = true)
@@ -121,14 +91,12 @@ class SleepTimerStateHolder @Inject constructor(
         sleepTimerJob?.cancel()
         val durationMillis = TimeUnit.MINUTES.toMillis(durationMinutes.toLong())
         val endTime = System.currentTimeMillis() + durationMillis
-        _sleepTimerEndTimeMillis.value = endTime
         _activeTimerDurationMinutes.value = durationMinutes
         _activeTimerValueDisplay.value = context.getString(
             R.string.sleep_timer_n_minutes_format,
             durationMinutes
         )
 
-        // Schedule alarm for reliable triggering
         val pendingIntent = sleepTimerPendingIntent()
 
         try {
@@ -169,9 +137,6 @@ class SleepTimerStateHolder @Inject constructor(
         }
     }
 
-    /**
-     * Start counted play mode - play N more tracks.
-     */
     fun playCounted(count: Int) {
         _playCount.value = count.toFloat()
         val args = Bundle().apply { putInt("count", count) }
@@ -181,9 +146,6 @@ class SleepTimerStateHolder @Inject constructor(
         )
     }
 
-    /**
-     * Cancel counted play mode.
-     */
     fun cancelCountedPlay() {
         val args = Bundle()
         _playCount.value = 1f
@@ -193,9 +155,6 @@ class SleepTimerStateHolder @Inject constructor(
         )
     }
 
-    /**
-     * Set or cancel end-of-track timer.
-     */
     fun setEndOfTrackTimer(enable: Boolean, currentSongId: String?) {
         val scope = this.scope ?: return
 
@@ -213,19 +172,16 @@ class SleepTimerStateHolder @Inject constructor(
             EotStateHolder.setEotTargetSong(currentSongId)
 
             sleepTimerJob?.cancel()
-            _sleepTimerEndTimeMillis.value = null
 
-            // Monitor for song changes
             eotSongMonitorJob?.cancel()
             eotSongMonitorJob = scope.launch {
                 currentSongIdProvider?.invoke()
-                    ?.filterNotNull() // skip initial null emission from stateIn initialValue
+                    ?.filterNotNull()
                     ?.collect { newSongId ->
                         if (_isEndOfTrackTimerActive.value &&
                             (EotStateHolder.eotTargetSongId.value != null) &&
                             (newSongId != EotStateHolder.eotTargetSongId.value)
                         ) {
-
                         val oldSongTitle = songTitleResolver?.invoke(EotStateHolder.eotTargetSongId.value)
                             ?: context.getString(R.string.sleep_timer_label_previous_track)
                         val newSongTitle = songTitleResolver?.invoke(newSongId)
@@ -257,33 +213,24 @@ class SleepTimerStateHolder @Inject constructor(
         }
     }
 
-    /**
-     * Cancel any active sleep timer or EOT timer.
-     */
     fun cancelSleepTimer(overrideToastMessage: String? = null, suppressDefaultToast: Boolean = false) {
         val scope = this.scope ?: return
         val wasAnythingActive = _activeTimerValueDisplay.value != null
 
-        // Cancel Alarm
         val pendingIntent = sleepTimerPendingIntent()
         alarmManager.cancel(pendingIntent)
 
-        // Cancel duration timer
         sleepTimerJob?.cancel()
         sleepTimerJob = null
-        _sleepTimerEndTimeMillis.value = null
 
-        // Cancel EOT timer
         eotSongMonitorJob?.cancel()
         eotSongMonitorJob = null
         _isEndOfTrackTimerActive.value = false
         EotStateHolder.setEotTargetSong(null)
 
-        // Clear display
         _activeTimerDurationMinutes.value = null
         _activeTimerValueDisplay.value = null
 
-        // Handle toast
         when {
             overrideToastMessage != null -> scope.launch { toastEmitter?.invoke(overrideToastMessage) }
             !suppressDefaultToast && wasAnythingActive -> scope.launch {
@@ -292,9 +239,6 @@ class SleepTimerStateHolder @Inject constructor(
         }
     }
 
-    /**
-     * Cleanup when ViewModel is cleared.
-     */
     fun onCleared() {
         sleepTimerJob?.cancel()
         eotSongMonitorJob?.cancel()

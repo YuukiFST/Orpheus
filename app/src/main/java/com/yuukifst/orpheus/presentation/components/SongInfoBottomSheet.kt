@@ -5,23 +5,19 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateDpAsState
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -57,21 +53,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.presentation.components.subcomps.AutoSizingTextToFill
@@ -208,27 +199,10 @@ fun SongInfoBottomSheet(
         }
     }
 
-    val evenCornerRadiusElems = 26.dp
-
-    val listItemShape = remember {
-        TerminalCornerShape
-    }
-    val albumArtShape = remember(evenCornerRadiusElems) {
-        TerminalCornerShape
-    }
-    val playButtonShape = remember(evenCornerRadiusElems) {
-        TerminalCornerShape
-    }
-
     val sheetState = rememberModalSheetState(
-        skipPartiallyExpanded = true,
         confirmValueChange = { true }
     )
 
-    val favoriteButtonCornerRadius by animateDpAsState(
-        targetValue = if (isFavorite) evenCornerRadiusElems else 60.dp,
-        animationSpec = OrpheusMotion.openDpTween(), label = "FavoriteCornerAnimation"
-    )
     val favoriteButtonContainerColor by animateColorAsState(
         targetValue = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         animationSpec = OrpheusMotion.openColorTween(), label = "FavoriteContainerColorAnimation"
@@ -237,15 +211,6 @@ fun SongInfoBottomSheet(
         targetValue = if (isFavorite) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = OrpheusMotion.openColorTween(), label = "FavoriteContentColorAnimation"
     )
-    val favoriteButtonShape = remember(favoriteButtonCornerRadius) {
-        TerminalCornerShape
-    }
-    val infoSegmentContainerShape = remember {
-        TerminalCornerShape
-    }
-    val infoSegmentItemShape = remember {
-        TerminalCornerShape
-    }
 
     val audioMetaLabel = remember(audioMeta) {
         val meta = audioMeta ?: return@remember null
@@ -281,7 +246,6 @@ fun SongInfoBottomSheet(
         },
         sheetState = sheetState,
     ) {
-        // HERE WE APPLY THE FIX: Null out the overscroll factory for everything inside here
         CompositionLocalProvider(
             LocalOverscrollFactory provides null
         ) {
@@ -297,7 +261,6 @@ fun SongInfoBottomSheet(
                         modifier = Modifier
                             .padding(horizontal = 16.dp)
                     ) {
-                        // Row for the album art and the title (Always visible)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -308,7 +271,7 @@ fun SongInfoBottomSheet(
                             SmartImage(
                                 model = song.albumArtUriString,
                                 contentDescription = stringResource(R.string.widget_album_art),
-                                shape = albumArtShape,
+                                shape = TerminalCornerShape,
                                 modifier = Modifier.size(80.dp),
                                 contentScale = ContentScale.Crop
                             )
@@ -348,7 +311,6 @@ fun SongInfoBottomSheet(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Swipeable Content
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -365,7 +327,7 @@ fun SongInfoBottomSheet(
                             verticalAlignment = Alignment.Top
                         ) { page ->
                             when (page) {
-                                0 -> { // Options / Actions
+                                0 -> {
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth(),
@@ -386,7 +348,7 @@ fun SongInfoBottomSheet(
                                                         .fillMaxHeight(),
                                                     onClick = onPlaySong,
                                                     elevation = FloatingActionButtonDefaults.elevation(0.dp),
-                                                    shape = playButtonShape,
+                                                    shape = TerminalCornerShape,
                                                     icon = {
                                                         Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.cd_play_song_action))
                                                     },
@@ -403,7 +365,7 @@ fun SongInfoBottomSheet(
                                                         .weight(0.25f)
                                                         .fillMaxHeight(),
                                                     onClick = onToggleFavorite,
-                                                    shape = favoriteButtonShape,
+                                                    shape = TerminalCornerShape,
                                                     colors = IconButtonDefaults.filledIconButtonColors(
                                                         containerColor = favoriteButtonContainerColor,
                                                         contentColor = favoriteButtonContentColor
@@ -585,7 +547,6 @@ fun SongInfoBottomSheet(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .heightIn(min = 66.dp),
-                                                showText = true,
                                                 onClick = { showTonePickerDialog = true },
                                             )
                                         }
@@ -595,7 +556,7 @@ fun SongInfoBottomSheet(
                                         }
                                     }
                                 }
-                                1 -> { // Details / Info
+                                1 -> {
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth(),
@@ -606,15 +567,13 @@ fun SongInfoBottomSheet(
                                             Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clip(infoSegmentContainerShape),
+                                                    .clip(TerminalCornerShape),
                                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
                                                 SongInfoSegmentedListItem(
                                                     headline = stringResource(R.string.song_info_label_duration),
                                                     supporting = formatDuration(song.duration),
                                                     icon = Icons.Rounded.Schedule,
-                                                    iconDescription = stringResource(R.string.cd_duration_icon),
-                                                    shape = infoSegmentItemShape,
                                                 )
 
                                                 if (!song.genre.isNullOrEmpty()) {
@@ -622,8 +581,6 @@ fun SongInfoBottomSheet(
                                                         headline = stringResource(R.string.song_field_genre),
                                                         supporting = song.genre,
                                                         icon = Icons.Rounded.MusicNote,
-                                                        iconDescription = stringResource(R.string.cd_genre_icon),
-                                                        shape = infoSegmentItemShape,
                                                         onClick = onNavigateToGenre,
                                                     )
                                                 }
@@ -632,8 +589,6 @@ fun SongInfoBottomSheet(
                                                     headline = stringResource(R.string.song_field_album),
                                                     supporting = song.album,
                                                     icon = Icons.Rounded.Album,
-                                                    iconDescription = stringResource(R.string.cd_album_icon),
-                                                    shape = infoSegmentItemShape,
                                                     onClick = onNavigateToAlbum,
                                                 )
 
@@ -641,8 +596,6 @@ fun SongInfoBottomSheet(
                                                     headline = stringResource(R.string.song_field_artist),
                                                     supporting = song.displayArtist,
                                                     icon = Icons.Rounded.Person,
-                                                    iconDescription = stringResource(R.string.cd_artist_icon),
-                                                    shape = infoSegmentItemShape,
                                                     onClick = {
                                                         if (song.artists.size > 1) {
                                                             showArtistPicker = true
@@ -657,8 +610,6 @@ fun SongInfoBottomSheet(
                                                         headline = stringResource(R.string.song_info_label_song_metadata),
                                                         supporting = audioMetaLabel,
                                                         icon = Icons.Rounded.Info,
-                                                        iconDescription = stringResource(R.string.cd_audio_format_icon),
-                                                        shape = infoSegmentItemShape,
                                                     )
                                                 }
 
@@ -666,14 +617,6 @@ fun SongInfoBottomSheet(
                                                     headline = songLocationInfo.label,
                                                     supporting = songLocationInfo.value,
                                                     icon = if (songLocationInfo.isCloud) Icons.Rounded.Cloud else Icons.Rounded.AudioFile,
-                                                    iconDescription = stringResource(
-                                                        if (songLocationInfo.isCloud) {
-                                                            R.string.cd_provider_icon
-                                                        } else {
-                                                            R.string.cd_file_icon
-                                                        }
-                                                    ),
-                                                    shape = infoSegmentItemShape,
                                                 )
                                             }
                                         }
@@ -687,7 +630,6 @@ fun SongInfoBottomSheet(
                     }
                 }
 
-                // Bottom Tab Bar
                 PrimaryTabRow(
                     selectedTabIndex = pagerState.currentPage,
                     modifier = Modifier
@@ -704,7 +646,6 @@ fun SongInfoBottomSheet(
                 ) {
                     TabAnimation(
                         index = 0,
-                        title = stringResource(R.string.song_info_tab_options),
                         selectedIndex = pagerState.currentPage,
                         onClick = {
                             scope.launch {
@@ -729,7 +670,6 @@ fun SongInfoBottomSheet(
 
                     TabAnimation(
                         index = 1,
-                        title = stringResource(R.string.song_info_tab_details),
                         selectedIndex = pagerState.currentPage,
                         onClick = {
                             scope.launch {
@@ -779,7 +719,7 @@ fun SongInfoBottomSheet(
         },
     )
 
-    val artistPickerSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val artistPickerSheetState = rememberModalSheetState()
     if (showArtistPicker && resolvedArtists.isNotEmpty()) {
         com.yuukifst.orpheus.presentation.components.player.PlayerArtistPickerBottomSheet(
             song = song,
@@ -1012,8 +952,6 @@ private fun showYouTubeTonePreparingToast(context: Context) {
 @Composable
 private fun RingtoneActionButton(
     modifier: Modifier,
-    showText: Boolean,
-    compactText: Boolean = false,
     onClick: () -> Unit,
 ) {
     val colors = ButtonDefaults.filledTonalButtonColors(
@@ -1021,44 +959,26 @@ private fun RingtoneActionButton(
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     )
 
-    if (showText) {
-        OrpheusFilledTonalButton(
-            modifier = modifier,
-            colors = colors,
-            contentPadding = PaddingValues(horizontal = if (compactText) 12.dp else 18.dp),
-            shape = TerminalCornerShape,
-            onClick = onClick,
-        ) {
-            Icon(
-                modifier = Modifier.size(if (compactText) 20.dp else 24.dp),
-                painter = painterResource(R.drawable.rounded_notifications_active_24),
-                contentDescription = stringResource(R.string.cd_choose_song_tone),
-            )
-            Spacer(Modifier.width(if (compactText) 6.dp else 8.dp))
-            Text(
-                text = stringResource(
-                    if (compactText) R.string.song_info_set_as_short else R.string.song_info_choose_tone
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    } else {
-        FilledTonalIconButton(
-            modifier = modifier,
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    OrpheusFilledTonalButton(
+        modifier = modifier,
+        colors = colors,
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        shape = TerminalCornerShape,
+        onClick = onClick,
+    ) {
+        Icon(
+            modifier = Modifier.size(24.dp),
+            painter = painterResource(R.drawable.rounded_notifications_active_24),
+            contentDescription = stringResource(R.string.cd_choose_song_tone),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(
+                R.string.song_info_choose_tone
             ),
-            shape = TerminalCornerShape,
-            onClick = onClick,
-        ) {
-            Icon(
-                modifier = Modifier.size(FloatingActionButtonDefaults.LargeIconSize),
-                painter = painterResource(R.drawable.rounded_notifications_active_24),
-                contentDescription = stringResource(R.string.cd_choose_song_tone),
-            )
-        }
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1088,13 +1008,11 @@ private fun SongInfoSegmentedListItem(
     headline: String,
     supporting: String,
     icon: ImageVector,
-    iconDescription: String,
-    shape: Shape,
     onClick: (() -> Unit)? = null,
 ) {
     val modifier = Modifier
         .fillMaxWidth()
-        .clip(shape)
+        .clip(TerminalCornerShape)
         .let { baseModifier ->
             if (onClick != null) {
                 baseModifier.clickable(onClickLabel = headline, role = Role.Button, onClick = onClick)
@@ -1105,18 +1023,16 @@ private fun SongInfoSegmentedListItem(
 
     Surface(
         modifier = modifier,
-        shape = shape,
+        shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             content = { Text(headline) },
-            // Read-only values (such as the file path) can be selected and copied.
             supportingContent = {
                 if (onClick == null) SelectionContainer { Text(supporting) } else Text(supporting)
             },
             leadingContent = {
-                // The headline already names the row; the icon is decorative.
                 Icon(
                     imageVector = icon,
                     contentDescription = null,

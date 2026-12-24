@@ -20,7 +20,6 @@ import com.yuukifst.orpheus.data.preferences.AppThemeMode
 import com.yuukifst.orpheus.data.preferences.ThemePreference
 import com.yuukifst.orpheus.data.preferences.ThemePreferencesRepository
 import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository
-import com.yuukifst.orpheus.data.repository.MusicRepository
 import com.yuukifst.orpheus.data.worker.SyncManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -72,23 +71,13 @@ class SetupViewModel @Inject constructor(
     private val themePreferencesRepository: ThemePreferencesRepository,
     private val syncManager: SyncManager,
     private val backupManager: BackupManager,
-    private val musicRepository: MusicRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(SetupUiState())
     val uiState = _uiState.asStateFlow()
-    // Channel instead of SharedFlow: RestoreCompleted drives navigation, so an event
-    // emitted while the collector is being re-created (config change) must not be lost.
     private val _events = Channel<SetupEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
-    
-    /**
-     * Expose sync progress for UI to show during initial setup
-     */
-    /**
-     * Expose sync progress for UI to show during initial setup
-     */
+
     val isSyncing = syncManager.isSyncing
 
     private val fileExplorerStateHolder = FileExplorerStateHolder(userPreferencesRepository, viewModelScope, context)
@@ -113,7 +102,6 @@ class SetupViewModel @Inject constructor(
             }
         }
 
-        // Consolidated collectors using combine() to reduce coroutine overhead
         viewModelScope.launch {
             combine<Any?, SetupPrefsUpdate>(
                 userPreferencesRepository.blockedDirectoriesFlow,
@@ -156,7 +144,7 @@ class SetupViewModel @Inject constructor(
             }
         }
     }
-    
+
     private data class SetupPrefsUpdate(
         val blocked: Set<String>,
         val mode: String,
@@ -177,7 +165,7 @@ class SetupViewModel @Inject constructor(
         val notificationsPermissionGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         } else {
-            true // Not required before Android 13 (Tiramisu)
+            true
         }
 
         val alarmsPermissionGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -198,10 +186,6 @@ class SetupViewModel @Inject constructor(
 
     fun loadMusicDirectories() {
         viewModelScope.launch {
-            if (!userPreferencesRepository.initialSetupDoneFlow.first()) {
-                // Blacklist model: default is allow all, so no setup needed.
-            }
-
             userPreferencesRepository.blockedDirectoriesFlow.first().let { blocked ->
                 _uiState.update { it.copy(blockedDirectories = blocked) }
             }
@@ -231,10 +215,6 @@ class SetupViewModel @Inject constructor(
 
     fun selectStorage(index: Int) {
         fileExplorerStateHolder.selectStorage(index)
-    }
-
-    fun refreshAvailableStorages() {
-        fileExplorerStateHolder.refreshAvailableStorages()
     }
 
     fun refreshCurrentDirectory() {
@@ -269,12 +249,6 @@ class SetupViewModel @Inject constructor(
         }
     }
 
-    fun setNavBarCornerRadius(radius: Int) {
-        viewModelScope.launch {
-            userPreferencesRepository.setNavBarCornerRadius(radius)
-        }
-    }
-
     fun setExternalLyricsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setExternalLyricsEnabled(enabled)
@@ -295,17 +269,7 @@ class SetupViewModel @Inject constructor(
 
     fun setSetupComplete() {
         viewModelScope.launch {
-            completeSetup(syncAfter = true)
-        }
-    }
-    
-    /**
-     * Retry the initial sync if it failed.
-     * Can be called from UI when user wants to retry after a failure.
-     */
-    fun retrySync() {
-        viewModelScope.launch {
-            syncManager.fullSync(deepScan = false)
+            completeSetup()
         }
     }
 
@@ -428,10 +392,8 @@ class SetupViewModel @Inject constructor(
         }
     }
 
-    private suspend fun completeSetup(syncAfter: Boolean) {
+    private suspend fun completeSetup() {
         userPreferencesRepository.setInitialSetupDone(true)
-        if (syncAfter) {
-            syncManager.fullSync(deepScan = false)
-        }
+        syncManager.fullSync(deepScan = false)
     }
 }

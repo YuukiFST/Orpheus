@@ -15,10 +15,6 @@ import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusDarkTheme
 
-/**
- * Inflates an XML vector that depends on Android theme attrs using the app's
- * actual light/dark mode, not that of the underlying Activity.
- */
 @Composable
 fun MaterialYouVectorDrawable(
     modifier: Modifier = Modifier,

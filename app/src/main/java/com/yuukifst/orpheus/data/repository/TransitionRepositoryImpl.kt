@@ -20,14 +20,12 @@ class TransitionRepositoryImpl @Inject constructor(
     private val transitionDao: TransitionDao,
     private val userPreferences: UserPreferencesRepository
 ) : TransitionRepository {
-
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun resolveTransitionSettings(
         playlistId: String,
         fromTrackId: String,
         toTrackId: String
     ): Flow<TransitionResolution> {
-        // Chain the lookups according to priority: specific -> playlist -> global
         return transitionDao.getSpecificRule(playlistId, fromTrackId, toTrackId)
             .flatMapLatest { specificRule ->
                 if (specificRule != null) {
@@ -59,12 +57,6 @@ class TransitionRepositoryImpl @Inject constructor(
             }
     }
 
-    override fun getAllRulesForPlaylist(playlistId: String): Flow<List<TransitionRule>> {
-        return transitionDao.getAllRulesForPlaylist(playlistId).map { entities ->
-            entities.map { it.toModel() }
-        }
-    }
-
     override fun getPlaylistDefaultRule(playlistId: String): Flow<TransitionRule?> {
         return transitionDao.getPlaylistDefaultRule(playlistId).map { entity ->
             entity?.toModel()
@@ -73,10 +65,6 @@ class TransitionRepositoryImpl @Inject constructor(
 
     override suspend fun saveRule(rule: TransitionRule) {
         transitionDao.setRule(rule.toEntity())
-    }
-
-    override suspend fun deleteRule(ruleId: Long) {
-        transitionDao.deleteRule(ruleId)
     }
 
     override suspend fun deletePlaylistDefaultRule(playlistId: String) {
@@ -91,8 +79,6 @@ class TransitionRepositoryImpl @Inject constructor(
         userPreferences.saveGlobalTransitionSettings(settings)
     }
 
-    // --- Mappers ---
-
     private fun TransitionRuleEntity.toModel(): TransitionRule {
         return TransitionRule(
             id = this.id,
@@ -104,8 +90,6 @@ class TransitionRepositoryImpl @Inject constructor(
     }
 
     private fun TransitionRule.toEntity(): TransitionRuleEntity {
-        // The ID is included for updates. If it's the default 0, Room treats it as a new entry for auto-generation.
-        // The unique index on (playlistId, from, to) ensures upsert logic works correctly.
         return TransitionRuleEntity(
             id = this.id,
             playlistId = this.playlistId,

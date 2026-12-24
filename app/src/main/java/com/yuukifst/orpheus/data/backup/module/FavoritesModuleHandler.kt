@@ -30,7 +30,6 @@ class FavoritesModuleHandler @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
     override val section = BackupSection.FAVORITES
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {

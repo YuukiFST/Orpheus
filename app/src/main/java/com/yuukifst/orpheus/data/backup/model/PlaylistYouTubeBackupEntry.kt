@@ -2,7 +2,6 @@ package com.yuukifst.orpheus.data.backup.model
 
 import com.google.gson.annotations.SerializedName
 
-/** YouTube Search track membership for a playlist in backup payloads. */
 data class PlaylistYouTubeBackupEntry(
     @SerializedName(value = "playlistId", alternate = ["playlist_id"])
     val playlistId: String,

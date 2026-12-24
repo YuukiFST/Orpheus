@@ -45,8 +45,7 @@ fun OptimizedAlbumArt(
     uri: Any?,
     title: String,
     modifier: Modifier = Modifier,
-    targetSize: Size = SafeOriginalAlbumArtSize,
-    placeholderModel: Any? = null
+    targetSize: Size = SafeOriginalAlbumArtSize
 ) {
     val context = LocalContext.current
     val requestTargetSize = remember(targetSize) {
@@ -96,7 +95,7 @@ fun OptimizedAlbumArt(
             }.build()
             else -> ImageRequest.Builder(context)
                 .data(uri)
-                .crossfade(350) // Use Coil's native crossfade
+                .crossfade(350)
                 .error(R.drawable.ic_music_placeholder)
                 .size(requestTargetSize)
                 .memoryCachePolicy(CachePolicy.ENABLED)
@@ -114,8 +113,6 @@ fun OptimizedAlbumArt(
     }
     var lastSuccessPainter by remember(requestModel.data) { mutableStateOf<Painter?>(null) }
 
-    // Use SubcomposeAsyncImage with Coil's native crossfade instead of Crossfade wrapper
-    // This avoids recompositions on painter.state changes during scroll.
     SubcomposeAsyncImage(
         model = requestModel,
         contentDescription = stringResource(R.string.cd_album_art_of, title),
@@ -128,15 +125,6 @@ fun OptimizedAlbumArt(
             val cachedPainter = state.painter ?: lastSuccessPainter
             if (cachedPainter != null) {
                 SubcomposeAsyncImageContent(painter = cachedPainter)
-            } else if (placeholderModel != null) {
-                 SubcomposeAsyncImage(
-                    model = placeholderModel,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    loading = { PlaceholderContent(title = title) },
-                    error = { PlaceholderContent(title = title) }
-                )
             } else {
                 PlaceholderContent(title = title)
             }

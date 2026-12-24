@@ -11,27 +11,16 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.graphics.TransformOrigin
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 
-// MD3 Expressive – Emphasized easing (matches Material Motion spec)
-// cubic-bezier(0.2, 0, 0, 1.0) — fast start, smooth settle
 private val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
-// Decelerate for elements entering the screen — mirror of EmphasizedAccelerateEasing
-// so the entry feels as weighty/grounded as the pop-exit
 private val EmphasizedDecelerateEasing = CubicBezierEasing(0.2f, 0.85f, 0.7f, 1f)
 
-// Accelerate curve, used only on the entering fade (keeps alpha low while the slide works)
 private val EmphasizedAccelerateEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
-// Base duration aligned with OrpheusMotion.DurationFast — looks good at full speed,
-// still smooth at 0.5x (system halves it to ~125 ms).
-const val TRANSITION_DURATION = OrpheusMotion.DurationFast // 250
+const val TRANSITION_DURATION = OrpheusMotion.DurationFast
 
-// Going back is faster than going forward (200 ms): leaving should never feel slower than arriving.
 const val POP_DURATION = TRANSITION_DURATION * 4 / 5
 
-// Push: Enter from Right — slides in 50% of screen width + slight scale up (mirrors popExit's weight)
-// Fade uses an accelerate-style curve so alpha stays low while slide does its work,
-// then catches up at the end — prevents the "fade arrives before slide" perceptual mismatch.
 fun enterTransition() = slideInHorizontally(
     animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedDecelerateEasing),
     initialOffsetX = { (it * 0.5f).toInt() }
@@ -43,7 +32,6 @@ fun enterTransition() = slideInHorizontally(
     animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedAccelerateEasing)
 )
 
-// Push: Exit to Left — recedes 25% (parallax, barely moves)
 fun exitTransition() = slideOutHorizontally(
     animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedEasing),
     targetOffsetX = { -(it * 0.25f).toInt() }
@@ -51,7 +39,6 @@ fun exitTransition() = slideOutHorizontally(
     animationSpec = tween(TRANSITION_DURATION / 2, easing = EmphasizedEasing)
 )
 
-// Pop: Enter from Left — parallax slide-in 25% + subtle scale up
 fun popEnterTransition() = slideInHorizontally(
     animationSpec = tween(POP_DURATION, easing = EmphasizedDecelerateEasing),
     initialOffsetX = { -(it * 0.25f).toInt() }
@@ -62,7 +49,6 @@ fun popEnterTransition() = slideInHorizontally(
     animationSpec = tween(POP_DURATION / 2, easing = EmphasizedDecelerateEasing)
 )
 
-// Pop: Exit to Right — slides out 50% + slight scale down
 fun popExitTransition() = slideOutHorizontally(
     animationSpec = tween(POP_DURATION, easing = EmphasizedEasing),
     targetOffsetX = { (it * 0.5f).toInt() }

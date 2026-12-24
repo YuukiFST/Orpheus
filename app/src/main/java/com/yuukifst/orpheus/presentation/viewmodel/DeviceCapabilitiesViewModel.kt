@@ -79,7 +79,6 @@ data class FormatSupportInfo(
 data class LocalMusicStorageSummary(
     val localSongCount: Int,
     val cloudSongCount: Int,
-    val knownLocalFileCount: Int,
     val unavailableLocalFileCount: Int,
     val localMusicBytes: Long,
     val deviceAvailableBytes: Long,
@@ -108,24 +107,19 @@ data class PlaybackCompatibilitySummary(
     val unsupportedLibrarySongCount: Int,
     val unknownFormatSongCount: Int,
     val unsupportedFormats: List<String>,
-    val localHiResSongCount: Int,
     val resampledLocalSongCount: Int,
-    val maxLocalSampleRate: Int?,
-    val maxLocalBitrate: Int?
+    val maxLocalSampleRate: Int?
 )
 
 data class MemorySummary(
     val availableRamBytes: Long,
     val totalRamBytes: Long,
-    val memoryClassMb: Int,
-    val isLowRamDevice: Boolean,
-    val isSystemLowMemory: Boolean
+    val isLowRamDevice: Boolean
 )
 
 data class ExoPlayerInfo(
     val version: String,
-    val renderers: String,
-    val decoderCounters: String
+    val renderers: String
 )
 
 data class DeviceCapabilitiesState(
@@ -152,7 +146,6 @@ class DeviceCapabilitiesViewModel @Inject constructor(
     private val engine: DualPlayerEngine,
     private val musicDao: MusicDao
 ) : ViewModel() {
-
     private val _state = MutableStateFlow(DeviceCapabilitiesState())
     val state = _state.asStateFlow()
 
@@ -238,14 +231,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
                 .distinct()
             if (types.isEmpty()) continue
 
-            // On many Samsung devices, c2.sec.* codecs are high-performance hardware paths,
-            // but the platform doesn't always flag them as hardwareAccelerated in the manifest.
-            // We force report them as hardware in the UI if the name starts with c2.sec.
-            val isHardware = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                codecInfo.isHardwareAccelerated || (isSamsung && codecInfo.name.startsWith("c2.sec."))
-            } else {
-                isSamsung && codecInfo.name.startsWith("c2.sec.")
-            }
+            val isHardware = codecInfo.isHardwareAccelerated || (isSamsung && codecInfo.name.startsWith("c2.sec."))
 
             val instances = try {
                 codecInfo.getCapabilitiesForType(codecInfo.supportedTypes.first { it.startsWith("audio/") })
@@ -288,7 +274,6 @@ class DeviceCapabilitiesViewModel @Inject constructor(
         return LocalMusicStorageSummary(
             localSongCount = localRows.size,
             cloudSongCount = cloudCount,
-            knownLocalFileCount = knownFiles,
             unavailableLocalFileCount = unavailableFiles,
             localMusicBytes = totalBytes,
             deviceAvailableBytes = storageStats.first,
@@ -321,9 +306,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
 
         val localSampleRates = localRows.mapNotNull { it.sampleRate }.filter { it > 0 }
         val maxSampleRate = localSampleRates.maxOrNull()
-        val maxBitrate = localRows.mapNotNull { it.bitrate }.filter { it > 0 }.maxOrNull()
         val outputRate = audioCapabilities.outputSampleRate.coerceAtLeast(1)
-        val hiResSongCount = localSampleRates.count { it > 48_000 }
         val resampledSongCount = localSampleRates.count { it > outputRate }
 
         return PlaybackCompatibilitySummary(
@@ -331,10 +314,8 @@ class DeviceCapabilitiesViewModel @Inject constructor(
             unsupportedLibrarySongCount = unsupportedCount,
             unknownFormatSongCount = unknownCount,
             unsupportedFormats = unsupportedFormats.toList(),
-            localHiResSongCount = hiResSongCount,
             resampledLocalSongCount = resampledSongCount,
-            maxLocalSampleRate = maxSampleRate,
-            maxLocalBitrate = maxBitrate
+            maxLocalSampleRate = maxSampleRate
         )
     }
 
@@ -373,9 +354,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
         return MemorySummary(
             availableRamBytes = memoryInfo.availMem,
             totalRamBytes = memoryInfo.totalMem,
-            memoryClassMb = activityManager.memoryClass,
-            isLowRamDevice = activityManager.isLowRamDevice,
-            isSystemLowMemory = memoryInfo.lowMemory
+            isLowRamDevice = activityManager.isLowRamDevice
         )
     }
 
@@ -393,8 +372,6 @@ class DeviceCapabilitiesViewModel @Inject constructor(
     }
 
     private fun getOffloadSupportedFormats(): List<String> {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptyList()
-
         val attributes = android.media.AudioAttributes.Builder()
             .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -473,8 +450,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
 
         return ExoPlayerInfo(
             version = version,
-            renderers = renderers,
-            decoderCounters = "N/A"
+            renderers = renderers
         )
     }
 }
@@ -510,11 +486,7 @@ private fun audioFormatCandidates(): List<AudioFormatCandidate> {
         add(AudioFormatCandidate("FLAC", "audio/flac", null))
         add(AudioFormatCandidate("Vorbis", "audio/vorbis", null))
         add(AudioFormatCandidate("WAV", "audio/wav", AudioFormat.ENCODING_PCM_16BIT))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            add(AudioFormatCandidate("Opus", "audio/opus", AudioFormat.ENCODING_OPUS))
-        } else {
-            add(AudioFormatCandidate("Opus", "audio/opus", null))
-        }
+        add(AudioFormatCandidate("Opus", "audio/opus", AudioFormat.ENCODING_OPUS))
         add(AudioFormatCandidate("ALAC", "audio/alac", null))
         add(AudioFormatCandidate("AIFF", "audio/x-aiff", null))
         add(AudioFormatCandidate("AC3", "audio/ac3", null))

@@ -2,23 +2,21 @@ package com.yuukifst.orpheus.presentation.screens
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
-import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
-import com.yuukifst.orpheus.ui.theme.OrpheusSwitchThumbIcon
 
 import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 import com.yuukifst.orpheus.presentation.components.BackupModuleSelectionDialog
+import com.yuukifst.orpheus.presentation.components.BackupSectionSelectableCard
+import com.yuukifst.orpheus.presentation.components.BackupSelectionButtons
+import com.yuukifst.orpheus.presentation.components.FullScreenBackupDialog
 import com.yuukifst.orpheus.presentation.components.PlaylistConflictResolveDialog
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.Date
+import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.draw.rotate
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
 import android.os.SystemClock
 import android.text.format.Formatter
 import android.widget.Toast
@@ -26,21 +24,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,17 +45,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ClearAll
 import androidx.compose.material.icons.outlined.Folder
@@ -74,15 +60,11 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Style
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Translate
@@ -91,26 +73,20 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
@@ -118,8 +94,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -128,22 +102,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
@@ -159,8 +126,6 @@ import com.yuukifst.orpheus.data.backup.model.BackupHistoryEntry
 import com.yuukifst.orpheus.data.backup.model.BackupOperationType
 import com.yuukifst.orpheus.data.backup.model.BackupSection
 import com.yuukifst.orpheus.data.backup.model.BackupTransferProgressUpdate
-import com.yuukifst.orpheus.data.backup.model.ModuleRestoreDetail
-import com.yuukifst.orpheus.data.backup.model.RestorePlan
 import com.yuukifst.orpheus.data.preferences.AppThemeMode
 import com.yuukifst.orpheus.data.preferences.CollagePattern
 import com.yuukifst.orpheus.data.preferences.CarouselStyle
@@ -177,12 +142,10 @@ import com.yuukifst.orpheus.data.preferences.MIN_YOUTUBE_SEARCH_DEBOUNCE_MS
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.model.LyricsSourcePreference
 import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
-import com.yuukifst.orpheus.presentation.components.ExpressiveTopBarContent
 import com.yuukifst.orpheus.presentation.components.FileExplorerDialog
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.model.SettingsCategory
 import com.yuukifst.orpheus.presentation.navigation.Screen
-import com.yuukifst.orpheus.presentation.viewmodel.LyricsRefreshProgress
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SettingsViewModel
 import com.yuukifst.orpheus.ui.theme.RoundedSans
@@ -198,12 +161,11 @@ fun SettingsCategoryScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     settingsViewModel: SettingsViewModel = hiltViewModel(),
-    statsViewModel: com.yuukifst.orpheus.presentation.viewmodel.StatsViewModel = hiltViewModel(),
     onBackClick: () -> Unit
 ) {
     val category = SettingsCategory.fromId(categoryId) ?: return
     val context = LocalContext.current
-    
+
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val playbackSpeed by settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
     val currentPath by settingsViewModel.currentPath.collectAsStateWithLifecycle()
@@ -220,7 +182,6 @@ fun SettingsCategoryScreen(
     val paletteRegenerateTargets by playerViewModel.paletteRegenerationTargets.collectAsStateWithLifecycle()
     val explorerRoot = settingsViewModel.explorerRoot()
 
-    // Local State
     var showExplorerSheet by remember { mutableStateOf(false) }
     var refreshRequested by remember { mutableStateOf(false) }
     var syncRequestObservedRunning by remember { mutableStateOf(false) }
@@ -228,8 +189,6 @@ fun SettingsCategoryScreen(
     var showClearLyricsDialog by remember { mutableStateOf(false) }
     var showBlockedChannelsDialog by remember { mutableStateOf(false) }
     var showRebuildDatabaseWarning by remember { mutableStateOf(false) }
-    var showRegenerateDailyMixDialog by remember { mutableStateOf(false) }
-    var showRegenerateStatsDialog by remember { mutableStateOf(false) }
     var showRegenerateAllPalettesDialog by remember { mutableStateOf(false) }
     var showExportDataDialog by remember { mutableStateOf(false) }
     var showImportFlow by remember { mutableStateOf(false) }
@@ -291,7 +250,7 @@ fun SettingsCategoryScreen(
     var paletteBulkCompletedCount by remember { mutableStateOf(0) }
     var paletteBulkTotalCount by remember { mutableStateOf(0) }
     var paletteSongSearchQuery by remember { mutableStateOf("") }
-    val paletteRegenerateSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val paletteRegenerateSheetState = rememberModalSheetState()
     val isAnyPaletteRegenerateRunning = isPaletteRegenerateRunning || isPaletteBulkRegenerateRunning
     val filteredPaletteSongs = remember(paletteRegenerateTargets, paletteSongSearchQuery) {
         val query = paletteSongSearchQuery.trim()
@@ -306,92 +265,23 @@ fun SettingsCategoryScreen(
         }.toImmutableList()
     }
 
-    // TopBar Animations (identical to SettingsScreen)
-    // TopBar Animations (identical to SettingsScreen)
-    val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
-    
+
     val categoryTitle = stringResource(category.titleRes)
     val isLongTitle = categoryTitle.length > 13
-    
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = if (isLongTitle) 200.dp else 180.dp //for 2 lines use 220 and make text use \n
 
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-    
     val titleMaxLines = if (isLongTitle) 2 else 1
 
-    var topBarHeightPx by remember(maxTopBarHeightPx) { mutableFloatStateOf(maxTopBarHeightPx) }
-
-    val collapseFraction by remember(minTopBarHeightPx, maxTopBarHeightPx) {
-        derivedStateOf {
-            1f -
-                ((topBarHeightPx - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx))
-                    .coerceIn(0f, 1f)
-        }
-    }
-
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                val isScrollingDown = delta < 0
-
-                if (!isScrollingDown &&
-                                (lazyListState.firstVisibleItemIndex > 0 ||
-                                        lazyListState.firstVisibleItemScrollOffset > 0)
-                ) {
-                    return Offset.Zero
-                }
-
-                val previousHeight = topBarHeightPx
-                val newHeight =
-                        (previousHeight + delta).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = newHeight - previousHeight
-
-                if (consumed.roundToInt() != 0) {
-                    topBarHeightPx = newHeight
-                }
-
-                val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
-                return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
-            }
-        }
-    }
-
-    LaunchedEffect(lazyListState.isScrollInProgress) {
-        if (!lazyListState.isScrollInProgress) {
-            val shouldExpand = topBarHeightPx > (minTopBarHeightPx + maxTopBarHeightPx) / 2
-            val canExpand =
-                    lazyListState.firstVisibleItemIndex == 0 &&
-                            lazyListState.firstVisibleItemScrollOffset == 0
-
-            val targetValue =
-                    if (shouldExpand && canExpand) maxTopBarHeightPx else minTopBarHeightPx
-
-            if (topBarHeightPx != targetValue) {
-                coroutineScope.launch {
-                    animate(
-                        initialValue = topBarHeightPx,
-                        targetValue = targetValue,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                    ) { value, _ ->
-                        topBarHeightPx = value
-                    }
-                }
-            }
-        }
-    }
+    val header = rememberCollapsingHeaderState(lazyListState, maxHeight = if (isLongTitle) 200.dp else 180.dp)
+    val collapseFraction by header::collapseFraction
 
     Box(
         modifier =
-            Modifier.nestedScroll(nestedScrollConnection).fillMaxSize()
+            Modifier.nestedScroll(header.nestedScrollConnection).fillMaxSize()
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeightPx.toDp() }
-        
+        val currentTopBarHeightDp = header.height
+
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
@@ -433,7 +323,7 @@ fun SettingsCategoryScreen(
                                     label = stringResource(R.string.setcat_min_song_duration),
                                     value = minSongDurationDraft,
                                     valueRange = 0f..120000f,
-                                    steps = 23, // 0, 5, 10, 15, ... 120 seconds (24 positions, 23 steps)
+                                    steps = 23,
                                     onValueChange = { minSongDurationDraft = it },
                                     onValueChangeFinished = {
                                         val selectedDuration = minSongDurationDraft.toInt()
@@ -447,7 +337,7 @@ fun SettingsCategoryScreen(
                                     label = stringResource(R.string.setcat_min_tracks_per_album),
                                     value = minTracksPerAlbumDraft,
                                     valueRange = 1f..5f,
-                                    steps = 3, // 1, 2, 3, 4, 5
+                                    steps = 3,
                                     onValueChange = { minTracksPerAlbumDraft = it },
                                     onValueChangeFinished = {
                                         val selectedTracks = minTracksPerAlbumDraft.toInt()
@@ -461,7 +351,7 @@ fun SettingsCategoryScreen(
                                     label = stringResource(R.string.setcat_album_art_cache_limit),
                                     value = albumArtCacheLimitDraft,
                                     valueRange = 50f..1500f,
-                                    steps = 28, // 50, 100, 150, ... 1500 (30 stops)
+                                    steps = 28,
                                     onValueChange = { albumArtCacheLimitDraft = it },
                                     onValueChangeFinished = {
                                         val selectedLimit = albumArtCacheLimitDraft.toInt()
@@ -551,7 +441,6 @@ fun SettingsCategoryScreen(
                                     onClick = { showClearLyricsDialog = true }
                                 )
                             }
-
                         }
                         SettingsCategory.APPEARANCE -> {
                             val useSmoothCorners by settingsViewModel.useSmoothCorners.collectAsStateWithLifecycle()
@@ -910,7 +799,6 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_queue_music_24), null, tint = MaterialTheme.colorScheme.secondary) }
                                 )
                             }
-
                         }
                         SettingsCategory.BEHAVIOR -> {
                             SettingsSubsection(
@@ -1023,20 +911,6 @@ fun SettingsCategoryScreen(
 
                             SettingsSubsection(title = stringResource(R.string.setcat_maintenance)) {
                                 ActionSettingsItem(
-                                    title = stringResource(R.string.setcat_force_daily_mix_title),
-                                    subtitle = stringResource(R.string.setcat_force_daily_mix_subtitle),
-                                    icon = { Icon(painterResource(R.drawable.rounded_instant_mix_24), null, tint = MaterialTheme.colorScheme.secondary) },
-                                    primaryActionLabel = stringResource(R.string.setcat_regenerate_daily_mix_action),
-                                    onPrimaryAction = { showRegenerateDailyMixDialog = true }
-                                )
-                                ActionSettingsItem(
-                                    title = stringResource(R.string.setcat_force_stats_title),
-                                    subtitle = stringResource(R.string.setcat_force_stats_subtitle),
-                                    icon = { Icon(painterResource(R.drawable.rounded_monitoring_24), null, tint = MaterialTheme.colorScheme.secondary) },
-                                    primaryActionLabel = stringResource(R.string.setcat_regenerate_stats_action),
-                                    onPrimaryAction = { showRegenerateStatsDialog = true }
-                                )
-                                ActionSettingsItem(
                                     title = stringResource(R.string.setcat_force_palette_title),
                                     subtitle = if (paletteRegenerateTargets.isEmpty()) {
                                         stringResource(R.string.setcat_force_palette_empty)
@@ -1079,13 +953,9 @@ fun SettingsCategoryScreen(
                             }
                         }
                         SettingsCategory.EQUALIZER -> {
-                             // Equalizer has its own screen, so this block is unreachable via standard navigation
-                             // but required for exhaustiveness.
                         }
                         SettingsCategory.DEVICE_CAPABILITIES -> {
-                             // Device Capabilities has its own screen
                         }
-
                     }
                }
             }
@@ -1102,12 +972,10 @@ fun SettingsCategoryScreen(
             title = categoryTitle,
             maxLines = titleMaxLines
         )
-
     }
 
     BackupTransferProgressDialogHost(progress = dataTransferProgress)
 
-    // Dialogs
     FileExplorerDialog(
         visible = showExplorerSheet,
         currentPath = currentPath,
@@ -1298,8 +1166,7 @@ fun SettingsCategoryScreen(
             }
         )
     }
-    
-     // Dialogs logic (copied)
+
     if (showBlockedChannelsDialog) {
         BlockedChannelsDialog(
             channels = uiState.blockedYouTubeChannels,
@@ -1319,77 +1186,33 @@ fun SettingsCategoryScreen(
         )
     }
 
-    
     if (showRebuildDatabaseWarning) {
         AlertDialog(
             icon = { Icon(Icons.Outlined.Warning, null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.dialog_rebuild_database_title)) },
             text = { Text(stringResource(R.string.dialog_rebuild_database_message)) },
             onDismissRequest = { showRebuildDatabaseWarning = false },
-            confirmButton = { 
+            confirmButton = {
                 OrpheusTextButton(
-                    onClick = { 
+                    onClick = {
                         showRebuildDatabaseWarning = false
                         refreshRequested = true
                         syncRequestObservedRunning = false
                         syncIndicatorLabel = context.getString(R.string.sync_indicator_rebuilding)
                         Toast.makeText(context, context.getString(R.string.toast_rebuilding_database), Toast.LENGTH_SHORT).show()
-                        settingsViewModel.rebuildDatabase() 
+                        settingsViewModel.rebuildDatabase()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { 
-                    Text(stringResource(R.string.rebuild)) 
-                } 
+                ) {
+                    Text(stringResource(R.string.rebuild))
+                }
             },
             dismissButton = { OrpheusTextButton(onClick = { showRebuildDatabaseWarning = false }) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         )
     }
 
-    if (showRegenerateDailyMixDialog) {
-        AlertDialog(
-            icon = { Icon(painterResource(R.drawable.rounded_instant_mix_24), null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text(stringResource(R.string.dialog_regenerate_daily_mix_title)) },
-            text = { Text(stringResource(R.string.dialog_regenerate_daily_mix_body)) },
-            onDismissRequest = { showRegenerateDailyMixDialog = false },
-            confirmButton = {
-                OrpheusTextButton(
-                    onClick = {
-                        showRegenerateDailyMixDialog = false
-                        playerViewModel.forceUpdateDailyMix()
-                        Toast.makeText(context, context.getString(R.string.toast_daily_mix_regeneration_started), Toast.LENGTH_SHORT).show()
-                    }
-                ) {
-                    Text(stringResource(R.string.dialog_regenerate), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            },
-            dismissButton = { OrpheusTextButton(onClick = { showRegenerateDailyMixDialog = false }) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
-        )
-    }
-
-    if (showRegenerateStatsDialog) {
-        AlertDialog(
-            icon = { Icon(painterResource(R.drawable.rounded_monitoring_24), null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text(stringResource(R.string.dialog_regenerate_stats_title)) },
-            text = { Text(stringResource(R.string.dialog_regenerate_stats_body)) },
-            onDismissRequest = { showRegenerateStatsDialog = false },
-            confirmButton = {
-                OrpheusTextButton(
-                    onClick = {
-                        showRegenerateStatsDialog = false
-                        statsViewModel.forceRegenerateStats()
-                        Toast.makeText(context, context.getString(R.string.toast_stats_regeneration_started), Toast.LENGTH_SHORT).show()
-                    }
-                ) {
-                    Text(stringResource(R.string.dialog_regenerate), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            },
-            dismissButton = { OrpheusTextButton(onClick = { showRegenerateStatsDialog = false }) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
-        )
-    }
-
     if (showExportDataDialog) {
         BackupSectionSelectionDialog(
-            operation = BackupOperationType.EXPORT,
             title = stringResource(R.string.setcat_export_backup_title),
             supportingText = stringResource(R.string.backup_dialog_supporting_export),
             selectedSections = exportSections,
@@ -1429,8 +1252,7 @@ fun SettingsCategoryScreen(
                 }
             )
         } else if (restorePlan != null && importFileUri != null) {
-            // Step 2: Module selection from inspected backup
-            ImportModuleSelectionDialog(
+            BackupModuleSelectionDialog(
                 plan = restorePlan,
                 inProgress = uiState.isDataTransferInProgress,
                 onDismiss = {
@@ -1457,7 +1279,6 @@ fun SettingsCategoryScreen(
                 }
             )
         } else {
-            // Step 1: File selection with backup history
             ImportFileSelectionDialog(
                 backupHistory = uiState.backupHistory,
                 isInspecting = uiState.isInspectingBackup,
@@ -1486,10 +1307,6 @@ private fun buildBackupSelectionSummary(context: Context, selected: Set<BackupSe
     } else {
         context.getString(R.string.backup_summary_partial, selected.size, total)
     }
-}
-
-private fun backupSectionIconRes(section: BackupSection): Int {
-    return section.iconRes
 }
 
 @Composable
@@ -1549,11 +1366,9 @@ private fun BackupInfoNoticeCard(
     }
 }
 
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BackupSectionSelectionDialog(
-    operation: BackupOperationType,
     title: String,
     supportingText: String,
     selectedSections: Set<BackupSection>,
@@ -1566,378 +1381,116 @@ private fun BackupSectionSelectionDialog(
     val listState = rememberLazyListState()
     val selectedCount = selectedSections.size
     val totalCount = BackupSection.entries.size
-    val transitionState = remember { MutableTransitionState(false) }
-    var shouldShowDialog by remember { mutableStateOf(true) }
-    var onDialogHiddenAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-
-    transitionState.targetState = shouldShowDialog
-
-    fun closeDialog(afterClose: () -> Unit) {
-        if (!shouldShowDialog) return
-        onDialogHiddenAction = afterClose
-        shouldShowDialog = false
-    }
-
-    LaunchedEffect(transitionState.currentState, transitionState.targetState) {
-        if (!transitionState.currentState && !transitionState.targetState) {
-            onDialogHiddenAction?.let { action ->
-                onDialogHiddenAction = null
-                action()
-            }
-        }
-    }
-
-    if (transitionState.currentState || transitionState.targetState) {
-        Dialog(
-            onDismissRequest = { closeDialog(onDismiss) },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false
+    FullScreenBackupDialog(
+        title = title,
+        titleFontFamily = RoundedSans,
+        onDismiss = onDismiss,
+        selectionActions = {
+            BackupSelectionButtons(
+                enabled = !inProgress,
+                onSelectAll = { onSelectionChanged(BackupSection.entries.toSet()) },
+                onClear = { onSelectionChanged(emptySet()) }
             )
-        ) {
-            AnimatedVisibility(
-                visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(OrpheusMotion.openTween()),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(OrpheusMotion.closeTween()),
-                label = "backup_section_dialog"
+        },
+        actionButton = { closeDialog ->
+            ExtendedFloatingActionButton(
+                onClick = { closeDialog(onConfirm) },
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .height(48.dp),
+                shape = TerminalCornerShape,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest
-                ) {
-                    Scaffold(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        contentWindowInsets = WindowInsets.systemBars,
-                        topBar = {
-                            CenterAlignedTopAppBar(
-                                title = {
-                                    Text(
-                                        text = title,
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontSize = 24.sp,
-                                            textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
-                                        ),
-                                        fontFamily = RoundedSans,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                },
-                                navigationIcon = {
-                                    OrpheusFilledIconButton(
-                                        modifier = Modifier.padding(start = 6.dp),
-                                        onClick = { closeDialog(onDismiss) },
-                                        colors = IconButtonDefaults.filledIconButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                            contentColor = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.cd_close)
-                                        )
-                                    }
-                                },
-                                colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                                )
-                            )
-                        },
-                        bottomBar = {
-                            BottomAppBar(
-                                windowInsets = WindowInsets.navigationBars,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.Absolute.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(start = 10.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        OrpheusFilledIconButton(
-                                            onClick = { onSelectionChanged(BackupSection.entries.toSet()) },
-                                            enabled = !inProgress,
-                                            colors = IconButtonDefaults.filledIconButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                            )
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.round_select_all_24),
-                                                contentDescription = stringResource(R.string.cd_select_all)
-                                            )
-                                        }
-                                        OrpheusFilledIconButton(
-                                            onClick = { onSelectionChanged(emptySet()) },
-                                            enabled = !inProgress,
-                                            colors = IconButtonDefaults.filledIconButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                                contentColor = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.baseline_deselect_24),
-                                                contentDescription = stringResource(R.string.cd_clear_selection)
-                                            )
-                                        }
-                                    }
+                if (inProgress) {
+                    LoadingIndicator(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.backup_exporting),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                R.drawable.outline_save_24
+                            ),
+                            contentDescription = confirmLabel
+                        )
 
-                                    ExtendedFloatingActionButton(
-                                        onClick = { closeDialog(onConfirm) },
-                                        modifier = Modifier
-                                            .padding(end = 6.dp)
-                                            .height(48.dp),
-                                        shape = TerminalCornerShape,
-                                        containerColor = if (operation == BackupOperationType.EXPORT) {
-                                            MaterialTheme.colorScheme.tertiaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.primaryContainer
-                                        },
-                                        contentColor = if (operation == BackupOperationType.EXPORT) {
-                                            MaterialTheme.colorScheme.onTertiaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        }
-                                    ) {
-                                        if (inProgress) {
-                                            LoadingIndicator(modifier = Modifier.height(20.dp))
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = if (operation == BackupOperationType.EXPORT) stringResource(R.string.backup_exporting) else stringResource(R.string.backup_importing),
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        } else {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(
-                                                        if (operation == BackupOperationType.EXPORT) {
-                                                            R.drawable.outline_save_24
-                                                        } else {
-                                                            R.drawable.rounded_upload_file_24
-                                                        }
-                                                    ),
-                                                    contentDescription = confirmLabel
-                                                )
-
-                                                Text(
-                                                    text = if (operation == BackupOperationType.EXPORT) {
-                                                        stringResource(R.string.setcat_export_backup_title)
-                                                    } else {
-                                                        stringResource(R.string.setcat_import_backup_title)
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    ) { innerPadding ->
-                        Column(
-                            modifier = Modifier
-                                .padding(innerPadding)
-                                .fillMaxSize()
-                                .padding(horizontal = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
-                                shape = TerminalCornerShape,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 12.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = supportingText,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.backup_sections_selected_format, selectedCount, totalCount),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    if (inProgress) {
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            LoadingIndicator(modifier = Modifier.height(24.dp))
-                                            Text(
-                                                text = stringResource(R.string.backup_transfer_in_progress),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            LazyColumn(
-                                state = listState,
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 18.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                items(BackupSection.entries, key = { it.key }) { section ->
-                                    val isSelected = section in selectedSections
-                                    BackupSectionSelectableCard(
-                                        section = section,
-                                        selected = isSelected,
-                                        enabled = !inProgress,
-                                        onToggle = {
-                                            onSelectionChanged(
-                                                if (isSelected) selectedSections - section else selectedSections + section
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            text = stringResource(R.string.setcat_export_backup_title)
+                        )
                     }
                 }
             }
         }
-    }
-}
-@Composable
-private fun BackupSectionSelectableCard(
-    section: BackupSection,
-    selected: Boolean,
-    enabled: Boolean,
-    detail: ModuleRestoreDetail? = null,
-    onToggle: () -> Unit
-) {
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-        } else {
-            Color.Transparent
-        },
-        label = "backup_section_border"
-    )
-    val borderWidth by animateDpAsState(
-        targetValue = if (selected) 2.5.dp else 1.dp,
-        label = "backup_section_border_width"
-    )
-    val iconContainerColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        },
-        label = "backup_section_icon_bg"
-    )
-    val iconTint by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        label = "backup_section_icon_tint"
-    )
-
-    Surface(
-        onClick = onToggle,
-        enabled = enabled,
-        shape = TerminalCornerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(width = borderWidth, color = borderColor),
-        tonalElevation = if (selected) 2.dp else 0.dp,
-        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
+            shape = TerminalCornerShape,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(top = 12.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = supportingText,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(R.string.backup_sections_selected_format, selectedCount, totalCount),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (inProgress) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LoadingIndicator(modifier = Modifier.height(24.dp))
+                        Text(
+                            text = stringResource(R.string.backup_transfer_in_progress),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    color = iconContainerColor,
-                    shape = TerminalCornerShape,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(backupSectionIconRes(section)),
-                            contentDescription = null,
-                            tint = iconTint,
-                            modifier = Modifier.size(22.dp)
+            items(BackupSection.entries, key = { it.key }) { section ->
+                val isSelected = section in selectedSections
+                BackupSectionSelectableCard(
+                    section = section,
+                    selected = isSelected,
+                    enabled = !inProgress,
+                    labelFontFamily = RoundedSans,
+                    onToggle = {
+                        onSelectionChanged(
+                            if (isSelected) selectedSections - section else selectedSections + section
                         )
                     }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = section.label,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = RoundedSans
-                        ),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = section.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (detail != null && detail.entryCount > 0) {
-                        Text(
-                            text = stringResource(R.string.backup_entries_will_replace, detail.entryCount),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary
-                        )
-                    }
-                }
-
-                OrpheusSwitch(
-                    checked = selected,
-                    onCheckedChange = { onToggle() },
-                    enabled = enabled,
-                    thumbContent = {
-                        OrpheusSwitchThumbIcon(checked = selected) { isSelected ->
-                            Icon(
-                                imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(SwitchDefaults.IconSize)
-                            )
-                        }
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                        checkedIconColor = MaterialTheme.colorScheme.primary,
-                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        uncheckedIconColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
                 )
             }
         }
     }
 }
-
 private const val BackupTransferDialogMinimumVisibilityMs = 1500L
 
 @Composable
@@ -2108,211 +1661,115 @@ private fun ImportFileSelectionDialog(
     onRemoveHistoryEntry: (BackupHistoryEntry) -> Unit
 ) {
     val context = LocalContext.current
-    val transitionState = remember { MutableTransitionState(false) }
-    var shouldShowDialog by remember { mutableStateOf(true) }
-    var onDialogHiddenAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-
-    transitionState.targetState = shouldShowDialog
-
-    fun closeDialog(afterClose: () -> Unit) {
-        if (!shouldShowDialog) return
-        onDialogHiddenAction = afterClose
-        shouldShowDialog = false
-    }
-
-    LaunchedEffect(transitionState.currentState, transitionState.targetState) {
-        if (!transitionState.currentState && !transitionState.targetState) {
-            onDialogHiddenAction?.let { action ->
-                onDialogHiddenAction = null
-                action()
+    FullScreenBackupDialog(
+        title = stringResource(R.string.import_backup_toolbar_title),
+        titleFontFamily = RoundedSans,
+        onDismiss = onDismiss,
+        actionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onBrowseFile,
+                modifier = Modifier.height(48.dp),
+                shape = TerminalCornerShape,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                if (isInspecting) {
+                    LoadingIndicator(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.import_inspecting),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_upload_file_24),
+                        contentDescription = null
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.import_browse_file),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
-    }
-
-    if (transitionState.currentState || transitionState.targetState) {
-        Dialog(
-            onDismissRequest = { closeDialog(onDismiss) },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false
-            )
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
+            shape = TerminalCornerShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
         ) {
-            AnimatedVisibility(
-                visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(OrpheusMotion.openTween()),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(OrpheusMotion.closeTween()),
-                label = "import_file_selection_dialog"
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest
-                ) {
-                    Scaffold(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        contentWindowInsets = WindowInsets.systemBars,
-                        topBar = {
-                            CenterAlignedTopAppBar(
-                                title = {
-                                    Text(
-                                        text = stringResource(R.string.import_backup_toolbar_title),
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontSize = 24.sp,
-                                            textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
-                                        ),
-                                        fontFamily = RoundedSans,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                },
-                                navigationIcon = {
-                                    OrpheusFilledIconButton(
-                                        modifier = Modifier.padding(start = 6.dp),
-                                        onClick = { closeDialog(onDismiss) },
-                                        colors = IconButtonDefaults.filledIconButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                            contentColor = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.cd_close)
-                                        )
-                                    }
-                                },
-                                colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                                )
-                            )
-                        },
-                        bottomBar = {
-                            BottomAppBar(
-                                windowInsets = WindowInsets.navigationBars,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    ExtendedFloatingActionButton(
-                                        onClick = onBrowseFile,
-                                        modifier = Modifier.height(48.dp),
-                                        shape = TerminalCornerShape,
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    ) {
-                                        if (isInspecting) {
-                                            LoadingIndicator(modifier = Modifier.height(20.dp))
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = stringResource(R.string.import_inspecting),
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        } else {
-                                            Icon(
-                                                painter = painterResource(R.drawable.rounded_upload_file_24),
-                                                contentDescription = null
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = stringResource(R.string.import_browse_file),
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    ) { innerPadding ->
+                Text(
+                    text = stringResource(R.string.import_backup_hint),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        if (backupHistory.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.import_recent_backups),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (backupHistory.isEmpty()) {
+                item {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = TerminalCornerShape,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Column(
                             modifier = Modifier
-                                .padding(innerPadding)
-                                .fillMaxSize()
-                                .padding(horizontal = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
-                                shape = TerminalCornerShape,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 12.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.import_backup_hint),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                            if (backupHistory.isNotEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.import_recent_backups),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-                                )
-                            }
-
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 18.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                if (backupHistory.isEmpty()) {
-                                    item {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                            shape = TerminalCornerShape,
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(24.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Restore,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(36.dp),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                                )
-                                                Text(
-                                                    text = stringResource(R.string.import_no_recent_title),
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Text(
-                                                    text = stringResource(R.string.import_no_recent_subtitle),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                                )
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    items(backupHistory, key = { it.uri }) { entry ->
-                                        BackupHistoryCard(
-                                            entry = entry,
-                                            context = context,
-                                            onSelect = { onHistoryItemSelected(entry) },
-                                            onRemove = { onRemoveHistoryEntry(entry) }
-                                        )
-                                    }
-                                }
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.Restore,
+                                contentDescription = null,
+                                modifier = Modifier.size(36.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                            Text(
+                                text = stringResource(R.string.import_no_recent_title),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = stringResource(R.string.import_no_recent_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            )
                         }
                     }
+                }
+            } else {
+                items(backupHistory, key = { it.uri }) { entry ->
+                    BackupHistoryCard(
+                        entry = entry,
+                        context = context,
+                        onSelect = { onHistoryItemSelected(entry) },
+                        onRemove = { onRemoveHistoryEntry(entry) }
+                    )
                 }
             }
         }
@@ -2427,26 +1884,6 @@ private fun BackupHistoryCard(
     }
 }
 
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ImportModuleSelectionDialog(
-    plan: RestorePlan,
-    inProgress: Boolean,
-    onDismiss: () -> Unit,
-    onBack: () -> Unit,
-    onSelectionChanged: (Set<BackupSection>) -> Unit,
-    onConfirm: () -> Unit
-) {
-    BackupModuleSelectionDialog(
-        plan = plan,
-        inProgress = inProgress,
-        onDismiss = onDismiss,
-        onBack = onBack,
-        onSelectionChanged = onSelectionChanged,
-        onConfirm = onConfirm
-    )
-}
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PaletteRegenerateSongSheetContent(

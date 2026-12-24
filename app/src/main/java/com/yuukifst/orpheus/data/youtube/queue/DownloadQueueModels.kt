@@ -12,7 +12,6 @@ data class FailedDownload(
     val errorMessage: String,
 )
 
-/** Order and status of the download queue; per-tick progress lives in [ActiveDownloadProgress]. */
 data class DownloadQueueState(
     val current: YouTubeTrack? = null,
     val pending: ImmutableList<YouTubeTrack> = persistentListOf(),
@@ -34,7 +33,6 @@ data class ActiveDownloadProgress(
 
 enum class EnqueueResult { ADDED, ALREADY_DOWNLOADED, ALREADY_QUEUED, ALREADY_DOWNLOADING }
 
-/** On-disk shape of [DownloadQueueState]; `current` is resumed as the first pending item. */
 @Serializable
 internal data class PersistedDownloadQueue(
     val current: YouTubeTrack? = null,
@@ -42,7 +40,6 @@ internal data class PersistedDownloadQueue(
     val failed: List<FailedDownload> = emptyList(),
 )
 
-/** Smoothed transfer speed from progress samples, so the shown rate does not jitter per tick. */
 internal class TransferSpeedMeter(private val nanoTime: () -> Long = System::nanoTime) {
     private var lastBytes = 0L
     private var lastNanos = nanoTime()

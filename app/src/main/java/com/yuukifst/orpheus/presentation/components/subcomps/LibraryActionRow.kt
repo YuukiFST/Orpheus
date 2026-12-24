@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -40,14 +39,12 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dataset
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
@@ -108,18 +105,14 @@ fun LibraryActionRow(
     onImportM3uClick: () -> Unit = {},
     isFoldersTab: Boolean,
     modifier: Modifier = Modifier,
-    // Breadcrumb parameters
     currentFolder: MusicFolder?,
     folderRootPath: String,
     folderRootLabel: String,
     onFolderClick: (String) -> Unit,
     onNavigateBack: () -> Unit,
-    isShuffleEnabled: Boolean = false,
-    // Storage Filter
     showStorageFilterButton: Boolean = false,
     currentStorageFilter: com.yuukifst.orpheus.data.model.StorageFilter = com.yuukifst.orpheus.data.model.StorageFilter.ALL,
     onStorageFilterClick: () -> Unit = {},
-    // Reorder toggle, shown beside the sort button instead of on a row of its own
     showReorderButton: Boolean = false,
     isReorderModeEnabled: Boolean = false,
     onReorderToggle: () -> Unit = {}
@@ -164,23 +157,10 @@ fun LibraryActionRow(
                     onNavigateBack = onNavigateBack
                 )
             } else {
-                val outerCorner = 26.dp
-                val innerCorner = 8.dp
-
-                val newButtonEndCorner by animateDpAsState(
-                    targetValue = if (shouldShowImport) innerCorner else outerCorner,
-                    label = "NewButtonEndCorner"
-                )
-
-                val importButtonStartCorner by animateDpAsState(
-                    targetValue = innerCorner,
-                    label = "ImportButtonStartCorner"
-                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Determine button colors based on shuffle state (not for playlist tab)
                     val buttonContainerColor = MaterialTheme.colorScheme.tertiaryContainer
                     val buttonContentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    
+
                     OrpheusFilledTonalButton(
                         onClick = onMainActionClick,
                         shape = TerminalCornerShape,
@@ -289,7 +269,6 @@ fun LibraryActionRow(
             }
         }
 
-
         Spacer(modifier = Modifier.width(8.dp))
 
         if (showReorderButton) {
@@ -298,32 +277,6 @@ fun LibraryActionRow(
         }
 
         if (showSortButton) {
-            val outerCorner = 26.dp
-            
-            // Logic for Sort OrpheusButton (Rightmost)
-            val sortStartCorner by animateDpAsState(
-                targetValue = if (showLocateButton || showStorageFilterButton) 8.dp else outerCorner,
-                label = "SortStartCorner"
-            )
-
-            // Logic for Filter OrpheusButton (Middle or Left if Locate hidden)
-            // Filter is visible if showStorageFilterButton is true
-            val filterEndCorner = 8.dp // Connected to Sort
-            val filterStartCorner by animateDpAsState(
-                targetValue = if (showLocateButton) 8.dp else outerCorner,
-                label = "FilterStartCorner"
-            )
-            
-            // Logic for Locate OrpheusButton (Leftmost)
-            val locateEndCorner = 8.dp // Connected to Filer or Sort
-
-            // Gaps
-            // If Filter is shown, gap is between Filter and Sort? OR if we use connected buttons, gap is 4dp between groups or 0dp between connected?
-            // Existing code used 4dp gap and 8dp corner. 
-            // "SortButtonsGap" was 4dp if showLocateButton else 0dp.
-            // If we want "connected" look (segmented), gap should be small (1dp or 2dp) or 0.
-            // But existing code uses `4.dp`.
-            
             val gapBetweenLocateAndNext by animateDpAsState(
                 targetValue = if (showLocateButton) 4.dp else 0.dp,
                 label = "GapLocate"
@@ -333,9 +286,7 @@ fun LibraryActionRow(
                 label = "GapFilter"
             )
 
-
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Locate OrpheusButton
                 AnimatedVisibility(
                     visible = showLocateButton,
                     enter = slideInHorizontally(initialOffsetX = { it / 2 }) + fadeIn(),
@@ -352,10 +303,9 @@ fun LibraryActionRow(
                         )
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.width(gapBetweenLocateAndNext))
 
-                // Storage Filter OrpheusButton
                 AnimatedVisibility(
                     visible = showStorageFilterButton,
                     enter = slideInHorizontally(initialOffsetX = { it / 2 }) + fadeIn(),
@@ -374,7 +324,6 @@ fun LibraryActionRow(
                      val tooltipState = rememberTooltipState()
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // A narrowed library says so, not only in a tooltip.
                         if (currentStorageFilter != com.yuukifst.orpheus.data.model.StorageFilter.ALL) {
                             Text(
                                 text = tooltipText,
@@ -409,7 +358,6 @@ fun LibraryActionRow(
 
                 Spacer(modifier = Modifier.width(gapBetweenFilterAndSort))
 
-                // Sort OrpheusButton
                 FilledTonalIconButton(
                     onClick = onSortClick,
                     shape = TerminalCornerShape,
@@ -454,7 +402,6 @@ fun Breadcrumbs(
         }
     }
 
-    // Long paths keep the root and the last two folders; the ones between fold into a menu.
     val isCollapsed = pathSegments.size > 3
     val hiddenSegments = if (isCollapsed) pathSegments.subList(1, pathSegments.size - 2) else emptyList()
     val visibleSegments: List<Pair<String, String>?> = if (isCollapsed) {
@@ -492,33 +439,25 @@ fun Breadcrumbs(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .weight(1f)
-                // 1. Force the content to be drawn in a separate layer.
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
-                    // 2. Draw the original content (the LazyRow).
                     drawContent()
 
-                    // 3. Draw the gradients that act as "erase masks".
                     val gradientWidth = 24.dp.toPx()
 
-                    // Mask for the LEFT edge
                     if (showStartFade) {
                         drawRect(
                             brush = Brush.horizontalGradient(
-                                // Gradient from transparent to opaque (black)
                                 colors = listOf(Color.Transparent, Color.Black),
                                 endX = gradientWidth
                             ),
-                            // DstIn keeps the LazyRow content only where this layer is opaque.
                             blendMode = BlendMode.DstIn
                         )
                     }
 
-                    // Mask for the RIGHT edge
                     if (showEndFade) {
                         drawRect(
                             brush = Brush.horizontalGradient(
-                                // Gradient from opaque (black) to transparent
                                 colors = listOf(Color.Black, Color.Transparent),
                                 startX = this.size.width - gradientWidth
                             ),

@@ -8,18 +8,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.ceil
 
-/**
- * Caps ultra-high-rate PCM to a rate Android devices handle more reliably.
- *
- * Media3/AudioTrack can end up in unstable device-specific paths for sample rates above 192 kHz.
- * Reducing 352.8/384 kHz streams before they reach the sink avoids the "loading audio" hang while
- * preserving normal playback for standard and regular hi-res files.
- */
 @androidx.annotation.OptIn(UnstableApi::class)
 class HiResSampleRateCapAudioProcessor(
-    private val maxOutputSampleRateHz: Int = 192_000
 ) : AudioProcessor {
-
     private companion object {
         private val NATIVE_ORDER = ByteOrder.nativeOrder()
         private val NATIVE_ORDER_IS_BIG_ENDIAN = NATIVE_ORDER == ByteOrder.BIG_ENDIAN
@@ -38,7 +29,7 @@ class HiResSampleRateCapAudioProcessor(
     override fun configure(inputAudioFormat: AudioFormat): AudioFormat {
         val shouldDownsample = (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT || inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT) &&
             inputAudioFormat.channelCount > 0 &&
-            inputAudioFormat.sampleRate > maxOutputSampleRateHz
+            inputAudioFormat.sampleRate > 192_000
 
         if (!shouldDownsample) {
             inputFormat = AudioFormat.NOT_SET
@@ -49,7 +40,7 @@ class HiResSampleRateCapAudioProcessor(
         }
 
         downsampleFactor = ceil(
-            inputAudioFormat.sampleRate.toDouble() / maxOutputSampleRateHz.toDouble()
+            inputAudioFormat.sampleRate.toDouble() / 192_000.toDouble()
         ).toInt().coerceAtLeast(2)
 
         inputFormat = inputAudioFormat

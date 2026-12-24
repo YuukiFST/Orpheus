@@ -17,20 +17,16 @@ import androidx.compose.foundation.layout.width
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RoundedCorner
-import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconButtonDefaults.iconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -44,21 +40,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.yuukifst.orpheus.R
@@ -82,7 +74,7 @@ fun NavBarCornerRadiusScreen(
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val useSmoothCorners by settingsViewModel.useSmoothCorners.collectAsStateWithLifecycle()
     val isFullWidth = uiState.navBarStyle == NavBarStyle.FULL_WIDTH
-    
+
     NavBarCornerRadiusContent(
         initialRadius = uiState.navBarCornerRadius.toFloat(),
         onRadiusChange = { settingsViewModel.setNavBarCornerRadius(it) },
@@ -113,12 +105,10 @@ fun NavBarCornerRadiusContent(
 
     val haptic = LocalHapticFeedback.current
 
-    // Sync if initial value changes externally (though unlikely in this flow, good practice)
     LaunchedEffect(initialRadius) {
         sliderValue = initialRadius.safeRadius()
     }
-    
-    // Update hasBeenAdjusted when sliderValue changes relative to default
+
     LaunchedEffect(sliderValue) {
         hasBeenAdjusted = sliderValue != DEFAULT_NAV_BAR_CORNER_RADIUS
     }
@@ -131,7 +121,7 @@ fun NavBarCornerRadiusContent(
                     OrpheusFilledIconButton(
                         modifier =
                             Modifier
-                                .padding(start = 12.dp, top = 4.dp), 
+                                .padding(start = 12.dp, top = 4.dp),
                         onClick = onBack,
                         colors =
                             IconButtonDefaults.filledIconButtonColors(
@@ -175,8 +165,6 @@ fun NavBarCornerRadiusContent(
                 .padding(top = paddingValues.calculateTopPadding())
                 .padding(bottom = if (isFullWidth) 0.dp else paddingValues.calculateBottomPadding())
         ) {
-            
-            // Content
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -184,7 +172,7 @@ fun NavBarCornerRadiusContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(24.dp))
-                
+
                 Text(
                     text = stringResource(R.string.presentation_batch_b_navbar_adjust_title),
                     style = MaterialTheme.typography.displaySmall.copy(
@@ -193,7 +181,7 @@ fun NavBarCornerRadiusContent(
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
@@ -204,7 +192,6 @@ fun NavBarCornerRadiusContent(
                 )
             }
 
-            // Controls Area
             val effectiveRadius = if (useSmoothCorners && sliderValue <= 0f) {
                 DEFAULT_NAV_BAR_CORNER_RADIUS
             } else {
@@ -216,8 +203,6 @@ fun NavBarCornerRadiusContent(
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                
-                // Controls
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -279,7 +264,6 @@ fun NavBarCornerRadiusContent(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
-                            // Slider
                             Box(modifier = Modifier.weight(1f)) {
                                 Slider(
                                     value = sliderValue,
@@ -308,7 +292,7 @@ fun NavBarCornerRadiusContent(
                                     }
                                 )
                             }
-                            
+
                             Text(
                                 modifier = Modifier.width(46.dp),
                                 text = stringResource(
@@ -323,7 +307,6 @@ fun NavBarCornerRadiusContent(
                     }
                 }
 
-                // Placeholder
                 val bottomPadding = paddingValues.calculateBottomPadding()
                 val previewHeight = resolveNavBarSurfaceHeight(
                     navBarStyle = if (isFullWidth) NavBarStyle.FULL_WIDTH else NavBarStyle.DEFAULT,
@@ -344,11 +327,10 @@ fun NavBarCornerRadiusContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(previewHeight)
-                        .padding(horizontal = if (isFullWidth) 0.dp else bottomPadding), // Full Width: No horizontal padding
+                        .padding(horizontal = if (isFullWidth) 0.dp else bottomPadding),
                     color = MaterialTheme.colorScheme.onBackground,
                     shape = previewShape,
                 ) {
-
                 }
             }
         }

@@ -1,232 +1,35 @@
 package com.yuukifst.orpheus.presentation.screens.search.components
 
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
 import com.yuukifst.orpheus.R
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
 object GenreTypography {
-
-    data class TitlePresentation(
-        val firstLine: String,
-        val secondLine: String?,
-        val style: TextStyle,
-        val secondLineWidthFraction: Float
-    )
-
-    @OptIn(ExperimentalTextApi::class)
-    fun resolveTitlePresentation(
-        genreId: String,
-        genreName: String,
-        isGridView: Boolean,
-        cardWidthPx: Int,
-        horizontalPaddingPx: Int,
-        textMeasurer: TextMeasurer
-    ): TitlePresentation {
-        val normalizedName = genreName.trim().replace(Regex("\\s+"), " ")
-        val profile = GenreTitleProfile.from(normalizedName)
-        val hash = genreId.hashCode().toLong().absoluteValue
-        val fullLineWidthPx = (cardWidthPx - (horizontalPaddingPx * 2)).coerceAtLeast(0)
-        val secondLineWidthFraction = secondLineWidthFraction(profile, isGridView)
-        val secondLineWidthPx = (fullLineWidthPx * secondLineWidthFraction).roundToInt().coerceAtLeast(0)
-        val words = normalizedName.split(" ").filter { it.isNotBlank() }
-        val styleCandidates = buildStyleCandidates(hash = hash, profile = profile, isGridView = isGridView)
-
-        styleCandidates.forEach { style ->
-            if (fitsSingleLine(normalizedName, style, fullLineWidthPx, textMeasurer)) {
-                return TitlePresentation(
-                    firstLine = normalizedName,
-                    secondLine = null,
-                    style = style,
-                    secondLineWidthFraction = secondLineWidthFraction
-                )
-            }
-
-            if (words.size > 1) {
-                val bestBreak = findBestBreak(
-                    words = words,
-                    style = style,
-                    firstLineWidthPx = fullLineWidthPx,
-                    secondLineWidthPx = secondLineWidthPx,
-                    textMeasurer = textMeasurer,
-                    allowSecondLineOverflow = false
-                )
-
-                if (bestBreak != null) {
-                    return TitlePresentation(
-                        firstLine = bestBreak.firstLine,
-                        secondLine = bestBreak.secondLine,
-                        style = style,
-                        secondLineWidthFraction = secondLineWidthFraction
-                    )
-                }
-            }
-        }
-
-        val fallbackStyle = styleCandidates.last()
-        val fallbackBreak = if (words.size > 1) {
-            findBestBreak(
-                words = words,
-                style = fallbackStyle,
-                firstLineWidthPx = fullLineWidthPx,
-                secondLineWidthPx = secondLineWidthPx,
-                textMeasurer = textMeasurer,
-                allowSecondLineOverflow = true
-            )
-        } else {
-            null
-        }
-
-        return TitlePresentation(
-            firstLine = fallbackBreak?.firstLine ?: normalizedName,
-            secondLine = fallbackBreak?.secondLine,
-            style = fallbackStyle,
-            secondLineWidthFraction = secondLineWidthFraction
-        )
-    }
-
     @OptIn(ExperimentalTextApi::class)
     fun getGenreStyle(genreId: String, genreName: String): TextStyle {
         val normalizedName = genreName.trim().replace(Regex("\\s+"), " ")
         val profile = GenreTitleProfile.from(normalizedName)
         val hash = genreId.hashCode().toLong().absoluteValue
-        return buildStyleCandidates(hash = hash, profile = profile, isGridView = true).first()
-    }
-
-    @OptIn(ExperimentalTextApi::class)
-    private fun fitsSingleLine(
-        text: String,
-        style: TextStyle,
-        maxWidthPx: Int,
-        textMeasurer: TextMeasurer
-    ): Boolean {
-        val layoutResult = textMeasurer.measure(
-            text = AnnotatedString(text),
-            style = style,
-            overflow = TextOverflow.Clip,
-            softWrap = false,
-            maxLines = 1,
-            constraints = Constraints(maxWidth = maxWidthPx)
-        )
-        return !layoutResult.hasVisualOverflow && layoutResult.lineCount == 1
-    }
-
-    @OptIn(ExperimentalTextApi::class)
-    private fun findBestBreak(
-        words: List<String>,
-        style: TextStyle,
-        firstLineWidthPx: Int,
-        secondLineWidthPx: Int,
-        textMeasurer: TextMeasurer,
-        allowSecondLineOverflow: Boolean
-    ): BreakCandidate? {
-        return (1 until words.size)
-            .mapNotNull { breakIndex ->
-                val firstLine = words.take(breakIndex).joinToString(" ")
-                val secondLine = words.drop(breakIndex).joinToString(" ")
-
-                val firstLayout = textMeasurer.measure(
-                    text = AnnotatedString(firstLine),
-                    style = style,
-                    overflow = TextOverflow.Clip,
-                    softWrap = false,
-                    maxLines = 1,
-                    constraints = Constraints(maxWidth = firstLineWidthPx)
-                )
-
-                if (firstLayout.hasVisualOverflow || firstLayout.lineCount != 1) {
-                    return@mapNotNull null
-                }
-
-                val secondLayout = textMeasurer.measure(
-                    text = AnnotatedString(secondLine),
-                    style = style,
-                    overflow = TextOverflow.Clip,
-                    softWrap = false,
-                    maxLines = 1,
-                    constraints = Constraints(maxWidth = secondLineWidthPx)
-                )
-
-                if (!allowSecondLineOverflow && (secondLayout.hasVisualOverflow || secondLayout.lineCount != 1)) {
-                    return@mapNotNull null
-                }
-
-                BreakCandidate(
-                    firstLine = firstLine,
-                    secondLine = secondLine,
-                    score = breakScore(
-                        firstLine = firstLine,
-                        secondLine = secondLine,
-                        firstLayout = firstLayout,
-                        secondLayout = secondLayout,
-                        firstLineWidthPx = firstLineWidthPx,
-                        secondLineWidthPx = secondLineWidthPx,
-                        secondLineOverflowAllowed = allowSecondLineOverflow
-                    )
-                )
-            }
-            .maxByOrNull(BreakCandidate::score)
-    }
-
-    private fun breakScore(
-        firstLine: String,
-        secondLine: String,
-        firstLayout: TextLayoutResult,
-        secondLayout: TextLayoutResult,
-        firstLineWidthPx: Int,
-        secondLineWidthPx: Int,
-        secondLineOverflowAllowed: Boolean
-    ): Float {
-        val firstUsage = firstLayout.size.width.toFloat() / firstLineWidthPx.coerceAtLeast(1)
-        val secondUsage = secondLayout.size.width.toFloat() / secondLineWidthPx.coerceAtLeast(1)
-        val firstLineBonus = firstUsage * 1.8f
-        val secondLineBonus = secondUsage.coerceAtMost(1f) * 0.8f
-        val orphanPenalty = listOf(firstLine, secondLine).count { it.length <= 3 } * 0.35f
-        val tinyLastWordPenalty = secondLine
-            .substringAfterLast(' ', secondLine)
-            .takeIf { it.length <= 2 }
-            ?.let { 0.25f }
-            ?: 0f
-        val overflowPenalty = if (secondLineOverflowAllowed && secondLayout.hasVisualOverflow) 0.45f else 0f
-        return firstLineBonus + secondLineBonus - orphanPenalty - tinyLastWordPenalty - overflowPenalty
-    }
-
-    private fun secondLineWidthFraction(
-        profile: GenreTitleProfile,
-        isGridView: Boolean
-    ): Float {
-        return when {
-            isGridView && profile.wordCount >= 3 -> 0.56f
-            isGridView -> 0.52f
-            else -> 1.0f
-        }
+        return buildStyleCandidates(hash = hash, profile = profile).first()
     }
 
     @OptIn(ExperimentalTextApi::class)
     private fun buildStyleCandidates(
         hash: Long,
-        profile: GenreTitleProfile,
-        isGridView: Boolean
+        profile: GenreTitleProfile
     ): List<TextStyle> {
         val baseFontSize = when {
-            isGridView && profile.isVeryDense -> 24f
-            isGridView && profile.isDense -> 26f
-            isGridView && profile.isCompact -> 30f
-            isGridView -> 28f
             profile.isVeryDense -> 24f
-            profile.isDense -> 27f
-            else -> 30f
+            profile.isDense -> 26f
+            profile.isCompact -> 30f
+            else -> 28f
         }
 
         val expressiveWidth = when {
@@ -385,12 +188,6 @@ object GenreTypography {
         val normalized = ((hash / divisor) % 1000).toFloat() / 999f
         return (normalized - 0.5f) * span
     }
-
-    private data class BreakCandidate(
-        val firstLine: String,
-        val secondLine: String,
-        val score: Float
-    )
 
     private data class GenreTitleProfile(
         val totalChars: Int,

@@ -1,7 +1,5 @@
 package com.yuukifst.orpheus.presentation.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,8 +22,6 @@ import kotlinx.coroutines.flow.first
 
 import com.yuukifst.orpheus.data.preferences.AlbumArtQuality
 
-// ====== CAROUSEL TYPES/STATE (wrapper to maintain compatibility) ======
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberRoundedParallaxCarouselState(
@@ -33,27 +29,22 @@ fun rememberRoundedParallaxCarouselState(
     pageCount: () -> Int
 ): CarouselState = rememberCarouselState(initialItem = initialPage, itemCount = pageCount)
 
-// ====== YOUR SECTION: COUPLED TO THE NEW API ======
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlbumCarouselSection(
     currentSong: Song?,
     queue: ImmutableList<Song>,
-    expansionFraction: Float,
     currentMediaItemIndex: Int = -1,
     requestedScrollIndex: Int? = null,
     onSongSelected: (Song, Int) -> Unit,
     onAlbumClick: (Song) -> Unit = {},
     modifier: Modifier = Modifier,
     carouselStyle: String = CarouselStyle.NO_PEEK,
-    itemSpacing: Dp = 8.dp,
     albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM,
     playerViewModel: PlayerViewModel? = null,
 ) {
     if (queue.isEmpty()) return
 
-    // Maintains compatibility with your current call
     val initialIndex = remember(currentSong?.id, currentMediaItemIndex, queue) {
         resolveCurrentQueueIndex(
             currentSong = currentSong,
@@ -67,13 +58,11 @@ fun AlbumCarouselSection(
         pageCount = { queue.size }
     )
 
-    // Calculate target size based on quality
     val targetSize = remember(albumArtQuality) {
         if (albumArtQuality.maxSize == 0) SafeOriginalAlbumArtSize
         else Size(albumArtQuality.maxSize, albumArtQuality.maxSize)
     }
 
-    // Player -> Carousel
     val currentSongIndex = remember(currentSong?.id, currentMediaItemIndex, queue) {
         resolveCurrentQueueIndex(
             currentSong = currentSong,
@@ -90,20 +79,18 @@ fun AlbumCarouselSection(
     }
 
     PrefetchAlbumNeighbors(
-        isActive = expansionFraction > 0.08f,
+        isActive = 1f > 0.08f,
         pagerState = carouselState.pagerState,
         queue = queue,
-        radius = 1,
         targetSize = targetSize,
         anchorIndex = effectiveTargetIndex
     )
     playerViewModel?.let { viewModel ->
         PrefetchQueuePaletteNeighbors(
-            isActive = expansionFraction > 0.08f,
+            isActive = 1f > 0.08f,
             currentSong = currentSong,
             queue = queue,
             playerViewModel = viewModel,
-            radius = 1,
         )
     }
     var ignoreNextSettledSelectionForPage by remember { mutableStateOf<Int?>(null) }
@@ -112,16 +99,14 @@ fun AlbumCarouselSection(
     LaunchedEffect(effectiveTargetIndex, requestedTargetIndex, queue) {
         snapshotFlow { carouselState.pagerState.isScrollInProgress }
             .first { !it }
-        
+
         val currentPage = carouselState.pagerState.currentPage
         if (currentPage != effectiveTargetIndex) {
-            val isShiftOnly = currentSong?.id != null && 
-                              currentSong.id == lastSettledSongId && 
+            val isShiftOnly = currentSong?.id != null &&
+                              currentSong.id == lastSettledSongId &&
                               requestedTargetIndex == null
-            
+
             if (isShiftOnly) {
-                // Same song moved to a new index: scroll instantly to maintain focus
-                // and avoid showing the wrong item for the duration of an animation.
                 carouselState.pagerState.scrollToPage(effectiveTargetIndex)
             } else {
                 if (requestedTargetIndex != null) {
@@ -139,7 +124,6 @@ fun AlbumCarouselSection(
     }
 
     val hapticFeedback = LocalHapticFeedback.current
-    // Carousel -> Player (when scrolling stops)
     LaunchedEffect(carouselState, currentSongIndex, queue) {
         snapshotFlow { carouselState.pagerState.isScrollInProgress }
             .distinctUntilChanged()
@@ -157,19 +141,17 @@ fun AlbumCarouselSection(
             }
     }
 
-    val corner = 18.dp//lerp(36.dp, 15.dp, expansionFraction.coerceIn(0f, 1f))
+    val corner = 18.dp
 
     BoxWithConstraints(modifier = modifier) {
         val availableWidth = this.maxWidth
 
         RoundedHorizontalMultiBrowseCarousel(
             state = carouselState,
-            modifier = Modifier.fillMaxSize(), // Fill the space provided by the parent's modifier
-            itemSpacing = itemSpacing,
-            itemCornerRadius = corner,
+            modifier = Modifier.fillMaxSize(),
             suppressNoPeekSettleCorrection = requestedTargetIndex != null || programmaticScrollInProgress,
-            carouselStyle = if (carouselState.pagerState.pageCount == 1) CarouselStyle.NO_PEEK else carouselStyle, // Handle single-item case
-            carouselWidth = availableWidth, // Pass the full width for layout calculations
+            carouselStyle = if (carouselState.pagerState.pageCount == 1) CarouselStyle.NO_PEEK else carouselStyle,
+            carouselWidth = availableWidth,
             itemKey = { index -> carouselItemKeys.getOrNull(index) ?: "queue_item_$index" },
             content = { index ->
                 val song = queue[index]
@@ -184,7 +166,7 @@ fun AlbumCarouselSection(
                             indication = null,
                             onClick = { onAlbumClick(song) }
                         )
-                ) { // Enforce 1:1 aspect ratio for the item itself
+                ) {
                     OptimizedAlbumArt(
                         uri = song.albumArtUriString,
                         title = song.title,

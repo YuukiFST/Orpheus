@@ -2,7 +2,6 @@ package com.yuukifst.orpheus.presentation.components
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.background
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,7 +59,6 @@ fun ToggleSegmentButton(
         enabled = enabled,
         activeColor = activeColor,
         inactiveColor = inactiveColor,
-        activeCornerRadius = activeCornerRadius,
         onClick = onClick
     ) {
         Icon(
@@ -93,7 +90,6 @@ fun ToggleSegmentButton(
         enabled = enabled,
         activeColor = activeColor,
         inactiveColor = inactiveColor,
-        activeCornerRadius = activeCornerRadius,
         onClick = onClick
     ) {
         Icon(
@@ -124,7 +120,6 @@ fun ToggleSegmentButton(
         enabled = enabled,
         activeColor = activeColor,
         inactiveColor = inactiveColor,
-        activeCornerRadius = activeCornerRadius,
         onClick = onClick
     ) {
         androidx.compose.material3.Text(
@@ -156,7 +151,6 @@ fun ToggleSegmentButton(
         enabled = enabled,
         activeColor = activeColor,
         inactiveColor = inactiveColor,
-        activeCornerRadius = activeCornerRadius,
         onClick = onClick
     ) {
         Row(
@@ -181,7 +175,6 @@ fun ToggleSegmentButton(
     }
 }
 
-
 @Composable
 private fun ToggleSegmentButtonContainer(
     modifier: Modifier,
@@ -189,7 +182,6 @@ private fun ToggleSegmentButtonContainer(
     enabled: Boolean,
     activeColor: Color,
     inactiveColor: Color,
-    activeCornerRadius: Dp,
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
@@ -198,11 +190,6 @@ private fun ToggleSegmentButtonContainer(
         targetValue = if (enabled) targetBgColor else targetBgColor.copy(alpha = 0.5f),
         animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
         label = "segmentBg"
-    )
-    val cornerRadius by animateDpAsState(
-        targetValue = if (active) activeCornerRadius else 0.dp,
-        animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
-        label = "segmentCorner"
     )
 
     val stateOn = stringResource(R.string.a11y_toggle_on)

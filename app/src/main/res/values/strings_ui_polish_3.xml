@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ui_polish_3_search_all_types">Search all types</string>
-    <string name="ui_polish_3_search_placeholder">Search songs, albums, artists…</string>
     <string name="ui_polish_3_youtube_search_failed">Couldn\'t reach YouTube. Check your connection and try again.</string>
     <string name="ui_polish_3_downloads_empty_body">Songs you download from YouTube search play here offline.</string>
     <string name="ui_polish_3_downloads_delete_confirm">Tap again to delete file</string>

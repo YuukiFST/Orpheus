@@ -18,7 +18,6 @@ class EngagementStatsModuleHandler @Inject constructor(
     private val engagementDao: EngagementDao,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
     override val section = BackupSection.ENGAGEMENT_STATS
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {

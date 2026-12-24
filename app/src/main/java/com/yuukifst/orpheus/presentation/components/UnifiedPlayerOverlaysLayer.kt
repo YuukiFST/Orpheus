@@ -34,7 +34,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.map
-import timber.log.Timber
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 
@@ -46,12 +45,10 @@ internal data class SaveQueueOverlayData(
 
 @Composable
 internal fun UnifiedPlayerQueueLayer(
-    shouldRenderLayer: Boolean,
     keepQueueSheetWarm: Boolean,
     albumColorScheme: ColorScheme,
     queueScrimAlpha: Float,
     showQueueSheet: Boolean,
-    queueHiddenOffsetPx: Float,
     queueSheetOffset: Animatable<Float, AnimationVector1D>,
     queueSheetHeightPx: Float,
     onQueueSheetHeightPxChange: (Float) -> Unit,
@@ -67,7 +64,6 @@ internal fun UnifiedPlayerQueueLayer(
     activeTimerDurationMinutes: State<Int?>,
     playCount: State<Float>,
     isEndOfTrackTimerActive: State<Boolean>,
-    onDismissQueue: () -> Unit,
     onSongInfoClick: (Song) -> Unit,
     onPlaySong: (Song, Int) -> Unit,
     onRemoveSong: (String) -> Unit,
@@ -77,7 +73,6 @@ internal fun UnifiedPlayerQueueLayer(
     onClearQueue: () -> Unit,
     onSetPredefinedTimer: (Int) -> Unit,
     onSetEndOfTrackTimer: (Boolean) -> Unit,
-    onOpenCustomTimePicker: () -> Unit,
     onCancelTimer: () -> Unit,
     onCancelCountedPlay: () -> Unit,
     onPlayCounter: (Int) -> Unit,
@@ -86,8 +81,6 @@ internal fun UnifiedPlayerQueueLayer(
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit
 ) {
-    if (!shouldRenderLayer) return
-
     LaunchedEffect(configurationResetKey) {
         onQueueSheetHeightPxChange(0f)
     }
@@ -132,7 +125,6 @@ internal fun UnifiedPlayerQueueLayer(
                     currentMediaItemIndex = currentMediaItemIndex,
                     isVisible = showQueueSheet,
                     isPlaying = isPlaying,
-                    onDismiss = onDismissQueue,
                     onSongInfoClick = onSongInfoClick,
                     onPlaySong = onPlaySong,
                     onRemoveSong = onRemoveSong,
@@ -148,7 +140,6 @@ internal fun UnifiedPlayerQueueLayer(
                     isEndOfTrackTimerActive = isEndOfTrackTimerActive,
                     onSetPredefinedTimer = onSetPredefinedTimer,
                     onSetEndOfTrackTimer = onSetEndOfTrackTimer,
-                    onOpenCustomTimePicker = onOpenCustomTimePicker,
                     onCancelTimer = onCancelTimer,
                     onCancelCountedPlay = onCancelCountedPlay,
                     onPlayCounter = onPlayCounter,
@@ -273,7 +264,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
     albumColorScheme: ColorScheme,
     queueScrimAlpha: Float,
     showQueueSheet: Boolean,
-    queueHiddenOffsetPx: Float,
     queueSheetOffset: Animatable<Float, AnimationVector1D>,
     queueSheetHeightPx: Float,
     onQueueSheetHeightPxChange: (Float) -> Unit,
@@ -282,7 +272,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
     playerViewModel: PlayerViewModel,
     selectedSongForInfo: Song?,
     onSelectedSongForInfoChange: (Song?) -> Unit,
-    onAnimateQueueSheet: (Boolean) -> Unit,
     onBeginQueueDrag: () -> Unit,
     onDragQueueBy: (Float) -> Unit,
     onEndQueueDrag: (Float, Float) -> Unit,
@@ -295,8 +284,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
 
     val playerControls by playerViewModel.stablePlayerControlsSlice.collectAsStateWithLifecycle()
 
-    // Scoped queue collection: only the queue sheet / song-info host observes
-    // the queue. The outer player sheet no longer recomposes on queue changes.
     val currentPlaybackQueue by playerViewModel.queueFlow.collectAsStateWithLifecycle()
     val latestPlaybackQueue = rememberUpdatedState(currentPlaybackQueue)
     val latestQueueSourceName = rememberUpdatedState(currentQueueSourceName)
@@ -333,7 +320,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
         LocalMaterialTheme provides albumColorScheme
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            val onDismissQueueRequest = remember(onAnimateQueueSheet) { { onAnimateQueueSheet(false) } }
             val onQueueSongInfoClick = remember(onSelectedSongForInfoChange) {
                 { song: Song -> onSelectedSongForInfoChange(song) }
             }
@@ -362,9 +348,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
             val onSetEndOfTrackTimer = remember(playerViewModel) {
                 { enable: Boolean -> playerViewModel.setEndOfTrackTimer(enable) }
             }
-            val onOpenCustomTimePicker: () -> Unit = remember {
-                { Timber.tag("TimerOptions").d("OpenCustomTimePicker clicked") }
-            }
             val onCancelTimer = remember(playerViewModel) { { playerViewModel.cancelSleepTimer() } }
             val onCancelCountedPlay = remember(playerViewModel) { playerViewModel::cancelCountedPlay }
             val onPlayCounter = remember(playerViewModel) { playerViewModel::playCounted }
@@ -386,12 +369,10 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
             }
 
             UnifiedPlayerQueueLayer(
-                shouldRenderLayer = true,
                 keepQueueSheetWarm = keepQueueSheetWarm,
                 albumColorScheme = albumColorScheme,
                 queueScrimAlpha = queueScrimAlpha,
                 showQueueSheet = showQueueSheet,
-                queueHiddenOffsetPx = queueHiddenOffsetPx,
                 queueSheetOffset = queueSheetOffset,
                 queueSheetHeightPx = queueSheetHeightPx,
                 onQueueSheetHeightPxChange = onQueueSheetHeightPxChange,
@@ -407,7 +388,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 activeTimerDurationMinutes = activeTimerDurationMinutes,
                 playCount = playCount,
                 isEndOfTrackTimerActive = isEndOfTrackTimerActive,
-                onDismissQueue = onDismissQueueRequest,
                 onSongInfoClick = onQueueSongInfoClick,
                 onPlaySong = onPlayQueueSong,
                 onRemoveSong = onRemoveQueueSong,
@@ -417,7 +397,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 onClearQueue = onClearQueue,
                 onSetPredefinedTimer = onSetPredefinedTimer,
                 onSetEndOfTrackTimer = onSetEndOfTrackTimer,
-                onOpenCustomTimePicker = onOpenCustomTimePicker,
                 onCancelTimer = onCancelTimer,
                 onCancelCountedPlay = onCancelCountedPlay,
                 onPlayCounter = onPlayCounter,

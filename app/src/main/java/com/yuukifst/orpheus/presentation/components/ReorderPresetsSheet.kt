@@ -5,7 +5,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -112,13 +111,11 @@ fun ReorderPresetsSheet(
             }
         )
     }
-    
-    // Data class for preset items
+
     data class PresetItem(val preset: EqualizerPreset, val isPinned: Boolean)
 
-    // Initial state: Pinned presets (in order) + Unpinned presets (rest)
     val initialList = remember(allAvailablePresets, pinnedPresetsNames) {
-        val pinned = pinnedPresetsNames.mapNotNull { name -> 
+        val pinned = pinnedPresetsNames.mapNotNull { name ->
             allAvailablePresets.find { it.name == name }?.let { PresetItem(it, true) }
         }
         val unpinned = allAvailablePresets.filter { !pinnedPresetsNames.contains(it.name) }
@@ -127,7 +124,7 @@ fun ReorderPresetsSheet(
     }
 
     var localItems by remember { mutableStateOf(initialList) }
-    
+
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(
@@ -138,8 +135,7 @@ fun ReorderPresetsSheet(
         },
         lazyListState = listState
     )
-    
-    // Helper to toggle pin
+
     fun togglePin(item: PresetItem) {
         val newItem = item.copy(isPinned = !item.isPinned)
         val index = localItems.indexOf(item)
@@ -150,7 +146,6 @@ fun ReorderPresetsSheet(
         }
     }
 
-    // Fullscreen dialog with animation
     val transitionState = remember { MutableTransitionState(false) }
     transitionState.targetState = visible
 
@@ -253,7 +248,6 @@ fun ReorderPresetsSheet(
                                 .fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            // Description
                             Text(
                                 text = stringResource(R.string.presentation_batch_e_presets_drag_hint),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -261,7 +255,6 @@ fun ReorderPresetsSheet(
                                 modifier = Modifier.padding(horizontal = 18.dp)
                             )
 
-                            // Preset list
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier
@@ -276,7 +269,6 @@ fun ReorderPresetsSheet(
                                 items(localItems, key = { it.preset.name }) { item ->
                                     ReorderableItem(reorderableState, key = item.preset.name) { isDragging ->
                                         val elevation = if (isDragging) 8.dp else 0.dp
-                                        val itemShape = TerminalCornerShape
 
                                         val bgColor by animateColorAsState(
                                             targetValue = when {
@@ -298,18 +290,17 @@ fun ReorderPresetsSheet(
                                         Surface(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(itemShape)
+                                                .clip(TerminalCornerShape)
                                                 .clickable { togglePin(item) },
                                             shadowElevation = elevation,
                                             tonalElevation = if (item.isPinned) 1.dp else 0.dp,
                                             color = bgColor,
-                                            shape = itemShape
+                                            shape = TerminalCornerShape
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                // Drag Handle
                                                 Box(
                                                     modifier = Modifier
                                                         .size(32.dp)
@@ -343,7 +334,6 @@ fun ReorderPresetsSheet(
                                                     color = contentColor
                                                 )
 
-                                                // Visibility Toggle
                                                 IconButton(
                                                     onClick = { togglePin(item) },
                                                 ) {
@@ -388,7 +378,6 @@ fun ReorderPresetsSheet(
                 }
             }
         }
-
         }
     }
 }

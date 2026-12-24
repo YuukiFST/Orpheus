@@ -45,7 +45,6 @@ import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import timber.log.Timber
 
-/** Reserved id of the "Listen later" playlist, so renaming it keeps it the save target. */
 internal const val LISTEN_LATER_PLAYLIST_ID = "listen_later"
 
 enum class TrackDownloadStatus { QUEUED, DOWNLOADING, DOWNLOADED }
@@ -77,11 +76,9 @@ class YouTubeSearchViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val searchFilterPreferences: YouTubeSearchFilterPreferences,
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(YouTubeSearchUiState())
     val uiState: StateFlow<YouTubeSearchUiState> = _uiState.asStateFlow()
 
-    /** Download status per videoId; tracks absent from the map are not downloaded or queued. */
     val downloadStatuses: StateFlow<Map<String, TrackDownloadStatus>> = combine(
         downloadQueue.state,
         downloadDao.observeAll(),
@@ -104,7 +101,6 @@ class YouTubeSearchViewModel @Inject constructor(
     @Volatile private var searchDebounceMs = DEFAULT_YOUTUBE_SEARCH_DEBOUNCE_MS.toLong()
     @Volatile private var resultLanguage = YouTubeResultLanguage.ANY
     @Volatile private var blockedChannels: List<BlockedYouTubeChannel> = emptyList()
-    // Unfiltered list behind `results`, so changing a filter re-filters what is on screen.
     private var lastRawResults: List<YouTubeTrack> = emptyList()
 
     private companion object {
@@ -157,7 +153,6 @@ class YouTubeSearchViewModel @Inject constructor(
     }
 
     private fun refilterShownResults() {
-        // A cleared query shows no results even though the last search is still remembered.
         if (lastRawResults.isEmpty() || _uiState.value.query.isBlank()) return
         _uiState.update { it.copy(results = visibleResults(lastRawResults)) }
     }
@@ -363,7 +358,6 @@ class YouTubeSearchViewModel @Inject constructor(
         }
     }
 
-    /** Hides every result from the channel that published [track], now and in later searches. */
     fun blockChannel(track: YouTubeTrack) {
         val channel = track.toBlockedChannelOrNull() ?: return
         viewModelScope.launch {
@@ -399,7 +393,6 @@ class YouTubeSearchViewModel @Inject constructor(
         }
     }
 
-    /** Saves [track] to the "Listen later" playlist, creating it as [defaultPlaylistName] on first use. */
     fun saveToListenLater(track: YouTubeTrack, defaultPlaylistName: String) {
         viewModelScope.launch {
             val playlist = playlistPreferencesRepository.getPlaylistsOnce()
@@ -428,7 +421,6 @@ class YouTubeSearchViewModel @Inject constructor(
         _uiState.update { it.copy(snackbarMessage = "Added to $resolvedName") }
     }
 
-    /** Adds [track] to the download queue; with [next], it starts right after the current download. */
     fun download(track: YouTubeTrack, next: Boolean = false) {
         viewModelScope.launch {
             val result = downloadQueue.enqueue(track)

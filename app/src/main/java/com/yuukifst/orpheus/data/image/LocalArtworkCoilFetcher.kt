@@ -15,7 +15,6 @@ class LocalArtworkCoilFetcher(
     private val uri: Uri,
     private val options: Options
 ) : Fetcher {
-
     override suspend fun fetch(): FetchResult? {
         val songId = LocalArtworkUri.parseSongId(uri.toString()) ?: return null
         val cachedFile = AlbumArtUtils.ensureAlbumArtCachedFile(

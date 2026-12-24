@@ -8,7 +8,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -17,9 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.yuukifst.orpheus.presentation.components.CoverArtCropperDialog
-import com.yuukifst.orpheus.presentation.components.CoverArtCropResult
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -51,13 +48,9 @@ import androidx.compose.ui.text.style.TextAlign
 import kotlinx.collections.immutable.ImmutableList
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 
-/**
- * Data class representing a field that can have mixed values across multiple songs
- */
 private data class MixedValueField<T>(
     val value: T?,
-    val isMixed: Boolean,
-    val isModified: Boolean = false
+    val isMixed: Boolean
 )
 
 private fun <T> List<T?>.toMixedValueField(): MixedValueField<T> {
@@ -138,17 +131,11 @@ private fun EditMultipleSongsContent(
         coverArtUpdate: CoverArtUpdate?
     ) -> Unit,
 ) {
-    // Initialize mixed value fields
-    val titleField = remember(songs) { songs.map { it.title }.toMixedValueField() }
     val artistField = remember(songs) { songs.map { it.displayArtist }.toMixedValueField() }
     val albumField = remember(songs) { songs.map { it.album }.toMixedValueField() }
     val albumArtistField = remember(songs) { songs.map { it.albumArtist }.toMixedValueField() }
     val genreField = remember(songs) { songs.map { it.genre }.toMixedValueField() }
-    val lyricsField = remember(songs) { songs.map { it.lyrics }.toMixedValueField() }
-    val trackNumberField = remember(songs) { songs.map { it.trackNumber }.toMixedValueField() }
-    val discNumberField = remember(songs) { songs.map { it.discNumber }.toMixedValueField() }
 
-    // Editable state
     var title by remember { mutableStateOf<String?>(null) }
     var artist by remember { mutableStateOf<String?>(null) }
     var album by remember { mutableStateOf<String?>(null) }
@@ -184,8 +171,6 @@ private fun EditMultipleSongsContent(
         unfocusedIndicatorColor = Color.Transparent,
         disabledIndicatorColor = Color.Transparent,
     )
-
-    val textFieldShape = TerminalCornerShape
 
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
@@ -240,7 +225,6 @@ private fun EditMultipleSongsContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Info card
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -267,7 +251,6 @@ private fun EditMultipleSongsContent(
                     }
                 }
 
-                // Cover Art Editor Card
                 item {
                     BatchCoverArtEditorCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -292,7 +275,6 @@ private fun EditMultipleSongsContent(
                     )
                 }
 
-                // Artist field
                 item {
                     BatchEditField(
                         value = artist ?: "",
@@ -304,12 +286,10 @@ private fun EditMultipleSongsContent(
                             artistField.value ?: "",
                         icon = Icons.Rounded.Person,
                         tint = MaterialTheme.colorScheme.primary,
-                        textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape
+                        textFieldColors = textFieldColors
                     )
                 }
 
-                // Album field
                 item {
                     BatchEditField(
                         value = album ?: "",
@@ -321,12 +301,10 @@ private fun EditMultipleSongsContent(
                             albumField.value ?: "",
                         icon = Icons.Rounded.Album,
                         tint = MaterialTheme.colorScheme.tertiary,
-                        textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape
+                        textFieldColors = textFieldColors
                     )
                 }
 
-                // Album Artist field
                 item {
                     BatchEditField(
                         value = albumArtist ?: "",
@@ -338,12 +316,10 @@ private fun EditMultipleSongsContent(
                             albumArtistField.value ?: "",
                         icon = Icons.Rounded.Person,
                         tint = MaterialTheme.colorScheme.secondary,
-                        textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape
+                        textFieldColors = textFieldColors
                     )
                 }
 
-                // Genre field
                 item {
                     BatchEditField(
                         value = genre ?: "",
@@ -355,12 +331,10 @@ private fun EditMultipleSongsContent(
                             genreField.value ?: "",
                         icon = Icons.Rounded.Category,
                         tint = MaterialTheme.colorScheme.secondary,
-                        textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape
+                        textFieldColors = textFieldColors
                     )
                 }
 
-                // Composer field
                 item {
                     BatchEditField(
                         value = composer ?: "",
@@ -369,12 +343,10 @@ private fun EditMultipleSongsContent(
                         placeholder = stringResource(R.string.batch_edit_optional),
                         icon = Icons.Rounded.MusicNote,
                         tint = MaterialTheme.colorScheme.tertiary,
-                        textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape
+                        textFieldColors = textFieldColors
                     )
                 }
 
-                // ReplayGain Track
                 item {
                     BatchEditField(
                         value = replayGainTrackGainDb ?: "",
@@ -384,12 +356,10 @@ private fun EditMultipleSongsContent(
                         icon = Icons.Rounded.RepeatOne,
                         tint = MaterialTheme.colorScheme.primary,
                         textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape,
                         keyboardType = KeyboardType.Decimal
                     )
                 }
 
-                // ReplayGain Album
                 item {
                     BatchEditField(
                         value = replayGainAlbumGainDb ?: "",
@@ -399,7 +369,6 @@ private fun EditMultipleSongsContent(
                         icon = Icons.Rounded.Repeat,
                         tint = MaterialTheme.colorScheme.tertiary,
                         textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape,
                         keyboardType = KeyboardType.Decimal
                     )
                 }
@@ -472,7 +441,6 @@ private fun BatchEditField(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tint: Color,
     textFieldColors: TextFieldColors,
-    textFieldShape: androidx.compose.ui.graphics.Shape,
     keyboardType: KeyboardType = KeyboardType.Text
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -484,7 +452,7 @@ private fun BatchEditField(
         )
         OutlinedTextField(
             value = value,
-            shape = textFieldShape,
+            shape = TerminalCornerShape,
             colors = textFieldColors,
             onValueChange = onValueChange,
             placeholder = { Text(placeholder) },

@@ -24,27 +24,24 @@ import com.yuukifst.orpheus.ui.theme.TerminalCursorBlink
 import com.yuukifst.orpheus.ui.theme.phosphorGlow
 import com.yuukifst.orpheus.ui.theme.terminalBorder
 
-/** Page fills an empty screen or tab, Card stands in for one empty section, Inline is a single line inside a list. */
 enum class OrpheusEmptyStateSize { Page, Card, Inline }
 
-/** The one empty state of the app: says what is missing, why, and offers the way out as [actionLabel]. */
 @Composable
 fun OrpheusEmptyState(
     title: String,
     body: String? = null,
-    modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     size: OrpheusEmptyStateSize = OrpheusEmptyStateSize.Page,
 ) {
     if (size == OrpheusEmptyStateSize.Inline) {
-        InlineEmptyState(title, modifier, actionLabel, onAction)
+        InlineEmptyState(title, actionLabel, onAction)
         return
     }
     val isPage = size == OrpheusEmptyStateSize.Page
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .terminalBorder(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
             .padding(
@@ -97,12 +94,11 @@ fun OrpheusEmptyState(
 @Composable
 private fun InlineEmptyState(
     title: String,
-    modifier: Modifier,
     actionLabel: String?,
     onAction: (() -> Unit)?,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs)
     ) {

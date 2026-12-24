@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,8 +44,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-// In a new file or alongside PlayerInternalNavigationItemsRow.kt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -57,11 +53,8 @@ fun RowScope.CustomNavigationBarItem(
     icon: @Composable () -> Unit,
     selectedIcon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    compactMode: Boolean = false,
     label: @Composable (() -> Unit)? = null,
     contentDescription: String? = null,
-    alwaysShowLabel: Boolean = true,
     selectedIconColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
     unselectedIconColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     selectedTextColor: Color = MaterialTheme.colorScheme.onSurface,
@@ -72,7 +65,6 @@ fun RowScope.CustomNavigationBarItem(
     val showTerminalChrome = LocalTerminalChrome.current
     val pressIndication = if (showTerminalChrome) null else remember { ripple(bounded = true) }
 
-    // Animated colors - only recompose when 'selected' changes
     val iconColor by animateColorAsState(
         targetValue = if (selected) selectedIconColor else unselectedIconColor,
         animationSpec = tween(durationMillis = OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut),
@@ -85,17 +77,13 @@ fun RowScope.CustomNavigationBarItem(
         label = "textColor"
     )
 
-    // Determine whether to show the label
-    val showLabel = label != null && (alwaysShowLabel || selected)
+    val showLabel = label != null
     val indicatorWidth = 64.dp
     val indicatorHeight = 32.dp
     val iconWidth = 48.dp
     val iconHeight = 24.dp
     val indicatorPadding = 4.dp
-    val indicatorShape = TerminalCornerShape
-    val iconShape = TerminalCornerShape
 
-    // Main layout
     Column(
         modifier = modifier
             .weight(1f)
@@ -104,7 +92,7 @@ fun RowScope.CustomNavigationBarItem(
             .selectable(
                 selected = selected,
                 onClick = onClick,
-                enabled = enabled,
+                enabled = true,
                 role = Role.Tab,
                 interactionSource = interactionSource,
                 indication = pressIndication,
@@ -117,13 +105,11 @@ fun RowScope.CustomNavigationBarItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Container for the icon with indicator
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(indicatorWidth, indicatorHeight)
         ) {
-            // Background indicator (pill shape for Material 3 Expressive)
             androidx.compose.animation.AnimatedVisibility(
                 visible = selected,
                 enter = fadeIn(animationSpec = tween(OrpheusMotion.DurationQuick, easing = OrpheusMotion.EaseSmoothOut)) +
@@ -147,27 +133,20 @@ fun RowScope.CustomNavigationBarItem(
                         )
                         .background(
                             color = indicatorColor.copy(alpha = 0.12f),
-                            shape = indicatorShape
+                            shape = TerminalCornerShape
                         )
                 )
             }
 
-            // Clickable area of the icon (smaller than the container)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(iconWidth, iconHeight)
-                    .clip(iconShape)
-
+                    .clip(TerminalCornerShape)
             ) {
-                // Icon
                 CompositionLocalProvider(LocalContentColor provides iconColor) {
                     Box(
-                        modifier = Modifier.clearAndSetSemantics {
-                            if (showLabel) {
-                                // Semantics are handled at the top level
-                            }
-                        }
+                        modifier = Modifier.clearAndSetSemantics {}
                     ) {
                         if (selected) selectedIcon() else icon()
                     }
@@ -175,7 +154,6 @@ fun RowScope.CustomNavigationBarItem(
             }
         }
 
-        // Label with animation
         androidx.compose.animation.AnimatedVisibility(
             visible = showLabel,
             enter = fadeIn(animationSpec = tween(OrpheusMotion.DurationFast, delayMillis = OrpheusMotion.DurationMicro)),
@@ -198,4 +176,3 @@ fun RowScope.CustomNavigationBarItem(
         }
     }
 }
-

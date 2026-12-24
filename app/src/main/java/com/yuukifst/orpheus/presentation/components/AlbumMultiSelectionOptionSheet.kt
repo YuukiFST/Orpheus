@@ -58,7 +58,7 @@ fun AlbumMultiSelectionOptionSheet(
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit
 ) {
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -217,8 +217,7 @@ private fun AlbumSelectionActionButton(
 
 @Composable
 private fun StackedAlbumCovers(
-    albums: ImmutableList<Album>,
-    modifier: Modifier = Modifier
+    albums: ImmutableList<Album>
 ) {
     val imageSize = 64.dp
     val overlap = 30.dp
@@ -229,7 +228,7 @@ private fun StackedAlbumCovers(
     val totalWidth = if (numAlbums == 0) 0.dp else imageSize + (imageSize - overlap) * (numAlbums - 1)
 
     Box(
-        modifier = modifier.width(totalWidth),
+        modifier = Modifier.width(totalWidth),
         contentAlignment = Alignment.CenterStart
     ) {
         albums.forEachIndexed { index, album ->

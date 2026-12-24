@@ -12,7 +12,6 @@ class YouTubeInitializer @Inject constructor(
     @Volatile
     private var initialized = false
 
-    /** ISO 3166 code from Settings; blank keeps NewPipe's default. */
     @Volatile
     private var contentCountryCode: String = ""
 
@@ -26,7 +25,6 @@ class YouTubeInitializer @Inject constructor(
         }
     }
 
-    /** Sets the YouTube `gl` region hint used by search ranking. */
     fun setContentCountry(code: String) {
         synchronized(this) {
             contentCountryCode = code

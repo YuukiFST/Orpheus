@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// Performance ratchet: measure every metric in .perf/ratchet.json, fail when one
-// regresses past its noise threshold against .perf/baselines.json, and promote
-// improvements to the new baseline. Zero dependencies, Node 18+.
-//
-//   node ratchet.mjs measure [--only a,b] [--stable-only]
-//   node ratchet.mjs record <metric-id> <value>...
-//   node ratchet.mjs check   [--only a,b] [--stable-only] [--no-promote]
-//
-// Exit codes: 0 pass, 1 regression, 2 usage, config or measurement error.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -17,15 +8,9 @@ import path from "node:path";
 const EXIT_PASS = 0;
 const EXIT_REGRESSED = 1;
 const EXIT_ERROR = 2;
-// MAD times 1.4826 estimates the standard deviation of normal samples; a change
-// must clear two of those before it counts as real.
 const MAD_TO_SIGMA = 1.4826;
 const NOISE_SIGMAS = 2;
-// Deterministic metrics (bundle size, binary size) are machine-independent, so
-// they share one baseline bucket and CI can gate them on any runner.
 const STABLE_BUCKET = "stable";
-// Time is recorded in integer microseconds, so a sub-millisecond phase keeps its
-// digits and every report reads in one unit.
 const COARSE_TIME_UNITS = new Set(["ms", "msec", "millis", "milliseconds", "s", "sec", "secs", "seconds"]);
 const TIME_UNITS = new Set(["us", "ns"]);
 
@@ -104,8 +89,6 @@ function loadConfig(root) {
   return { metrics, profile: raw.profile ?? "" };
 }
 
-// The kernel version is left out on purpose: it changes on every OS update
-// (weekly on NixOS) and would orphan every baseline each time.
 function environment(profile) {
   const cpus = os.cpus();
   return {
@@ -147,8 +130,6 @@ function selectMetrics(config, opts) {
     if (unknown.length) fail(`--only names unknown metrics: ${unknown.join(", ")}`);
   }
   const wanted = config.metrics.filter((m) => (!opts.only || opts.only.includes(m.id)) && (!opts.stableOnly || m.stable));
-  // A metric whose tool exists on one OS only (Valgrind on Linux) is gated where it
-  // can be measured, and CI or a Linux machine covers it for everyone else.
   const elsewhere = wanted.filter((m) => m.platforms && !m.platforms.includes(os.platform()));
   if (elsewhere.length) {
     process.stderr.write(`skipped on ${os.platform()}: ${elsewhere.map((m) => `${m.id} (${m.platforms.join(", ")} only)`).join(", ")}\n`);
@@ -167,8 +148,6 @@ function runOnce(command, root) {
   return res.stdout.trim().split(/\r?\n/).pop()?.trim() ?? "";
 }
 
-// Measurement contract: the command's last stdout line is the value, or a JSON
-// object when the metric names a "pick" key, so one trace can feed many metrics.
 function parseValue(line, metric) {
   if (metric.pick) {
     let obj;
@@ -255,8 +234,6 @@ function noise(xs) {
   return MAD_TO_SIGMA * median(xs.map((x) => Math.abs(x - m)));
 }
 
-// A difference smaller than the threshold is noise or below what the measurement
-// can resolve, so it is neither a verdict nor a speedup worth printing.
 function compare(metric, older, current) {
   const threshold = Math.max(
     metric.tolerance * Math.abs(older.median),
@@ -287,8 +264,6 @@ function fmtRatio(ratio) {
   return `${ratio.toFixed(ratio < 2 ? 2 : ratio < 100 ? 1 : 0)}x`;
 }
 
-// "5.9x faster": how many times better the current median is than an older one.
-// Null when a ratio would mislead: a zero or negative operand has no multiple.
 function speedup(metric, from, to) {
   const [good, bad] = TIME_UNITS.has(metric.unit.toLowerCase()) ? ["faster", "slower"] : metric.better === "lower" ? ["lower", "higher"] : ["higher", "lower"];
   if (from < 0 || to < 0 || from === to) return null;
@@ -316,8 +291,6 @@ function report(rows) {
     const threshold = result.threshold === null ? "-" : `${fmt(result.threshold)}${unit}`;
     const moved = result.verdict === "improved" || result.verdict === "regressed";
     const versusBase = (moved && speedup(metric, base.median, result.current.median)) || "-";
-    // The first value this machine ever recorded for the metric survives every
-    // promotion, so the gain of a whole series of changes stays on the report.
     const first = result.gain === null ? null : (base.first ?? base);
     const sinceFirst = (first && compare(metric, first, result.current).verdict !== "flat" && speedup(metric, first.median, result.current.median)) || null;
     const versusFirst = sinceFirst ? `${sinceFirst} (${fmt(first.median)}${unit} at ${first.ref})` : "-";
@@ -379,7 +352,6 @@ function check(root, config, opts) {
   return regressed.length ? EXIT_REGRESSED : EXIT_PASS;
 }
 
-// Stable key order keeps the committed baselines file diff-friendly.
 function sortKeys(value) {
   if (Array.isArray(value) || value === null || typeof value !== "object") return value;
   return Object.fromEntries(Object.keys(value).sort().map((k) => [k, sortKeys(value[k])]));

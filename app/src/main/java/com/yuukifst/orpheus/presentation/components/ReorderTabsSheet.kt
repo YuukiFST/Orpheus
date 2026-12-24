@@ -43,15 +43,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.view.ViewCompat
 import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.presentation.library.LibraryTabId
+import com.yuukifst.orpheus.data.model.toLibraryTabIdOrNull
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
@@ -104,7 +102,7 @@ fun ReorderTabsSheet(
         )
     }
 
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val view = LocalView.current
@@ -115,7 +113,6 @@ fun ReorderTabsSheet(
             localTabs = localTabs.toMutableList().apply {
                 add(to.index, removeAt(from.index))
             }.toImmutableList()
-            // Haptic feedback on reorder
             performAppCompatHapticFeedback(
                 view,
                 appHapticsConfig,
@@ -148,13 +145,11 @@ fun ReorderTabsSheet(
             },
             floatingActionButton = {
                 FloatingToolBar(
-                    modifier = Modifier,
-                    onReset = { showResetDialog = true }, // This will now trigger the dialog
-                    onDismiss = onDismiss,
+                    onReset = { showResetDialog = true },
                     onClick = {
                         scope.launch {
                             isLoading = true
-                            delay(700) // Simulate network/db operation
+                            delay(700)
                             onReorder(localTabs)
                             isLoading = false
                             onDismiss()
@@ -212,7 +207,7 @@ fun ReorderTabsSheet(
                                             modifier = Modifier.draggableHandle()
                                         )
                                         Spacer(modifier = Modifier.width(16.dp))
-                                        Text(text = LibraryTabId.fromStableKey(tab)?.label ?: tab, style = MaterialTheme.typography.bodyLarge)
+                                        Text(text = tab.toLibraryTabIdOrNull()?.title ?: tab, style = MaterialTheme.typography.bodyLarge)
                                     }
                                 }
                             }
@@ -226,17 +221,14 @@ fun ReorderTabsSheet(
 
 @Composable
 fun FloatingToolBar(
-    modifier: Modifier,
     onReset: () -> Unit,
-    onDismiss: () -> Unit,
     onClick: () -> Unit,
 ){
-    val backgroundShape = TerminalCornerShape
     Box(
-        modifier = modifier
+        modifier = Modifier
             .padding(8.dp)
             .background(
-                shape = backgroundShape,
+                shape = TerminalCornerShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh
             )
     ){
@@ -249,7 +241,7 @@ fun FloatingToolBar(
         ) {
             IconButton(
                 modifier = Modifier.align(Alignment.CenterVertically),
-                onClick = onReset // This now calls the lambda from the parent
+                onClick = onReset
             ) {
                 Icon(
                     painter = painterResource(R.drawable.outline_restart_alt_24),

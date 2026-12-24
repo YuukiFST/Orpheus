@@ -4,15 +4,10 @@ import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.terminalBorder
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Refresh
@@ -39,10 +33,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwitchDefaults
@@ -50,7 +42,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusSwitch
 import com.yuukifst.orpheus.ui.theme.OrpheusSwitchThumbIcon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,26 +49,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.worker.SyncProgress
-import com.yuukifst.orpheus.presentation.viewmodel.LyricsRefreshProgress
-import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
 import com.yuukifst.orpheus.ui.theme.OrpheusOutlinedButton
-import androidx.compose.ui.res.vectorResource
 import androidx.core.view.HapticFeedbackConstantsCompat
 import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
 
 @Composable
-fun SettingsSection(title: String, icon: @Composable () -> Unit, content: @Composable () -> Unit) {
+fun SettingsSection(title: String, content: @Composable () -> Unit) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -271,10 +257,9 @@ fun ThemeSelectorItem(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    
+
                     Spacer(modifier = Modifier.height(10.dp))
-                    
-                    // Selected Value Badge
+
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         shape = TerminalCornerShape,
@@ -311,11 +296,11 @@ fun ThemeSelectorItem(
             Column(modifier = Modifier.padding(bottom = 24.dp)) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.headlineSmall, // Larger header
+                    style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                     fontWeight = FontWeight.Bold
                 )
-                
+
                 LazyColumn(
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
@@ -326,7 +311,7 @@ fun ThemeSelectorItem(
                         val isSelected = key == selectedKey
                         val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
                         val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                        
+
                         Surface(
                             onClick = {
                                 onSelectionChanged(key)
@@ -349,7 +334,7 @@ fun ThemeSelectorItem(
                                     color = contentColor,
                                     modifier = Modifier.weight(1f)
                                 )
-                                
+
                                 if (isSelected) {
                                     Icon(
                                         imageVector = Icons.Rounded.Check,
@@ -363,20 +348,6 @@ fun ThemeSelectorItem(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun ExpressiveSettingsGroup(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    Column(
-        modifier = modifier
-            .clip(TerminalCornerShape) // Large corners for the group
-            .background(Color.Transparent),
-    ) {
-        content()
     }
 }
 
@@ -476,8 +447,7 @@ fun RefreshLibraryItem(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            
-            // Full Rescan button
+
             OrpheusFilledTonalButton(
                     onClick = onFullSync,
                     enabled = !isSyncing,
@@ -497,10 +467,9 @@ fun RefreshLibraryItem(
                     Text(stringResource(R.string.presentation_batch_f_full_rescan))
                 }
             }
-             
+
             Spacer(modifier = Modifier.height(8.dp))
-            
-            // Rebuild Database button - full width, destructive action
+
             OrpheusOutlinedButton(
                     onClick = onRebuild,
                     enabled = !isSyncing,
@@ -582,86 +551,6 @@ private fun syncPhaseLabel(phase: SyncProgress.SyncPhase): String =
                 }
         )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun RefreshLyricsItem(
-        isRefreshing: Boolean,
-        progress: LyricsRefreshProgress,
-        onRefresh: () -> Unit
-) {
-    Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.fillMaxWidth().clip(TerminalCornerShape)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                        modifier = Modifier.padding(end = 16.dp).size(24.dp),
-                        contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                            painter = painterResource(id = R.drawable.rounded_lyrics_24),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary
-                    )
-                }
-
-                Column(
-                        modifier = Modifier.weight(1f).padding(end = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                            text = stringResource(R.string.presentation_batch_f_refresh_lyrics_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                            text = stringResource(R.string.presentation_batch_f_refresh_lyrics_subtitle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                OrpheusFilledIconButton(
-                        onClick = onRefresh,
-                        enabled = !isRefreshing,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                ) {
-                    Icon(
-                            imageVector = Icons.Outlined.Sync,
-                            contentDescription = stringResource(R.string.presentation_batch_f_cd_refresh_lyrics),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
-
-            if (isRefreshing && progress.hasProgress) {
-                Spacer(modifier = Modifier.height(12.dp))
-                LinearWavyProgressIndicator(
-                        progress = { progress.progress },
-                        modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                        text = stringResource(
-                            R.string.presentation_batch_f_refresh_lyrics_processing,
-                            progress.currentCount,
-                            progress.totalSongs
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun ActionSettingsItem(
     title: String,
@@ -711,7 +600,6 @@ fun ActionSettingsItem(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Primary Action
             OrpheusFilledTonalButton(
                 onClick = onPrimaryAction,
                 enabled = enabled,
@@ -720,7 +608,6 @@ fun ActionSettingsItem(
                 Text(primaryActionLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
 
-            // Secondary Action (Optional)
             if (secondaryActionLabel != null && onSecondaryAction != null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 OrpheusOutlinedButton(

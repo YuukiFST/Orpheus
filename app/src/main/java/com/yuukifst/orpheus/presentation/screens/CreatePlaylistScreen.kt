@@ -1,6 +1,15 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 package com.yuukifst.orpheus.presentation.screens
 
+import androidx.activity.result.ActivityResultLauncher
+import android.graphics.drawable.BitmapDrawable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.core.net.toUri
+import com.yuukifst.orpheus.presentation.components.StorageFilterConfirmBar
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,8 +19,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -24,7 +31,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,13 +44,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -53,13 +57,8 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.AudioFile
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
@@ -68,21 +67,16 @@ import androidx.compose.material.icons.rounded.MicExternalOn
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumExtendedFloatingActionButton
@@ -91,19 +85,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -116,37 +103,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import coil.ImageLoader
-import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.yuukifst.orpheus.data.model.PlaylistShapeType
 import com.yuukifst.orpheus.data.model.SmartPlaylistRule
-import com.yuukifst.orpheus.data.model.Song
-import com.yuukifst.orpheus.data.model.StorageFilter
 import com.yuukifst.orpheus.presentation.components.ImageCropView
 import com.yuukifst.orpheus.presentation.components.SongPickerSelectionPane
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
@@ -154,7 +127,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
-import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusShapes
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.utils.resolvePlaylistCoverContentColor
@@ -169,11 +141,115 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yuukifst.orpheus.R
-import com.yuukifst.orpheus.presentation.screens.TabAnimation
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
-data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+@Stable
+private class PlaylistFormState(
+    defaultColor: Int,
+    name: String = "",
+    imageUri: String? = null,
+    color: Int? = null,
+    iconName: String? = null,
+    shapeType: PlaylistShapeType? = null,
+    shapeDetail1: Float? = null,
+    shapeDetail2: Float? = null,
+    shapeDetail3: Float? = null,
+    shapeDetail4: Float? = null
+) {
+    var playlistName by mutableStateOf(name)
+    var selectedTab by mutableIntStateOf(
+        when {
+            imageUri != null -> 1
+            color != null || iconName != null -> 2
+            else -> 0
+        }
+    )
+    var creationMode by mutableStateOf(PlaylistCreationMode.MANUAL)
+    var selectedSmartRule by mutableStateOf(SmartPlaylistRule.TOP_PLAYED)
+    var selectedImageUri by mutableStateOf(imageUri?.toUri())
+        private set
+    var imageBitmap by mutableStateOf<ImageBitmap?>(null)
+    var showCropUi by mutableStateOf(false)
+    var cropScale by mutableFloatStateOf(1f)
+    var cropOffset by mutableStateOf(Offset.Zero)
+    var selectedColor by mutableIntStateOf(color ?: defaultColor)
+    var selectedIconName by mutableStateOf(iconName ?: "MusicNote")
+    var selectedShapeType by mutableStateOf(shapeType ?: PlaylistShapeType.Circle)
+    var smoothRectCornerRadius by mutableFloatStateOf(shapeDetail1 ?: 20f)
+    var smoothRectSmoothness by mutableFloatStateOf(shapeDetail2 ?: 60f)
+    var starCurve by mutableDoubleStateOf(shapeDetail1?.toDouble() ?: 0.15)
+    var starRotation by mutableFloatStateOf(shapeDetail2 ?: 0f)
+    var starScale by mutableFloatStateOf(shapeDetail3 ?: 1f)
+    var starSides by mutableIntStateOf(shapeDetail4?.toInt() ?: 5)
+
+    fun selectImage(uri: Uri?) {
+        if (uri != selectedImageUri) imageBitmap = null
+        selectedImageUri = uri
+        cropScale = 1f
+        cropOffset = Offset.Zero
+    }
+
+    fun withCover(
+        save: (
+            imageUri: String?, color: Int?, icon: String?,
+            scale: Float, panX: Float, panY: Float,
+            shape: String?, d1: Float?, d2: Float?, d3: Float?, d4: Float?
+        ) -> Unit
+    ) {
+        val hasImage = selectedTab == 1
+        val hasIcon = selectedTab == 2
+        val shapeDetails = when {
+            !hasIcon -> listOf(null, null, null, null)
+            selectedShapeType == PlaylistShapeType.SmoothRect ->
+                listOf(smoothRectCornerRadius, smoothRectSmoothness, 0f, 0f)
+            selectedShapeType == PlaylistShapeType.Star ->
+                listOf(starCurve.toFloat(), starRotation, starScale, starSides.toFloat())
+            else -> listOf(0f, 0f, 0f, 0f)
+        }
+        save(
+            if (hasImage) selectedImageUri?.toString() else null,
+            if (hasIcon) selectedColor else null,
+            if (hasIcon) selectedIconName else null,
+            if (hasImage) cropScale else 1f,
+            if (hasImage) cropOffset.x else 0f,
+            if (hasImage) cropOffset.y else 0f,
+            if (hasIcon) selectedShapeType.name else null,
+            shapeDetails[0], shapeDetails[1], shapeDetails[2], shapeDetails[3]
+        )
+    }
+}
+
+@Composable
+private fun rememberPlaylistFormState(
+    create: (defaultColor: Int) -> PlaylistFormState = { PlaylistFormState(it) }
+): PlaylistFormState {
+    val defaultColor = MaterialTheme.colorScheme.primaryContainer.toArgb()
+    return remember { create(defaultColor) }
+}
+
+@Composable
+private fun rememberCoverImagePicker(form: PlaylistFormState): ActivityResultLauncher<String> {
+    val context = LocalContext.current
+    LaunchedEffect(form.selectedImageUri) {
+        val uri = form.selectedImageUri ?: return@LaunchedEffect
+        val request = ImageRequest.Builder(context)
+            .data(uri)
+            .allowHardware(false)
+            .build()
+        val drawable = ImageLoader(context).execute(request).drawable
+        if (drawable is BitmapDrawable) {
+            form.imageBitmap = drawable.bitmap.asImageBitmap()
+        }
+    }
+    return rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            form.selectImage(uri)
+            form.showCropUi = true
+            form.selectedTab = 1
+        }
+    }
+}
 
 @Composable
 private fun smartPlaylistRuleTitle(rule: SmartPlaylistRule): String =
@@ -291,82 +367,19 @@ private fun CreatePlaylistContent(
     onCreate: (String, String?, Int?, String?, List<String>, Float, Float, Float, String?, Float?, Float?, Float?, Float?, String?) -> Unit,
     playerViewModel: PlayerViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
-
-    // Shared State
-    var playlistName by remember { mutableStateOf("") }
-    
-    // Step 1: Info State
-    var currentStep by remember { mutableStateOf(0) } // 0: Info, 1: Songs
-    var selectedTab by remember { mutableStateOf(0) } // 0: Default, 1: Image, 2: Icon
-    var creationMode by remember { mutableStateOf(PlaylistCreationMode.MANUAL) }
-    var selectedSmartRule by remember { mutableStateOf(SmartPlaylistRule.TOP_PLAYED) }
-    
-    // Songs State
+    val form = rememberPlaylistFormState()
+    var currentStep by remember { mutableStateOf(0) }
     val selectedSongIds = remember { mutableStateMapOf<String, Boolean>() }
-    
-    // Image State
-    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
-    var showCropUi by remember { mutableStateOf(false) }
-    // Lifted Bitmap State for Preview Consistency
-    var imageBitmap by remember(selectedImageUri) { mutableStateOf<ImageBitmap?>(null) }
 
-    // Crop State
-    var cropScale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
-    var cropOffset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val imagePickerLauncher = rememberCoverImagePicker(form)
 
-    // Custom Color/Icon State
-    val defaultColor = MaterialTheme.colorScheme.primaryContainer.toArgb()
-    var selectedColor by remember { mutableStateOf<Int?>(defaultColor) }
-    var selectedIconName by remember { mutableStateOf<String?>("MusicNote") }
-
-    // Shape State
-    var selectedShapeType by remember { mutableStateOf(PlaylistShapeType.Circle) }
-    
-    // SmoothRect Params
-    var smoothRectCornerRadius by remember { androidx.compose.runtime.mutableFloatStateOf(20f) } // 0-50
-    var smoothRectSmoothness by remember { androidx.compose.runtime.mutableFloatStateOf(60f) } // 0-100
-    
-    var starCurve by remember { androidx.compose.runtime.mutableDoubleStateOf(0.15) } // 0.0 - 0.5
-    var starRotation by remember { androidx.compose.runtime.mutableFloatStateOf(0f) } // 0 - 360
-    var starScale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) } // 0.5 - 1.5
-    var starSides by remember { androidx.compose.runtime.mutableIntStateOf(5) } // 3 - 20
-
-    LaunchedEffect(selectedImageUri) {
-         if (selectedImageUri != null) {
-             val loader = ImageLoader(context)
-             val request = ImageRequest.Builder(context)
-                 .data(selectedImageUri)
-                 .allowHardware(false)
-                 .build()
-             
-             val result = loader.execute(request)
-             val drawable = result.drawable
-             if (drawable is android.graphics.drawable.BitmapDrawable) {
-                 imageBitmap = drawable.bitmap.asImageBitmap()
-             }
-         } else {
-             imageBitmap = null
-             cropScale = 1f
-             cropOffset = androidx.compose.ui.geometry.Offset.Zero
-         }
+    fun submit(songIds: List<String>, smartRule: String?) = form.withCover { imageUri, color, icon, scale, panX, panY, shape, d1, d2, d3, d4 ->
+        onCreate(form.playlistName, imageUri, color, icon, songIds, scale, panX, panY, shape, d1, d2, d3, d4, smartRule)
     }
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let {
-            selectedImageUri = it
-            cropScale = 1f
-            cropOffset = androidx.compose.ui.geometry.Offset.Zero
-            showCropUi = true
-        }
-    }
-    
-    // Back Handler for navigation flow
-    BackHandler(enabled = showCropUi || (currentStep == 1 && creationMode == PlaylistCreationMode.MANUAL)) {
+    BackHandler(enabled = form.showCropUi || (currentStep == 1 && form.creationMode == PlaylistCreationMode.MANUAL)) {
         when {
-            showCropUi -> showCropUi = false
+            form.showCropUi -> form.showCropUi = false
             currentStep == 1 -> currentStep = 0
         }
     }
@@ -375,12 +388,12 @@ private fun CreatePlaylistContent(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    AnimatedContent(targetState = if (showCropUi) 2 else currentStep, label = "Title Animation") { displayStep ->
+                    AnimatedContent(targetState = if (form.showCropUi) 2 else currentStep, label = "Title Animation") { displayStep ->
                         Text(
                             when (displayStep) {
                                 2 -> stringResource(R.string.presentation_batch_f_edit_cover_title)
                                 0 -> {
-                                    if (creationMode == PlaylistCreationMode.SMART) {
+                                    if (form.creationMode == PlaylistCreationMode.SMART) {
                                         stringResource(R.string.presentation_batch_f_new_smart_playlist)
                                     } else {
                                         stringResource(R.string.presentation_batch_f_new_playlist)
@@ -405,14 +418,14 @@ private fun CreatePlaylistContent(
                         ),
                         onClick = {
                             when {
-                                showCropUi -> showCropUi = false
-                                currentStep == 1 && creationMode == PlaylistCreationMode.MANUAL -> currentStep = 0
+                                form.showCropUi -> form.showCropUi = false
+                                currentStep == 1 && form.creationMode == PlaylistCreationMode.MANUAL -> currentStep = 0
                                 else -> onDismiss()
                             }
                         }
                     ) {
                         Icon(
-                            if (showCropUi || (currentStep == 1 && creationMode == PlaylistCreationMode.MANUAL)) {
+                            if (form.showCropUi || (currentStep == 1 && form.creationMode == PlaylistCreationMode.MANUAL)) {
                                 Icons.AutoMirrored.Rounded.ArrowBack
                             } else {
                                 Icons.Rounded.Close
@@ -427,219 +440,59 @@ private fun CreatePlaylistContent(
             )
         },
         floatingActionButton = {
-            if (!showCropUi && !(currentStep == 1 && creationMode == PlaylistCreationMode.MANUAL)) {
+            if (!form.showCropUi && !(currentStep == 1 && form.creationMode == PlaylistCreationMode.MANUAL)) {
                 MediumExtendedFloatingActionButton(
                     text = {
                         Text(
-                            if (currentStep == 0 && creationMode == PlaylistCreationMode.MANUAL) {
+                            if (currentStep == 0 && form.creationMode == PlaylistCreationMode.MANUAL) {
                                 stringResource(R.string.presentation_batch_f_next)
                             } else {
                                 stringResource(R.string.presentation_batch_f_create)
                             }
                         )
                     },
-                    icon = { 
+                    icon = {
                         Icon(
-                            if (currentStep == 0 && creationMode == PlaylistCreationMode.MANUAL) {
+                            if (currentStep == 0 && form.creationMode == PlaylistCreationMode.MANUAL) {
                                 Icons.AutoMirrored.Rounded.ArrowForward
                             } else {
                                 Icons.Rounded.Check
-                            }, 
+                            },
                             contentDescription = null
-                        ) 
+                        )
                     },
                     onClick = {
                         if (currentStep == 0) {
-                            if (playlistName.isNotBlank()) {
-                                if (creationMode == PlaylistCreationMode.MANUAL) {
+                            if (form.playlistName.isNotBlank()) {
+                                if (form.creationMode == PlaylistCreationMode.MANUAL) {
                                     currentStep = 1
                                 } else {
-                                    val imageUriString = if(selectedTab == 1) selectedImageUri?.toString() else null
-                                    val color = if(selectedTab == 2) selectedColor else null
-                                    val icon = if(selectedTab == 2) selectedIconName else null
-
-                                    val scale = if(selectedTab == 1) cropScale else 1f
-                                    val panX = if(selectedTab == 1) cropOffset.x else 0f
-                                    val panY = if(selectedTab == 1) cropOffset.y else 0f
-
-                                    val shapeTypeForSave = if (selectedTab == 2) selectedShapeType.name else null
-                                    val (d1, d2, d3, d4) = if (selectedTab == 2) {
-                                        when (selectedShapeType) {
-                                            PlaylistShapeType.SmoothRect -> Quadruple(smoothRectCornerRadius, smoothRectSmoothness, 0f, 0f)
-                                            PlaylistShapeType.Star -> Quadruple(starCurve.toFloat(), starRotation, starScale, starSides.toFloat())
-                                            else -> Quadruple(0f, 0f, 0f, 0f)
-                                        }
-                                    } else Quadruple(null, null, null, null)
-
-                                    onCreate(
-                                        playlistName,
-                                        imageUriString,
-                                        color,
-                                        icon,
-                                        emptyList(),
-                                        scale,
-                                        panX,
-                                        panY,
-                                        shapeTypeForSave,
-                                        d1, d2, d3, d4,
-                                        selectedSmartRule.storageKey
-                                    )
+                                    submit(emptyList(), form.selectedSmartRule.storageKey)
                                 }
                             }
                         } else {
-                            val imageUriString = if(selectedTab == 1) selectedImageUri?.toString() else null
-                            val color = if(selectedTab == 2) selectedColor else null
-                            val icon = if(selectedTab == 2) selectedIconName else null
-                            
-                            val scale = if(selectedTab == 1) cropScale else 1f
-                            val panX = if(selectedTab == 1) cropOffset.x else 0f
-                            val panY = if(selectedTab == 1) cropOffset.y else 0f
-                            
-                            val shapeTypeForSave = if (selectedTab == 2) selectedShapeType.name else null
-                            val (d1, d2, d3, d4) = if (selectedTab == 2) {
-                                when (selectedShapeType) {
-                                    PlaylistShapeType.SmoothRect -> Quadruple(smoothRectCornerRadius, smoothRectSmoothness, 0f, 0f)
-                                    PlaylistShapeType.Star -> Quadruple(starCurve.toFloat(), starRotation, starScale, starSides.toFloat())
-                                    else -> Quadruple(0f, 0f, 0f, 0f)
-                                }
-                            } else Quadruple(null, null, null, null)
-
-                            onCreate(
-                                playlistName, 
-                                imageUriString, 
-                                color, 
-                                icon, 
-                                selectedSongIds.filterValues { it }.keys.toList(),
-                                scale,
-                                panX,
-                                panY,
-                                shapeTypeForSave,
-                                d1, d2, d3, d4,
-                                null
-                            )
+                            submit(selectedSongIds.filterValues { it }.keys.toList(), null)
                         }
                     },
                     expanded = true,
                     shape = TerminalCornerShape,
                     modifier = Modifier
                         .padding(bottom = 8.dp, end = 8.dp)
-                        .height(56.dp), // Standard height, feels substantial
-                    containerColor = if (currentStep == 0 && playlistName.isBlank()) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = if (currentStep == 0 && playlistName.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f) else MaterialTheme.colorScheme.onTertiaryContainer,
+                        .height(56.dp),
+                    containerColor = if (currentStep == 0 && form.playlistName.isBlank()) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = if (currentStep == 0 && form.playlistName.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f) else MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
         },
         bottomBar = {
-            if (currentStep == 1 && creationMode == PlaylistCreationMode.MANUAL) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
-                    val tabs = listOf(
-                        StorageFilter.OFFLINE to R.string.library_storage_filter_offline,
-                        StorageFilter.ONLINE to R.string.library_storage_filter_online
-                    )
-                    val selectedTabIndex = tabs.indexOfFirst { it.first == storageFilter }.coerceAtLeast(0)
-
-                    PrimaryTabRow(
-                        selectedTabIndex = selectedTabIndex,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(TerminalCornerShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .padding(5.dp),
-                        containerColor = Color.Transparent,
-                        divider = {},
-                        indicator = {}
-                    ) {
-                        tabs.forEachIndexed { index, (filter, labelRes) ->
-                            TabAnimation(
-                                index = index,
-                                title = stringResource(labelRes),
-                                selectedIndex = selectedTabIndex,
-                                onClick = { playerViewModel.setPlaylistPickerStorageFilter(filter) },
-                                transformOrigin = if (index == 0) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    if (filter == StorageFilter.OFFLINE) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_phonef),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Cloud,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(labelRes),
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(end = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    OrpheusFilledIconButton(
-                        onClick = {
-                            val imageUriString = if(selectedTab == 1) selectedImageUri?.toString() else null
-                            val color = if(selectedTab == 2) selectedColor else null
-                            val icon = if(selectedTab == 2) selectedIconName else null
-                            
-                            val scale = if(selectedTab == 1) cropScale else 1f
-                            val panX = if(selectedTab == 1) cropOffset.x else 0f
-                            val panY = if(selectedTab == 1) cropOffset.y else 0f
-                            
-                            val shapeTypeForSave = if (selectedTab == 2) selectedShapeType.name else null
-                            val (d1, d2, d3, d4) = if (selectedTab == 2) {
-                                when (selectedShapeType) {
-                                    PlaylistShapeType.SmoothRect -> Quadruple(smoothRectCornerRadius, smoothRectSmoothness, 0f, 0f)
-                                    PlaylistShapeType.Star -> Quadruple(starCurve.toFloat(), starRotation, starScale, starSides.toFloat())
-                                    else -> Quadruple(0f, 0f, 0f, 0f)
-                                }
-                            } else Quadruple(null, null, null, null)
-
-                            onCreate(
-                                playlistName, 
-                                imageUriString, 
-                                color, 
-                                icon, 
-                                selectedSongIds.filterValues { it }.keys.toList(),
-                                scale,
-                                panX,
-                                panY,
-                                shapeTypeForSave,
-                                d1, d2, d3, d4,
-                                null
-                            )
-                        },
-                        modifier = Modifier.size(56.dp),
-                        shape = TerminalCornerShape,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                    ) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.presentation_batch_f_create),
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                }
+            if (currentStep == 1 && form.creationMode == PlaylistCreationMode.MANUAL) {
+                val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
+                StorageFilterConfirmBar(
+                    storageFilter = storageFilter,
+                    onFilterChange = playerViewModel::setPlaylistPickerStorageFilter,
+                    onConfirm = { submit(selectedSongIds.filterValues { it }.keys.toList(), null) },
+                    confirmDescription = stringResource(R.string.presentation_batch_f_create)
+                )
             }
         },
         containerColor = MaterialTheme.colorScheme.surface
@@ -659,44 +512,7 @@ private fun CreatePlaylistContent(
             label = "Step Transition"
         ) { step ->
             if (step == 0) {
-                 PlaylistFormContent(
-                     playlistName = playlistName,
-                     onNameChange = { playlistName = it },
-                     selectedTab = selectedTab,
-                     onTabChange = { selectedTab = it },
-                     selectedImageUri = selectedImageUri,
-                     showCropUi = showCropUi,
-                     onShowCropUiChange = { showCropUi = it },
-                     cropScale = cropScale,
-                     onCropScaleChange = { cropScale = it },
-                     cropOffset = cropOffset,
-                     onCropOffsetChange = { cropOffset = it },
-                     imageBitmap = imageBitmap,
-                     imagePickerLauncher = imagePickerLauncher,
-                     selectedColor = selectedColor,
-                     onColorChange = { selectedColor = it },
-                     selectedIconName = selectedIconName,
-                     onIconChange = { selectedIconName = it },
-                     selectedShapeType = selectedShapeType,
-                     onShapeTypeChange = { selectedShapeType = it },
-                     smoothRectCornerRadius = smoothRectCornerRadius,
-                     onSmoothRectCornerRadiusChange = { smoothRectCornerRadius = it },
-                     smoothRectSmoothness = smoothRectSmoothness,
-                     onSmoothRectSmoothnessChange = { smoothRectSmoothness = it },
-                     starSides = starSides,
-                     onStarSidesChange = { starSides = it },
-                     starCurve = starCurve,
-                     onStarCurveChange = { starCurve = it },
-                     starRotation = starRotation,
-                     onStarRotationChange = { starRotation = it },
-                     starScale = starScale,
-                     onStarScaleChange = { starScale = it },
-                     creationMode = creationMode,
-                     onCreationModeChange = { creationMode = it },
-                     selectedSmartRule = selectedSmartRule,
-                     onSmartRuleChange = { selectedSmartRule = it },
-                     onImageUriChange = { selectedImageUri = it }
-                 )
+                 PlaylistFormContent(form = form, imagePickerLauncher = imagePickerLauncher)
             } else {
                 SongPickerSelectionPane(
                     selectedSongIds = selectedSongIds,
@@ -725,89 +541,24 @@ fun EditPlaylistContent(
     onDismiss: () -> Unit,
     onSave: (String, String?, Int?, String?, Float, Float, Float, String?, Float?, Float?, Float?, Float?) -> Unit
 ) {
-    val context = LocalContext.current
-    
-    // Initial State Setup
-    var playlistName by remember { mutableStateOf(initialName) }
-    
-    // Determine initial tab
-    // 0=Default, 1=Image, 2=Icon
-    // Logic: If imageUri present -> Image. If Color/Icon present -> Icon. Else Default.
-    // NOTE: existing playlist usually has one of these.
-    var selectedTab by remember { 
-        mutableStateOf(
-            when {
-                // If it's a file path or content URI
-                initialImageUri != null -> 1 
-                // If it has specific color/icon (and not just defaults potentially, though defaults are allowed)
-                // We check if image is null. If image is null, do we have custom icon?
-                initialColor != null || initialIconName != null -> 2
-                else -> 0
-            }
+    val form = rememberPlaylistFormState {
+        PlaylistFormState(
+            defaultColor = it,
+            name = initialName,
+            imageUri = initialImageUri,
+            color = initialColor,
+            iconName = initialIconName,
+            shapeType = initialShapeType,
+            shapeDetail1 = initialShapeDetail1,
+            shapeDetail2 = initialShapeDetail2,
+            shapeDetail3 = initialShapeDetail3,
+            shapeDetail4 = initialShapeDetail4
         )
     }
+    val imagePickerLauncher = rememberCoverImagePicker(form)
 
-    var selectedImageUri by remember { mutableStateOf<Uri?>(initialImageUri?.let { Uri.parse(it) }) }
-    var showCropUi by remember { mutableStateOf(false) }
-    var imageBitmap by remember(selectedImageUri) { mutableStateOf<ImageBitmap?>(null) }
-    
-    // Crop: We don't store crop params in DB currently for playlist updates properly unless we re-save image.
-    // But assuming we start with scale 1f if editing.
-    var cropScale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
-    var cropOffset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-
-    val defaultColor = MaterialTheme.colorScheme.primaryContainer.toArgb()
-    var selectedColor by remember { mutableStateOf(initialColor ?: defaultColor) }
-    var selectedIconName by remember { mutableStateOf(initialIconName ?: "MusicNote") }
-
-    var selectedShapeType by remember { mutableStateOf(initialShapeType ?: PlaylistShapeType.Circle) }
-    
-    // Shape Params
-    var smoothRectCornerRadius by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail1 ?: 20f) }
-    var smoothRectSmoothness by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail2 ?: 60f) }
-    
-    var starCurve by remember { androidx.compose.runtime.mutableDoubleStateOf(initialShapeDetail1?.toDouble() ?: 0.15) }
-    var starRotation by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail2 ?: 0f) }
-    var starScale by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail3 ?: 1f) }
-    var starSides by remember { androidx.compose.runtime.mutableIntStateOf(initialShapeDetail4?.toInt() ?: 5) }
-
-    // Constants needed for Form
-    val searchQuery = "" // Not used in Edit
-
-    // Image Loader
-    LaunchedEffect(selectedImageUri) {
-         if (selectedImageUri != null) {
-             val loader = ImageLoader(context)
-             val request = ImageRequest.Builder(context)
-                 .data(selectedImageUri)
-                 .allowHardware(false)
-                 .build()
-             val result = loader.execute(request)
-             val drawable = result.drawable
-             if (drawable is android.graphics.drawable.BitmapDrawable) {
-                 imageBitmap = drawable.bitmap.asImageBitmap()
-             }
-         } else {
-             imageBitmap = null
-             cropScale = 1f
-             cropOffset = androidx.compose.ui.geometry.Offset.Zero
-         }
-    }
-
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let {
-            selectedImageUri = it
-            cropScale = 1f
-            cropOffset = androidx.compose.ui.geometry.Offset.Zero
-            showCropUi = true
-            selectedTab = 1 // Force switch to image tab
-        }
-    }
-
-    BackHandler(enabled = showCropUi) {
-        showCropUi = false
+    BackHandler(enabled = form.showCropUi) {
+        form.showCropUi = false
     }
 
     Scaffold(
@@ -831,12 +582,12 @@ fun EditPlaylistContent(
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         onClick = {
-                            if (showCropUi) showCropUi = false else onDismiss()
+                            if (form.showCropUi) form.showCropUi = false else onDismiss()
                         }
                     ) {
                         Icon(
-                            if (showCropUi) Icons.AutoMirrored.Rounded.ArrowBack else Icons.Rounded.Close,
-                            contentDescription = stringResource(if (showCropUi) R.string.presentation_batch_f_cd_back_or_cancel else R.string.presentation_batch_f_cd_close)
+                            if (form.showCropUi) Icons.AutoMirrored.Rounded.ArrowBack else Icons.Rounded.Close,
+                            contentDescription = stringResource(if (form.showCropUi) R.string.presentation_batch_f_cd_back_or_cancel else R.string.presentation_batch_f_cd_close)
                         )
                     }
                 },
@@ -846,39 +597,14 @@ fun EditPlaylistContent(
             )
         },
         floatingActionButton = {
-            if (!showCropUi) {
+            if (!form.showCropUi) {
                 MediumExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.presentation_batch_f_save)) },
                     icon = { Icon(Icons.Rounded.Check, contentDescription = null) },
                     onClick = {
-                        val imageUriString = if(selectedTab == 1) selectedImageUri?.toString() else null
-                        val color = if(selectedTab == 2) selectedColor else null
-                        val icon = if(selectedTab == 2) selectedIconName else null
-                        
-                        val scale = if(selectedTab == 1) cropScale else 1f
-                        val panX = if(selectedTab == 1) cropOffset.x else 0f
-                        val panY = if(selectedTab == 1) cropOffset.y else 0f
-                        
-                        val shapeTypeForSave = if (selectedTab == 2) selectedShapeType.name else null
-                        val (d1, d2, d3, d4) = if (selectedTab == 2) {
-                            when (selectedShapeType) {
-                                PlaylistShapeType.SmoothRect -> Quadruple(smoothRectCornerRadius, smoothRectSmoothness, 0f, 0f)
-                                PlaylistShapeType.Star -> Quadruple(starCurve.toFloat(), starRotation, starScale, starSides.toFloat())
-                                else -> Quadruple(0f, 0f, 0f, 0f)
-                            }
-                        } else Quadruple(null, null, null, null)
-
-                        onSave(
-                            playlistName,
-                            imageUriString,
-                            color,
-                            icon,
-                            scale,
-                            panX,
-                            panY,
-                            shapeTypeForSave,
-                            d1, d2, d3, d4
-                        )
+                        form.withCover { imageUri, color, icon, scale, panX, panY, shape, d1, d2, d3, d4 ->
+                            onSave(form.playlistName, imageUri, color, icon, scale, panX, panY, shape, d1, d2, d3, d4)
+                        }
                     },
                     expanded = true,
                     shape = TerminalCornerShape,
@@ -892,93 +618,25 @@ fun EditPlaylistContent(
         },
         containerColor = MaterialTheme.colorScheme.surface
     ) { paddingValues ->
-         PlaylistFormContent(
-             modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
-             playlistName = playlistName,
-             onNameChange = { playlistName = it },
-             selectedTab = selectedTab,
-             onTabChange = { selectedTab = it },
-             selectedImageUri = selectedImageUri,
-             showCropUi = showCropUi,
-             onShowCropUiChange = { showCropUi = it },
-             cropScale = cropScale,
-             onCropScaleChange = { cropScale = it },
-             cropOffset = cropOffset,
-             onCropOffsetChange = { cropOffset = it },
-             imageBitmap = imageBitmap,
-             imagePickerLauncher = imagePickerLauncher,
-             selectedColor = selectedColor,
-             onColorChange = { selectedColor = it },
-             selectedIconName = selectedIconName,
-             onIconChange = { selectedIconName = it },
-             selectedShapeType = selectedShapeType,
-             onShapeTypeChange = { selectedShapeType = it },
-             smoothRectCornerRadius = smoothRectCornerRadius,
-             onSmoothRectCornerRadiusChange = { smoothRectCornerRadius = it },
-             smoothRectSmoothness = smoothRectSmoothness,
-             onSmoothRectSmoothnessChange = { smoothRectSmoothness = it },
-             starSides = starSides,
-             onStarSidesChange = { starSides = it },
-             starCurve = starCurve,
-             onStarCurveChange = { starCurve = it },
-             starRotation = starRotation,
-             onStarRotationChange = { starRotation = it },
-             starScale = starScale,
-             onStarScaleChange = { starScale = it },
-             showCreationModeSelector = false,
-             creationMode = PlaylistCreationMode.MANUAL,
-             onCreationModeChange = { },
-             selectedSmartRule = SmartPlaylistRule.TOP_PLAYED,
-             onSmartRuleChange = { },
-             onImageUriChange = { selectedImageUri = it }
-         )
+        PlaylistFormContent(
+            modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
+            form = form,
+            imagePickerLauncher = imagePickerLauncher,
+            showCreationModeSelector = false
+        )
     }
 }
 
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PlaylistFormContent(
+    form: PlaylistFormState,
+    imagePickerLauncher: ActivityResultLauncher<String>,
     modifier: Modifier = Modifier,
-    playlistName: String,
-    onNameChange: (String) -> Unit,
-    selectedTab: Int,
-    onTabChange: (Int) -> Unit,
-    selectedImageUri: Uri?,
-    showCropUi: Boolean,
-    onShowCropUiChange: (Boolean) -> Unit,
-    cropScale: Float,
-    onCropScaleChange: (Float) -> Unit,
-    cropOffset: androidx.compose.ui.geometry.Offset,
-    onCropOffsetChange: (androidx.compose.ui.geometry.Offset) -> Unit,
-    imageBitmap: ImageBitmap?,
-    imagePickerLauncher: androidx.activity.result.ActivityResultLauncher<String>,
-    selectedColor: Int?,
-    onColorChange: (Int) -> Unit,
-    selectedIconName: String?,
-    onIconChange: (String) -> Unit,
-    selectedShapeType: PlaylistShapeType,
-    onShapeTypeChange: (PlaylistShapeType) -> Unit,
-    smoothRectCornerRadius: Float,
-    onSmoothRectCornerRadiusChange: (Float) -> Unit,
-    smoothRectSmoothness: Float,
-    onSmoothRectSmoothnessChange: (Float) -> Unit,
-    starSides: Int,
-    onStarSidesChange: (Int) -> Unit,
-    starCurve: Double,
-    onStarCurveChange: (Double) -> Unit,
-    starRotation: Float,
-    onStarRotationChange: (Float) -> Unit,
-    starScale: Float,
-    onStarScaleChange: (Float) -> Unit,
-    showCreationModeSelector: Boolean = true,
-    creationMode: PlaylistCreationMode,
-    onCreationModeChange: (PlaylistCreationMode) -> Unit,
-    selectedSmartRule: SmartPlaylistRule,
-    onSmartRuleChange: (SmartPlaylistRule) -> Unit,
-    onImageUriChange: (Uri?) -> Unit
+    showCreationModeSelector: Boolean = true
 ) {
-    if (showCropUi) {
-         // Fullscreen Crop UI overrides normal content
+    val imageBitmap = form.imageBitmap
+    if (form.showCropUi) {
          Box(
              modifier = modifier
                  .fillMaxSize()
@@ -1017,18 +675,18 @@ private fun PlaylistFormContent(
                          ImageCropView(
                              imageBitmap = imageBitmap,
                              modifier = Modifier.fillMaxSize(),
-                             scale = cropScale,
-                             pan = cropOffset,
+                             scale = form.cropScale,
+                             pan = form.cropOffset,
                              enabled = true,
-                             onCrop = { scale, pan -> 
-                                 onCropScaleChange(scale)
-                                 onCropOffsetChange(pan)
+                             onCrop = { scale, pan ->
+                                 form.cropScale = scale
+                                 form.cropOffset = pan
                              }
                          )
                      }
                      Spacer(Modifier.weight(1f))
                      OrpheusButton(
-                        onClick = { onShowCropUiChange(false) },
+                        onClick = { form.showCropUi = false },
                         modifier = Modifier
                             .align(Alignment.End)
                             .padding(24.dp)
@@ -1050,10 +708,8 @@ private fun PlaylistFormContent(
     Column(modifier = modifier
         .fillMaxSize()
         .imePadding()) {
-        
-         // PREVIEW SECTION
         AnimatedContent(
-             targetState = selectedTab,
+             targetState = form.selectedTab,
              transitionSpec = {
                  fadeIn(OrpheusMotion.openTween()) togetherWith fadeOut(OrpheusMotion.closeTween())
              },
@@ -1069,7 +725,7 @@ private fun PlaylistFormContent(
                 contentAlignment = Alignment.Center
             ) {
                 when (targetTab) {
-                    0 -> { // Default
+                    0 -> {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
                                 modifier = Modifier
@@ -1093,8 +749,7 @@ private fun PlaylistFormContent(
                             )
                         }
                     }
-                    1 -> { // Image
-                         // Image Preview
+                    1 -> {
                          if (imageBitmap != null) {
                              Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                  Box(
@@ -1106,8 +761,8 @@ private fun PlaylistFormContent(
                                      ImageCropView(
                                          imageBitmap = imageBitmap,
                                          modifier = Modifier.fillMaxSize(),
-                                         scale = cropScale,
-                                         pan = cropOffset,
+                                         scale = form.cropScale,
+                                         pan = form.cropOffset,
                                          enabled = false,
                                          onCrop = { _, _ -> }
                                      )
@@ -1127,7 +782,7 @@ private fun PlaylistFormContent(
                                          Text(stringResource(R.string.presentation_batch_f_change), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                      }
                                      OrpheusButton(
-                                         onClick = { onImageUriChange(null) },
+                                         onClick = { form.selectImage(null) },
                                          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                          modifier = Modifier.height(40.dp).weight(1f),
                                          colors = ButtonDefaults.buttonColors(
@@ -1163,9 +818,9 @@ private fun PlaylistFormContent(
                              }
                          }
                     }
-                    2 -> { // Icon / Custom Shape
+                    2 -> {
                          AnimatedContent(
-                             targetState = selectedShapeType,
+                             targetState = form.selectedShapeType,
                              transitionSpec = {
                                  fadeIn(animationSpec = OrpheusMotion.openTween()) + scaleIn(
                                      initialScale = OrpheusMotion.ContentSwapScale,
@@ -1178,39 +833,28 @@ private fun PlaylistFormContent(
                              },
                              label = "shape_transition"
                          ) { currentShapeType ->
-                             val currentShape: Shape = when(currentShapeType) {
-                                 PlaylistShapeType.Circle -> TerminalCornerShape
-                                 PlaylistShapeType.SmoothRect -> TerminalCornerShape
-                                 PlaylistShapeType.RotatedPill -> TerminalCornerShape
-                                 PlaylistShapeType.Star -> TerminalCornerShape
-                             }
-                             
+
                              val shapeMod = if(currentShapeType == PlaylistShapeType.RotatedPill) Modifier.graphicsLayer(rotationZ = 45f) else Modifier
                              val iconMod = if(currentShapeType == PlaylistShapeType.RotatedPill) Modifier.graphicsLayer(rotationZ = -45f) else Modifier
-                             val scaleMod = if(currentShapeType == PlaylistShapeType.Star) Modifier.graphicsLayer(scaleX = starScale, scaleY = starScale) else Modifier
+                             val scaleMod = if(currentShapeType == PlaylistShapeType.Star) Modifier.graphicsLayer(scaleX = form.starScale, scaleY = form.starScale) else Modifier
 
                              Box(
                                  modifier = Modifier
                                      .size(180.dp)
                                      .then(scaleMod)
                                      .then(shapeMod)
-                                     .clip(currentShape)
-                                     .background(selectedColor?.let { Color(it) }
-                                         ?: MaterialTheme.colorScheme.primaryContainer),
+                                     .clip(TerminalCornerShape)
+                                     .background(Color(form.selectedColor)),
                                  contentAlignment = Alignment.Center
                              ) {
-                                 if (selectedIconName != null) {
-                                     val icon = getIconByName(selectedIconName) ?: Icons.Rounded.MusicNote
-                                     Icon(
-                                         imageVector = icon,
-                                         contentDescription = null,
-                                         modifier = Modifier
-                                             .size(80.dp)
-                                             .then(iconMod),
-                                         tint = selectedColor?.let { getThemeContentColor(it, MaterialTheme.colorScheme) } 
-                                               ?: MaterialTheme.colorScheme.onPrimaryContainer
-                                     )
-                                 }
+                                 Icon(
+                                     imageVector = getIconByName(form.selectedIconName) ?: Icons.Rounded.MusicNote,
+                                     contentDescription = null,
+                                     modifier = Modifier
+                                         .size(80.dp)
+                                         .then(iconMod),
+                                     tint = getThemeContentColor(form.selectedColor, MaterialTheme.colorScheme)
+                                 )
                              }
                          }
                     }
@@ -1218,7 +862,6 @@ private fun PlaylistFormContent(
             }
         }
 
-        // CONTROL SECTION
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1227,10 +870,9 @@ private fun PlaylistFormContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            
             OutlinedTextField(
-                value = playlistName,
-                onValueChange = onNameChange,
+                value = form.playlistName,
+                onValueChange = { form.playlistName = it },
                 label = { Text(stringResource(R.string.presentation_batch_f_playlist_name_label)) },
                 placeholder = { Text(stringResource(R.string.presentation_batch_f_playlist_name_placeholder)) },
                 shape = TerminalCornerShape,
@@ -1238,7 +880,6 @@ private fun PlaylistFormContent(
                     .fillMaxWidth()
                     .padding(horizontal = 22.dp),
                 singleLine = true,
-                // The create action lives elsewhere on the screen; Done just closes the keyboard.
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Done
@@ -1251,7 +892,7 @@ private fun PlaylistFormContent(
                     unfocusedBorderColor = Color.Transparent
                 )
             )
-            
+
             Spacer(modifier = Modifier.height(8.dp))
 
             if (showCreationModeSelector) {
@@ -1261,15 +902,15 @@ private fun PlaylistFormContent(
                         .padding(horizontal = 22.dp)
                 ) {
                     SegmentedButton(
-                        selected = creationMode == PlaylistCreationMode.MANUAL,
-                        onClick = { onCreationModeChange(PlaylistCreationMode.MANUAL) },
+                        selected = form.creationMode == PlaylistCreationMode.MANUAL,
+                        onClick = { form.creationMode = PlaylistCreationMode.MANUAL },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
                     ) {
                         Text(stringResource(R.string.presentation_batch_f_creation_mode_manual))
                     }
                     SegmentedButton(
-                        selected = creationMode == PlaylistCreationMode.SMART,
-                        onClick = { onCreationModeChange(PlaylistCreationMode.SMART) },
+                        selected = form.creationMode == PlaylistCreationMode.SMART,
+                        onClick = { form.creationMode = PlaylistCreationMode.SMART },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
                     ) {
                         Text(stringResource(R.string.presentation_batch_f_creation_mode_smart))
@@ -1277,7 +918,7 @@ private fun PlaylistFormContent(
                 }
             }
 
-            AnimatedVisibility(visible = creationMode == PlaylistCreationMode.SMART) {
+            AnimatedVisibility(visible = form.creationMode == PlaylistCreationMode.SMART) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1296,8 +937,8 @@ private fun PlaylistFormContent(
                     ) {
                         SmartPlaylistRule.entries.forEach { rule ->
                             FilterChip(
-                                selected = selectedSmartRule == rule,
-                                onClick = { onSmartRuleChange(rule) },
+                                selected = form.selectedSmartRule == rule,
+                                onClick = { form.selectedSmartRule = rule },
                                 label = { Text(smartPlaylistRuleTitle(rule)) },
                                 shape = TerminalCornerShape
                             )
@@ -1305,7 +946,7 @@ private fun PlaylistFormContent(
                     }
 
                     Text(
-                        text = smartPlaylistRuleSubtitle(selectedSmartRule),
+                        text = smartPlaylistRuleSubtitle(form.selectedSmartRule),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1319,27 +960,26 @@ private fun PlaylistFormContent(
             )
             ExpressiveButtonGroup(
                 items = tabs,
-                selectedIndex = selectedTab,
-                onItemClick = onTabChange,
+                selectedIndex = form.selectedTab,
+                onItemClick = { form.selectedTab = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 22.dp)
             )
-        
-            AnimatedVisibility(visible = selectedTab == 2) {
+
+            AnimatedVisibility(visible = form.selectedTab == 2) {
                  Column(
                      modifier = Modifier.padding(top = 14.dp),
                      verticalArrangement = Arrangement.spacedBy(16.dp)
                  ) {
-                     // Colors
                      Text(
                          modifier = Modifier.padding(start = 22.dp),
                          text = stringResource(R.string.presentation_batch_f_background_color),
                          style = MaterialTheme.typography.titleSmall,
                          color = MaterialTheme.colorScheme.onSurfaceVariant
                      )
-                     
-                     val colors = listOf( 
+
+                     val colors = listOf(
                          MaterialTheme.colorScheme.primary.toArgb(),
                          MaterialTheme.colorScheme.primaryContainer.toArgb(),
                          MaterialTheme.colorScheme.secondary.toArgb(),
@@ -1353,7 +993,7 @@ private fun PlaylistFormContent(
                      ).distinct()
                      val selectedSwatchBorder = MaterialTheme.colorScheme.onSurface
                      val swatchInnerShape = LocalOrpheusShapes.current.smooth8
-                     
+
                      FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1362,8 +1002,8 @@ private fun PlaylistFormContent(
                             .padding(horizontal = 18.dp)
                      ) {
                          colors.forEach { color ->
-                             val isSelected = selectedColor == color
-                             
+                             val isSelected = form.selectedColor == color
+
                              Box(
                                  modifier = Modifier
                                      .size(52.dp)
@@ -1380,15 +1020,14 @@ private fun PlaylistFormContent(
                                          .size(if (isSelected) 42.dp else 48.dp)
                                         .clip(swatchInnerShape)
                                         .background(Color(color))
-                                         .clickable { onColorChange(color) }
+                                         .clickable { form.selectedColor = color }
                                   )
                              }
                          }
                      }
-                     
+
                      Spacer(Modifier.height(8.dp))
 
-                     // Icons
                      Text(
                          modifier = Modifier.padding(start = 22.dp),
                          text = stringResource(R.string.presentation_batch_f_icon_symbol),
@@ -1399,7 +1038,7 @@ private fun PlaylistFormContent(
                      val icons = listOf(
                         "MusicNote", "Headphones", "Album", "Mic", "Speaker", "Favorite", "Piano", "Queue"
                      )
-                     
+
                      FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1408,14 +1047,14 @@ private fun PlaylistFormContent(
                             .padding(horizontal = 18.dp)
                      ) {
                          icons.forEach { iconName ->
-                             val isSelected = selectedIconName == iconName
+                             val isSelected = form.selectedIconName == iconName
 
                              Box(
                                  modifier = Modifier
                                      .size(52.dp)
                                      .clip(TerminalCornerShape)
                                      .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
-                                     .clickable { onIconChange(iconName) },
+                                     .clickable { form.selectedIconName = iconName },
                                  contentAlignment = Alignment.Center
                              ) {
                                  Icon(
@@ -1429,7 +1068,6 @@ private fun PlaylistFormContent(
 
                      Spacer(Modifier.height(16.dp))
 
-                     // Shapes
                      Text(
                          modifier = Modifier.padding(start = 22.dp),
                          text = stringResource(R.string.presentation_batch_f_shape_style),
@@ -1444,13 +1082,7 @@ private fun PlaylistFormContent(
                      ) {
                          item {
                              PlaylistShapeType.entries.forEach { shapeType ->
-                                 val isSelected = selectedShapeType == shapeType
-                                 val previewShape = when(shapeType) {
-                                     PlaylistShapeType.Circle -> TerminalCornerShape
-                                     PlaylistShapeType.SmoothRect -> TerminalCornerShape
-                                     PlaylistShapeType.RotatedPill -> TerminalCornerShape
-                                     PlaylistShapeType.Star -> TerminalCornerShape
-                                 }
+                                 val isSelected = form.selectedShapeType == shapeType
 
                                  val rotationM = if(shapeType == PlaylistShapeType.RotatedPill) Modifier.graphicsLayer(rotationZ = 45f) else Modifier
 
@@ -1461,14 +1093,14 @@ private fun PlaylistFormContent(
                                          modifier = Modifier
                                              .clip(TerminalCornerShape)
                                              .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
-                                             .clickable { onShapeTypeChange(shapeType) }
+                                             .clickable { form.selectedShapeType = shapeType }
                                              .padding(12.dp)
                                      ) {
                                          Box(
                                              modifier = Modifier
                                                  .size(50.dp)
                                                  .then(rotationM)
-                                                 .clip(previewShape)
+                                                 .clip(TerminalCornerShape)
                                                  .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant),
                                              contentAlignment = Alignment.Center
                                          ) {}
@@ -1478,29 +1110,28 @@ private fun PlaylistFormContent(
                              }
                          }
                      }
-                     
-                     // Params
-                     AnimatedVisibility(visible = selectedShapeType == PlaylistShapeType.SmoothRect) {
+
+                     AnimatedVisibility(visible = form.selectedShapeType == PlaylistShapeType.SmoothRect) {
                          Column(
                              modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp),
                              verticalArrangement = Arrangement.spacedBy(16.dp)
                          ) {
                              Text(stringResource(R.string.presentation_batch_f_shape_parameters), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_corner_radius), smoothRectCornerRadius, 0f..50f, onSmoothRectCornerRadiusChange, { it.toInt().toString() })
-                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_smoothness), smoothRectSmoothness, 0f..100f, onSmoothRectSmoothnessChange, { "${it.toInt()}%" })
+                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_corner_radius), form.smoothRectCornerRadius, 0f..50f, { form.smoothRectCornerRadius = it }, { it.toInt().toString() })
+                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_smoothness), form.smoothRectSmoothness, 0f..100f, { form.smoothRectSmoothness = it }, { "${it.toInt()}%" })
                          }
                      }
-                     
-                     AnimatedVisibility(visible = selectedShapeType == PlaylistShapeType.Star) {
+
+                     AnimatedVisibility(visible = form.selectedShapeType == PlaylistShapeType.Star) {
                          Column(
                              modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp),
                              verticalArrangement = Arrangement.spacedBy(16.dp)
                          ) {
                              Text(stringResource(R.string.presentation_batch_f_shape_parameters), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_sides), starSides.toFloat(), 3f..20f, { onStarSidesChange(it.toInt()) }, { it.toInt().toString() }, steps = 17)
-                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_curve), starCurve.toFloat(), 0f..0.5f, { onStarCurveChange(it.toDouble()) }, { String.format(Locale.US, "%.2f", it) })
-                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_rotation), starRotation, 0f..360f, onStarRotationChange, { "${it.toInt()}°" })
-                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_scale), starScale, 0.5f..1.5f, onStarScaleChange, { String.format(Locale.US, "%.1fx", it) })
+                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_sides), form.starSides.toFloat(), 3f..20f, { form.starSides = it.toInt() }, { it.toInt().toString() }, steps = 17)
+                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_curve), form.starCurve.toFloat(), 0f..0.5f, { form.starCurve = it.toDouble() }, { String.format(Locale.US, "%.2f", it) })
+                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_rotation), form.starRotation, 0f..360f, { form.starRotation = it }, { "${it.toInt()}°" })
+                             ShapeParameterCard(stringResource(R.string.presentation_batch_f_scale), form.starScale, 0.5f..1.5f, { form.starScale = it }, { String.format(Locale.US, "%.1fx", it) })
                          }
                      }
                  }
@@ -1515,7 +1146,7 @@ fun getIconByName(name: String?): ImageVector? {
         "MusicNote" -> Icons.Rounded.MusicNote
         "Headphones" -> Icons.Rounded.Headphones
         "Album" -> Icons.Rounded.Album
-        "Mic" -> Icons.Rounded.MicExternalOn 
+        "Mic" -> Icons.Rounded.MicExternalOn
         "Speaker" -> Icons.Rounded.Speaker
         "Favorite" -> Icons.Rounded.Favorite
         "Piano" -> Icons.Rounded.Piano
@@ -1534,12 +1165,11 @@ fun ExpressiveButtonGroup(
     Row(
         modifier = modifier
             .clip(TerminalCornerShape)
-            .background(Color.Transparent, TerminalCornerShape), // Optional container background
-        horizontalArrangement = Arrangement.spacedBy(4.dp) // Gap between buttons
+            .background(Color.Transparent, TerminalCornerShape),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items.forEachIndexed { index, title ->
             val isSelected = selectedIndex == index
-            val shape = if (isSelected) TerminalCornerShape else TerminalCornerShape // Pill vs RoundedRect
             val containerColor by animateColorAsState(
                 if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
                 label = "ButtonColor"
@@ -1552,8 +1182,8 @@ fun ExpressiveButtonGroup(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp) // Taller button
-                    .clip(shape)
+                    .height(48.dp)
+                    .clip(TerminalCornerShape)
                     .background(containerColor)
                     .clickable { onItemClick(index) },
                 contentAlignment = Alignment.Center
@@ -1561,8 +1191,8 @@ fun ExpressiveButtonGroup(
                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                      AnimatedVisibility(visible = isSelected) {
                          Icon(
-                             Icons.Rounded.Check, 
-                             contentDescription = null, 
+                             Icons.Rounded.Check,
+                             contentDescription = null,
                              modifier = Modifier.padding(end = 8.dp).size(18.dp),
                              tint = contentColor
                          )
@@ -1617,8 +1247,7 @@ fun ShapeParameterCard(
                      fontWeight = FontWeight.Bold
                 )
             }
-            
-            // Custom Thick Slider
+
             ThickSlider(
                 value = value,
                 onValueChange = onValueChange,
@@ -1668,5 +1297,3 @@ fun ThickSlider(
 fun getThemeContentColor(colorArgb: Int, scheme: androidx.compose.material3.ColorScheme): Color {
     return resolvePlaylistCoverContentColor(colorArgb, scheme)
 }
-
-// End of file

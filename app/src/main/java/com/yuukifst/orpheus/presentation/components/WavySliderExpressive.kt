@@ -6,7 +6,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,7 +31,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -60,9 +58,7 @@ fun WavySliderExpressive(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    interactionSource: MutableInteractionSource? = null,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
-    onValueChangeFinished: (() -> Unit)? = null,
     onValueCommit: ((Float) -> Unit)? = null,
     activeTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
     inactiveTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
@@ -70,22 +66,15 @@ fun WavySliderExpressive(
 
     isPlaying: Boolean = true,
     isVisible: Boolean = true,
-    strokeWidth: Dp = 5.dp,
-    thumbRadius: Dp = 8.dp,
-    trackEdgePadding: Dp = thumbRadius,
+    trackEdgePadding: Dp = 8.dp,
     wavelength: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength,
-    waveSpeed: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength / 2f, // Slower wave as requested
-
-    waveAmplitudeWhenPlaying: Dp = 4.dp,
-    thumbLineHeightWhenInteracting: Dp = 24.dp,
-    semanticsLabel: String? = null,
-    semanticsProgressStep: Float = 0.01f
+    waveSpeed: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength / 2f
 ) {
     val density = LocalDensity.current
-    val strokeWidthPx = with(density) { strokeWidth.toPx() }
-    val thumbRadiusPx = with(density) { thumbRadius.toPx() }
+    val strokeWidthPx = with(density) { 5.dp.toPx() }
+    val thumbRadiusPx = with(density) { 8.dp.toPx() }
     val trackEdgePaddingPx = with(density) { trackEdgePadding.coerceAtLeast(0.dp).toPx() }
-    val thumbLineHeightPx = with(density) { thumbLineHeightWhenInteracting.toPx() }
+    val thumbLineHeightPx = with(density) { 24.dp.toPx() }
 
     val stroke = remember(strokeWidthPx) {
         Stroke(width = strokeWidthPx, cap = StrokeCap.Square)
@@ -99,7 +88,7 @@ fun WavySliderExpressive(
         }
     }
 
-    val safeSemanticsStep = semanticsProgressStep.coerceIn(0.005f, 0.25f)
+    val safeSemanticsStep = 0.01f.coerceIn(0.005f, 0.25f)
     val semanticNormalizedValueState = remember(safeSemanticsStep) {
         derivedStateOf {
             val norm = normalizedValueState.value
@@ -112,7 +101,6 @@ fun WavySliderExpressive(
         }
     }
     val latestOnValueChange by rememberUpdatedState(onValueChange)
-    val latestOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
     val latestOnValueCommit by rememberUpdatedState(onValueCommit)
     var isPointerSeeking by remember { mutableStateOf(false) }
     val isInteracting = isPointerSeeking
@@ -128,11 +116,11 @@ fun WavySliderExpressive(
         label = "amplitude"
     )
 
-    val currentHalfWidth = remember(thumbRadius, strokeWidth) {
+    val currentHalfWidth = remember(8.dp, 5.dp) {
         derivedStateOf {
             val fraction = thumbInteractionFraction
-            val radius = thumbRadius
-            val halfStroke = strokeWidth * 0.6f
+            val radius = 8.dp
+            val halfStroke = 5.dp * 0.6f
             radius * (1f - fraction) + halfStroke * fraction
         }
     }
@@ -146,9 +134,6 @@ fun WavySliderExpressive(
         }
     }
 
-    // Keep visual progress interpolation out of composition:
-    // update this state on frame clock, then consume it only inside draw lambdas.
-    // This preserves smooth visuals while avoiding high-frequency recompositions.
     val renderedNormalizedProgress = remember {
         val initialVal = value()
         val initialNorm = if (valueRange.endInclusive == valueRange.start) 0f
@@ -165,10 +150,6 @@ fun WavySliderExpressive(
             }
 
             val start = renderedNormalizedProgress.floatValue
-            // Snap on discontinuities (song change, big catch-up after a seek, resume after
-            // backgrounding). Per-tick natural progress is well under 10% even for short
-            // clips, so a bigger jump can't be normal playback — tweening it produces the
-            // "slowly slides to 0" effect on track switch.
             if (abs(start - target) > 0.1f) {
                 renderedNormalizedProgress.floatValue = target
                 lastProgressUpdateNanos = System.nanoTime()
@@ -176,9 +157,6 @@ fun WavySliderExpressive(
             }
 
             val nowNanos = System.nanoTime()
-            // Cap the perceived interval so a long pause (paused playback, sheet hidden,
-            // backgrounded app) can't translate into a multi-second tween once progress
-            // resumes with a tiny delta.
             val intervalMs = if (lastProgressUpdateNanos == 0L) {
                 180L
             } else {
@@ -205,15 +183,15 @@ fun WavySliderExpressive(
         }
     }
 
-    val containerHeight = max(WavyProgressIndicatorDefaults.LinearContainerHeight, max(thumbRadius * 2, thumbLineHeightWhenInteracting))
+    val containerHeight = max(WavyProgressIndicatorDefaults.LinearContainerHeight, max(8.dp * 2, 24.dp))
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(containerHeight)
             .clearAndSetSemantics {
-                if (!semanticsLabel.isNullOrBlank()) {
-                    contentDescription = semanticsLabel
+                if (!"Playback position".isNullOrBlank()) {
+                    contentDescription = "Playback position"
                 }
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     current = semanticSliderValueState.value,
@@ -225,7 +203,6 @@ fun WavySliderExpressive(
                         val coerced = requested.coerceIn(valueRange.start, valueRange.endInclusive)
                         latestOnValueChange(coerced)
                         latestOnValueCommit?.invoke(coerced)
-                            ?: latestOnValueChangeFinished?.invoke()
                         true
                     }
                 }
@@ -238,7 +215,6 @@ fun WavySliderExpressive(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = trackEdgePadding.coerceAtLeast(0.dp))
-                    // Decorative layer: avoid duplicate semantics updates from the visual track.
                     .clearAndSetSemantics { },
                 color = activeTrackColor,
                 trackColor = inactiveTrackColor,
@@ -273,7 +249,7 @@ fun WavySliderExpressive(
             val minThumbCenter = (currentWidth / 2f).coerceAtMost(size.width / 2f)
             val maxThumbCenter = (size.width - currentWidth / 2f).coerceAtLeast(minThumbCenter)
             val thumbX = rawThumbX.coerceIn(minThumbCenter, maxThumbCenter)
-            
+
             drawRect(
                 color = thumbColor,
                 topLeft = Offset(
@@ -329,7 +305,6 @@ fun WavySliderExpressive(
                             }
 
                             latestOnValueCommit?.invoke(latestGestureValue)
-                                ?: latestOnValueChangeFinished?.invoke()
                         } finally {
                             isPointerSeeking = false
                         }

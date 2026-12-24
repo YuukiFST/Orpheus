@@ -5,28 +5,11 @@ import com.yuukifst.orpheus.data.model.SmartPlaylistRule
 import com.yuukifst.orpheus.data.model.Song
 import java.util.concurrent.TimeUnit
 
-/**
- * Pure, side-effect-free selection logic for rule-based ("smart") playlists.
- *
- * Extracted from `PlaylistViewModel` so the boundary behaviour (the 30-day
- * "forgotten" threshold, the `playCount <= 2` "new gem" cutoff, the tie-break
- * ordering) can be unit-tested without a ViewModel, repository, or Android
- * runtime. The ViewModel is responsible only for fetching the inputs.
- */
 object SmartPlaylistBuilder {
-
-    /** Days of inactivity after which a favorite is considered "forgotten". */
     const val FORGOTTEN_FAVORITE_DAYS = 30L
 
-    /** Maximum play count for a song to still qualify as a "new gem". */
     const val NEW_GEM_MAX_PLAY_COUNT = 2
 
-    /**
-     * Resolves the ordered list of song IDs for [rule] given the library and engagement data.
-     *
-     * @param now current epoch millis (injected so tests are deterministic).
-     * @param limit requested size; clamped to `1..allSongs.size`.
-     */
     fun buildSongIds(
         rule: SmartPlaylistRule,
         allSongs: List<Song>,

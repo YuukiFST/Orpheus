@@ -16,13 +16,6 @@ internal class YouTubeInFlightShare<K, V> {
         var waiters = 0
     }
 
-    /**
-     * [scope] must outlive callers (extractor-owned SupervisorJob + IO).
-     * Do not pass a ViewModel/prefetch Job as [scope] — cancelling the waiter
-     * must not cancel other waiters' work.
-     * With [cancelWhenAbandoned], the work is cancelled once its last waiter is, and that
-     * waiter returns only after the work has finished cleaning up.
-     */
     suspend fun share(
         key: K,
         scope: CoroutineScope,

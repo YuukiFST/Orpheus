@@ -1,6 +1,6 @@
 package com.yuukifst.orpheus.presentation.screens
 
-import androidx.compose.ui.graphics.Shape
+import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 
@@ -8,20 +8,14 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,12 +30,9 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -52,8 +43,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -62,39 +51,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp as lerpDp
-import androidx.compose.ui.util.lerp as lerpFloat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
-import androidx.navigation.NavController
 import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Size
@@ -102,11 +77,6 @@ import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.components.SmartImage
-import com.yuukifst.orpheus.presentation.navigation.Screen
-import com.yuukifst.orpheus.presentation.navigation.navigateSafely
-import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 private data class Contributor(
     val id: String,
@@ -147,8 +117,6 @@ private data class ProjectLink(
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun AboutScreen(
-    navController: NavController,
-    viewModel: PlayerViewModel,
     onNavigationIconClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -185,82 +153,21 @@ fun AboutScreen(
         transitionSpec = { OrpheusMotion.screenEnterOffsetTween() },
     ) { if (it) 0.dp else 12.dp }
 
-    val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars
-        .asPaddingValues()
-        .calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 170.dp
-
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    var collapseFraction by remember { mutableStateOf(0f) }
-
-    LaunchedEffect(topBarHeight.value) {
-        collapseFraction = 1f - (
-            (topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)
-            ).coerceIn(0f, 1f)
-    }
-
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                val isScrollingDown = delta < 0
-
-                if (
-                    !isScrollingDown &&
-                    (lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0)
-                ) {
-                    return Offset.Zero
-                }
-
-                val previousHeight = topBarHeight.value
-                val newHeight = (previousHeight + delta).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = newHeight - previousHeight
-
-                if (consumed.roundToInt() != 0) {
-                    coroutineScope.launch {
-                        topBarHeight.snapTo(newHeight)
-                    }
-                }
-
-                val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
-                return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
-            }
-        }
-    }
-
-    LaunchedEffect(lazyListState.isScrollInProgress) {
-        if (!lazyListState.isScrollInProgress) {
-            val shouldExpand = topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
-            val canExpand =
-                lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
-            val targetValue = if (shouldExpand && canExpand) maxTopBarHeightPx else minTopBarHeightPx
-
-            if (topBarHeight.value != targetValue) {
-                coroutineScope.launch {
-                    topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium))
-                }
-            }
-        }
-    }
+    val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 170.dp)
+    val collapseFraction by header::collapseFraction
 
     Box(
         modifier = Modifier
-            .nestedScroll(nestedScrollConnection)
+            .nestedScroll(header.nestedScrollConnection)
             .fillMaxSize()
             .graphicsLayer {
                 alpha = contentAlpha
                 translationY = contentOffset.toPx()
             },
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
+        val currentTopBarHeightDp = header.height
         LazyColumn(
             state = lazyListState,
             contentPadding = PaddingValues(
@@ -276,9 +183,6 @@ fun AboutScreen(
             item(key = "hero_card") {
                 AboutHeroCard(
                     versionName = versionName,
-                    onVersionLongPress = {
-                        navController.navigateSafely(Screen.EasterEgg.route)
-                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -300,7 +204,6 @@ fun AboutScreen(
             ) { index, link ->
                 AboutLinkCard(
                     link = link,
-                    shape = expressiveListShape(index = index, count = projectLinks.size),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -323,12 +226,10 @@ fun AboutScreen(
             ) { index, contributor ->
                 ContributorCard(
                     contributor = contributor,
-                    shape = expressiveListShape(index = index, count = AboutMaintainers.size),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                         .padding(top = if (index == 0) 0.dp else 3.dp),
-                    showContributionCount = false,
                     onCardClick = contributor.githubUrl?.let { url -> { openUrl(context, url) } },
                 )
             }
@@ -352,15 +253,11 @@ fun AboutScreen(
 @Composable
 private fun AboutHeroCard(
     versionName: String,
-    onVersionLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val heroShape = TerminalCornerShape
-    val haptic = LocalHapticFeedback.current
-
     Surface(
         modifier = modifier,
-        shape = heroShape,
+        shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 2.dp,
     ) {
@@ -415,15 +312,7 @@ private fun AboutHeroCard(
                 Box(
                     modifier = Modifier
                         .clip(TerminalCornerShape)
-                        .background(MaterialTheme.colorScheme.tertiaryContainer)
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onLongPress = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onVersionLongPress()
-                                },
-                            )
-                        },
+                        .background(MaterialTheme.colorScheme.tertiaryContainer),
                 ) {
                     Text(
                         text = stringResource(R.string.about_version_format, versionName),
@@ -512,13 +401,12 @@ private fun AboutSectionHeader(
 @Composable
 private fun AboutLinkCard(
     link: ProjectLink,
-    shape: Shape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier
-            .clip(shape)
+            .clip(TerminalCornerShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = LocalIndication.current,
@@ -526,7 +414,7 @@ private fun AboutLinkCard(
                 onClickLabel = stringResource(R.string.cd_about_open_link, link.title),
                 onClick = onClick,
             ),
-        shape = shape,
+        shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 2.dp,
     ) {
@@ -587,9 +475,7 @@ private fun AboutLinkCard(
 @Composable
 private fun ContributorCard(
     contributor: Contributor,
-    shape: Shape,
     modifier: Modifier = Modifier,
-    showContributionCount: Boolean,
     onCardClick: (() -> Unit)? = null,
 ) {
     val clickableModifier = if (onCardClick != null) {
@@ -605,9 +491,9 @@ private fun ContributorCard(
 
     Surface(
         modifier = modifier
-            .clip(shape)
+            .clip(TerminalCornerShape)
             .then(clickableModifier),
-        shape = shape,
+        shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 2.dp,
     ) {
@@ -666,14 +552,6 @@ private fun ContributorCard(
                     contributor.badge?.let { badge ->
                         ContributorLabel(text = badge)
                     }
-                    if (showContributionCount && contributor.contributions != null) {
-                        ContributorLabel(
-                            text = stringResource(
-                                R.string.about_contributions_format,
-                                contributor.contributions,
-                            ),
-                        )
-                    }
                 }
             }
 
@@ -713,7 +591,6 @@ private fun ContributorAvatar(
     name: String,
     avatarUrl: String?,
     @DrawableRes iconRes: Int?,
-    modifier: Modifier = Modifier,
 ) {
     val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -723,7 +600,7 @@ private fun ContributorAvatar(
     var cachedBitmap by remember(avatarUrl) { mutableStateOf<ImageBitmap?>(null) }
 
     Surface(
-        modifier = modifier.size(48.dp),
+        modifier = Modifier.size(48.dp),
         shape = TerminalCornerShape,
         color = containerColor,
         tonalElevation = 2.dp,
@@ -795,31 +672,18 @@ private fun SocialIconButton(
     painterRes: Int,
     contentDescription: String,
     url: String?,
-    modifier: Modifier = Modifier,
 ) {
     if (url.isNullOrBlank()) return
     val context = LocalContext.current
     OrpheusFilledTonalIconButton(
         onClick = { openUrl(context, url) },
-        modifier = modifier.size(40.dp),
+        modifier = Modifier.size(40.dp),
     ) {
         Icon(
             painter = painterResource(painterRes),
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
         )
-    }
-}
-
-private fun expressiveListShape(index: Int, count: Int): Shape {
-    val outer = 22.dp
-    val inner = 8.dp
-
-    return when {
-        count <= 1 -> TerminalCornerShape
-        index == 0 -> TerminalCornerShape
-        index == count - 1 -> TerminalCornerShape
-        else -> TerminalCornerShape
     }
 }
 
@@ -837,6 +701,5 @@ private fun openUrl(context: Context, url: String) {
     try {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
-        // Ignore if no handler is available.
     }
 }

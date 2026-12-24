@@ -11,12 +11,8 @@
     <string name="cd_play">Play</string>
     <string name="cd_pause">Pause</string>
     <string name="widget_tap_to_play">Tap to play</string>
-    <string name="widget_preview_song_title">Song title</string>
-    <string name="widget_preview_artist">Artist</string>
     <string name="cd_repeat">Repeat</string>
-    <string name="widget_wavy_progress_bar_desc">Progress bar, %1$d percent</string>
 
-    <!-- Lyrics more bottom sheet -->
     <string name="lyrics_more_appearance">Appearance</string>
     <string name="lyrics_more_alignment">Alignment</string>
     <string name="lyrics_more_controls">Controls</string>
@@ -32,13 +28,6 @@
     <string name="cd_lyrics_align_center">Align lyrics center</string>
     <string name="cd_lyrics_align_right">Align lyrics right</string>
 
-    <!-- No internet -->
-    <string name="no_internet_dialog_title">No internet connection</string>
-    <string name="no_internet_dialog_message">This content requires an internet connection. Please check your network settings and try again.</string>
-    <string name="offline_screen_title">You\'re offline</string>
-    <string name="offline_screen_message">Please check your internet connection and try again to access this content.</string>
-
-    <!-- Equalizer preset dialogs -->
     <string name="equalizer_save_custom_preset_title">Save custom preset</string>
     <string name="equalizer_save_custom_preset_body">Enter a name for your custom equalizer preset.</string>
     <string name="equalizer_preset_name_label">Preset name</string>
@@ -55,7 +44,6 @@
     <string name="song_field_genre">Genre</string>
     <string name="song_field_composer">Composer</string>
 
-    <!-- Edit song metadata sheet -->
     <string name="edit_song_info_dialog_title">Editing song metadata</string>
     <string name="edit_song_info_dialog_body">Editing a song\'s metadata can affect how it\'s displayed and organized in your library. Changes are permanent and may not be reversible.</string>
     <string name="edit_song_got_it">Got it</string>
@@ -68,11 +56,6 @@
     <string name="song_field_replaygain_album_db">ReplayGain album (dB)</string>
     <string name="placeholder_replaygain_track_example">-6.50</string>
     <string name="placeholder_replaygain_album_example">-8.20</string>
-    <string name="cd_replaygain_track">ReplayGain track</string>
-    <string name="cd_replaygain_album">ReplayGain album</string>
-    <string name="cd_song_title_icon">Title</string>
-    <string name="cd_track_number_icon">Track number</string>
-    <string name="cd_disc_number_icon">Disc number</string>
     <string name="cd_search_lyrics_lrclib">Search lyrics on lrclib.net</string>
     <string name="edit_song_cover_art_heading">Cover art</string>
     <string name="edit_song_cover_art_hint">Select a square image and fine-tune it so your cover art looks great across the app.</string>
@@ -85,7 +68,6 @@
     <string name="edit_song_apply_cover_art">Apply cover art</string>
     <string name="edit_song_unable_to_load_image">Unable to load the selected image</string>
 
-    <!-- Song info bottom sheet -->
     <string name="song_info_share_chooser_title">Share song file via</string>
     <string name="cd_play_song_action">Play song</string>
     <string name="cd_share_song_file">Share song file</string>
@@ -98,7 +80,6 @@
     <string name="youtube_channel_blocked">%1$s blocked. Unblock it in Settings.</string>
     <string name="listen_later_playlist_name">Listen later</string>
     <string name="action_queue_next">Next</string>
-    <string name="song_info_set_as_short">Set as</string>
     <string name="song_info_choose_tone">Set as sound</string>
     <string name="cd_choose_song_tone">Choose how to use this song as a system sound</string>
     <string name="song_info_tone_picker_title">Use this song as</string>
@@ -124,23 +105,13 @@
     <string name="song_info_ringtone_failed">Couldn\'t set ringtone: %1$s</string>
     <string name="song_info_label_duration">Duration</string>
     <string name="song_info_label_song_metadata">Song info</string>
-    <string name="cd_duration_icon">Duration</string>
-    <string name="cd_genre_icon">Genre</string>
-    <string name="cd_album_icon">Album</string>
-    <string name="cd_artist_icon">Artist</string>
-    <string name="cd_audio_format_icon">Audio format</string>
-    <string name="cd_provider_icon">Provider</string>
-    <string name="cd_file_icon">File</string>
     <string name="cd_edit_song_metadata">Edit song metadata</string>
     <string name="cd_remove_from_favorites">Remove from favorites</string>
     <string name="cd_add_to_favorites">Add to favorites</string>
-    <string name="song_info_tab_options">Options</string>
     <string name="song_info_tab_options_badge">OPTIONS</string>
-    <string name="song_info_tab_details">Details</string>
     <string name="song_info_tab_info_badge">INFO</string>
     <string name="cd_details_tab">Details</string>
 
-    <!-- Multi-selection bottom sheet -->
     <string name="multi_selection_songs_count_upper">%1$d SONGS</string>
     <string name="multi_selection_selected">selected</string>
     <string name="cd_play_all">Play all</string>
@@ -152,9 +123,7 @@
     <string name="cd_delete_all_songs">Delete all</string>
     <string name="action_delete_all">Delete all</string>
 
-    <string name="playlist_dismissed_message">Playlist dismissed</string>
     <string name="action_undo">Undo</string>
-    <string name="home_option_dj_mashup">DJ Mashup</string>
     <string name="create_playlist_dialog_title">New playlist</string>
     <string name="create_playlist_name_label">Playlist name</string>
     <string name="create_playlist_name_placeholder">My playlist</string>

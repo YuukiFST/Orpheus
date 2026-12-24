@@ -6,7 +6,6 @@ import com.yuukifst.orpheus.data.youtube.YouTubeDownloadRepository
 import com.yuukifst.orpheus.data.youtube.download.DownloadProgress
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -29,10 +28,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * App-wide YouTube download queue: downloads one track at a time in queue order, survives
- * process death through a JSON file in `filesDir`, and keeps going after a failed item.
- */
 @Singleton
 class YouTubeDownloadQueue @Inject constructor(
     @ApplicationContext context: Context,
@@ -44,7 +39,6 @@ class YouTubeDownloadQueue @Inject constructor(
     private val json = Json { ignoreUnknownKeys = true }
     private val resumed = AtomicBoolean(false)
 
-    // Guards _state writes, worker and currentTransfer.
     private val lock = Any()
     private var worker: Job? = null
     private var currentTransfer: Job? = null
@@ -54,10 +48,8 @@ class YouTubeDownloadQueue @Inject constructor(
 
     private val _progress = MutableStateFlow<ActiveDownloadProgress?>(null)
 
-    /** Progress of [DownloadQueueState.current], apart from [state] so ticks reach only the views that show them. */
     val progress: StateFlow<ActiveDownloadProgress?> = _progress.asStateFlow()
 
-    /** Loads the persisted queue and resumes downloading it; later calls do nothing. */
     fun resume() {
         if (!resumed.compareAndSet(false, true)) return
         scope.launch {
@@ -86,21 +78,15 @@ class YouTubeDownloadQueue @Inject constructor(
         }
     }
 
-    /** Moves a pending item to the front, so it starts right after the current one. */
     fun downloadNext(videoId: String): Unit = synchronized(lock) {
         move(videoId, beforeVideoId = _state.value.pending.firstOrNull()?.videoId)
     }
 
-    /**
-     * Moves pending [videoId] right before pending [beforeVideoId], or to the end when it is null.
-     * Works by identity, so it stays correct when the head of the queue starts downloading meanwhile.
-     */
     fun move(videoId: String, beforeVideoId: String?): Unit = synchronized(lock) {
         val state = _state.value
         val track = state.pending.firstOrNull { it.videoId == videoId }
         if (track == null || videoId == beforeVideoId) return@synchronized
         val rest = state.pending.filterNot { it.videoId == videoId }
-        // A neighbour that left pending can only have started downloading, so it was the head.
         val target = if (beforeVideoId == null) {
             rest.size
         } else {
@@ -110,7 +96,6 @@ class YouTubeDownloadQueue @Inject constructor(
         _state.value = state.copy(pending = reordered.toImmutableList())
     }
 
-    /** Drops [videoId] from the queue; when it is downloading, cancels the transfer and the next item starts. */
     fun remove(videoId: String): Unit = synchronized(lock) {
         val state = _state.value
         val isCurrent = state.current?.videoId == videoId
@@ -125,10 +110,6 @@ class YouTubeDownloadQueue @Inject constructor(
     fun retry(videoId: String) = requeueFailed { it.track.videoId == videoId }
 
     fun retryAllFailed() = requeueFailed { true }
-
-    fun clearFailed(): Unit = synchronized(lock) {
-        _state.value = _state.value.copy(failed = persistentListOf())
-    }
 
     private fun requeueFailed(predicate: (FailedDownload) -> Boolean): Unit = synchronized(lock) {
         val state = _state.value
@@ -151,7 +132,6 @@ class YouTubeDownloadQueue @Inject constructor(
         }
     }
 
-    /** Promotes the first pending item to current, or marks the worker stopped when nothing is pending. */
     private fun takeNextOrStop(): YouTubeTrack? = synchronized(lock) {
         val state = _state.value
         val next = state.pending.firstOrNull()
@@ -219,7 +199,6 @@ class YouTubeDownloadQueue @Inject constructor(
         File(entity.filePath).exists()
     }
 
-    /** Merges the saved queue in front of anything enqueued before it loaded; a saved current item resumes first. */
     private fun restore(saved: PersistedDownloadQueue): Unit = synchronized(lock) {
         val live = _state.value
         val restoredPending = (listOfNotNull(saved.current) + saved.pending)

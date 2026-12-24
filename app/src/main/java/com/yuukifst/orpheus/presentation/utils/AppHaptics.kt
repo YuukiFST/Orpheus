@@ -9,9 +9,7 @@ import androidx.core.view.ViewCompat
 
 @Immutable
 data class AppHapticsConfig(
-    val enabled: Boolean = true,
-    // Reserved for future per-category/intensity controls.
-    val intensityScale: Float = 1f
+    val enabled: Boolean = true
 )
 
 val LocalAppHapticsConfig = staticCompositionLocalOf { AppHapticsConfig() }
@@ -20,21 +18,11 @@ val NoOpHapticFeedback: HapticFeedback = object : HapticFeedback {
     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
 }
 
-fun View.performAppHapticFeedback(
-    appHapticsConfig: AppHapticsConfig,
-    feedbackConstant: Int,
-    flags: Int = 0
-): Boolean {
-    if (!appHapticsConfig.enabled) return false
-    return performHapticFeedback(feedbackConstant, flags)
-}
-
 fun performAppCompatHapticFeedback(
     view: View,
     appHapticsConfig: AppHapticsConfig,
-    feedbackConstant: Int,
-    flags: Int = 0
+    feedbackConstant: Int
 ): Boolean {
     if (!appHapticsConfig.enabled) return false
-    return ViewCompat.performHapticFeedback(view, feedbackConstant, flags)
+    return ViewCompat.performHapticFeedback(view, feedbackConstant, 0)
 }

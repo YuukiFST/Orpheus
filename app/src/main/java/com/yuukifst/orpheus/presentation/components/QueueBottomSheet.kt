@@ -5,7 +5,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
@@ -14,7 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -22,7 +20,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -34,7 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,13 +39,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Checkbox
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragIndicator
@@ -66,11 +60,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.FloatingToolbarExitDirection
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -79,24 +69,17 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.MediumFloatingActionButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.LibraryAdd
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -114,7 +97,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -152,10 +134,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Song
-import com.yuukifst.orpheus.presentation.components.AutoScrollingText
 import com.yuukifst.orpheus.presentation.components.SmartImage
 import com.yuukifst.orpheus.presentation.components.subcomps.PlayingEqIcon
-import com.yuukifst.orpheus.presentation.components.player.AnimatedPlaybackControls
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerUiState
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
@@ -164,8 +144,6 @@ import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.performAppCompatHapticFeedback
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import kotlin.math.roundToInt
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -175,12 +153,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -190,9 +164,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.yuukifst.orpheus.presentation.components.scoped.QueueItemDismissGestureHandler
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
-import coil.size.Size
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.util.RandomAccess
@@ -230,7 +202,6 @@ fun QueueBottomSheet(
     isPlaying: Boolean,
     repeatMode: Int,
     isShuffleOn: Boolean,
-    onDismiss: () -> Unit,
     onSongInfoClick: (Song) -> Unit,
     onPlaySong: (Song, Int) -> Unit,
     onRemoveSong: (String) -> Unit,
@@ -244,7 +215,6 @@ fun QueueBottomSheet(
     isEndOfTrackTimerActive: androidx.compose.runtime.State<Boolean>,
     onSetPredefinedTimer: (minutes: Int) -> Unit,
     onSetEndOfTrackTimer: (enable: Boolean) -> Unit,
-    onOpenCustomTimePicker: () -> Unit,
     onCancelTimer: () -> Unit,
     onCancelCountedPlay: () -> Unit,
     onPlayCounter: (count: Int) -> Unit,
@@ -257,10 +227,7 @@ fun QueueBottomSheet(
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
-    tonalElevation: Dp = 10.dp,
-    shape: RoundedCornerShape? = null,
 ) {
-    val sheetShape = shape ?: TerminalCornerShape
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     var showTimerOptions by rememberSaveable { mutableStateOf(false) }
@@ -279,8 +246,6 @@ fun QueueBottomSheet(
         isFabExpanded = false
     }
 
-    // Use the real player index from MediaController if available to resolve duplicates.
-    // Fall back to ID search only if index is invalid (-1).
     val currentSongIndex = remember(queue, currentSongId, currentMediaItemIndex) {
         if (currentMediaItemIndex in queue.indices && queue[currentMediaItemIndex].id == currentSongId) {
             currentMediaItemIndex
@@ -289,15 +254,11 @@ fun QueueBottomSheet(
         }
     }
 
-    // Read show queue history preference
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val showQueueHistory = settingsState.showQueueHistory
 
-    // Offset to convert display indices to queue indices when history is hidden.
     val queueIndexOffset = if (showQueueHistory || currentSongIndex < 0) 0 else currentSongIndex
 
-    // Show full queue including history (Apple Music style) OR only from current song.
-    // Use subList when possible to avoid copying large queues.
     val displaySongs = remember(queue, queueIndexOffset) {
         if (queueIndexOffset == 0) {
             queue
@@ -308,7 +269,6 @@ fun QueueBottomSheet(
         }
     }
 
-    // Calculate the display index of the current song (depends on whether we show history or not).
     val currentSongDisplayIndex = remember(currentSongIndex, queueIndexOffset) {
         if (currentSongIndex < 0) -1 else currentSongIndex - queueIndexOffset
     }
@@ -317,21 +277,16 @@ fun QueueBottomSheet(
     val queueCoroutineScope = rememberCoroutineScope()
     val displaySongCount = displaySongs.size
 
-    // Local order used only while previewing a drag reorder.
     var reorderPreviewOrder by remember { mutableStateOf<List<Int>?>(null) }
     var reorderPreviewKeys by remember { mutableStateOf<List<Long>?>(null) }
     var reorderPreviewBaseQueue by remember { mutableStateOf<List<Song>?>(null) }
     var pendingReorderExpectedIds by remember { mutableStateOf<List<String>?>(null) }
     var pendingReorderGraceUpdates by remember { mutableIntStateOf(0) }
 
-    // Stable keys for queue rows to prevent state recycling glitches on remove/reorder.
-    // Start empty so opening the sheet does not eagerly allocate IDs/keys for the entire queue.
     var committedDisplaySongIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var committedDisplayKeys by remember { mutableStateOf<List<Long>>(emptyList()) }
     var nextStableQueueItemKey by remember { mutableLongStateOf(0L) }
 
-    // Track queue order by content (not list identity) to avoid clearing preview
-    // when upstream emits equivalent list instances during drag.
     var reorderPreviewQueueSignature by remember { mutableStateOf<Int?>(null) }
     val displaySongsSignature = remember(displaySongs, queueIndexOffset) {
         (queueIndexOffset * 31) + System.identityHashCode(displaySongs)
@@ -345,7 +300,6 @@ fun QueueBottomSheet(
     fun activeKeyAt(index: Int): Long =
         activeKeys?.getOrNull(index) ?: (queueIndexOffset + index).toLong()
 
-    // --- REORDER STATE ---
     var lastMovedFrom by remember { mutableStateOf<Int?>(null) }
     var lastMovedTo by remember { mutableStateOf<Int?>(null) }
     var reorderHandleInUse by remember { mutableStateOf(false) }
@@ -371,7 +325,6 @@ fun QueueBottomSheet(
     }
 
     fun remapCommittedKeysForDisplay(newSongs: List<Song>) {
-        // Fast path: common queue-skip case where display list is just a suffix of previous display list.
         if (committedDisplaySongIds.isNotEmpty() && newSongs.isNotEmpty()) {
             val firstNewId = newSongs.first().id
             val startIndex = committedDisplaySongIds.indexOf(firstNewId)
@@ -418,7 +371,6 @@ fun QueueBottomSheet(
         nextStableQueueItemKey = nextKey
     }
 
-    // Reset local reorder preview only when the queue truly changes to something new.
     LaunchedEffect(displaySongsSignature, queueIndexOffset) {
         val expectedIds = pendingReorderExpectedIds
 
@@ -455,7 +407,6 @@ fun QueueBottomSheet(
         }
 
         if (reorderPreviewQueueSignature != null && reorderPreviewQueueSignature != displaySongsSignature) {
-            // Queue data changed from external source - safe to clear preview
             reorderPreviewOrder = null
             reorderPreviewKeys = null
             reorderPreviewBaseQueue = null
@@ -505,17 +456,14 @@ fun QueueBottomSheet(
         derivedStateOf { reorderableState.isAnyItemDragging }
     }
     val updatedIsReordering by rememberUpdatedState(isReordering)
-    // ----------------------
 
-    // Only jump to current song when the actual current song changes (e.g. track skip).
-    // This prevents annoying jumps when adding/removing other items in the queue.
     var isFirstScrollByCurrentSongId by remember(currentSongId) { mutableStateOf(true) }
 
     LaunchedEffect(currentSongId) {
         if (!isReordering && !reorderHandleInUse && currentSongDisplayIndex >= 0 && currentSongDisplayIndex < displaySongCount) {
             val firstVisible = listState.firstVisibleItemIndex
             val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            
+
             if (currentSongDisplayIndex !in firstVisible..lastVisible) {
                 if (isFirstScrollByCurrentSongId || Math.abs(currentSongDisplayIndex - firstVisible) > 20) {
                     listState.scrollToItem(currentSongDisplayIndex)
@@ -551,7 +499,6 @@ fun QueueBottomSheet(
             lastMovedTo = null
 
             if (fromIndex != null && toIndex != null) {
-                // Convert display indices to queue indices by adding the offset
                 val fromQueueIndex = fromIndex + queueIndexOffset
                 val toQueueIndex = toIndex + queueIndexOffset
 
@@ -565,35 +512,16 @@ fun QueueBottomSheet(
                         ?.takeIf { it.size == displaySongCount }
                     pendingReorderExpectedIds = expectedIds
                     pendingReorderGraceUpdates = if (expectedIds != null) 6 else 0
-                    // Keep reorderPreviewOrder alive so items don't snap back
-                    // while we wait for the new queue data to propagate.
                     onReorder(fromQueueIndex, toQueueIndex)
                     return@LaunchedEffect
                 }
             }
 
-            // Only clear preview if no valid reorder was dispatched
             reorderPreviewOrder = null
             reorderPreviewKeys = null
             reorderPreviewBaseQueue = null
             pendingReorderExpectedIds = null
             pendingReorderGraceUpdates = 0
-        }
-    }
-
-    val useLightweightQueueListShape by remember {
-        derivedStateOf {
-            listState.isScrollInProgress ||
-                draggingSheetFromList ||
-                isReordering ||
-                reorderHandleInUse
-        }
-    }
-    val queueListShape = remember(useLightweightQueueListShape) {
-        if (useLightweightQueueListShape) {
-            TerminalCornerShape
-        } else {
-            TerminalCornerShape
         }
     }
 
@@ -710,8 +638,8 @@ fun QueueBottomSheet(
 
     Surface(
         modifier = modifier,
-        shape = sheetShape,
-        tonalElevation = tonalElevation,
+        shape = TerminalCornerShape,
+        tonalElevation = 10.dp,
         color = colors.surfaceContainer,
     ) {
         Box(
@@ -723,13 +651,9 @@ fun QueueBottomSheet(
                     .calculateTopPadding() + 10.dp
 
                 QueueHeaderSection(
-                    isPlaying = isPlaying,
                     queueSourceName = currentQueueSourceName,
                     queueCount = displaySongCount,
                     topPadding = headerTopPadding,
-                    onPrevious = { viewModel.previousSong() },
-                    onPlayPause = { viewModel.playPause() },
-                    onNext = { viewModel.nextSong() },
                     onLocateCurrentSong = {
                         if (currentSongDisplayIndex in 0..<displaySongCount) {
                             queueCoroutineScope.launch {
@@ -769,10 +693,10 @@ fun QueueBottomSheet(
                             state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(shape = queueListShape)
+                                .clip(shape = TerminalCornerShape)
                                 .background(
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    shape = queueListShape
+                                    shape = TerminalCornerShape
                                 )
                                 .then(
                                     if (isReordering || reorderHandleInUse) {
@@ -841,7 +765,6 @@ fun QueueBottomSheet(
                                                 scaleX = scale
                                                 scaleY = scale
                                             }
-                                            // Reorder and remove are gestures; TalkBack gets them as actions.
                                             .semantics {
                                                 if (canReorder) {
                                                     customActions = buildList {
@@ -861,13 +784,11 @@ fun QueueBottomSheet(
                                         isPlaying = isPlaying && isVisible,
                                         isDragging = isDragging,
                                         onRemoveClick = { onRemoveSong(song.id) },
-                                        isReorderModeEnabled = false,
                                         isDragHandleVisible = canReorder,
                                         isRemoveButtonVisible = false,
                                         enableSwipeToDismiss = canReorder,
                                         swipeStateIdentity = itemStableKey,
                                         onDismissSong = { onRemoveSong(song.id) },
-                                        isFromPlaylist = true,
                                         onMoreOptionsClick = { onSongInfoClick(song) },
                                         dragHandle = {
                                             IconButton(
@@ -926,10 +847,6 @@ fun QueueBottomSheet(
             ) {
                 val fabSpacing = 16.dp
                 val menuSpacing = 20.dp
-                val fabRotation by animateFloatAsState(
-                    targetValue = if (isFabExpanded) 45f else 0f,
-                    label = "fabRotation"
-                )
 
                 val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -1152,7 +1069,6 @@ fun QueueBottomSheet(
                 onDismiss = { showTimerOptions = false },
                 onSetPredefinedTimer = onSetPredefinedTimer,
                 onSetEndOfTrackTimer = onSetEndOfTrackTimer,
-                onOpenCustomTimePicker = onOpenCustomTimePicker,
                 onCancelCountedPlay = onCancelCountedPlay,
                 onCancelTimer = onCancelTimer
             )
@@ -1196,12 +1112,11 @@ private fun QueueToolbarMenuButton(
     containerColor: Color,
     contentColor: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
 
     Surface(
-        modifier = modifier
+        modifier = Modifier
             .widthIn(min = 184.dp, max = 260.dp)
             .heightIn(min = 48.dp)
             .wrapContentWidth()
@@ -1239,13 +1154,9 @@ private fun QueueToolbarMenuButton(
 
 @Composable
 private fun QueueHeaderSection(
-    isPlaying: Boolean,
     queueSourceName: String,
     queueCount: Int,
     topPadding: Dp,
-    onPrevious: () -> Unit,
-    onPlayPause: () -> Unit,
-    onNext: () -> Unit,
     colorScheme: ColorScheme? = null,
     onLocateCurrentSong: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -1382,8 +1293,7 @@ private fun QueueControlsToolbar(
     isTimerActive: androidx.compose.runtime.State<Boolean>,
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
-    onTimerClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onTimerClick: () -> Unit
 ) {
     val activeColors = IconButtonDefaults.filledIconButtonColors(
         containerColor = MaterialTheme.colorScheme.primary,
@@ -1395,7 +1305,7 @@ private fun QueueControlsToolbar(
     )
 
     Surface(
-        modifier = modifier.fillMaxHeight(),
+        modifier = Modifier.fillMaxHeight(),
         shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         shadowElevation = 0.dp
@@ -1455,10 +1365,6 @@ fun SaveQueueAsPlaylistSheet(
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
-    val animatedAlbumCornerRadius = 60.dp
-    val albumShape = remember(animatedAlbumCornerRadius) {
-        TerminalCornerShape
-    }
 
     var playlistName by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(defaultName, selection = TextRange(defaultName.length)))
@@ -1537,10 +1443,6 @@ fun SaveQueueAsPlaylistSheet(
                                     targetValue = if (allSelected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface,
                                     label = "selectBtnContent"
                                 )
-                                val animatedCornerPercent by animateIntAsState(
-                                    targetValue = if (allSelected) 50 else 15,
-                                    label = "selectBtnShape"
-                                )
 
                                 Surface(
                                     modifier = Modifier
@@ -1604,7 +1506,6 @@ fun SaveQueueAsPlaylistSheet(
                                     .focusRequester(focusRequester),
                                 shape = TerminalCornerShape,
                                 singleLine = true,
-                                // Done only closes the keyboard: the song picker below still needs a look.
                                 keyboardOptions = KeyboardOptions(
                                     capitalization = KeyboardCapitalization.Sentences,
                                     imeAction = ImeAction.Done
@@ -1785,54 +1686,10 @@ fun SaveQueueAsPlaylistSheet(
                         }
                     } else {
                         items(filteredSongs, key = { it.id }) { song ->
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clip(TerminalCornerShape)
-                                    .clickable {
-                                        val currentSelection = selectedSongIds[song.id] ?: false
-                                        selectedSongIds[song.id] = !currentSelection
-                                    }
-                                    .background(
-                                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                        shape = TerminalCornerShape
-                                    )
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Checkbox(
-                                    checked = selectedSongIds[song.id] ?: false,
-                                    onCheckedChange = { isChecked ->
-                                        selectedSongIds[song.id] = isChecked
-                                    }
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceVariant,
-                                            TerminalCornerShape
-                                        )
-                                ) {
-                                    SmartImage(
-                                        model = song.albumArtUriString,
-                                        contentDescription = song.title,
-                                        shape = albumShape,
-                                        targetSize = Size(168, 168),
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                                Spacer(Modifier.width(16.dp))
-                                Column {
-                                    Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(
-                                        song.displayArtist,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
+                            SongPickerRow(
+                                song = song,
+                                selectedSongIds = selectedSongIds
+                            )
                         }
                     }
                 }
@@ -1850,30 +1707,14 @@ fun QueuePlaylistSongItem(
     isDragging: Boolean,
     onRemoveClick: () -> Unit,
     dragHandle: @Composable () -> Unit,
-    isReorderModeEnabled: Boolean,
     onMoreOptionsClick: (song: Song) -> Unit,
     isDragHandleVisible: Boolean,
     isRemoveButtonVisible: Boolean,
     enableSwipeToDismiss: Boolean = false,
     swipeStateIdentity: Long = 0L,
-    onDismissSong: () -> Unit = {},
-    isFromPlaylist: Boolean
+    onDismissSong: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
-
-    val cornerRadius by animateDpAsState(
-        targetValue = if (isCurrentSong) 60.dp else 22.dp,
-        label = "cornerRadiusAnimation"
-    )
-
-    val itemShape = TerminalCornerShape
-
-    val albumCornerRadius by animateDpAsState(
-        targetValue = if (isCurrentSong) 60.dp else 8.dp,
-        label = "cornerRadiusAnimation"
-    )
-
-    val albumShape = TerminalCornerShape
 
     val elevation by animateDpAsState(
         targetValue = if (isDragging) 4.dp else 1.dp,
@@ -1975,13 +1816,13 @@ fun QueuePlaylistSongItem(
                     if (h != surfaceHeightPx) surfaceHeightPx = h
                 }
                 .padding(horizontal = 12.dp)
-                .clip(itemShape)
+                .clip(TerminalCornerShape)
                 .clickable(
                     enabled = currentOffsetPx == 0f
                 ) {
                     onClick()
                 },
-            shape = itemShape,
+            shape = TerminalCornerShape,
             color = backgroundColor,
             tonalElevation = elevation,
             shadowElevation = elevation
@@ -2022,11 +1863,11 @@ fun QueuePlaylistSongItem(
 
                     SmartImage(
                         model = song.albumArtUriString,
-                        shape = albumShape,
+                        shape = TerminalCornerShape,
                         contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
                         modifier = Modifier
                             .size(42.dp)
-                            .clip(albumShape),
+                            .clip(TerminalCornerShape),
                         contentScale = ContentScale.Crop,
                         targetSize = SmartImageCompactListTargetSize
                     )
@@ -2065,26 +1906,24 @@ fun QueuePlaylistSongItem(
                         Spacer(Modifier.width(8.dp))
                     }
 
-                    if (isFromPlaylist) {
-                        OrpheusFilledIconButton(
-                            onClick = { onMoreOptionsClick(song) },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = mvContainerColor,
-                                contentColor = mvContentColor
+                    OrpheusFilledIconButton(
+                        onClick = { onMoreOptionsClick(song) },
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = mvContainerColor,
+                            contentColor = mvContentColor
+                        ),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .padding(end = 14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(
+                                R.string.presentation_batch_e_more_options_for_song,
+                                song.title
                             ),
-                            modifier = Modifier
-                                .size(36.dp)
-                                .padding(end = 14.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(
-                                    R.string.presentation_batch_e_more_options_for_song,
-                                    song.title
-                                ),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
 
                     AnimatedVisibility(visible = isRemoveButtonVisible && !enableSwipeToDismiss) {

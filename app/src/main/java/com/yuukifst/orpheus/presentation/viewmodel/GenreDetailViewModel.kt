@@ -18,8 +18,6 @@ import kotlinx.coroutines.withContext
 import com.yuukifst.orpheus.di.DispatcherProvider
 import javax.inject.Inject
 
-// --- Model Types for Sectioned Display ---
-
 enum class SortOption { ARTIST, ALBUM, TITLE }
 
 data class AlbumData(
@@ -49,9 +47,6 @@ sealed class SectionData {
     }
 }
 
-/**
- * Represents a visual element in the flattened list to improve LazyColumn performance.
- */
 sealed class GenreDetailListItem {
     abstract val key: String
 
@@ -90,11 +85,9 @@ sealed class GenreDetailListItem {
 data class GenreDetailUiState(
     val genre: Genre? = null,
     val songs: List<Song> = emptyList(),
-    val sortedSongs: List<Song> = emptyList(), // Sorted copy reserved for playback logic
-    val displaySections: List<SectionData> = emptyList(),
+    val sortedSongs: List<Song> = emptyList(),
     val flattenedItems: List<GenreDetailListItem> = emptyList(),
     val sortOption: SortOption = SortOption.ARTIST,
-    val isLoadingGenreName: Boolean = false,
     val isLoadingSongs: Boolean = false,
     val error: String? = null
 )
@@ -105,7 +98,6 @@ class GenreDetailViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val dispatchers: DispatcherProvider
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(GenreDetailUiState())
     val uiState: StateFlow<GenreDetailUiState> = _uiState.asStateFlow()
 
@@ -116,7 +108,7 @@ class GenreDetailViewModel @Inject constructor(
             val decodedGenreId = java.net.URLDecoder.decode(genreId, "UTF-8")
             loadGenreDetails(decodedGenreId)
         } ?: run {
-            _uiState.update { it.copy(error = "Genre ID not found", isLoadingGenreName = false, isLoadingSongs = false) }
+            _uiState.update { it.copy(error = "Genre ID not found", isLoadingSongs = false) }
         }
     }
 
@@ -130,27 +122,24 @@ class GenreDetailViewModel @Inject constructor(
 
     private fun loadGenreDetails(genreId: String) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingGenreName = true, isLoadingSongs = true, error = null) }
+            _uiState.update { it.copy(isLoadingSongs = true, error = null) }
 
             try {
-                // Step 1: Fast load of the Genre object to stabilize the UI theme as early as possible.
-                // This prevents a major recomposition (theme switch) mid-animation.
                 val initialGenre = withContext(dispatchers.default) {
                     val genres = musicRepository.getGenres().first()
                     genres.find { it.id.equals(genreId, ignoreCase = true) }
                 }
-                
+
                 if (initialGenre != null) {
-                    _uiState.update { it.copy(genre = initialGenre, isLoadingGenreName = false) }
+                    _uiState.update { it.copy(genre = initialGenre) }
                 }
 
-                // Step 2: Heavy data processing for songs and sections
                 val result = withContext(dispatchers.default) {
                     val genres = musicRepository.getGenres().first()
                     val genre = initialGenre ?: genres.find { it.id.equals(genreId, ignoreCase = true) }
                         ?: Genre(
                             id = genreId,
-                            name = genreId.replace("_", " ").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }, 
+                            name = genreId.replace("_", " ").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() },
                             lightColorHex = "#9E9E9E", onLightColorHex = "#000000",
                             darkColorHex = "#616161", onDarkColorHex = "#FFFFFF"
                         )
@@ -162,7 +151,7 @@ class GenreDetailViewModel @Inject constructor(
                     val sections = buildDisplaySections(songs, SortOption.ARTIST)
                     val flattened = flattenSections(sections, artistMap)
                     val sorted = songs.sortedBy { it.artist }
-                    
+
                     ProcessingResult(genre, songs, sorted, sections, flattened)
                 }
 
@@ -171,9 +160,7 @@ class GenreDetailViewModel @Inject constructor(
                         genre = result.genre,
                         songs = result.songs,
                         sortedSongs = result.sortedSongs,
-                        displaySections = result.sections,
                         flattenedItems = result.flattened,
-                        isLoadingGenreName = false,
                         isLoadingSongs = false
                     )
                 }
@@ -182,7 +169,6 @@ class GenreDetailViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         error = "Failed to load genre details: ${e.message}",
-                        isLoadingGenreName = false,
                         isLoadingSongs = false
                     )
                 }
@@ -190,9 +176,6 @@ class GenreDetailViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Updates the sort option and re-groups the songs.
-     */
     fun updateSortOption(newSort: SortOption) {
         val currentState = _uiState.value
         if (currentState.sortOption == newSort) return
@@ -212,7 +195,6 @@ class GenreDetailViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     sortOption = newSort,
-                    displaySections = updatedSections,
                     flattenedItems = updatedFlattened,
                     sortedSongs = updatedSorted,
                     isLoadingSongs = false
@@ -227,7 +209,7 @@ class GenreDetailViewModel @Inject constructor(
             when (section) {
                 is SectionData.ArtistSection -> {
                     items.add(GenreDetailListItem.ArtistHeader(
-                        key = "header_${section.id}", 
+                        key = "header_${section.id}",
                         artistName = section.artistName,
                         artistImageUrl = artistMap[section.artistName.trim().lowercase()]
                     ))
@@ -235,10 +217,10 @@ class GenreDetailViewModel @Inject constructor(
                         if (albumIndex > 0) {
                             items.add(GenreDetailListItem.Divider("divider_${section.id}_$albumIndex"))
                         }
-                        
+
                         items.add(GenreDetailListItem.AlbumHeader("${section.id}_album_header_${album.name}", album, true))
                         items.add(GenreDetailListItem.Spacer("${section.id}_album_spacer_${album.name}", 10, true))
-                        
+
                         album.songs.forEachIndexed { songIndex, song ->
                             items.add(GenreDetailListItem.SongItem(
                                 key = "${section.id}_${album.name}_${song.id}",
@@ -255,7 +237,7 @@ class GenreDetailViewModel @Inject constructor(
                     val album = section.album
                     items.add(GenreDetailListItem.AlbumHeader("${section.id}_album_header_${album.name}", album, false))
                     items.add(GenreDetailListItem.Spacer("${section.id}_album_spacer_${album.name}", 10, true))
-                    
+
                     album.songs.forEachIndexed { songIndex, song ->
                         items.add(GenreDetailListItem.SongItem(
                             key = "${section.id}_${song.id}",
@@ -323,4 +305,3 @@ class GenreDetailViewModel @Inject constructor(
         }
     }
 }
-

@@ -4,9 +4,7 @@ import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.annotation.FloatRange
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.MutatePriority
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableState
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.pager.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
@@ -25,7 +22,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -53,11 +49,6 @@ import androidx.compose.ui.node.invalidateMeasurement
 import com.yuukifst.orpheus.data.preferences.CarouselStyle
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-/* ================================================================================================
-   PUBLIC API
-   ================================================================================================ */
-
-/** Carousel state (identical to M3's, but standalone) */
 @ExperimentalMaterial3Api
 class CarouselState(
     currentItem: Int = 0,
@@ -80,7 +71,7 @@ class CarouselState(
     suspend fun scrollToItem(item: Int) = pagerState.scrollToPage(item, 0f)
 
     @Suppress("UNUSED_PARAMETER")
-    suspend fun animateScrollToItem(item: Int, animationSpec: AnimationSpec<Float> = spring()) {
+    suspend fun animateScrollToItem(item: Int) {
         if ((item == pagerState.currentPage && pagerState.currentPageOffsetFraction == 0f) || pagerState.pageCount == 0) return
         val targetPage = if (pagerState.pageCount > 0) item.coerceIn(0, pagerState.pageCount - 1) else 0
         pagerState.animateScrollToPage(targetPage)
@@ -119,24 +110,20 @@ fun rememberCarouselState(initialItem: Int = 0, itemCount: () -> Int): CarouselS
     }.apply { pagerState.pageCountState.value = itemCount }
 }
 
-/** Public API for the Multi-Browse style carousel with a real rounded clip. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoundedHorizontalMultiBrowseCarousel(
     state: CarouselState,
     modifier: Modifier = Modifier,
-    itemSpacing: Dp = 0.dp,
     flingBehavior: TargetedFlingBehavior = PagerDefaults.flingBehavior(
         state = state.pagerState,
         pagerSnapDistance = PagerSnapDistance.atMost(1)
     ),
-    userScrollEnabled: Boolean = true,
-    itemCornerRadius: Dp = 16.dp,
     suppressNoPeekSettleCorrection: Boolean = false,
     carouselStyle: String,
     carouselWidth: Dp,
     itemKey: ((itemIndex: Int) -> Any)? = null,
-    content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit,
+    content: @Composable (itemIndex: Int) -> Unit,
 ) {
     val density = LocalDensity.current
     val carouselWidthPx = with(density) { carouselWidth.toPx() }
@@ -145,7 +132,7 @@ fun RoundedHorizontalMultiBrowseCarousel(
         CarouselStyle.NO_PEEK -> 0
         CarouselStyle.ONE_PEEK -> 1
         CarouselStyle.TWO_PEEK -> 2
-        else -> 1 // Default to one peek
+        else -> 1
     }
 
     if (carouselStyle == CarouselStyle.NO_PEEK && !suppressNoPeekSettleCorrection) {
@@ -161,7 +148,6 @@ fun RoundedHorizontalMultiBrowseCarousel(
                     val pageCount = state.pagerState.pageCount
                     if (pageCount == 0) return@collect
 
-                    // NO_PEEK must never stay visually between two album arts.
                     val targetPage = state.pagerState.currentPage.coerceIn(0, pageCount - 1)
                     state.scrollToItem(targetPage)
                 }
@@ -196,20 +182,19 @@ fun RoundedHorizontalMultiBrowseCarousel(
                     smallCounts = intArrayOf(1)
                 )
                 CarouselStyle.TWO_PEEK -> {
-                    // Manual keyline definition for [small, large, small]
-                    val largeSize = carouselWidthPx * 0.6f // Main item is 60% of width
-                    val smallSize = carouselWidthPx * 0.45f // Peek items are 45% of width
+                    val largeSize = carouselWidthPx * 0.6f
+                    val smallSize = carouselWidthPx * 0.45f
                     keylineListOf(
                         carouselMainAxisSize = carouselWidthPx,
                         itemSpacing = spacingPx,
                         carouselAlignment = CarouselAlignment.Center
                     ) {
-                        add(smallSize) // Previous peek
-                        add(largeSize) // Focused item
-                        add(smallSize) // Next peek
+                        add(smallSize)
+                        add(largeSize)
+                        add(smallSize)
                     }
                 }
-                else -> multiBrowseKeylineList( // Default to one peek
+                else -> multiBrowseKeylineList(
                     density = density,
                     carouselMainAxisSize = carouselWidthPx,
                     preferredItemSize = carouselWidthPx * 0.8f,
@@ -222,19 +207,13 @@ fun RoundedHorizontalMultiBrowseCarousel(
         contentPadding = PaddingValues(0.dp),
         maxNonFocalVisibleItemCount = maxNonFocalItems,
         modifier = modifier,
-        itemSpacing = itemSpacing,
+        itemSpacing = 8.dp,
         flingBehavior = flingBehavior,
-        userScrollEnabled = true, // Always allow user scrolling
-        itemCornerRadius = itemCornerRadius,
-        carouselStyle = carouselStyle, // Pass style down
+        carouselStyle = carouselStyle,
         itemKey = itemKey,
         content = content
     )
 }
-
-/* ================================================================================================
-   CORE (Carousel + PageSize + ItemScope with rounded clip)
-   ================================================================================================ */
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -247,11 +226,9 @@ private fun RoundedCarousel(
     modifier: Modifier = Modifier,
     itemSpacing: Dp = 0.dp,
     flingBehavior: TargetedFlingBehavior,
-    userScrollEnabled: Boolean,
-    itemCornerRadius: Dp,
     carouselStyle: String,
     itemKey: ((itemIndex: Int) -> Any)? = null,
-    content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit,
+    content: @Composable (itemIndex: Int) -> Unit,
 ) {
     val beforeContentPadding = contentPadding.calculateBeforeContentPadding(orientation)
     val afterContentPadding = contentPadding.calculateAfterContentPadding(orientation)
@@ -271,34 +248,25 @@ private fun RoundedCarousel(
         beyondViewportPageCount = maxNonFocalVisibleItemCount,
         snapPosition = snapPosition,
         flingBehavior = flingBehavior,
-        userScrollEnabled = userScrollEnabled,
+        userScrollEnabled = true,
         key = itemKey,
         modifier = modifier.semantics { role = Role.Carousel }
     ) { page ->
-        val carouselItemInfo = remember { CarouselItemDrawInfoImpl() }
-        val scope = remember { CarouselItemScopeImpl(itemInfo = carouselItemInfo) }
+        val carouselItemInfo = remember { CarouselItemDrawInfo() }
 
-        val cachedShape = remember(itemCornerRadius) {
-            TerminalCornerShape
-        }
-
-        val clipShape = remember(cachedShape) {
+        val clipShape = remember(TerminalCornerShape) {
             object : Shape {
                 override fun createOutline(
                     size: Size,
                     layoutDirection: LayoutDirection,
                     density: Density
                 ): Outline {
-                    // 1) Constrain the mask to the layer (item) size
                     val layerBounds = Rect(0f, 0f, size.width, size.height)
-                    // intersect with bounds and add a sub-px breathing room so it doesn't look 「clipped」
                     val rect = carouselItemInfo.maskRect.intersect(layerBounds).inflate(0.5f)
 
-                    // 2) Build a rounded outline the size of the already-intersected rect
                     val localSize = Size(rect.width, rect.height)
-                    val baseOutline = cachedShape.createOutline(localSize, layoutDirection, density)
+                    val baseOutline = TerminalCornerShape.createOutline(localSize, layoutDirection, density)
 
-                    // 3) Convert it to a Path and translate it to (left,top) of the maskRect
                     val path = Path().apply {
                         addOutline(baseOutline)
                         translate(Offset(rect.left, rect.top))
@@ -325,7 +293,7 @@ private fun RoundedCarousel(
                     clipShape = clipShape
                 )
         ) {
-            scope.content(page)
+            content(page)
         }
     }
 }
@@ -351,85 +319,8 @@ private class CarouselPageSize(
     }
 }
 
-/* ItemScope with a mask that follows the maskRect + radius */
-@ExperimentalMaterial3Api
-sealed interface CarouselItemScope {
-    val carouselItemDrawInfo: CarouselItemDrawInfo
-    @Composable fun Modifier.maskClip(shape: Shape): Modifier
-    @Composable fun Modifier.maskBorder(border: BorderStroke, shape: Shape): Modifier
-    @Composable fun rememberMaskShape(shape: Shape): androidx.compose.foundation.shape.GenericShape
-}
-
-@ExperimentalMaterial3Api
-private class CarouselItemScopeImpl(private val itemInfo: CarouselItemDrawInfo) : CarouselItemScope {
-    override val carouselItemDrawInfo: CarouselItemDrawInfo get() = itemInfo
-
-    @Composable
-    override fun Modifier.maskClip(shape: Shape): Modifier =
-        clip(rememberMaskShape(shape))
-
-    @Composable
-    override fun Modifier.maskBorder(border: BorderStroke, shape: Shape): Modifier =
-        border(border, rememberMaskShape(shape))
-
-    @Composable
-    override fun rememberMaskShape(shape: Shape): androidx.compose.foundation.shape.GenericShape {
-        val density = LocalDensity.current
-        return remember(carouselItemDrawInfo, density) {
-            androidx.compose.foundation.shape.GenericShape { size, direction ->
-                val rect = carouselItemDrawInfo.maskRect.intersect(Rect(0f, 0f, size.width, size.height))
-                addOutline(shape.createOutline(rect.size, direction, density))
-                translate(Offset(rect.left, rect.top))
-            }
-        }
-    }
-}
-
-/* Rounded clip that updates per frame based on maskRect (no hairlines) */
-@Composable
-private fun rememberRoundedClipShape(
-    itemInfo: CarouselItemDrawInfoImpl,
-    itemCornerRadius: Dp
-): Shape {
-    val density = LocalDensity.current
-    return remember(itemInfo, itemCornerRadius, density) {
-        object : Shape {
-            override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-                val eps = 0.75f
-                val r = with(density) { itemCornerRadius.toPx() } + eps
-                val rect = itemInfo.maskRect
-                val rr = androidx.compose.ui.geometry.RoundRect(
-                    rect.left - eps, rect.top - eps, rect.right + eps, rect.bottom + eps,
-                    CornerRadius(r, r)
-                )
-                return Outline.Rounded(rr)
-            }
-        }
-    }
-}
-
-/* ================================================================================================
-   DRAW INFO & ITEM MODIFIER (clip and translate with strategy)
-   ================================================================================================ */
-
-@ExperimentalMaterial3Api
-sealed interface CarouselItemDrawInfo {
-    val size: Float
-    val minSize: Float
-    val maxSize: Float
-    val maskRect: Rect
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-private class CarouselItemDrawInfoImpl : CarouselItemDrawInfo {
-    var sizeState by mutableFloatStateOf(0f)
-    var minSizeState by mutableFloatStateOf(0f)
-    var maxSizeState by mutableFloatStateOf(0f)
-    var maskRectState by mutableStateOf(Rect.Zero)
-    override val size: Float get() = sizeState
-    override val minSize: Float get() = minSizeState
-    override val maxSize: Float get() = maxSizeState
-    override val maskRect: Rect get() = maskRectState
+private class CarouselItemDrawInfo {
+    var maskRect by mutableStateOf(Rect.Zero)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -437,7 +328,7 @@ private fun Modifier.carouselItem(
     index: Int,
     state: CarouselState,
     strategy: () -> Strategy,
-    carouselItemDrawInfo: CarouselItemDrawInfoImpl,
+    carouselItemDrawInfo: CarouselItemDrawInfo,
     clipShape: Shape,
 ): Modifier = this then CarouselItemModifierNodeElement(
     index = index,
@@ -452,7 +343,7 @@ private data class CarouselItemModifierNodeElement(
     val index: Int,
     val state: CarouselState,
     val strategy: () -> Strategy,
-    val carouselItemDrawInfo: CarouselItemDrawInfoImpl,
+    val carouselItemDrawInfo: CarouselItemDrawInfo,
     val clipShape: Shape,
 ) : ModifierNodeElement<CarouselItemModifierNode>() {
     override fun create(): CarouselItemModifierNode {
@@ -480,7 +371,7 @@ private class CarouselItemModifierNode(
     var index: Int,
     var state: CarouselState,
     var strategy: () -> Strategy,
-    var carouselItemDrawInfo: CarouselItemDrawInfoImpl,
+    var carouselItemDrawInfo: CarouselItemDrawInfo,
     var clipShape: Shape,
 ) : Modifier.Node(), LayoutModifierNode {
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
@@ -512,15 +403,10 @@ private class CarouselItemModifierNode(
 
         return layout(placeable.width, placeable.height) {
             placeable.placeWithLayer(0, 0, zIndex = itemZIndex) {
-                // --- keylines and interpolation
                 val scrollOffset = calculateCurrentScrollOffset(state, strategyResult)
                 val maxScrollOffset = calculateMaxScrollOffset(state, strategyResult)
                 val keylines =
                     strategyResult.getKeylineListForScrollOffset(scrollOffset, maxScrollOffset)
-                val roundedKeylines =
-                    strategyResult.getKeylineListForScrollOffset(
-                        scrollOffset, maxScrollOffset, roundToNearestStep = true
-                    )
 
                 val itemSizeWithSpacing =
                     strategyResult.itemMainAxisSize + strategyResult.itemSpacing
@@ -531,10 +417,9 @@ private class CarouselItemModifierNode(
                 val before = keylines.getKeylineBefore(unadjustedCenter)
                 val after = keylines.getKeylineAfter(unadjustedCenter)
                 val progress = getProgress(before, after, unadjustedCenter)
-                val ik = lerp(before, after, progress) // interpolated keyline
+                val ik = lerp(before, after, progress)
                 val isOutOfKeylineBounds = before == after
 
-                // --- local center (layer coords) and mask dimensions
                 val centerLocalX =
                     if (isVertical) size.width / 2f else strategyResult.itemMainAxisSize / 2f
                 val centerLocalY =
@@ -542,14 +427,11 @@ private class CarouselItemModifierNode(
                 val halfMaskW = if (isVertical) size.width / 2f else ik.size / 2f
                 val halfMaskH = if (isVertical) ik.size / 2f else size.height / 2f
 
-                // --- base rect (local)
                 var left = centerLocalX - halfMaskW
                 var right = centerLocalX + halfMaskW
                 var top = centerLocalY - halfMaskH
                 var bottom = centerLocalY + halfMaskH
 
-                // --- clip overflow against the carousel viewport
-                //     (prevents the container from "crushing" the peek arc)
                 val containerSize = strategyResult.availableSpace
                 if (!isVertical) {
                     val centerInContainer = ik.offset
@@ -567,21 +449,14 @@ private class CarouselItemModifierNode(
                     bottom -= overflowBottom
                 }
 
-                // --- also constrain to the layer itself (safe)
                 val layerBounds = Rect(0f, 0f, size.width, size.height)
                 val maskRect = Rect(left, top, right, bottom).intersect(layerBounds)
 
-                // --- update mask info (for MaskScope, etc.)
-                carouselItemDrawInfo.sizeState = ik.size
-                carouselItemDrawInfo.minSizeState = roundedKeylines.minBy { it.size }.size
-                carouselItemDrawInfo.maxSizeState = roundedKeylines.firstFocal.size
-                carouselItemDrawInfo.maskRectState = maskRect
+                carouselItemDrawInfo.maskRect = maskRect
 
-                // --- CLIP: always enabled with the rounded shape
                 clip = true
                 shape = clipShape
 
-                // --- final translation (edge snapping)
                 var translation = ik.offset - unadjustedCenter
                 if (isOutOfKeylineBounds) {
                     val outOfBoundsOffset =
@@ -594,11 +469,6 @@ private class CarouselItemModifierNode(
         }
     }
 }
-
-
-/* ================================================================================================
-   STRATEGY (keylines shifting + snapping) — compact, compatible version
-   ================================================================================================ */
 
 private class Strategy(
     val defaultKeylines: KeylineList,
@@ -638,7 +508,6 @@ private class Strategy(
     fun getKeylineListForScrollOffset(
         scrollOffset: Float,
         maxScrollOffset: Float,
-        roundToNearestStep: Boolean = false,
     ): KeylineList {
         val positiveScrollOffset = max(0f, scrollOffset)
         val startShiftOffset = startShiftDistance
@@ -663,10 +532,6 @@ private class Strategy(
         }
 
         val range = getShiftPointRange(steps.size, shiftPoints, interpolation)
-        if (roundToNearestStep) {
-            val rounded = if (range.steppedInterpolation.roundToInt() == 0) range.fromStepIndex else range.toStepIndex
-            return steps[rounded]
-        }
         return lerp(steps[range.fromStepIndex], steps[range.toStepIndex], range.steppedInterpolation)
     }
 
@@ -682,10 +547,6 @@ private class Strategy(
         )
     }
 }
-
-/* ================================================================================================
-   KEYLINES + helpers
-   ================================================================================================ */
 
 private data class Keyline(
     val size: Float,
@@ -757,7 +618,6 @@ private value class CarouselAlignment private constructor(val value: Int) {
     companion object { val Start = CarouselAlignment(-1); val Center = CarouselAlignment(0); val End = CarouselAlignment(1) }
 }
 
-// Overload A: alignment (Start/Center/End)
 private fun keylineListOf(
     carouselMainAxisSize: Float,
     itemSpacing: Float,
@@ -773,7 +633,6 @@ private fun keylineListOf(
     )
 }
 
-// Overload B: explicit pivot (index and offset)
 private fun keylineListOf(
     carouselMainAxisSize: Float,
     itemSpacing: Float,
@@ -791,7 +650,6 @@ private fun keylineListOf(
     )
 }
 
-/* Interpolations */
 private fun lerp(start: Keyline, end: Keyline, fraction: Float) = Keyline(
     size = androidx.compose.ui.util.lerp(start.size, end.size, fraction),
     offset = androidx.compose.ui.util.lerp(start.offset, end.offset, fraction),
@@ -807,11 +665,6 @@ private fun lerp(from: KeylineList, to: KeylineList, fraction: Float): KeylineLi
     return KeylineList(list)
 }
 
-/* ================================================================================================
-   MULTI-BROWSE keyline list + Arrangement (compact version)
-   ================================================================================================ */
-
-/** Size arrangement for small/medium/large and their counts. */
 private data class Arrangement(
     val smallCount: Int,
     val smallSize: Float,
@@ -823,7 +676,6 @@ private data class Arrangement(
     fun itemCount() = smallCount + mediumCount + largeCount
 
     companion object {
-        /** Simple search: tries combinations and picks the one that best fills the space with the lowest 「cost」. */
         fun findLowestCostArrangement(
             availableSpace: Float,
             itemSpacing: Float,
@@ -844,7 +696,6 @@ private data class Arrangement(
             for (lc in largeCounts) {
                 for (mc in mediumCounts) {
                     for (sc in smallCounts) {
-                        // fix sizes (small clamped, medium between small and large, large <= target)
                         val large = min(targetLargeSize, availableSpace)
                         val small = targetSmallSize.coerceIn(minSmallSize, maxSmallSize)
                         val medium = if (targetMediumSize > 0f) {
@@ -857,11 +708,9 @@ private data class Arrangement(
                         val total =
                             (lc * large) + (mc * medium) + (sc * small) + totalSpacing
 
-                        // must fit (or be very close). We allow slight over/under-fill and penalize it.
                         val over = max(0f, total - availableSpace)
                         val under = max(0f, availableSpace - total)
 
-                        // cost from target deviation + wasted space
                         val c =
                             cost(large, targetLargeSize) * lc +
                                     cost(medium, (large + small) / 2f) * mc +
@@ -975,10 +824,6 @@ private fun createKeylineListFromArrangement(
     }
 }
 
-/* ================================================================================================
-   SNAP + scroll calculations
-   ================================================================================================ */
-
 private fun getSnapPositionOffset(strategy: Strategy, itemIndex: Int, itemCount: Int): Int {
     if (!strategy.isValid) return 0
     var offset =
@@ -1034,10 +879,6 @@ private fun getProgress(before: Keyline, after: Keyline, unadjustedOffset: Float
     return (unadjustedOffset - before.unadjustedOffset) / total
 }
 
-/* ================================================================================================
-   PAGER STATE (compat) + animateScrollToPage helper
-   ================================================================================================ */
-
 private const val MinPageOffset = -0.5f
 private const val MaxPageOffset = 0.5f
 
@@ -1070,12 +911,6 @@ class CarouselPagerState(
     }
 }
 
-
-
-/* ================================================================================================
-   Padding HELPERS
-   ================================================================================================ */
-
 @Composable
 private fun PaddingValues.calculateBeforeContentPadding(orientation: Orientation): Float {
     val dp = if (orientation == Orientation.Vertical) calculateTopPadding()
@@ -1089,8 +924,6 @@ private fun PaddingValues.calculateAfterContentPadding(orientation: Orientation)
     else calculateEndPadding(LocalLayoutDirection.current)
     return with(LocalDensity.current) { dp.toPx() }
 }
-
-/* ---------- shift/steps helpers ---------- */
 
 private fun getStartShiftDistance(
     startKeylineSteps: List<KeylineList>,
@@ -1257,8 +1090,6 @@ private fun getEndKeylineSteps(
     return steps
 }
 
-/* ---------- concrete shifting helpers ---------- */
-
 private fun createShiftedKeylineListForContentPadding(
     from: KeylineList,
     carouselMainAxisSize: Float,
@@ -1280,7 +1111,6 @@ private fun createShiftedKeylineListForContentPadding(
             from.fastForEach { k -> add(k.size - abs(sizeReduction), k.isAnchor) }
         }
 
-    // restore the original unadjustedOffset so Pager (which uses a fixed pageSize) stays consistent
     return KeylineList(
         newKeylines.fastMapIndexed { i, k -> k.copy(unadjustedOffset = from[i].unadjustedOffset) }
     )
@@ -1313,8 +1143,6 @@ private fun MutableList<Keyline>.move(srcIndex: Int, dstIndex: Int): MutableList
     add(dstIndex, k)
     return this
 }
-
-/* ---------- step interpolation ---------- */
 
 private data class ShiftPointRange(
     val fromStepIndex: Int,
@@ -1380,35 +1208,25 @@ private fun lerp(
     return androidx.compose.ui.util.lerp(outputMin, outputMax, t)
 }
 
-// === Receiver scope for building a KeylineList ===
 internal interface KeylineListScope {
-    /**
-     * Adds a keyline (in visual order of appearance).
-     * @param size size (px) of the item at that keyline
-     * @param isAnchor true for anchors (usually off-screen ends)
-     */
     fun add(size: Float, isAnchor: Boolean = false)
 }
 
 private class KeylineListScopeImpl : KeylineListScope {
-
     private data class TmpKeyline(val size: Float, val isAnchor: Boolean)
 
-    // Internal state used both in pivot and in alignment:
     private var firstFocalIndex: Int = -1
     private var focalItemSize: Float = 0f
     private val tmpKeylines = mutableListOf<TmpKeyline>()
 
     override fun add(size: Float, isAnchor: Boolean) {
         tmpKeylines.add(TmpKeyline(size, isAnchor))
-        // store the first index of the largest size (first focal)
         if (size > focalItemSize) {
             focalItemSize = size
             firstFocalIndex = tmpKeylines.lastIndex
         }
     }
 
-    /** Finds the last focal index walking forward while the size matches */
     private fun findLastFocalIndex(): Int {
         var last = firstFocalIndex
         if (firstFocalIndex in 0..tmpKeylines.lastIndex) {
@@ -1422,7 +1240,6 @@ private class KeylineListScopeImpl : KeylineListScope {
         return last
     }
 
-    /** Geometry to compute the cutoff on the left/right side of the carousel */
     private fun isCutoffLeft(size: Float, center: Float): Boolean {
         val left = center - size / 2f
         val right = center + size / 2f
@@ -1435,10 +1252,6 @@ private class KeylineListScopeImpl : KeylineListScope {
         return left < carouselMainAxisSize && right > carouselMainAxisSize
     }
 
-    /**
-     * Builds the final list from an already-decided pivot (index and center offset).
-     * Generates consistent offsets/unadjustedOffsets/cutoff on both sides of the pivot.
-     */
     fun createWithPivot(
         carouselMainAxisSize: Float,
         itemSpacing: Float,
@@ -1448,7 +1261,6 @@ private class KeylineListScopeImpl : KeylineListScope {
         val lastFocalIndex = findLastFocalIndex()
         val list = mutableListOf<Keyline>()
 
-        // Pivot
         val pivot = tmpKeylines[pivotIndex]
         val pivotCutoff =
             when {
@@ -1468,7 +1280,6 @@ private class KeylineListScopeImpl : KeylineListScope {
             cutoff = pivotCutoff
         )
 
-        // Before the pivot (left→right in the resulting list; we insert at the beginning)
         var offset = pivotOffset - (focalItemSize / 2f) - itemSpacing
         var unadj  = pivotOffset - (focalItemSize / 2f) - itemSpacing
         for (original in (pivotIndex - 1) downTo 0) {
@@ -1489,12 +1300,10 @@ private class KeylineListScopeImpl : KeylineListScope {
                     cutoff = cutoff
                 )
             )
-            // no ambiguous '-='!
             offset = offset - tmp.size - itemSpacing
             unadj  = unadj  - focalItemSize - itemSpacing
         }
 
-        // After the pivot
         offset = pivotOffset + (focalItemSize / 2f) + itemSpacing
         unadj  = pivotOffset + (focalItemSize / 2f) + itemSpacing
         for (original in (pivotIndex + 1)..tmpKeylines.lastIndex) {
@@ -1522,9 +1331,6 @@ private class KeylineListScopeImpl : KeylineListScope {
         return KeylineList(list)
     }
 
-    /**
-     * Alignment by `CarouselAlignment` (Start / Center / End) — computes the pivot and delegates to pivot.
-     */
     fun createWithAlignment(
         carouselMainAxisSize: Float,
         itemSpacing: Float,
@@ -1533,19 +1339,17 @@ private class KeylineListScopeImpl : KeylineListScope {
         val lastFocalIndex = findLastFocalIndex()
         val focalCount = (lastFocalIndex - firstFocalIndex) + 1
 
-        // We pick the first focal as the pivot
         val pivotIndex = firstFocalIndex
         val pivotOffset =
             when (carouselAlignment) {
                 CarouselAlignment.Center -> {
-                    // if the number of focals is even, the spacing splits the center: compensate for it
                     val spacingSplit = if (itemSpacing == 0f || focalCount % 2 == 0) 0f else itemSpacing / 2f
                     (carouselMainAxisSize / 2f) -
                             ((focalItemSize / 2f) * focalCount) -
                             spacingSplit
                 }
                 CarouselAlignment.End   -> carouselMainAxisSize - (focalItemSize / 2f)
-                else /* Start */        -> (focalItemSize / 2f)
+                else         -> (focalItemSize / 2f)
             }
 
         return createWithPivot(

@@ -4,7 +4,6 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentCallbacks2
-import android.os.Build
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -21,7 +20,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.ThemeStateHolder
 import com.yuukifst.orpheus.utils.AlbumArtCacheManager
 import com.yuukifst.orpheus.utils.AlbumArtUtils
 import com.yuukifst.orpheus.utils.CrashHandler
-import com.yuukifst.orpheus.utils.MediaMetadataRetrieverPool
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +32,6 @@ import javax.inject.Inject
 
 @HiltAndroidApp
 class OrpheusApplication : Application(), ImageLoaderFactory, Configuration.Provider {
-
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
@@ -99,20 +96,16 @@ class OrpheusApplication : Application(), ImageLoaderFactory, Configuration.Prov
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
 
         startupScope.launch {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(
-                    NOTIFICATION_CHANNEL_ID,
-                    "Orpheus Music Playback",
-                    NotificationManager.IMPORTANCE_LOW,
-                )
-                val notificationManager = getSystemService(NotificationManager::class.java)
-                notificationManager?.createNotificationChannel(channel)
-            }
+            val channel = NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                "Orpheus Music Playback",
+                NotificationManager.IMPORTANCE_LOW,
+            )
+            val notificationManager = getSystemService(NotificationManager::class.java)
+            notificationManager?.createNotificationChannel(channel)
             runCatching { userPreferencesRepository.get().refreshStartupMirrorFromDataStore() }
             youTubeInitializer.get().ensureInitialized()
             youTubeDownloadQueue.get().resume()
-            // SyncManager.start() registers a ProcessLifecycleOwner observer; that API
-            // requires the main thread even when the rest of cold-start work stays on IO.
             withContext(Dispatchers.Main.immediate) {
                 syncManager.get().start()
             }
@@ -154,7 +147,6 @@ class OrpheusApplication : Application(), ImageLoaderFactory, Configuration.Prov
             level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
         ) {
             artistImageRepository.get().clearCache()
-            MediaMetadataRetrieverPool.clear()
         }
 
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE) {

@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Open the Orpheus test emulator for manual QA. Agents: do not run this unless asked.
-# Usage:
-#   ./scripts/celular.sh              # boot emulator only
-#   ./scripts/celular.sh --install    # install existing debug APK + launch
-#   ./scripts/celular.sh --rebuild    # build debug APK, then install + launch
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,11 +29,9 @@ device_online() {
 
 if ! device_online; then
   echo "Starting AVD: $AVD"
-  # ponytail: single AVD name; add ORPHEUS_AVD if you keep more than one
   nohup "$EMULATOR" -avd "$AVD" -no-audio -gpu auto >/tmp/orpheus-emulator.log 2>&1 &
   echo "Waiting for device…"
   "$ADB" wait-for-device
-  # boot_completed can lag after wait-for-device
   for _ in $(seq 1 60); do
     boot="$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
     [[ "$boot" == "1" ]] && break

@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 object OrpheusButtonDefaults {
-
     @Composable
     fun filledColors(): ButtonColors = ButtonDefaults.buttonColors(
         containerColor = MaterialTheme.colorScheme.primary,
@@ -94,7 +93,7 @@ fun OrpheusButton(
     val buttonShape = shape ?: OrpheusButtonShape
     Button(
         onClick = onClick,
-        modifier = modifier.terminalPressScale(interactionSource, pressedScale = 0.96f),
+        modifier = modifier.terminalPressScale(interactionSource),
         enabled = enabled,
         shape = buttonShape,
         colors = colors,
@@ -121,7 +120,7 @@ fun OrpheusFilledTonalButton(
     FilledTonalButton(
         onClick = onClick,
         modifier = modifier
-            .terminalPressScale(interactionSource, pressedScale = 0.96f)
+            .terminalPressScale(interactionSource)
             .terminalBorder(color = MaterialTheme.colorScheme.outline),
         enabled = enabled,
         shape = buttonShape,
@@ -138,25 +137,23 @@ fun OrpheusOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape? = null,
     colors: ButtonColors = OrpheusButtonDefaults.outlinedColors(),
     border: BorderStroke? = BorderStroke(
         1.dp,
         MaterialTheme.colorScheme.outline,
     ),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable RowScope.() -> Unit,
 ) {
-    val buttonShape = shape ?: OrpheusButtonShape
+    val buttonShape = OrpheusButtonShape
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.terminalPressScale(interactionSource, pressedScale = 0.96f),
+        modifier = modifier.terminalPressScale(interactionSource),
         enabled = enabled,
         shape = buttonShape,
         colors = colors,
         border = border,
-        contentPadding = contentPadding,
+        contentPadding = ButtonDefaults.ContentPadding,
         interactionSource = interactionSource,
         content = content,
     )
@@ -169,18 +166,17 @@ fun OrpheusTextButton(
     enabled: Boolean = true,
     shape: Shape? = null,
     colors: ButtonColors = OrpheusButtonDefaults.textColors(),
-    contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable RowScope.() -> Unit,
 ) {
     val buttonShape = shape ?: OrpheusButtonShape
     TextButton(
         onClick = onClick,
-        modifier = modifier.terminalPressScale(interactionSource, pressedScale = 0.96f),
+        modifier = modifier.terminalPressScale(interactionSource),
         enabled = enabled,
         shape = buttonShape,
         colors = colors,
-        contentPadding = contentPadding,
+        contentPadding = ButtonDefaults.TextButtonContentPadding,
         interactionSource = interactionSource,
         content = content,
     )
@@ -199,7 +195,7 @@ fun OrpheusFilledIconButton(
     val buttonShape = shape ?: OrpheusIconButtonShape
     FilledIconButton(
         onClick = onClick,
-        modifier = modifier.terminalPressScale(interactionSource, pressedScale = 0.96f),
+        modifier = modifier.terminalPressScale(interactionSource),
         enabled = enabled,
         shape = buttonShape,
         colors = colors,
@@ -212,17 +208,15 @@ fun OrpheusFilledIconButton(
 fun OrpheusFilledTonalIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    shape: Shape? = null,
     colors: IconButtonColors = OrpheusButtonDefaults.filledTonalIconColors(),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable () -> Unit,
 ) {
-    val buttonShape = shape ?: OrpheusIconButtonShape
+    val buttonShape = OrpheusIconButtonShape
     FilledTonalIconButton(
         onClick = onClick,
-        modifier = modifier.terminalPressScale(interactionSource, pressedScale = 0.96f),
-        enabled = enabled,
+        modifier = modifier.terminalPressScale(interactionSource),
+        enabled = true,
         shape = buttonShape,
         colors = colors,
         interactionSource = interactionSource,

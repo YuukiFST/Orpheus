@@ -8,13 +8,11 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -28,22 +26,17 @@ fun Modifier.terminalBorder(
     return border(width = width, color = color, shape = TerminalCornerShape)
 }
 
-@Composable
-fun Modifier.terminalDivider(): Modifier = terminalBorder(width = 1.dp)
-
 fun Modifier.phosphorGlow(
     color: Color = Color.Unspecified,
-    alpha: Float = 0.22f,
-    layers: Int = 2,
 ): Modifier = composed {
     if (!LocalTerminalChrome.current) return@composed this
     val glowColor = if (color == Color.Unspecified) MaterialTheme.colorScheme.primary else color
     drawBehind {
         val layerStep = 2.dp.toPx()
-        repeat(layers) { index ->
+        repeat(2) { index ->
             val inset = layerStep * (index + 1)
             drawRect(
-                color = glowColor.copy(alpha = alpha / (index + 1)),
+                color = glowColor.copy(alpha = 0.22f / (index + 1)),
                 topLeft = Offset(-inset, -inset),
                 size = androidx.compose.ui.geometry.Size(
                     width = size.width + inset * 2,
@@ -56,12 +49,11 @@ fun Modifier.phosphorGlow(
 
 fun Modifier.terminalPressScale(
     interactionSource: MutableInteractionSource,
-    pressedScale: Float = 0.96f,
 ): Modifier = composed {
     if (!LocalTerminalChrome.current) return@composed this
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) pressedScale else 1f,
+        targetValue = if (pressed) 0.96f else 1f,
         animationSpec = if (pressed) {
             tween(OrpheusMotion.DurationMicro, easing = OrpheusMotion.EaseSmoothOut)
         } else {
@@ -79,17 +71,15 @@ fun Modifier.terminalPressScale(
 fun Modifier.terminalAccentLine(
     position: TerminalLinePosition = TerminalLinePosition.Top,
     color: Color = MaterialTheme.colorScheme.primary,
-    thickness: Dp = 1.dp,
-    glowAlpha: Float = 0.35f,
 ): Modifier {
     if (!LocalTerminalChrome.current) return this
     return drawBehind {
-        val stroke = thickness.toPx()
+        val stroke = 1.dp.toPx()
         when (position) {
             TerminalLinePosition.Top -> {
                 drawRect(color = color, size = androidx.compose.ui.geometry.Size(size.width, stroke))
                 drawRect(
-                    color = color.copy(alpha = glowAlpha),
+                    color = color.copy(alpha = 0.35f),
                     topLeft = Offset(0f, stroke),
                     size = androidx.compose.ui.geometry.Size(size.width, stroke * 2)
                 )
@@ -101,7 +91,7 @@ fun Modifier.terminalAccentLine(
                     size = androidx.compose.ui.geometry.Size(size.width, stroke)
                 )
                 drawRect(
-                    color = color.copy(alpha = glowAlpha),
+                    color = color.copy(alpha = 0.35f),
                     topLeft = Offset(0f, size.height - stroke * 3),
                     size = androidx.compose.ui.geometry.Size(size.width, stroke * 2)
                 )

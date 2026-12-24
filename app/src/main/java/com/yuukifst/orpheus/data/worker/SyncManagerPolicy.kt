@@ -7,14 +7,10 @@ internal fun shouldEnqueueForegroundCatchUp(
     nowMs: Long,
     lastForegroundSyncTimeMs: Long,
     lastLibrarySyncTimestampMs: Long,
-    initialSetupDone: Boolean,
-    cooldownMs: Long = FOREGROUND_SYNC_COOLDOWN_MS,
-    minIntervalMs: Long = MIN_SYNC_INTERVAL_MS,
 ): Boolean {
-    if (!initialSetupDone) return false
-    if (nowMs - lastForegroundSyncTimeMs < cooldownMs) return false
+    if (nowMs - lastForegroundSyncTimeMs < FOREGROUND_SYNC_COOLDOWN_MS) return false
     if (lastLibrarySyncTimestampMs > 0L &&
-        nowMs - lastLibrarySyncTimestampMs < minIntervalMs
+        nowMs - lastLibrarySyncTimestampMs < MIN_SYNC_INTERVAL_MS
     ) {
         return false
     }

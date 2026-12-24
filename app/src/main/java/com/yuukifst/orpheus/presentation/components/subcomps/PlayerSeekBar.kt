@@ -3,18 +3,9 @@ import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,18 +20,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yuukifst.orpheus.presentation.components.WavySliderExpressive
-import com.yuukifst.orpheus.utils.formatDuration
 import kotlin.math.roundToLong
 
 @Composable
 fun PlayerSeekBar(
     backgroundColor: Color,
-    onBackgroundColor: Color,
     primaryColor: Color,
     currentPosition: Long,
     totalDuration: Long,
@@ -80,9 +66,9 @@ fun PlayerSeekBar(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 8.dp,          // shadow level
-                shape = TerminalCornerShape,       // the same clip shape
-                clip = false               // important: do NOT clip the shadow
+                elevation = 8.dp,
+                shape = TerminalCornerShape,
+                clip = false
             )
             .clip(TerminalCornerShape)
             .background(backgroundColor)
@@ -113,14 +99,11 @@ fun PlayerSeekBar(
                 lastSeekFinishedTime = System.currentTimeMillis()
                 isUserSeeking = false
             },
-            strokeWidth = 5.dp, // Was trackHeight
-            thumbRadius = 8.dp,
             activeTrackColor = primaryColor,
             inactiveTrackColor = primaryColor.copy(alpha = 0.2f),
             thumbColor = primaryColor,
-            wavelength = 30.dp, // Was waveLength
-            isPlaying = isPlaying,
-            semanticsLabel = "Playback position"
+            wavelength = 30.dp,
+            isPlaying = isPlaying
         )
     }
 }

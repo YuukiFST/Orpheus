@@ -12,9 +12,7 @@ data class YouTubeTrack(
     val thumbnailUrl: String,
     val durationMs: Long,
     val displayTitle: String? = null,
-    /** Search-result description excerpt; only search results carry it. */
     val descriptionSnippet: String? = null,
-    /** Publishing channel URL; only search results carry it. */
     val channelUrl: String? = null,
 ) {
     val effectiveTitle: String get() = displayTitle?.takeIf { it.isNotBlank() } ?: title

@@ -41,10 +41,8 @@ class BackupHistoryRepository @Inject constructor(
     suspend fun addEntry(entry: BackupHistoryEntry) {
         dataStore.edit { preferences ->
             val current = readHistory(preferences)
-            // Remove existing entry with same URI to avoid duplicates
             val updated = current.filter { it.uri != entry.uri }.toMutableList()
-            updated.add(0, entry) // Add at beginning (most recent first)
-            // Limit history size
+            updated.add(0, entry)
             val trimmed = updated.take(MAX_HISTORY_ENTRIES)
             preferences[BACKUP_HISTORY_KEY] = gson.toJson(trimmed)
         }
@@ -55,12 +53,6 @@ class BackupHistoryRepository @Inject constructor(
             val current = readHistory(preferences)
             val updated = current.filter { it.uri != uri }
             preferences[BACKUP_HISTORY_KEY] = gson.toJson(updated)
-        }
-    }
-
-    suspend fun clear() {
-        dataStore.edit { preferences ->
-            preferences.remove(BACKUP_HISTORY_KEY)
         }
     }
 

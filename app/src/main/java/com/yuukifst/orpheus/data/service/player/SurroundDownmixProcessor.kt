@@ -8,37 +8,15 @@ import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * An [AudioProcessor] that downmixes 5.1 (6-channel) and 7.1 (8-channel) surround audio
- * to stereo (2-channel) PCM using the standard Dolby downmix matrix coefficients.
- *
- * Downmix matrix:
- * ```
- *   L = FL + 0.707·FC + 0.707·SL [+ 0.707·SBL] + 0.707·LFE
- *   R = FR + 0.707·FC + 0.707·SR [+ 0.707·SBR] + 0.707·LFE
- * ```
- *
- * FFmpeg output channel order assumed:
- * - 5.1: FL, FR, FC, LFE, SL, SR
- * - 7.1: FL, FR, FC, LFE, SL, SR, SBL, SBR
- *
- * This processor is only active for 6-channel or 8-channel 16-bit PCM input.
- * All other formats are passed through without modification.
- */
 @androidx.annotation.OptIn(UnstableApi::class)
 class SurroundDownmixProcessor : AudioProcessor {
-
     companion object {
-        /** Dolby standard surround downmix coefficient: 1/√2 ≈ 0.707 */
         private const val COEFF_SURROUND = 0.707f
 
-        /** LFE (subwoofer) mix coefficient */
         private const val COEFF_LFE = 0.707f
 
-        /** Largest supported surround layout (7.1). */
         private const val MAX_SUPPORTED_CHANNELS = 8
 
-        // 5.1 channel indices (FFmpeg order)
         private const val FL_51  = 0
         private const val FR_51  = 1
         private const val FC_51  = 2
@@ -46,7 +24,6 @@ class SurroundDownmixProcessor : AudioProcessor {
         private const val SL_51  = 4
         private const val SR_51  = 5
 
-        // 7.1 channel indices (FFmpeg order)
         private const val FL_71  = 0
         private const val FR_71  = 1
         private const val FC_71  = 2
@@ -72,14 +49,14 @@ class SurroundDownmixProcessor : AudioProcessor {
             inputFormat = inputAudioFormat
             outputFormat = AudioFormat(
                 inputAudioFormat.sampleRate,
-                /* channelCount = */ 2,
+                 2,
                 inputAudioFormat.encoding
             )
             outputFormat
         } else {
             inputFormat = AudioFormat.NOT_SET
             outputFormat = AudioFormat.NOT_SET
-            inputAudioFormat // pass-through
+            inputAudioFormat
         }
     }
 
@@ -170,22 +147,18 @@ class SurroundDownmixProcessor : AudioProcessor {
         outputFormat = AudioFormat.NOT_SET
     }
 
-    /** Left channel for a 5.1 surround frame (FL, FR, FC, LFE, SL, SR). */
     private fun downmix51Left(s: ShortArray): Float {
         return s[FL_51] + COEFF_SURROUND * s[FC_51] + COEFF_SURROUND * s[SL_51] + COEFF_LFE * s[LFE_51]
     }
 
-    /** Right channel for a 5.1 surround frame (FL, FR, FC, LFE, SL, SR). */
     private fun downmix51Right(s: ShortArray): Float {
         return s[FR_51] + COEFF_SURROUND * s[FC_51] + COEFF_SURROUND * s[SR_51] + COEFF_LFE * s[LFE_51]
     }
 
-    /** Left channel for a 7.1 surround frame (FL, FR, FC, LFE, SL, SR, SBL, SBR). */
     private fun downmix71Left(s: ShortArray): Float {
         return s[FL_71] + COEFF_SURROUND * s[FC_71] + COEFF_SURROUND * s[SL_71] + COEFF_SURROUND * s[SBL_71] + COEFF_LFE * s[LFE_71]
     }
 
-    /** Right channel for a 7.1 surround frame (FL, FR, FC, LFE, SL, SR, SBL, SBR). */
     private fun downmix71Right(s: ShortArray): Float {
         return s[FR_71] + COEFF_SURROUND * s[FC_71] + COEFF_SURROUND * s[SR_71] + COEFF_SURROUND * s[SBR_71] + COEFF_LFE * s[LFE_71]
     }

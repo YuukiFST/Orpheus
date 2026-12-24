@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="ui_polish_2_stats_no_plays_title">No plays in this range</string>
-    <string name="ui_polish_2_stats_no_plays_body">Pick a longer range or play something to fill it.</string>
-    <string name="ui_polish_2_stats_timeline_peak_caption">Most listening on %1$s: %2$s</string>
-</resources>

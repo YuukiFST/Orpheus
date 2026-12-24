@@ -2,16 +2,7 @@ package com.yuukifst.orpheus.data.library
 
 import com.yuukifst.orpheus.data.model.Song
 
-/**
- * Pure, side-effect-free duplicate-track detection.
- *
- * Two tracks are considered duplicates when their normalized title and artist match
- * AND their durations fall within [DEFAULT_DURATION_TOLERANCE_MS] of each other — so a
- * studio cut and a much longer live version of the same song are kept apart, while the
- * same track imported twice (or in two formats) is grouped.
- */
 object DuplicateFinder {
-
     const val DEFAULT_DURATION_TOLERANCE_MS = 3_000L
 
     data class DuplicateGroup(
@@ -27,7 +18,6 @@ object DuplicateFinder {
 
     fun findDuplicates(
         songs: List<Song>,
-        durationToleranceMs: Long = DEFAULT_DURATION_TOLERANCE_MS,
     ): List<DuplicateGroup> {
         val result = mutableListOf<DuplicateGroup>()
 
@@ -36,13 +26,11 @@ object DuplicateFinder {
             .forEach { (_, sameNamed) ->
                 if (sameNamed.size < 2) return@forEach
 
-                // Within a title+artist bucket, cluster by similar duration so genuinely
-                // different recordings of the same name aren't merged.
                 val sorted = sameNamed.sortedBy { it.duration }
                 var cluster = mutableListOf(sorted.first())
                 for (i in 1 until sorted.size) {
                     val song = sorted[i]
-                    if (song.duration - cluster.first().duration <= durationToleranceMs) {
+                    if (song.duration - cluster.first().duration <= DEFAULT_DURATION_TOLERANCE_MS) {
                         cluster.add(song)
                     } else {
                         result.addClusterIfDuplicate(cluster)

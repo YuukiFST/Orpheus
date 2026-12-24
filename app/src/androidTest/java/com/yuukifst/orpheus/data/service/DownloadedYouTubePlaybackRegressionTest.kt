@@ -26,13 +26,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 
-/**
- * Reported bug: a downloaded documentary failed with "Couldn't play this track — skipping".
- * The video ids do not exist on YouTube, so only the downloaded file can make these tracks play.
- */
 @RunWith(AndroidJUnit4::class)
 class DownloadedYouTubePlaybackRegressionTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val entryPoint =

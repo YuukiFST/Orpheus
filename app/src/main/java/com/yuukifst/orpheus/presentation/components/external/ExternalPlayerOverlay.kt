@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -52,7 +51,6 @@ import androidx.media3.common.util.UnstableApi
 import coil.size.Size
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
-import com.yuukifst.orpheus.data.preferences.sanitizeNavBarCornerRadius
 import com.yuukifst.orpheus.presentation.components.OptimizedAlbumArt
 import com.yuukifst.orpheus.presentation.components.WavySliderExpressive
 import com.yuukifst.orpheus.presentation.components.player.AnimatedPlaybackControls
@@ -71,17 +69,10 @@ fun ExternalPlayerOverlay(
 ) {
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val playbackPosition by playerViewModel.currentPlaybackPosition.collectAsStateWithLifecycle()
-    val navBarCornerRadiusRaw by playerViewModel.navBarCornerRadius.collectAsStateWithLifecycle()
-    val navBarCornerRadius = sanitizeNavBarCornerRadius(navBarCornerRadiusRaw)
     val currentSong = stablePlayerState.currentSong
 
     var sheetVisible by remember { mutableStateOf(true) }
     var awaitingSong by remember { mutableStateOf(true) }
-
-    val sheetShape = remember(navBarCornerRadius) {
-        val radiusDp = navBarCornerRadius.dp
-        TerminalCornerShape
-    }
 
     val controlAnimationSpec = remember {
         spring<Float>(
@@ -134,7 +125,7 @@ fun ExternalPlayerOverlay(
             Surface(
                 tonalElevation = 12.dp,
                 shadowElevation = 20.dp,
-                shape = sheetShape,
+                shape = TerminalCornerShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
@@ -214,7 +205,6 @@ fun ExternalPlayerOverlay(
                             Spacer(modifier = Modifier.width(16.dp))
 
                             Column(modifier = Modifier.weight(1f)) {
-                                // This overlay sits over another app, so it names whose it is.
                                 Text(
                                     text = stringResource(R.string.app_name),
                                     style = MaterialTheme.typography.labelSmall,
@@ -270,8 +260,7 @@ fun ExternalPlayerOverlay(
                             inactiveTrackColor = progressColor.copy(alpha = 0.2f),
                             thumbColor = progressColor,
                             wavelength = 30.dp,
-                            isPlaying = stablePlayerState.isPlaying,
-                            semanticsLabel = "Playback position"
+                            isPlaying = stablePlayerState.isPlaying
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))

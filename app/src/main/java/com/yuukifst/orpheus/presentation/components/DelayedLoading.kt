@@ -13,11 +13,6 @@ import kotlinx.coroutines.delay
 
 private const val LoadingShowDelayMillis = 300L
 
-/**
- * Whether a loading indicator should be visible: false for the first 300 ms of [loading],
- * so fast loads never flash a spinner, and once shown it stays at least
- * [OrpheusMotion.DurationVerySlow] ms so it never blinks.
- */
 @Composable
 fun rememberDelayedLoading(loading: Boolean): Boolean {
     var visible by remember { mutableStateOf(false) }

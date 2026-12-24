@@ -11,11 +11,9 @@ import javax.inject.Singleton
 
 @Singleton
 class ManifestValidator @Inject constructor() {
-
     fun validate(manifest: BackupManifest): BackupValidationResult {
         val errors = mutableListOf<ValidationError>()
 
-        // Schema version check
         if (manifest.schemaVersion < BackupManifest.MIN_SUPPORTED_VERSION) {
             errors.add(ValidationError("SCHEMA_TOO_OLD", "Backup schema version ${manifest.schemaVersion} is not supported."))
         }
@@ -27,16 +25,14 @@ class ManifestValidator @Inject constructor() {
             ))
         }
 
-        // Timestamp check
         val now = System.currentTimeMillis()
-        if (manifest.createdAt > now + 86_400_000) { // 1 day tolerance
+        if (manifest.createdAt > now + 86_400_000) {
             errors.add(ValidationError("TIMESTAMP_FUTURE", "Backup has a timestamp in the future.", severity = Severity.WARNING))
         }
-        if (manifest.createdAt < 1_700_000_000_000) { // Before ~Nov 2023
+        if (manifest.createdAt < 1_700_000_000_000) {
             errors.add(ValidationError("TIMESTAMP_OLD", "Backup has an unusually old timestamp.", severity = Severity.WARNING))
         }
 
-        // Module keys check
         val knownKeys = BackupSection.entries.map { it.key }.toSet()
         manifest.modules.keys.forEach { key ->
             if (key !in knownKeys) {
@@ -58,15 +54,6 @@ class ManifestValidator @Inject constructor() {
         }
     }
 
-    /**
-     * Verifies the checksum of a module payload against the manifest.
-     *
-     * Strict by design: both [com.yuukifst.orpheus.data.backup.format.BackupWriter]
-     * and [com.yuukifst.orpheus.data.backup.format.LegacyPayloadAdapter] always emit
-     * `sha256:` checksums, so a missing module entry, a blank checksum, or an unknown
-     * algorithm prefix can only come from a corrupted or tampered archive — treat it as a
-     * verification failure rather than silently skipping the check.
-     */
     fun verifyChecksum(moduleKey: String, payload: String, manifest: BackupManifest): Boolean {
         val expectedChecksum = manifest.modules[moduleKey]?.checksum ?: return false
         if (!expectedChecksum.startsWith("sha256:")) return false

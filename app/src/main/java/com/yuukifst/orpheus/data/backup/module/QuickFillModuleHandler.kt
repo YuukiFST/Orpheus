@@ -16,7 +16,6 @@ class QuickFillModuleHandler @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
     override val section = BackupSection.QUICK_FILL
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {
@@ -37,7 +36,7 @@ class QuickFillModuleHandler @Inject constructor(
         val entries: List<PreferenceBackupEntry> = gson.fromJson(payload, type)
         userPreferencesRepository.clearPreferencesByKeys(QUICK_FILL_KEYS)
         if (entries.isNotEmpty()) {
-            userPreferencesRepository.importPreferencesFromBackup(entries, clearExisting = false)
+            userPreferencesRepository.importPreferencesFromBackup(entries)
         }
     }
 

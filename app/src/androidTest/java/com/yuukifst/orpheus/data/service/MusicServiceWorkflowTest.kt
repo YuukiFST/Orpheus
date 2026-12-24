@@ -30,19 +30,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 
-/**
- * Device-level workflow tests that exercise the real [MusicService] through a
- * [MediaController], the same path the in-app UI and external controllers use:
- * library-backed queue edits, playback start/pause, and the custom session
- * commands (shuffle, sleep timers).
- *
- * Songs are seeded into the app's real Room database (the service resolves media
- * ids against it in `onSetMediaItems`) and point at a generated silent WAV file,
- * so the tests run on any device or emulator without needing a media library.
- */
 @RunWith(AndroidJUnit4::class)
 class MusicServiceWorkflowTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var musicDao: MusicDao
@@ -201,10 +190,6 @@ class MusicServiceWorkflowTest {
         assertThat(disableResult.resultCode).isEqualTo(SessionResult.RESULT_SUCCESS)
     }
 
-    // ------------------------------------------------------------------
-    // Helpers
-    // ------------------------------------------------------------------
-
     private suspend fun seedLibrary(mediaFile: File) {
         val artist = ArtistEntity(id = TEST_ARTIST_ID, name = "Workflow Test Artist", trackCount = 3)
         val album = AlbumEntity(
@@ -268,7 +253,6 @@ class MusicServiceWorkflowTest {
         throw AssertionError("Timed out waiting for: $what")
     }
 
-    /** Minimal 16-bit mono PCM WAV of silence — playable by ExoPlayer without any assets. */
     private fun buildSilentWav(durationMs: Int, sampleRate: Int = 8_000): ByteArray {
         val sampleCount = sampleRate * durationMs / 1000
         val dataSize = sampleCount * 2
@@ -277,16 +261,15 @@ class MusicServiceWorkflowTest {
         buffer.putInt(36 + dataSize)
         buffer.put("WAVE".toByteArray())
         buffer.put("fmt ".toByteArray())
-        buffer.putInt(16)               // PCM chunk size
-        buffer.putShort(1)              // audio format: PCM
-        buffer.putShort(1)              // channels: mono
+        buffer.putInt(16)
+        buffer.putShort(1)
+        buffer.putShort(1)
         buffer.putInt(sampleRate)
-        buffer.putInt(sampleRate * 2)   // byte rate
-        buffer.putShort(2)              // block align
-        buffer.putShort(16)             // bits per sample
+        buffer.putInt(sampleRate * 2)
+        buffer.putShort(2)
+        buffer.putShort(16)
         buffer.put("data".toByteArray())
         buffer.putInt(dataSize)
-        // Remaining bytes are already zero — silence.
         return buffer.array()
     }
 

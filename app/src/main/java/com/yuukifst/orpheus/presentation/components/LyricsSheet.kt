@@ -1,5 +1,4 @@
 package com.yuukifst.orpheus.presentation.components
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusTextButton
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
@@ -7,22 +6,15 @@ import com.yuukifst.orpheus.ui.theme.OrpheusOutlinedButton
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 
-import android.widget.Toast
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.model.Lyrics
 import com.yuukifst.orpheus.R
-import androidx.activity.compose.BackHandler
 import com.yuukifst.orpheus.presentation.components.scoped.LyricsPredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import com.yuukifst.orpheus.presentation.components.player.MorphingPlayPauseIcon
 import androidx.compose.ui.zIndex
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.layout.ContentScale
 import com.yuukifst.orpheus.presentation.components.SmartImage
-import com.yuukifst.orpheus.presentation.components.AutoScrollingText
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
@@ -54,19 +46,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ClearAll
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.*
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -78,25 +62,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.core.Animatable
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.input.pointer.consumePositionChange
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import kotlinx.coroutines.delay
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -108,7 +86,6 @@ import androidx.compose.ui.unit.sp
 import com.yuukifst.orpheus.data.model.SyncedLine
 import com.yuukifst.orpheus.data.model.SyncedWord
 import com.yuukifst.orpheus.data.repository.LyricsSearchResult
-import com.yuukifst.orpheus.presentation.screens.TabAnimation
 import com.yuukifst.orpheus.presentation.components.subcomps.FetchLyricsDialog
 import com.yuukifst.orpheus.presentation.components.subcomps.PlayerSeekBar
 import com.yuukifst.orpheus.presentation.viewmodel.LyricsSearchUiState
@@ -136,9 +113,6 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import com.yuukifst.orpheus.presentation.components.subcomps.PlayingEqIcon
 import com.yuukifst.orpheus.utils.MultiLangRomanizer
@@ -187,11 +161,10 @@ internal fun lyricsSheetColors(colorScheme: ColorScheme): LyricsSheetColors {
 private fun preferredContrastColor(
     background: Color,
     preferred: Color,
-    fallback: Color,
-    minContrastRatio: Double = 4.5
+    fallback: Color
 ): Color {
-    if (contrastRatio(preferred, background) >= minContrastRatio) return preferred
-    if (contrastRatio(fallback, background) >= minContrastRatio) return fallback
+    if (contrastRatio(preferred, background) >= 4.5) return preferred
+    if (contrastRatio(fallback, background) >= 4.5) return fallback
 
     val blackContrast = contrastRatio(Color.Black, background)
     val whiteContrast = contrastRatio(Color.White, background)
@@ -251,29 +224,17 @@ fun LyricsSheet(
     isImmersiveTemporarilyDisabled: Boolean,
     onSetImmersiveTemporarilyDisabled: (Boolean) -> Unit,
     onSaveLyricsToFile: (Song, Lyrics, Boolean) -> Unit,
-    // BottomToggleRow Params
     isShuffleEnabled: Boolean,
     repeatMode: Int,
     isFavoriteProvider: () -> Boolean,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-    swipeThreshold: Dp = 100.dp,
-    highlightZoneFraction: Float = 0.08f, // Reduced from 0.22 for less padding
-    highlightOffsetDp: Dp = 32.dp,
-    autoscrollAnimationSpec: AnimationSpec<Float>? = null // null = auto-detect from preference
+    onFavoriteToggle: () -> Unit
 ) {
-    // ─── Enter / Exit animation state ────────────────────────────────────────
-    // Mirrors the player-sheet pattern: a plain Float in state drives graphicsLayer
-    // at draw-phase (no recomposition per frame). 0f = fully visible, 1f = dismissed.
     var backProgress by remember { mutableFloatStateOf(1f) }
 
-    // Draw-phase lambda provider — read only inside graphicsLayer so layout is never
-    // re-triggered during the gesture (same technique as SheetVisualState).
     val backProgressProvider = rememberUpdatedState(backProgress)
 
-    // Enter animation: slide up from +6 % height + fade in.
     LaunchedEffect(Unit) {
         val anim = Animatable(1f)
         anim.animateTo(
@@ -285,9 +246,7 @@ fun LyricsSheet(
         ) { backProgress = value }
     }
 
-    // Predictive-back (Android 13+) or plain back on older devices.
     LyricsPredictiveBackHandler(
-        enabled = true,
         onProgressChanged = { backProgress = it },
         onBack = onBackClick
     )
@@ -310,7 +269,6 @@ fun LyricsSheet(
     val currentSong by remember(stablePlayerState) { derivedStateOf { stablePlayerState.currentSong } }
 
     val hasTranslatedLyrics = remember(lyrics) {
-        // Translated lyrics read same timestamp on the lrc, not possible in plain type lyrics
         lyrics?.synced?.any { !it.translation.isNullOrBlank() } == true
     }
 
@@ -324,25 +282,21 @@ fun LyricsSheet(
 
     val context = LocalContext.current
 
-    // Read lyrics alignment preference internally from DataStore
     val lyricsAlignmentFlow = remember(context) {
         context.dataStore.data.map { it[stringPreferencesKey("lyrics_alignment")] ?: "left" }
     }
     val lyricsAlignment by lyricsAlignmentFlow.collectAsStateWithLifecycle(initialValue = "left")
 
-    // Read lyrics translation preference internally from DataStore
     val showLyricsTranslationFlow = remember(context) {
         context.dataStore.data.map { it[booleanPreferencesKey("show_lyrics_translation")] ?: true }
     }
     val showLyricsTranslation by showLyricsTranslationFlow.collectAsStateWithLifecycle(initialValue = true)
 
-    // Read lyrics romanization preference internally from DataStore
     val showLyricsRomanizationFlow = remember(context) {
         context.dataStore.data.map { it[booleanPreferencesKey("show_lyrics_romanization")] ?: true }
     }
     val showLyricsRomanization by showLyricsRomanizationFlow.collectAsStateWithLifecycle(initialValue = true)
 
-    // Read animated lyrics preference internally from DataStore
     val useAnimatedLyricsFlow = remember(context) {
         context.dataStore.data.map { it[booleanPreferencesKey("use_animated_lyrics")] ?: false }
     }
@@ -358,18 +312,15 @@ fun LyricsSheet(
     }
     val animatedLyricsBlurStrength by animatedLyricsBlurStrengthFlow.collectAsStateWithLifecycle(initialValue = 2.5f)
 
-    // Read keep-screen-on preference from DataStore
     val keepScreenOnFlow = remember(context) {
         context.dataStore.data.map { it[booleanPreferencesKey("keep_screen_on_lyrics")] ?: false }
     }
     var keepScreenOn by remember { mutableStateOf(false) }
-    // Sync DataStore → local state
     LaunchedEffect(Unit) {
         keepScreenOnFlow.collect { keepScreenOn = it }
     }
     val coroutineScope = rememberCoroutineScope()
 
-    // Apply FLAG_KEEP_SCREEN_ON via the window when enabled
     val view = LocalView.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
@@ -407,7 +358,7 @@ fun LyricsSheet(
                 }
             }
         }
-        
+
         if (keepScreenOn) {
             view.keepScreenOn = true
         }
@@ -419,7 +370,7 @@ fun LyricsSheet(
         }
     }
 
-    val resolvedAutoscrollSpec = autoscrollAnimationSpec ?: if (useAnimatedLyrics) {
+    val resolvedAutoscrollSpec: AnimationSpec<Float> = if (useAnimatedLyrics) {
         spring(
             stiffness = Spring.StiffnessMediumLow,
             dampingRatio = Spring.DampingRatioLowBouncy
@@ -432,9 +383,7 @@ fun LyricsSheet(
     }
 
     var showFetchLyricsDialog by remember { mutableStateOf(false) }
-    // Flag to prevent dialog from showing briefly after reset
     var wasResetTriggered by remember { mutableStateOf(false) }
-    // Save lyrics dialog state
     var showSaveLyricsDialog by remember { mutableStateOf(false) }
     var showSyncControls by remember { mutableStateOf(false) }
     var previewSeekPositionMs by remember(currentSong?.id) { mutableStateOf<Long?>(null) }
@@ -453,25 +402,19 @@ fun LyricsSheet(
         !lyrics?.synced.isNullOrEmpty()
     }
 
-    // Immersive Mode State
     var immersiveMode by remember { mutableStateOf(false) }
     var lastInteractionTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showMoreSheet by remember { mutableStateOf(false) }
     val moreSheetState = rememberModalSheetState(
-        skipPartiallyExpanded = true
     )
 
-    // Swipe Gesture State
     val hapticFeedback = LocalHapticFeedback.current
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var isSwipeActive by remember { mutableStateOf(false) }
     var hasTriggeredAction by remember { mutableStateOf(false) }
-    val swipeThresholdPx = with(LocalDensity.current) { swipeThreshold.toPx() }
-    val overlayTranslation = remember { Animatable(0f) }
+    val swipeThresholdPx = with(LocalDensity.current) { 100.dp.toPx() }
     val swipeProgress = remember { Animatable(0f) }
 
-    // Reset keep-screen-on when the physical screen goes off (power button / OEM sleep gesture).
-    // ACTION_SCREEN_OFF is a guaranteed platform broadcast; no OEM can suppress it.
     DisposableEffect(Unit) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: android.content.Context, intent: Intent) {
@@ -489,7 +432,6 @@ fun LyricsSheet(
         onDispose { context.unregisterReceiver(receiver) }
     }
 
-    // Auto-hide controls logic
     LaunchedEffect(immersiveLyricsEnabled, lastInteractionTime, showSyncedLyrics, isImmersiveTemporarilyDisabled) {
         if (immersiveLyricsEnabled && showSyncedLyrics == true && !isImmersiveTemporarilyDisabled) {
             delay(immersiveLyricsTimeout)
@@ -499,13 +441,12 @@ fun LyricsSheet(
         }
     }
 
-    // Font Scaling
     val fontScale by animateFloatAsState(
         targetValue = if (immersiveMode) 1.4f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "fontScale"
     )
-    
+
     val scaledTextStyle = lyricsTextStyle.copy(
         fontSize = lyricsTextStyle.fontSize * fontScale,
         lineHeight = lyricsTextStyle.lineHeight * fontScale
@@ -518,13 +459,12 @@ fun LyricsSheet(
 
     LaunchedEffect(currentSong, lyrics, isLoadingLyrics) {
         if (currentSong != null && lyrics == null && !isLoadingLyrics) {
-            // Only show dialog if reset was not just triggered
             if (!wasResetTriggered) {
                 showFetchLyricsDialog = true
             }
         } else if (lyrics != null || isLoadingLyrics) {
             showFetchLyricsDialog = false
-            wasResetTriggered = false // Reset the flag when lyrics are loaded
+            wasResetTriggered = false
         }
     }
 
@@ -552,11 +492,10 @@ fun LyricsSheet(
         }
     }
 
-    // Save Lyrics Dialog
     if (showSaveLyricsDialog && lyrics != null && currentSong != null) {
         val hasSynced = !lyrics?.synced.isNullOrEmpty()
         val hasPlain = !lyrics?.plain.isNullOrEmpty()
-        
+
         AlertDialog(
             onDismissRequest = { showSaveLyricsDialog = false },
             title = { Text(stringResource(R.string.save_lyrics_dialog_title)) },
@@ -606,18 +545,9 @@ fun LyricsSheet(
         )
     }
 
-    
-
     Scaffold(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            // ─── Enter / Predictive-back exit transformation ──────────────────
-            // Read backProgressProvider inside graphicsLayer (draw-phase) — no layout
-            // pass is triggered per gesture frame, same pattern as SheetVisualState.
-            // 0f = fully visible, 1f = fully dismissed.
-            // Effect: scale down to 92 % + slide down 8 % of height + fade to 72 % alpha.
-            // Matches Android predictive back spec for full-screen destinations and
-            // mirrors the scale+alpha treatment used across the rest of the app.
             .graphicsLayer {
                 val p = backProgressProvider.value
                 val scale = lerp(1f, 0.92f, p)
@@ -639,8 +569,8 @@ fun LyricsSheet(
                     },
                     onDragEnd = {
                         isSwipeActive = false
-                        val committed = abs(dragOffset) > swipeThresholdPx && !hasTriggeredAction 
-                        
+                        val committed = abs(dragOffset) > swipeThresholdPx && !hasTriggeredAction
+
                         if (committed) {
                             if (dragOffset > 0) onPrev() else onNext()
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -661,11 +591,11 @@ fun LyricsSheet(
                     onDrag = { change, dragAmount ->
                         change.consume()
                         resetImmersiveTimer()
-                        
+
                         if (!hasTriggeredAction) {
                             dragOffset += dragAmount.x
                             val progress = (abs(dragOffset) / swipeThresholdPx).coerceIn(0f, 1f)
-                            
+
                             coroutineScope.launch {
                                 swipeProgress.snapTo(progress)
                             }
@@ -675,7 +605,6 @@ fun LyricsSheet(
             },
         containerColor = containerColor,
         contentColor = contentColor,
-        // Removed TopBar and FAB
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -700,14 +629,12 @@ fun LyricsSheet(
             )
             val staticListState = rememberLazyListState()
 
-            // Lyrics Content (Weight 1)
             Box(
                 modifier = Modifier
                     .align(Alignment.Start)
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                // Track Info Header (Fixed at top)
                 AnimatedContent(
                     targetState = currentSong,
                     transitionSpec = {
@@ -733,8 +660,7 @@ fun LyricsSheet(
                                 shape = TerminalCornerShape
                             )
                             .wrapContentWidth()
-                            .animateContentSize(), // Animate width changes
-                        backgroundColor = backgroundColor, // Distinct solid background
+                            .animateContentSize(),
                         contentColor = onBackgroundColor,
                         isPlaying = isPlaying
                     )
@@ -786,7 +712,7 @@ fun LyricsSheet(
                                 positionOverrideMs = previewSeekPositionMs,
                                 accentColor = lyricHighlightColor,
                                 textStyle = scaledTextStyle,
-                                onLineClick = { syncedLine -> 
+                                onLineClick = { syncedLine ->
                                     onSeekTo(
                                         resolveSeekPositionMs(
                                             lineTimeMs = syncedLine.time.toLong(),
@@ -795,8 +721,6 @@ fun LyricsSheet(
                                     )
                                     resetImmersiveTimer()
                                 },
-                                highlightZoneFraction = highlightZoneFraction,
-                                highlightOffsetDp = highlightOffsetDp,
                                 autoscrollAnimationSpec = resolvedAutoscrollSpec,
                                 useAnimatedLyrics = useAnimatedLyrics,
                                 animatedLyricsBlurEnabled = animatedLyricsBlurEnabled,
@@ -854,8 +778,7 @@ fun LyricsSheet(
                         }
                     }
                 }
-                
-                // Top Gradient for fade
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -868,7 +791,6 @@ fun LyricsSheet(
                         )
                 )
 
-                // Bottom Gradient for fade
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -882,7 +804,6 @@ fun LyricsSheet(
                 )
             }
 
-            // Controls Section (Auto-hide in immersive mode)
             AnimatedVisibility(
                 visible = !immersiveMode,
                 enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
@@ -897,7 +818,6 @@ fun LyricsSheet(
                             awaitPointerEventScope {
                                 while (true) {
                                     val event = awaitPointerEvent()
-                                    // Reset timer on any touch down or move in this area
                                     if (event.changes.any { it.pressed }) {
                                          resetImmersiveTimer()
                                     }
@@ -923,7 +843,6 @@ fun LyricsSheet(
                     )
                 }
 
-                // Playback Controls Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -931,13 +850,6 @@ fun LyricsSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Play/Pause OrpheusButton (Smaller)
-                    val playPauseCornerRadius by animateDpAsState(
-                        targetValue = if (isPlaying) 18.dp else 50.dp,
-                        animationSpec = spring(stiffness = Spring.StiffnessLow),
-                        label = "playPauseShape"
-                    )
-
                     Box(
                         modifier = Modifier
                             .size(78.dp)
@@ -956,14 +868,12 @@ fun LyricsSheet(
                         )
                     }
 
-                    // Progress Bar
                     LyricsPlaybackSeekBar(
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp),
                         playbackPositionFlow = playbackPositionFlow,
                         backgroundColor = backgroundColor,
-                        onBackgroundColor = onBackgroundColor,
                         accentColor = accentColor,
                         totalDuration = stablePlayerState.totalDuration,
                         onSeekTo = onSeekTo,
@@ -971,10 +881,9 @@ fun LyricsSheet(
                         isPlaying = isPlaying
                     )
                 }
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Floating Toolbar
                 LyricsFloatingToolbar(
                     modifier = Modifier.padding(horizontal = 0.dp),
                     showSyncedLyrics = showSyncedLyrics,
@@ -988,7 +897,6 @@ fun LyricsSheet(
                     onBackgroundColor = onBackgroundColor,
                     accentColor = accentColor,
                     onAccentColor = onAccentColor,
-                    // Pass progress so the back button animates with the gesture (draw-phase).
                     backProgressProvider = { backProgressProvider.value },
                 )
              }
@@ -1078,7 +986,6 @@ fun LyricsSheet(
             }
         }
 
-       // Show Controls OrpheusButton (Overlay)
        AnimatedVisibility(
             visible = immersiveMode,
             enter = fadeIn() + slideInVertically { it / 2 },
@@ -1101,17 +1008,16 @@ fun LyricsSheet(
                 )
             }
         }
-       
-       // Swipe Feedback Overlay
+
        if (isSwipeActive || swipeProgress.value > 0f) {
            val isNext = dragOffset < 0
            val overlayAlignment = if (isNext) Alignment.CenterEnd else Alignment.CenterStart
            val icon = if (isNext) Icons.Rounded.SkipNext else Icons.Rounded.SkipPrevious
-           
+
            Box(
                modifier = Modifier
                    .align(overlayAlignment)
-                   .size(100.dp) // Base size
+                   .size(100.dp)
                    .padding(
                        start = if(isNext) 0.dp else 6.dp,
                        end = if(isNext) 6.dp else 0.dp
@@ -1125,7 +1031,7 @@ fun LyricsSheet(
                         scaleY = 0.8f + (swipeProgress.value * 0.2f)
                    }
                    .background(
-                        color = accentColor, // No alpha modulation
+                        color = accentColor,
                         shape = TerminalCornerShape
                    ),
                contentAlignment = Alignment.Center
@@ -1138,7 +1044,6 @@ fun LyricsSheet(
                )
            }
        }
-
       }
     }
 }
@@ -1147,7 +1052,6 @@ fun LyricsSheet(
 private fun LyricsPlaybackSeekBar(
     playbackPositionFlow: StateFlow<Long>,
     backgroundColor: Color,
-    onBackgroundColor: Color,
     accentColor: Color,
     totalDuration: Long,
     onSeekTo: (Long) -> Unit,
@@ -1159,7 +1063,6 @@ private fun LyricsPlaybackSeekBar(
 
     PlayerSeekBar(
         backgroundColor = backgroundColor,
-        onBackgroundColor = onBackgroundColor,
         primaryColor = accentColor,
         currentPosition = playbackPosition,
         totalDuration = totalDuration,
@@ -1181,8 +1084,6 @@ fun SyncedLyricsList(
     accentColor: Color,
     textStyle: TextStyle,
     onLineClick: (SyncedLine) -> Unit,
-    highlightZoneFraction: Float,
-    highlightOffsetDp: Dp,
     autoscrollAnimationSpec: AnimationSpec<Float>,
     useAnimatedLyrics: Boolean = false,
     animatedLyricsBlurEnabled: Boolean = true,
@@ -1210,10 +1111,10 @@ fun SyncedLyricsList(
     var lastAutoScrolledLineIndex by remember(lines) { mutableIntStateOf(-1) }
 
     BoxWithConstraints(modifier = modifier) {
-        val metrics = remember(maxHeight, highlightZoneFraction, highlightOffsetDp) {
-            calculateHighlightMetrics(maxHeight, highlightZoneFraction, highlightOffsetDp)
+        val metrics = remember(maxHeight, 0.08f, 32.dp) {
+            calculateHighlightMetrics(maxHeight)
         }
-        val highlightOffsetPx = remember(highlightOffsetDp, density) { with(density) { highlightOffsetDp.toPx() } }
+        val highlightOffsetPx = remember(32.dp, density) { with(density) { 32.dp.toPx() } }
 
         val snapperLayoutInfo = rememberLazyListSnapperLayoutInfo(
             lazyListState = listState,
@@ -1272,12 +1173,11 @@ fun SyncedLyricsList(
                 return@LaunchedEffect
             }
 
-            // Music Style Dynamic Velocity
             val dynamicAnimationSpec = if (useAnimatedLyrics) {
                 val currentLineTime = lines.getOrNull(currentLineIndex)?.time ?: 0
                 val nextLineTime = lines.getOrNull(currentLineIndex + 1)?.time ?: (currentLineTime + 1000)
-                val timeDiff = (nextLineTime - currentLineTime).coerceIn(250, 2000) // Bound the duration
-                
+                val timeDiff = (nextLineTime - currentLineTime).coerceIn(250, 2000)
+
                 tween<Float>(
                     durationMillis = timeDiff,
                     easing = FastOutSlowInEasing
@@ -1308,20 +1208,19 @@ fun SyncedLyricsList(
                 ) { index, line ->
                     val nextTime = lines.getOrNull(index + 1)?.time ?: Int.MAX_VALUE
                     val distanceFromCurrent = if (currentLineIndex != -1) abs(currentLineIndex - index) else 100
-                    
+
                     val parallaxModifier = if (useAnimatedLyrics) {
                         Modifier.graphicsLayer {
-                            // Calculate translation dynamically inside graphicsLayer to avoid recomposing the row during scroll
                             val currentLayoutInfo = listState.layoutInfo
                             val lineItemInfo = currentLayoutInfo.visibleItemsInfo.find { it.index == index }
                             val itemCenter = lineItemInfo?.let { it.offset + (it.size / 2f) }
                             val viewportCenter = currentLayoutInfo.viewportEndOffset / 2f
-                            
+
                             val distanceFromCenter = itemCenter?.let { it - viewportCenter } ?: 0f
-                            
-                            val maxTranslation = 40f 
+
+                            val maxTranslation = 40f
                             val distanceRatio = (distanceFromCenter / viewportCenter).coerceIn(-1f, 1f)
-                            translationY = distanceRatio * distanceRatio * distanceRatio * maxTranslation 
+                            translationY = distanceRatio * distanceRatio * distanceRatio * maxTranslation
                         }
                     } else Modifier
 
@@ -1359,7 +1258,6 @@ fun SyncedLyricsList(
                 }
                 footer()
             }
-
         }
     }
 }
@@ -1403,7 +1301,6 @@ fun LyricLineRow(
         label = "lineColor"
     )
 
-    // Animated mode: fisheye scaling + alpha based on distance from current line
     val targetScale = if (useAnimatedLyrics) when (distanceFromCurrent) {
         0 -> if (immersiveMode) 1.02f else 1.1f; 1 -> 0.95f; else -> 0.85f
     } else 1f
@@ -1424,7 +1321,6 @@ fun LyricLineRow(
     )
     val verticalPadding by animateDpAsState(
         targetValue = targetPadding,
-        // No bounce: an overshooting padding shoves the neighbouring lines.
         animationSpec = if (useAnimatedLyrics) spring(
             stiffness = Spring.StiffnessVeryLow,
             dampingRatio = Spring.DampingRatioNoBouncy
@@ -1440,7 +1336,6 @@ fun LyricLineRow(
         label = "lineAlpha"
     )
 
-    // Blur Effect
     val targetBlur = if (useAnimatedLyrics && animatedLyricsBlurEnabled && distanceFromCurrent > 0) {
         (distanceFromCurrent * animatedLyricsBlurStrength).coerceAtMost(10f).dp
     } else 0.dp
@@ -1455,7 +1350,6 @@ fun LyricLineRow(
         label = "lineBlur"
     )
 
-    // Animated mode: apply graphicsLayer for scale/alpha transforms
     val baseModifier = if (useAnimatedLyrics && !immersiveMode) {
         when (lyricsAlignment) {
             "center" -> modifier.padding(horizontal = 36.dp)
@@ -1483,7 +1377,6 @@ fun LyricLineRow(
             .then(if (blurRadius > 0.dp) Modifier.blur(blurRadius) else Modifier)
     } else baseModifier
 
-    // Roman or Translate Logic
     val translationText = line.translation
     val romanizationText = line.romanization
 
@@ -1525,7 +1418,6 @@ fun LyricLineRow(
             horizontalAlignment = horizontalAlignment
         ) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = boxAlignment) {
-                // Invisible bold text to reserve layout space and prevent reflow
                 Text(
                     text = sanitizedLine,
                     style = style,
@@ -1638,8 +1530,7 @@ fun LyricWordSpan(
     useAnimatedLyrics: Boolean = false,
     style: TextStyle,
     highlightedColor: Color,
-    unhighlightedColor: Color,
-    modifier: Modifier = Modifier
+    unhighlightedColor: Color
 ) {
     val wordAnimSpec = if (useAnimatedLyrics) spring<Float>(
         stiffness = Spring.StiffnessVeryLow,
@@ -1652,16 +1543,12 @@ fun LyricWordSpan(
         label = "wordColor"
     )
 
-    // Scale: pop up to 1.10 on highlight, settle back to 1f. Only active when
-    // animated lyrics is on — layout is untouched because it's applied in graphicsLayer.
     val scale by animateFloatAsState(
         targetValue = if (useAnimatedLyrics && isHighlighted) 1.10f else 1f,
         animationSpec = wordAnimSpec,
         label = "wordScale"
     )
 
-    // Alpha: unhighlighted words dim slightly so the active word pops without
-    // needing a hard color contrast. Only active when animated lyrics is on.
     val alpha by animateFloatAsState(
         targetValue = if (useAnimatedLyrics && !isHighlighted) 0.55f else 1f,
         animationSpec = wordAnimSpec,
@@ -1669,10 +1556,9 @@ fun LyricWordSpan(
     )
 
     Box(
-        modifier = modifier,
+        modifier = Modifier,
         contentAlignment = Alignment.Center
     ) {
-        // Invisible bold text to reserve layout space and prevent reflow
         Text(
             text = word.word,
             style = style,
@@ -1684,7 +1570,6 @@ fun LyricWordSpan(
             style = style,
             color = color,
             fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Normal,
-            // Scale and alpha applied at draw phase — zero layout impact per frame.
             modifier = Modifier.graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -1714,8 +1599,8 @@ fun PlainLyricsLine(
         if (sanitizedLines.size > 1) {
             val firstExtra = sanitizedLines[1]
             val rest = if (sanitizedLines.size > 2) sanitizedLines.drop(2).joinToString("\n") { sanitizeLyricLineText(it) } else ""
-            
-            val isLatin = firstExtra.any { it.code in 32..126 } 
+
+            val isLatin = firstExtra.any { it.code in 32..126 }
             val isFirstRomanization = isRomanizedScript && isLatin
 
             if (isFirstRomanization) rest else sanitizedLines.drop(1).joinToString("\n") { sanitizeLyricLineText(it) }
@@ -1725,9 +1610,9 @@ fun PlainLyricsLine(
     val romanizationText = remember(sanitizedLines, primaryText, isRomanizedScript) {
          if (sanitizedLines.size > 1) {
             val firstExtra = sanitizedLines[1]
-            val isLatin = firstExtra.any { it.code in 32..126 } 
+            val isLatin = firstExtra.any { it.code in 32..126 }
             val isFirstRomanization = isRomanizedScript && isLatin
-            
+
             if (isFirstRomanization) sanitizeLyricLineText(firstExtra) else ""
         } else ""
     }
@@ -1830,16 +1715,6 @@ internal fun clusterSyncedWords(words: List<SyncedWord>): List<SyncedWordCluster
     return clusters
 }
 
-internal fun normalizeWordEndTime(
-    currentWordTimeMs: Long,
-    nextWordTimeMs: Long,
-    lineEndTimeMs: Long
-): Long {
-    val minEnd = currentWordTimeMs + 1L
-    val boundedLineEnd = lineEndTimeMs.coerceAtLeast(minEnd)
-    return nextWordTimeMs.coerceIn(minEnd, boundedLineEnd)
-}
-
 internal fun resolveLineEndTimeMs(line: SyncedLine, nextLineStartMs: Int): Long {
     val baseEnd = nextLineStartMs.toLong()
     val lastWordStart = line.words?.maxOfOrNull { it.time.toLong() } ?: line.time.toLong()
@@ -1864,18 +1739,15 @@ internal fun resolveSeekPositionMs(
 internal data class HighlightZoneMetrics(
     val topPadding: Dp,
     val bottomPadding: Dp,
-    val zoneHeight: Dp,
-    val centerFromTop: Dp
+    val zoneHeight: Dp
 )
 
 internal fun calculateHighlightMetrics(
-    containerHeight: Dp,
-    highlightZoneFraction: Float,
-    highlightOffset: Dp
+    containerHeight: Dp
 ): HighlightZoneMetrics {
     val container = containerHeight.value
-    val zoneHeight = (containerHeight * highlightZoneFraction).value.coerceAtLeast(0f)
-    val offset = highlightOffset.value
+    val zoneHeight = (containerHeight * 0.08f).value.coerceAtLeast(0f)
+    val offset = 32.dp.value
     val minCenter = zoneHeight / 2f
     val maxCenter = (container - zoneHeight / 2f).coerceAtLeast(minCenter)
     val unclampedCenter = container / 2f - offset
@@ -1886,8 +1758,7 @@ internal fun calculateHighlightMetrics(
     return HighlightZoneMetrics(
         topPadding = topPadding.dp,
         bottomPadding = bottomPadding.dp,
-        zoneHeight = zoneHeight.dp,
-        centerFromTop = center.dp
+        zoneHeight = zoneHeight.dp
     )
 }
 
@@ -1958,35 +1829,15 @@ internal fun resolveCurrentLineIndex(
 private fun LyricsTrackInfo(
     song: Song?,
     modifier: Modifier = Modifier,
-    backgroundColor: Color,
     contentColor: Color,
     isPlaying: Boolean
 ) {
     if (song == null) return
 
-    val albumShape = TerminalCornerShape
-
-    // Helper state to stop rotation when paused, but we want it to pause in place?
-    // Using infiniteTransition.animateFloat will reset on recomposition if spec changes or stops.
-    // For a realistic vinyl pause, we need a manual Animatable that loops.
-    // But for simplicity requested: "Animate the cover art to rotate... when music is playing".
-    // If we just use conditional Modifier.graphicsLayer rotation, it might jump.
-    // Let's use a simpler approach: if isPlaying, rotate.
-    
-    // Better approach for pausing rotation in place is non-trivial without a dedicated running time state.
-    // Given the constraints, I will use a simple AnimatedVisibility or just let it reset, OR
-    // use a monotonic clock if possible.
-    // Let's stick to infinite transition for running, and maybe 0f for static?
-    // Actually, user said "simulate a vinyl record". This implies continuous storage of rotation?
-    // I'll try to implement continuous rotation.
-    
     val currentRotation = remember { Animatable(0f) }
-    
+
     LaunchedEffect(isPlaying) {
         if (isPlaying) {
-            // Spin forever. 8s per revolution halves the effective per-second animation work
-            // vs the original 4s cadence — visually still clearly a rotating "vinyl", but
-            // drives fewer Compose invalidations during long listening sessions.
             while (true) {
                 currentRotation.animateTo(
                     targetValue = currentRotation.value + 360f,
@@ -2005,7 +1856,7 @@ private fun LyricsTrackInfo(
     ) {
         SmartImage(
             model = song.albumArtUriString ?: R.drawable.rounded_album_24,
-            shape = albumShape,
+            shape = TerminalCornerShape,
             contentDescription = stringResource(R.string.cd_cover_art),
             modifier = Modifier
                 .size(66.dp)
@@ -2013,13 +1864,13 @@ private fun LyricsTrackInfo(
                 .graphicsLayer {
                     rotationZ = currentRotation.value % 360f
                 }
-                .clip(albumShape),
+                .clip(TerminalCornerShape),
             contentScale = ContentScale.Crop
         )
 
         Column(
             modifier = Modifier
-                .weight(1f, fill = false) // Allow shrinking if content is small
+                .weight(1f, fill = false)
                 .padding(vertical = 6.dp)
                 .padding(end = 6.dp),
             verticalArrangement = Arrangement.Center
@@ -2029,7 +1880,6 @@ private fun LyricsTrackInfo(
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold,
                     color = contentColor,
-                    //textGeometricTransform = TextGeometricTransform(scaleX = (0.9f)),
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -2038,7 +1888,6 @@ private fun LyricsTrackInfo(
                 text = song.displayArtist,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     color = contentColor.copy(alpha = 0.7f),
-                    //textGeometricTransform = TextGeometricTransform(scaleX = (0.9f)),
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

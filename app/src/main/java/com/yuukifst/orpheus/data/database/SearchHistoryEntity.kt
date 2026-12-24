@@ -26,11 +26,3 @@ fun SearchHistoryEntity.toSearchHistoryItem(): SearchHistoryItem {
         timestamp = this.timestamp
     )
 }
-
-fun SearchHistoryItem.toEntity(): SearchHistoryEntity {
-    return SearchHistoryEntity(
-        id = this.id ?: 0, // Room will auto-generate if id is 0 and not set
-        query = this.query,
-        timestamp = this.timestamp
-    )
-}

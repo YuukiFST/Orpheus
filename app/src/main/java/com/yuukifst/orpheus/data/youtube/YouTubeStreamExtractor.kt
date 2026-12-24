@@ -20,9 +20,7 @@ import javax.inject.Singleton
 data class YouTubeStreamResult(
     val streamUrl: String,
     val mimeType: String?,
-    /** Stable per-format id (YouTube itag); keys the on-disk audio cache across URL refreshes. */
     val formatId: String = "",
-    /** Size of the stream in bytes, when the extractor reports it. */
     val contentLength: Long? = null,
 )
 
@@ -32,8 +30,6 @@ class YouTubeStreamExtractor @Inject constructor(
     private val youTubeDownloader: YouTubeDownloaderImpl,
     private val userPreferencesRepository: UserPreferencesRepository?,
 ) {
-
-    /** Playback and download selections, keyed by [streamCacheKey] and [downloadCacheKey]. */
     private val streamCache = LruCache<String, CachedStreamResult>(128)
     private val extractScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inFlightExtracts = YouTubeInFlightShare<String, YouTubeStreamResult>()
@@ -55,7 +51,6 @@ class YouTubeStreamExtractor @Inject constructor(
     ): YouTubeStreamResult = extractAndCache(videoId, quality).playback
         ?: throw IllegalStateException("No audio stream available for $videoId")
 
-    /** One player request; caches both selections so play-then-download (or the reverse) makes no second one. */
     private fun extractAndCache(videoId: String, quality: YouTubeAudioQuality): ExtractedStreams {
         youTubeInitializer.ensureInitialized()
         val info = youTubeDownloader.runAsStream {
@@ -74,7 +69,6 @@ class YouTubeStreamExtractor @Inject constructor(
     suspend fun extractBestAudioWithRetry(videoId: String): YouTubeStreamResult =
         retryOnce { extractBestAudio(videoId) }
 
-    /** Stream for saving to disk: M4A when offered, so it is taggable and usable as a ringtone. */
     suspend fun extractDownloadAudioWithRetry(videoId: String): YouTubeStreamResult =
         retryOnce { extractDownloadAudio(videoId) }
 
@@ -102,11 +96,6 @@ class YouTubeStreamExtractor @Inject constructor(
         }
     }
 
-    /**
-     * Warms [streamCache] for a track the user is likely to tap. Never throws:
-     * a prefetch failure must be indistinguishable from not having prefetched.
-     * Returns true when the cache now holds a valid entry for [videoId].
-     */
     suspend fun prefetchBestAudio(videoId: String): Boolean {
         if (videoId.isBlank()) return false
         if (isCached(videoId)) return true
@@ -118,7 +107,6 @@ class YouTubeStreamExtractor @Inject constructor(
             .isSuccess
     }
 
-    /** Drops cached URLs for [videoId] so the next extract fetches fresh ones (e.g. after HTTP 403). */
     fun invalidate(videoId: String) {
         YouTubeAudioQuality.entries.forEach { quality ->
             streamCache.remove(streamCacheKey(videoId, quality))
@@ -131,17 +119,6 @@ class YouTubeStreamExtractor @Inject constructor(
         return YouTubeAudioQuality.entries.any { quality ->
             streamCache.get(streamCacheKey(videoId, quality))?.isValid(now) == true
         }
-    }
-
-    internal fun clearStreamCacheForTests() {
-        streamCache.evictAll()
-    }
-
-    internal fun seedStreamCacheForTests(videoId: String, result: YouTubeStreamResult) {
-        streamCache.put(
-            streamCacheKey(videoId, YouTubeAudioQuality.HIGH),
-            CachedStreamResult(result, System.currentTimeMillis()),
-        )
     }
 
     private suspend fun currentQuality(): YouTubeAudioQuality {
@@ -162,15 +139,6 @@ class YouTubeStreamExtractor @Inject constructor(
     }
 
     internal companion object {
-        fun createForTests(): YouTubeStreamExtractor {
-            val downloader = YouTubeDownloaderImpl.createStandalone()
-            return YouTubeStreamExtractor(
-                youTubeInitializer = YouTubeInitializer(downloader),
-                youTubeDownloader = downloader,
-                userPreferencesRepository = null,
-            )
-        }
-
         private const val STREAM_CACHE_TTL_MS = 2 * 60 * 60 * 1000L
     }
 }
@@ -223,17 +191,11 @@ internal fun selectYouTubeDownloadStream(
     streams: List<AudioStream>,
     quality: YouTubeAudioQuality,
 ): AudioStream? {
-    // Language first: an original-language WebM beats a dubbed M4A.
     val original = originalAudioTrackStreams(streams)
     val m4a = original.filter { it.format == MediaFormat.M4A }
     return selectYouTubeAudioStream(m4a.ifEmpty { original }, quality)
 }
 
-/**
- * Videos with YouTube's multi-language audio (incl. AI auto-dubbing) expose one stream set per
- * track; picking by bitrate alone could land on a dubbed track. Keep the ORIGINAL track; when no
- * stream is tagged ORIGINAL, drop only the tracks known to be non-original.
- */
 internal fun originalAudioTrackStreams(streams: List<AudioStream>): List<AudioStream> {
     val original = streams.filter { it.audioTrackType == AudioTrackType.ORIGINAL }
     if (original.isNotEmpty()) return original

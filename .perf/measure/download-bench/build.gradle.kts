@@ -6,7 +6,6 @@ plugins {
 kotlin {
     jvmToolchain(17)
     sourceSets.main {
-        // The bench compiles the app's own transfer engine, not a copy of it.
         kotlin.srcDir("../../../app/src/main/java/com/yuukifst/orpheus/data/youtube/download")
     }
 }

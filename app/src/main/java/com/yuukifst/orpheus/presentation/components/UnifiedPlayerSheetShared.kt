@@ -2,7 +2,6 @@
 package com.yuukifst.orpheus.presentation.components
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -11,26 +10,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularWavyProgressIndicator
 import com.yuukifst.orpheus.presentation.components.player.MorphingPlayPauseIcon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.getValue
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -42,7 +34,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.data.model.Song
@@ -57,16 +48,9 @@ const val ANIMATION_DURATION_MS = OrpheusMotion.DurationFast
 val MiniPlayerBottomSpacer = OrpheusSpacing.xs
 
 @Composable
-fun getNavigationBarHeight(): Dp {
-    val insets = WindowInsets.safeDrawing.asPaddingValues()
-    return sanitizeNavigationBarBottomInset(insets.calculateBottomPadding())
-}
-
-@Composable
 internal fun MiniPlayerContentInternal(
     song: Song,
     isPlaying: Boolean,
-    isOutputConnecting: Boolean,
     isPreparingPlayback: Boolean,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
@@ -75,7 +59,6 @@ internal fun MiniPlayerContentInternal(
     canScroll: Boolean = true
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    val controlsEnabled = !isOutputConnecting
 
     val previousInteraction = remember { MutableInteractionSource() }
     val playPauseInteraction = remember { MutableInteractionSource() }
@@ -101,12 +84,7 @@ internal fun MiniPlayerContentInternal(
                 allowHardware = true,
                 modifier = Modifier.size(44.dp)
             )
-            if (isOutputConnecting) {
-                LoadingIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = LocalMaterialTheme.current.onPrimaryContainer
-                )
-            } else if (isPreparingPlayback) {
+            if (isPreparingPlayback) {
                 CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
             }
         }
@@ -124,7 +102,7 @@ internal fun MiniPlayerContentInternal(
             )
 
             AutoScrollingText(
-                text = if (isOutputConnecting) "Connecting to device…" else song.title,
+                text = song.title,
                 style = titleStyle,
                 gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
                 canScroll = canScroll
@@ -146,7 +124,7 @@ internal fun MiniPlayerContentInternal(
                 .clickable(
                     interactionSource = previousInteraction,
                     indication = miniPlayerIndication,
-                    enabled = controlsEnabled
+                    enabled = true
                 ) {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onPrevious()
@@ -163,11 +141,6 @@ internal fun MiniPlayerContentInternal(
 
         Spacer(modifier = Modifier.width(OrpheusSpacing.xs))
 
-        val playPauseCorner by animateDpAsState(
-            targetValue = if (isPlaying) 10.dp else 18.dp,
-            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-            label = "MiniPlayerPlayPauseCorner"
-        )
         Box(
             modifier = Modifier
                 .size(36.dp)
@@ -176,7 +149,7 @@ internal fun MiniPlayerContentInternal(
                 .clickable(
                     interactionSource = playPauseInteraction,
                     indication = miniPlayerIndication,
-                    enabled = controlsEnabled
+                    enabled = true
                 ) {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onPlayPause()
@@ -200,7 +173,7 @@ internal fun MiniPlayerContentInternal(
                 .clickable(
                     interactionSource = nextInteraction,
                     indication = miniPlayerIndication,
-                    enabled = controlsEnabled
+                    enabled = true
                 ) { onNext() },
             contentAlignment = Alignment.Center
         ) {

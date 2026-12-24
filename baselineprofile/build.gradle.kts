@@ -20,13 +20,9 @@ android {
     }
 
     targetProjectPath = ":app"
-
 }
 
 baselineProfile {
-    // warnings {
-    //     maxAgpVersion = false
-    // }
     useConnectedDevices = true
 }
 

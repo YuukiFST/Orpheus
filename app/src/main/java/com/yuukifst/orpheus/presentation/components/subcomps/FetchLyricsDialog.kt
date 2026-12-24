@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -44,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,10 +56,6 @@ import com.yuukifst.orpheus.data.repository.LyricsSearchResult
 import com.yuukifst.orpheus.presentation.viewmodel.LyricsSearchUiState
 import com.yuukifst.orpheus.utils.ProviderText
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import androidx.compose.ui.tooling.preview.Preview
-import com.yuukifst.orpheus.ui.theme.AppThemeScheme
-import com.yuukifst.orpheus.ui.theme.OrpheusTheme
 
 @Composable
 fun FetchLyricsDialog(
@@ -85,7 +79,7 @@ fun FetchLyricsDialog(
             modifier = Modifier
                 .padding(24.dp)
                 .fillMaxWidth(),
-            shape = TerminalCornerShape, // Heavily rounded shape (Expressive)
+            shape = TerminalCornerShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp
         ) {
@@ -111,12 +105,11 @@ fun FetchLyricsDialog(
                         PickResultContent(
                             results = uiState.results,
                             onPickResult = onPickResult,
-                            onCancel = onDismiss // Use a cancel button instead of an X
+                            onCancel = onDismiss
                         )
                     }
                     is LyricsSearchUiState.NotFound -> {
                         NotFoundContent(
-                            message = uiState.message,
                             initialTitle = currentSong?.title.orEmpty(),
                             initialArtist = currentSong?.displayArtist,
                             onManualSearch = { title, artist ->
@@ -138,10 +131,6 @@ fun FetchLyricsDialog(
     }
 }
 
-// --------------------------------------------------------------------------
-// State sub-components (Internal)
-// --------------------------------------------------------------------------
-
 @Composable
 private fun IdleContent(
     currentSong: Song?,
@@ -151,11 +140,10 @@ private fun IdleContent(
     onImport: () -> Unit,
     onCancel: () -> Unit
 ) {
-    // Large decorative icon
     Box(
         modifier = Modifier
             .size(72.dp)
-            .clip(TerminalCornerShape) // Pleasant "Squircle" shape
+            .clip(TerminalCornerShape)
             .background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center
     ) {
@@ -169,7 +157,6 @@ private fun IdleContent(
 
     Spacer(modifier = Modifier.height(20.dp))
 
-    // Title and song
     if (currentSong != null) {
         Text(
             text = currentSong.title,
@@ -243,7 +230,6 @@ private fun IdleContent(
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    // Action buttons (vertical for a better touch target)
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
@@ -272,7 +258,6 @@ private fun IdleContent(
             Text(stringResource(R.string.import_file))
         }
 
-        // Cancel button (replaces the X)
         OrpheusTextButton(
             onClick = onCancel,
             modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -316,9 +301,8 @@ private fun PickResultContent(
 
     Spacer(modifier = Modifier.height(24.dp))
 
-    // Optimized scrollable list
     LazyColumn(
-        modifier = Modifier.heightIn(max = 350.dp), // Dynamic max height
+        modifier = Modifier.heightIn(max = 350.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = 8.dp)
     ) {
@@ -338,7 +322,6 @@ private fun PickResultContent(
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    // Cancel button at the end of the list
     OrpheusTextButton(
         onClick = onCancel,
         modifier = Modifier.fillMaxWidth(),
@@ -354,7 +337,7 @@ private fun ResultItemCard(
     onClick: () -> Unit
 ) {
     val hasSyncedLyrics = !result.record.syncedLyrics.isNullOrEmpty()
-    
+
     Surface(
         onClick = onClick,
         shape = TerminalCornerShape,
@@ -365,7 +348,6 @@ private fun ResultItemCard(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Icon indicator
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -436,7 +418,6 @@ private fun ResultItemCard(
 fun NotFoundContent(
     initialTitle: String,
     initialArtist: String?,
-    message: String,
     onManualSearch: (String, String?) -> Unit,
     onCancel: () -> Unit
 ) {
@@ -483,7 +464,6 @@ fun NotFoundContent(
 
     Spacer(Modifier.height(16.dp))
 
-    // Title input
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -503,7 +483,6 @@ fun NotFoundContent(
 
     Spacer(Modifier.height(8.dp))
 
-    // Artist input
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -612,45 +591,3 @@ private fun ErrorContent(
         Text(stringResource(R.string.ui_polish_4_close), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
-
-// --------------------------------------------------------------------------
-// Previews: one per LyricsSearchUiState the dialog renders
-// --------------------------------------------------------------------------
-
-@Composable
-private fun FetchLyricsDialogPreview(uiState: LyricsSearchUiState) {
-    OrpheusTheme(darkTheme = true, scheme = AppThemeScheme.DARK) {
-        FetchLyricsDialog(
-            uiState = uiState,
-            currentSong = Song.emptySong().copy(title = "Midnight City", artist = "M83"),
-            onConfirm = {},
-            onPickResult = {},
-            onManualSearch = { _, _ -> },
-            onDismiss = {},
-            onImport = {}
-        )
-    }
-}
-
-@Preview(name = "Idle")
-@Composable
-private fun FetchLyricsDialogIdlePreview() = FetchLyricsDialogPreview(LyricsSearchUiState.Idle)
-
-@Preview(name = "Loading")
-@Composable
-private fun FetchLyricsDialogLoadingPreview() = FetchLyricsDialogPreview(LyricsSearchUiState.Loading)
-
-@Preview(name = "Pick result")
-@Composable
-private fun FetchLyricsDialogPickResultPreview() =
-    FetchLyricsDialogPreview(LyricsSearchUiState.PickResult(query = "Midnight City", results = persistentListOf()))
-
-@Preview(name = "Not found")
-@Composable
-private fun FetchLyricsDialogNotFoundPreview() =
-    FetchLyricsDialogPreview(LyricsSearchUiState.NotFound(message = "Lyrics not found"))
-
-@Preview(name = "Error")
-@Composable
-private fun FetchLyricsDialogErrorPreview() =
-    FetchLyricsDialogPreview(LyricsSearchUiState.Error(message = ""))

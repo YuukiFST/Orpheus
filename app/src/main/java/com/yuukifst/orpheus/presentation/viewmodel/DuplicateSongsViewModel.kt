@@ -25,7 +25,6 @@ data class DuplicateSongsUiState(
 class DuplicateSongsViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(DuplicateSongsUiState())
     val uiState: StateFlow<DuplicateSongsUiState> = _uiState.asStateFlow()
 

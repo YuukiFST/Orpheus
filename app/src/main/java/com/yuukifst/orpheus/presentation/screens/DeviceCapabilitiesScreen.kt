@@ -2,9 +2,7 @@ package com.yuukifst.orpheus.presentation.screens
 
 import android.text.format.Formatter
 import androidx.annotation.OptIn
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import com.yuukifst.orpheus.presentation.components.rememberCollapsingHeaderState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -48,24 +44,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -90,8 +78,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.FormatSupportInfo
 import com.yuukifst.orpheus.presentation.viewmodel.LocalMusicStorageSummary
 import com.yuukifst.orpheus.presentation.viewmodel.MemorySummary
 import com.yuukifst.orpheus.presentation.viewmodel.PlaybackCompatibilitySummary
-import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -101,70 +87,21 @@ import kotlinx.collections.immutable.toImmutableList
 @Composable
 fun DeviceCapabilitiesScreen(
     navController: NavController,
-    viewModel: DeviceCapabilitiesViewModel = hiltViewModel(),
-    playerViewModel: PlayerViewModel
+    viewModel: DeviceCapabilitiesViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 188.dp
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    var collapseFraction by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(topBarHeight.value) {
-        collapseFraction = 1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx))
-            .coerceIn(0f, 1f)
-    }
-
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                val isScrollingDown = delta < 0
-
-                if (!isScrollingDown && (lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0)) {
-                    return Offset.Zero
-                }
-
-                val previousHeight = topBarHeight.value
-                val newHeight = (previousHeight + delta).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = newHeight - previousHeight
-
-                if (consumed.roundToInt() != 0) {
-                    coroutineScope.launch { topBarHeight.snapTo(newHeight) }
-                }
-
-                val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
-                return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
-            }
-        }
-    }
-
-    LaunchedEffect(lazyListState.isScrollInProgress) {
-        if (!lazyListState.isScrollInProgress) {
-            val shouldExpand = topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
-            val canExpand = lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
-            val targetValue = if (shouldExpand && canExpand) maxTopBarHeightPx else minTopBarHeightPx
-            if (topBarHeight.value != targetValue) {
-                coroutineScope.launch { topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium)) }
-            }
-        }
-    }
+    val header = rememberCollapsingHeaderState(lazyListState, maxHeight = 188.dp)
+    val collapseFraction by header::collapseFraction
 
     Box(
         modifier = Modifier
-            .nestedScroll(nestedScrollConnection)
+            .nestedScroll(header.nestedScrollConnection)
             .fillMaxSize()
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
+        val currentTopBarHeightDp = header.height
 
         if (state.isLoading) {
             Box(
@@ -216,7 +153,6 @@ private fun DeviceCapabilitiesContent(
     ) {
         item {
             PlaybackReadinessCard(
-                deviceInfo = state.deviceInfo,
                 audioCapabilities = state.audioCapabilities,
                 storageSummary = state.storageSummary,
                 playbackCompatibility = state.playbackCompatibility
@@ -262,11 +198,9 @@ private fun DeviceCapabilitiesContent(
 
 @Composable
 private fun PlaybackReadinessCard(
-    deviceInfo: Map<String, String>,
     audioCapabilities: AudioCapabilities?,
     storageSummary: LocalMusicStorageSummary?,
-    playbackCompatibility: PlaybackCompatibilitySummary?,
-    modifier: Modifier = Modifier
+    playbackCompatibility: PlaybackCompatibilitySummary?
 ) {
     val needsReview = playbackCompatibility?.let {
         it.unsupportedLibrarySongCount > 0 || it.resampledLocalSongCount > 0
@@ -282,7 +216,7 @@ private fun PlaybackReadinessCard(
         MaterialTheme.colorScheme.onPrimaryContainer
     }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = TerminalCornerShape,
         color = containerColor
     ) {
@@ -355,8 +289,7 @@ private fun PlaybackReadinessCard(
 
 @Composable
 private fun LocalMusicStorageCard(
-    storageSummary: LocalMusicStorageSummary,
-    modifier: Modifier = Modifier
+    storageSummary: LocalMusicStorageSummary
 ) {
     val context = LocalContext.current
     val musicSize = remember(storageSummary.localMusicBytes) {
@@ -373,8 +306,7 @@ private fun LocalMusicStorageCard(
 
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_storage_title),
-        icon = Icons.Rounded.Storage,
-        modifier = modifier
+        icon = Icons.Rounded.Storage
     ) {
         Row(
             modifier = Modifier.height(IntrinsicSize.Min),
@@ -443,8 +375,7 @@ private fun LocalMusicStorageCard(
 private fun PlaybackPathCard(
     audioCapabilities: AudioCapabilities,
     memorySummary: MemorySummary?,
-    exoPlayerInfo: ExoPlayerInfo?,
-    modifier: Modifier = Modifier
+    exoPlayerInfo: ExoPlayerInfo?
 ) {
     val context = LocalContext.current
     val availableRam = memorySummary?.availableRamBytes?.let {
@@ -456,8 +387,7 @@ private fun PlaybackPathCard(
 
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_playback_path_title),
-        icon = Icons.Rounded.Speaker,
-        modifier = modifier
+        icon = Icons.Rounded.Speaker
     ) {
         Row(
             modifier = Modifier.height(IntrinsicSize.Min),
@@ -544,14 +474,12 @@ private fun PlaybackPathCard(
 @Composable
 private fun FormatCompatibilityCard(
     formats: ImmutableList<FormatSupportInfo>,
-    playbackCompatibility: PlaybackCompatibilitySummary?,
-    modifier: Modifier = Modifier
+    playbackCompatibility: PlaybackCompatibilitySummary?
 ) {
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_formats_title),
         icon = Icons.Rounded.GraphicEq,
-        verticalSpacing = 0.dp,
-        modifier = modifier
+        verticalSpacing = 0.dp
     ) {
         val rows = formats.chunked(2)
         Spacer(
@@ -606,8 +534,7 @@ private fun FormatCompatibilityCard(
 
 @Composable
 private fun PlaybackFindingsCard(
-    compatibility: PlaybackCompatibilitySummary,
-    modifier: Modifier = Modifier
+    compatibility: PlaybackCompatibilitySummary
 ) {
     val hasFindings = compatibility.unsupportedLibrarySongCount > 0 ||
         compatibility.unknownFormatSongCount > 0 ||
@@ -615,8 +542,7 @@ private fun PlaybackFindingsCard(
 
     CapabilityCard(
         title = stringResource(R.string.device_capabilities_findings_title),
-        icon = if (hasFindings) Icons.Rounded.Warning else Icons.Rounded.CheckCircle,
-        modifier = modifier
+        icon = if (hasFindings) Icons.Rounded.Warning else Icons.Rounded.CheckCircle
     ) {
         if (!hasFindings) {
             FindingRow(
@@ -676,8 +602,7 @@ private fun PlaybackFindingsCard(
 
 @Composable
 private fun DeviceInfoPanel(
-    deviceInfo: Map<String, String>,
-    modifier: Modifier = Modifier
+    deviceInfo: Map<String, String>
 ) {
     val orderedEntries = remember(deviceInfo) { orderedDeviceInfoEntries(deviceInfo) }
     val localized = localizedDeviceInfoEntries(orderedEntries)
@@ -686,8 +611,7 @@ private fun DeviceInfoPanel(
         title = stringResource(R.string.presentation_batch_g_device_info_title),
         icon = Icons.Rounded.Info,
         verticalSpacing = 0.dp,
-        enableTopSpacer = true,
-        modifier = modifier
+        enableTopSpacer = true
     ) {
         val rows = localized.chunked(2)
         rows.forEachIndexed { index, entries ->
@@ -715,7 +639,6 @@ private fun DeviceInfoPanel(
 
 @Composable
 private fun CapabilityCard(
-    modifier: Modifier = Modifier,
     title: String,
     icon: ImageVector,
     enableTopSpacer: Boolean = false,
@@ -723,7 +646,7 @@ private fun CapabilityCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 0.dp
@@ -767,11 +690,10 @@ private fun CapabilityCard(
 private fun StatusIcon(
     icon: ImageVector,
     containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier
+    contentColor: Color
 ) {
     Surface(
-        modifier = modifier.size(44.dp),
+        modifier = Modifier.size(44.dp),
         shape = TerminalCornerShape,
         color = containerColor
     ) {
@@ -973,10 +895,9 @@ private fun ProgressReadout(
     label: String,
     value: String,
     progress: Float,
-    modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = Modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
@@ -1024,11 +945,10 @@ private fun Float.visibleProgress(): Float {
 @Composable
 private fun OutputRouteRow(
     name: String,
-    category: AudioOutputCategory,
-    modifier: Modifier = Modifier
+    category: AudioOutputCategory
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = TerminalCornerShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -1073,8 +993,7 @@ private fun FindingRow(
     icon: ImageVector,
     title: String,
     body: String,
-    tone: FindingTone,
-    modifier: Modifier = Modifier
+    tone: FindingTone
 ) {
     val containerColor = when (tone) {
         FindingTone.Success -> MaterialTheme.colorScheme.primaryContainer
@@ -1090,7 +1009,7 @@ private fun FindingRow(
     }
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = TerminalCornerShape,
         color = containerColor
     ) {
@@ -1125,14 +1044,13 @@ private fun FindingRow(
 @Composable
 private fun TonalChip(
     text: String,
-    modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     compact: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
     Surface(
-        modifier = modifier,
+        modifier = Modifier,
         shape = TerminalCornerShape,
         color = containerColor
     ) {
@@ -1167,21 +1085,20 @@ private fun TonalChip(
 @Composable
 private fun ChipRow(
     chips: ImmutableList<String>,
-    emptyText: String,
-    modifier: Modifier = Modifier
+    emptyText: String
 ) {
     if (chips.isEmpty()) {
         Text(
             text = emptyText,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier
+            modifier = Modifier
         )
         return
     }
 
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         chips.take(3).forEach {

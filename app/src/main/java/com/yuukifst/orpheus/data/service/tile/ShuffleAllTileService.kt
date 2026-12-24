@@ -1,21 +1,12 @@
 package com.yuukifst.orpheus.data.service.tile
 
 import android.content.Intent
-import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import androidx.annotation.RequiresApi
 import com.yuukifst.orpheus.MainActivity
 import com.yuukifst.orpheus.MainActivityIntentContract
 
-/**
- * Quick Settings tile that shuffles and plays all songs.
- * Fires ACTION_SHUFFLE_ALL to MainActivity, which calls PlayerViewModel.shuffleAllSongs().
- * Works whether the app is open or not.
- */
-@RequiresApi(Build.VERSION_CODES.N)
 class ShuffleAllTileService : TileService() {
-
     companion object {
         private const val REQUEST_CODE_SHUFFLE_ALL = 1001
     }

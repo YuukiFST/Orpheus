@@ -31,7 +31,6 @@ data class YouTubeDownloadEntity(
     val downloadedAt: Long = System.currentTimeMillis(),
 )
 
-/** The downloaded audio of [videoId]; null when it was never downloaded or its file is gone. */
 suspend fun YouTubeDownloadDao.getExistingFile(videoId: String): File? =
     getByVideoId(videoId)?.let { File(it.filePath) }?.takeIf { it.exists() }
 

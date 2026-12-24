@@ -28,7 +28,6 @@ data class ExternalSongLoadResult(
 class ExternalMediaStateHolder @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-
     suspend fun buildExternalQueue(
         result: ExternalSongLoadResult,
         originalUri: Uri
@@ -116,8 +115,6 @@ class ExternalMediaStateHolder @Inject constructor(
         val candidates = if (startIndex != -1) {
             siblings.drop(startIndex + 1)
         } else {
-            // Include everything except target if not found in list (fallback) or logic implies future only?
-            // "drop startIndex + 1" implies queue continues AFTER current song.
             siblings.filterNot { (itemUri, displayName) ->
                 itemUri == originalUri ||
                     itemUri.toString() == normalizedTargetUri ||
@@ -199,13 +196,13 @@ class ExternalMediaStateHolder @Inject constructor(
 
                     val albumIndex = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM)
                     if (albumIndex != -1) storeAlbum = cursor.getString(albumIndex)
-                    
+
                     val trackIndex = cursor.getColumnIndex(MediaStore.Audio.Media.TRACK)
                     if (trackIndex != -1) storeTrack = cursor.getInt(trackIndex)
-                    
+
                     val yearIndex = cursor.getColumnIndex(MediaStore.Audio.Media.YEAR)
                     if (yearIndex != -1) storeYear = cursor.getInt(yearIndex)
-                    
+
                     val dateAddedIndex = cursor.getColumnIndex(MediaStore.Audio.Media.DATE_ADDED)
                     if (dateAddedIndex != -1) storeDateAddedSeconds = cursor.getLong(dateAddedIndex)
 
@@ -217,10 +214,8 @@ class ExternalMediaStateHolder @Inject constructor(
             Timber.e(e, "Error querying MediaStore for uri: $uri")
         }
 
-        // Fallback or read from file metadata
         val metadata = AudioMetadataReader.read(context, uri) ?: return@withContext null
 
-        // Try to persist artwork
         val albumArtUriString = metadata.artwork?.let { artwork ->
              if (isValidImageData(artwork.bytes)) {
                  persistExternalAlbumArt(uri, artwork.bytes, artwork.mimeType)
@@ -230,7 +225,6 @@ class ExternalMediaStateHolder @Inject constructor(
         val finalTitle = storeTitle ?: metadata.title ?: displayName ?: "Unknown Title"
         val finalArtist = storeArtist ?: metadata.artist ?: "Unknown Artist"
         val finalAlbum = storeAlbum ?: metadata.album ?: "Unknown Album"
-        // Use metadata duration if store duration is missing or 0
         val finalDuration = storeDuration?.takeIf { it > 0 } ?: metadata.durationMs ?: 0L
 
         val mimeType = context.contentResolver.getType(uri) ?: "audio/*"
@@ -251,20 +245,20 @@ class ExternalMediaStateHolder @Inject constructor(
 
         val mediaStoreSongId = storeMediaId ?: uri.mediaStoreAudioId()
         val songId = mediaStoreSongId?.toString() ?: "external:${uri}"
-        
+
         val song = Song(
-            id = songId, 
+            id = songId,
             title = finalTitle,
             artist = finalArtist,
-            artistId = -1, // No DB ID
+            artistId = -1,
             album = finalAlbum,
-            albumId = -1, // No DB ID
+            albumId = -1,
             albumArtist = metadata.albumArtist,
             path = playbackPath,
             contentUriString = playbackContentUriString,
             albumArtUriString = albumArtUriString,
             duration = finalDuration,
-            genre = metadata.genre, // Metadata reader might provide genre
+            genre = metadata.genre,
             trackNumber = storeTrack ?: metadata.trackNumber ?: 0,
             year = storeYear ?: metadata.year ?: 0,
             dateAdded = storeDateAddedSeconds ?: (System.currentTimeMillis() / 1000),
@@ -272,7 +266,7 @@ class ExternalMediaStateHolder @Inject constructor(
             bitrate = metadata.bitrate,
             sampleRate = metadata.sampleRate
         )
-        
+
         ExternalSongLoadResult(
             song = song,
             relativePath = if (captureFolderInfo) relativePath else null,

@@ -29,65 +29,13 @@ fun SavePresetDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
-    var name by remember { mutableStateOf("") }
-    var isError by remember { mutableStateOf(false) }
-    val submit: () -> Unit = {
-        if (name.isBlank()) {
-            isError = true
-        } else {
-            onSave(name)
-            onDismiss()
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(text = stringResource(R.string.equalizer_save_custom_preset_title))
-        },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(R.string.equalizer_save_custom_preset_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { 
-                        name = it
-                        isError = false
-                    },
-                    label = { Text(stringResource(R.string.equalizer_preset_name_label)) },
-                    singleLine = true,
-                    isError = isError,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (isError) {
-                    Text(
-                        text = stringResource(R.string.error_name_empty),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            OrpheusButton(onClick = submit) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            OrpheusTextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
+    PresetNameDialog(
+        initialName = "",
+        title = stringResource(R.string.equalizer_save_custom_preset_title),
+        description = stringResource(R.string.equalizer_save_custom_preset_body),
+        confirmLabel = stringResource(R.string.action_save),
+        onDismiss = onDismiss,
+        onConfirm = onSave
     )
 }
 
@@ -97,24 +45,48 @@ fun RenamePresetDialog(
     onDismiss: () -> Unit,
     onRename: (String) -> Unit
 ) {
-    var name by remember { mutableStateOf(currentName) }
+    PresetNameDialog(
+        initialName = currentName,
+        title = stringResource(R.string.equalizer_rename_preset_title),
+        description = null,
+        confirmLabel = stringResource(R.string.action_rename),
+        onDismiss = onDismiss,
+        onConfirm = { onRename(it.trim()) }
+    )
+}
+
+@Composable
+private fun PresetNameDialog(
+    initialName: String,
+    title: String,
+    description: String?,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var name by remember { mutableStateOf(initialName) }
     var isError by remember { mutableStateOf(false) }
     val submit: () -> Unit = {
         if (name.isBlank()) {
             isError = true
         } else {
-            onRename(name.trim())
+            onConfirm(name)
             onDismiss()
         }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(text = stringResource(R.string.equalizer_rename_preset_title))
-        },
+        title = { Text(text = title) },
         text = {
             Column {
+                if (description != null) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(bottom = 16.dp)
+                    )
+                }
                 OutlinedTextField(
                     value = name,
                     onValueChange = {
@@ -143,7 +115,7 @@ fun RenamePresetDialog(
         },
         confirmButton = {
             OrpheusButton(onClick = submit) {
-                Text(stringResource(R.string.action_rename))
+                Text(confirmLabel)
             }
         },
         dismissButton = {

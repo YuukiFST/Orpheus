@@ -6,7 +6,6 @@ import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -122,7 +121,6 @@ object MediaItemBuilder {
             .build()
     }
 
-    /** YouTube songs carry no URI of their own, so they get the placeholder the player resolves at load time. */
     private fun queueItemUri(song: Song): Uri {
         val videoId = youtubeVideoIdFromMediaId(song.id).takeIf { song.contentUriString.isBlank() }
         return if (videoId != null) youtubePlaybackUri(videoId).toUri() else playbackUri(song)
@@ -148,7 +146,6 @@ object MediaItemBuilder {
         directLocalFileUri(contentUriString, filePath, mimeType)?.let { return it }
         val uri = runCatching { Uri.parse(contentUriString) }.getOrNull()
             ?: return Uri.fromFile(File(contentUriString))
-        // Normalize absolute paths so ExoPlayer always gets a canonical local-file URI.
         return if (uri.scheme.isNullOrBlank() && contentUriString.startsWith("/")) {
             Uri.fromFile(File(contentUriString))
         } else {
@@ -230,10 +227,6 @@ object MediaItemBuilder {
         return extension in DIRECT_FILE_URI_EXTENSIONS
     }
 
-    /**
-     * Artwork URIs are surfaced to external controllers, widgets, and system media surfaces.
-     * Keep only schemes that these surfaces can usually resolve, and normalize raw paths.
-     */
     fun artworkUri(rawArtworkUri: String?): Uri? {
         return normalizeArtworkUri(rawArtworkUri, SUPPORTED_INTERNAL_ARTWORK_SCHEMES)
     }

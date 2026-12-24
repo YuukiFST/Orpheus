@@ -4,10 +4,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 
-/**
- * Resolves icon/content color for a playlist cover color using current Material scheme tokens.
- * Falls back to contrast-based color for non-scheme colors.
- */
 fun resolvePlaylistCoverContentColor(
     colorArgb: Int,
     scheme: ColorScheme

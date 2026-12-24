@@ -18,7 +18,6 @@ class ThemePreferencesRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dataStore: DataStore<Preferences>
 ) {
-    // Same file as UserPreferencesRepository's startup mirror: already loaded on the startup path.
     private val startupMirror by lazy {
         context.getSharedPreferences(STARTUP_MIRROR_PREFS, Context.MODE_PRIVATE)
     }
@@ -37,12 +36,6 @@ class ThemePreferencesRepository @Inject constructor(
         }
     }
 
-    /**
-     * Last theme mode seen, read synchronously so the first frame uses the right theme instead
-     * of flashing light and recomposing once DataStore emits.
-     *
-     * Example: `collectAsStateWithLifecycle(initialValue = themePreferencesRepository.readAppThemeModeSync())`.
-     */
     fun readAppThemeModeSync(): String =
         AppThemeMode.fromStored(startupMirror.getString(KEY_APP_THEME_MODE, null))
 
@@ -80,16 +73,6 @@ class ThemePreferencesRepository @Inject constructor(
             if (preferences[Keys.PLAYER_THEME_PREFERENCE] == null) {
                 preferences[Keys.PLAYER_THEME_PREFERENCE] = themeMode
             }
-        }
-
-    suspend fun setAlbumArtPaletteStyle(style: AlbumArtPaletteStyle) =
-        dataStore.edit { preferences ->
-            preferences[Keys.ALBUM_ART_PALETTE_STYLE] = style.storageKey
-        }
-
-    suspend fun setAlbumArtColorAccuracy(level: Int) =
-        dataStore.edit { preferences ->
-            preferences[Keys.ALBUM_ART_COLOR_ACCURACY] = AlbumArtColorAccuracy.clamp(level)
         }
 
     private companion object {

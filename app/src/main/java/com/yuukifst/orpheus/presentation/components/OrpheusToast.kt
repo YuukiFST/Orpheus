@@ -3,7 +3,6 @@ package com.yuukifst.orpheus.presentation.components
 import android.content.Context
 import android.widget.Toast
 
-/** Shows one toast at a time: a new message replaces the previous one instead of queueing behind it. */
 object OrpheusToast {
     private var current: Toast? = null
 

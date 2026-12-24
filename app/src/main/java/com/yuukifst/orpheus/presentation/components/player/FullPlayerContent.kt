@@ -1,6 +1,5 @@
 package com.yuukifst.orpheus.presentation.components.player
 
-import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
@@ -8,17 +7,11 @@ import android.net.Uri
 import com.yuukifst.orpheus.data.model.Lyrics
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.scaleIn
@@ -52,7 +45,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -84,7 +76,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -102,10 +93,7 @@ import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
@@ -125,7 +113,6 @@ import com.yuukifst.orpheus.presentation.components.subcomps.FetchLyricsDialog
 import com.yuukifst.orpheus.presentation.viewmodel.LyricsSearchUiState
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerSheetState
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
-import com.yuukifst.orpheus.ui.theme.RoundedSans
 import com.yuukifst.orpheus.utils.AudioMetaUtils.mimeTypeToFormat
 import com.yuukifst.orpheus.utils.LyricsImportFailureReason
 import com.yuukifst.orpheus.utils.LyricsImportSecurity
@@ -201,8 +188,7 @@ fun FullPlayerContent(
     carouselStyle: String,
     loadingTweaks: FullPlayerLoadingTweaks,
     isSheetDragGestureActive: Boolean = false,
-    playerViewModel: PlayerViewModel, // For stable state like totalDuration and lyrics
-    // State Providers
+    playerViewModel: PlayerViewModel,
     currentPositionProvider: () -> Long,
     isPlayingProvider: () -> Boolean,
     playWhenReadyProvider: () -> Boolean,
@@ -210,10 +196,7 @@ fun FullPlayerContent(
     repeatModeProvider: () -> Int,
     isShuffleEnabledProvider: () -> Boolean,
     totalDurationProvider: () -> Long,
-    lyricsProvider: () -> Lyrics? = { null }, 
-    // State
-    isOutputConnecting: Boolean = false,
-    // Event Handlers
+    lyricsProvider: () -> Lyrics? = { null },
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onNext: () -> Unit,
@@ -234,16 +217,12 @@ fun FullPlayerContent(
         }
     }
 
-    val song = currentSong ?: retainedSong ?: return // Keep the player visible while transitioning
-    var showSongInfoBottomSheet by remember { mutableStateOf(false) }
+    val song = currentSong ?: retainedSong ?: return
     var showLyricsSheet by remember { mutableStateOf(false) }
     var showArtistPicker by rememberSaveable { mutableStateOf(false) }
-    
+
     val lyricsSearchUiState by playerViewModel.lyricsSearchUiState.collectAsStateWithLifecycle()
 
-    // Single subscription — replaces 11 independent collectAsStateWithLifecycle calls.
-    // distinctUntilChanged in the ViewModel ensures this only emits when something
-    // actually changed, batching multiple rapid updates into one recomposition.
     val fullPlayerSlice by playerViewModel.fullPlayerSlice.collectAsStateWithLifecycle()
     val currentSongArtists = fullPlayerSlice.currentSongArtists
     val lyricsSyncOffset = fullPlayerSlice.lyricsSyncOffset
@@ -253,9 +232,6 @@ fun FullPlayerContent(
     val immersiveLyricsEnabled = fullPlayerSlice.immersiveLyricsEnabled
     val immersiveLyricsTimeout = fullPlayerSlice.immersiveLyricsTimeout
     val isImmersiveTemporarilyDisabled = fullPlayerSlice.isImmersiveTemporarilyDisabled
-    val isExternalOutputActive = false
-    val isBluetoothEnabled = fullPlayerSlice.isBluetoothEnabled
-    val bluetoothName = fullPlayerSlice.bluetoothName
     val navigationBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val queueGestureBottomExclusion = maxOf(20.dp, navigationBarBottomInset + OrpheusSpacing.xs)
     val queueGestureBottomExclusionPx = with(LocalDensity.current) {
@@ -302,15 +278,12 @@ fun FullPlayerContent(
         }
     )
 
-    // totalDurationValue is derived from stablePlayerState, so it's fine.
-    // OPTIMIZATION: Use passed provider instead of collecting flow
     val totalDurationValue = totalDurationProvider()
 
     val playerOnBaseColor = LocalMaterialTheme.current.onPrimaryContainer
     val playerAccentColor = LocalMaterialTheme.current.primary
     val playerOnAccentColor = LocalMaterialTheme.current.onPrimary
     val transportPlayPauseColors = expressivePlayPauseButtonColors(LocalMaterialTheme.current)
-    val transportSkipColors = expressiveSkipButtonColors(LocalMaterialTheme.current)
     val transportSkipButtonColors = TransportButtonColors(
         container = playerAccentColor,
         content = playerOnAccentColor
@@ -323,15 +296,11 @@ fun FullPlayerContent(
     val isLandscape =
         LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-
-    // Logic for the Lyrics button in the expanded player
     val onLyricsClick = {
         val lyrics = lyricsProvider()
         if (lyrics?.synced.isNullOrEmpty() && lyrics?.plain.isNullOrEmpty()) {
-            // If there are no lyrics, show the dialog to search
             showFetchLyricsDialog = true
         } else {
-            // If there are lyrics, show the sheet directly
             showLyricsSheet = true
         }
     }
@@ -344,9 +313,8 @@ fun FullPlayerContent(
         ) {
             FetchLyricsDialog(
                 uiState = lyricsSearchUiState,
-                currentSong = song, // Use 'song' which is derived from args/retained
+                currentSong = song,
                 onConfirm = { forcePick ->
-                    // The user confirms, start the search
                     playerViewModel.fetchLyricsForCurrentSong(forcePick)
                 },
                 onPickResult = { result ->
@@ -356,7 +324,6 @@ fun FullPlayerContent(
                     playerViewModel.searchLyricsManually(title, artist)
                 },
                 onDismiss = {
-                    // The user cancels or closes the dialog
                     showFetchLyricsDialog = false
                     playerViewModel.resetLyricsSearchState()
                 },
@@ -367,17 +334,14 @@ fun FullPlayerContent(
         }
     }
 
-    // Observer to react to the lyrics search result
     LaunchedEffect(lyricsSearchUiState) {
-        when (val state = lyricsSearchUiState) {
+        when (lyricsSearchUiState) {
             is LyricsSearchUiState.Success -> {
                 if (showFetchLyricsDialog) {
                     showFetchLyricsDialog = false
                     showLyricsSheet = true
                     playerViewModel.resetLyricsSearchState()
                 }
-            }
-            is LyricsSearchUiState.Error -> {
             }
             else -> Unit
         }
@@ -393,7 +357,6 @@ fun FullPlayerContent(
     }
 
     val onSongMetadataQueueClick = {
-        showSongInfoBottomSheet = true
         onShowQueueClicked()
     }
 
@@ -423,7 +386,7 @@ fun FullPlayerContent(
     val latestSongId by rememberUpdatedState(song.id)
     val latestCurrentQueueIndex by rememberUpdatedState(currentQueueIndex)
     val latestRepeatMode by rememberUpdatedState(repeatMode)
-    val latestIsExternalOutputActive by rememberUpdatedState(isExternalOutputActive)
+    val latestIsExternalOutputActive by rememberUpdatedState(false)
     val latestCurrentPositionProvider by rememberUpdatedState(currentPositionProvider)
     val latestOnNext by rememberUpdatedState(onNext)
     val latestOnPrevious by rememberUpdatedState(onPrevious)
@@ -618,7 +581,6 @@ fun FullPlayerContent(
 
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
-                // Check condition AFTER the down event occurs
                 val isFullyExpanded = currentSheetState == PlayerSheetState.EXPANDED && expansionFractionProvider() >= 0.99f
 
                 if (!isFullyExpanded) {
@@ -628,11 +590,9 @@ fun FullPlayerContent(
                 val bottomGestureBoundaryY =
                     (size.height.toFloat() - queueGestureBottomExclusionPx).coerceAtLeast(0f)
                 if (down.position.y >= bottomGestureBoundaryY) {
-                    // Let the system Home/back gesture win near the bottom edge.
                     return@awaitEachGesture
                 }
 
-                // Proceed with gesture logic
                 var dragConsumedByQueue = false
                 val velocityTracker = VelocityTracker()
                 var totalDrag = 0f
@@ -662,13 +622,11 @@ fun FullPlayerContent(
                     totalDrag < -(queueDragActivationThresholdPx * 2f) &&
                     velocity < quickFlickVelocityThreshold
                 ) {
-                    // Treat short/fast upward flick as queue-open intent.
                     onQueueRelease(totalDrag, velocity)
                 }
             }
         },
         topBar = {
-            // MD3: TopAppBar slides in for portrait; slides up and fades out for landscape
             AnimatedVisibility(
                 visible = !isLandscape,
                 enter = fadeIn(animationSpec = tween(OrpheusMotion.DurationMedium, easing = OrpheusMotion.EaseSmoothOut)) +
@@ -685,7 +643,6 @@ fun FullPlayerContent(
                 TopAppBar(
                     modifier = Modifier.graphicsLayer {
                         val fraction = expansionFractionProvider()
-                        // TopBar should always fade in smoothly, ignoring delayAll to avoid empty UI
                         val startThreshold = 0f
                         val endThreshold = 1f
                         alpha = ((fraction - startThreshold) / (endThreshold - startThreshold)).coerceIn(0f, 1f)
@@ -695,26 +652,24 @@ fun FullPlayerContent(
                         titleContentColor = LocalMaterialTheme.current.onPrimaryContainer,
                     ),
                     title = {
-                        if (!isOutputConnecting) {
-                            AnimatedVisibility(visible = (!isExternalOutputActive)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        modifier = Modifier.padding(start = 18.dp),
-                                        text = stringResource(R.string.setcat_now_playing),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelLargeEmphasized,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                        AnimatedVisibility(visible = true) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    modifier = Modifier.padding(start = 18.dp),
+                                    text = stringResource(R.string.setcat_now_playing),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelLargeEmphasized,
+                                    fontWeight = FontWeight.SemiBold
+                                )
 
-                                    if (currentSong != null && currentSong.contentUriString.startsWith("http")) {
-                                        Icon(
-                                            imageVector = androidx.compose.material.icons.Icons.Rounded.Cloud,
-                                            contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
-                                            tint = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.6f),
-                                            modifier = Modifier.padding(start = OrpheusSpacing.xs).size(16.dp)
-                                        )
-                                    }
+                                if (currentSong != null && currentSong.contentUriString.startsWith("http")) {
+                                    Icon(
+                                        imageVector = androidx.compose.material.icons.Icons.Rounded.Cloud,
+                                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
+                                        tint = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.6f),
+                                        modifier = Modifier.padding(start = OrpheusSpacing.xs).size(16.dp)
+                                    )
                                 }
                             }
                         }
@@ -722,13 +677,10 @@ fun FullPlayerContent(
                     navigationIcon = {
                         Box(
                             modifier = Modifier
-                                // Total width = 14dp of padding + 42dp of the button
                                 .width(56.dp)
                                 .height(42.dp),
-                            // 2. Align the content (the button) to the end (right) and centered vertically
                             contentAlignment = Alignment.CenterEnd
                         ) {
-                            // 3. Your original circular button, unchanged
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
@@ -752,14 +704,12 @@ fun FullPlayerContent(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Queue OrpheusButton — full circle, matching the collapse button
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(TerminalCornerShape)
                                     .background(playerOnAccentColor.copy(alpha = 0.7f))
                                     .clickable(role = Role.Button) {
-                                        showSongInfoBottomSheet = true
                                         onShowQueueClicked()
                                     },
                                 contentAlignment = Alignment.Center
@@ -776,7 +726,6 @@ fun FullPlayerContent(
             }
         }
     ) { paddingValues ->
-        // MD3: on orientation change, start at alpha=0 then fade in the new layout to avoid measuring both layouts at once and causing misalignment
         var contentVisible by remember(isLandscape) { mutableStateOf(false) }
         LaunchedEffect(isLandscape) { contentVisible = true }
         val contentAlpha by animateFloatAsState(
@@ -857,7 +806,7 @@ fun FullPlayerContent(
         )
     }
 
-    val artistPickerSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val artistPickerSheetState = rememberModalSheetState()
     if (showArtistPicker && currentSongArtists.isNotEmpty()) {
         PlayerArtistPickerBottomSheet(
             song = song,
@@ -871,7 +820,6 @@ fun FullPlayerContent(
         )
     }
 }
-
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
@@ -897,11 +845,6 @@ private fun FullPlayerAlbumCoverSection(
 ) {
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delayAlbumCarousel
     val shouldApplyPausedScale = !isPlayingProvider() && !playWhenReadyProvider()
-    // Use a short deterministic tween instead of spring(StiffnessLow). The original
-    // spring took ~1s to settle, producing ~60 frames of graphicsLayer invalidations
-    // that overlapped with any subsequent sheet-collapse gesture. A 260 ms tween
-    // finishes well before the user can start the next gesture, keeping the album
-    // art's "pause squish" visible but removing the long tail of frame work.
     val albumArtScale by animateFloatAsState(
         targetValue = if (shouldApplyPausedScale) 0.95f else 1f,
         animationSpec = tween(durationMillis = OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut),
@@ -959,7 +902,6 @@ private fun FullPlayerAlbumCoverSection(
             AlbumCarouselSection(
                 currentSong = song,
                 queue = currentPlaybackQueue,
-                expansionFraction = 1f,
                 currentMediaItemIndex = currentMediaItemIndex,
                 requestedScrollIndex = requestedScrollIndex,
                 onSongSelected = { newSong, index ->
@@ -1041,7 +983,6 @@ private fun FullPlayerControlsSection(
                 onNext = onNext,
                 height = 80.dp,
                 pressAnimationSpec = stableControlAnimationSpec,
-                releaseDelay = 220L,
                 colorOtherButtons = transportSkipColors.container,
                 colorPlayPause = transportPlayPauseColors.container,
                 tintPlayPauseIcon = transportPlayPauseColors.content,
@@ -1362,10 +1303,9 @@ private fun SongMetadataDisplaySection(
                 isPlayingProvider = isPlayingProvider
             )
         }
-        
+
         val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
         val isBuffering = stablePlayerState.isBuffering
-
 
         AnimatedVisibility(
             visible = isBuffering,
@@ -1413,7 +1353,6 @@ private fun SongMetadataDisplaySection(
         }
 
         if (showQueueButton) {
-            // Landscape: lyrics and queue are equal peers, so they use the portrait button.
             Row(
                 horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically
@@ -1446,7 +1385,6 @@ private fun SongMetadataDisplaySection(
                 }
             }
         } else {
-            // Portrait Mode: Just the Lyrics button (Queue is in TopBar)
             OrpheusFilledIconButton(
                 modifier = Modifier
                     .size(width = 48.dp, height = 48.dp),
@@ -1504,8 +1442,7 @@ private fun PlayerProgressBarSection(
     timeTextColor: Color,
     allowRealtimeUpdates: Boolean = true,
     isSheetDragGestureActive: Boolean = false,
-    loadingTweaks: FullPlayerLoadingTweaks? = null,
-    modifier: Modifier = Modifier
+    loadingTweaks: FullPlayerLoadingTweaks? = null
 ) {
     val progressSectionHorizontalInset = 0.dp
     val isVisible by remember(expansionFractionProvider) {
@@ -1551,33 +1488,25 @@ private fun PlayerProgressBarSection(
         }
     }
     val durationForCalc = displayDurationValue.coerceAtLeast(1L)
-    
-    // Pass isVisible to rememberSmoothProgress
+
     val (smoothProgressState, _) = rememberSmoothProgress(
         isPlayingProvider = isPlayingProvider,
         currentPositionProvider = currentPositionProvider,
         totalDuration = displayDurationValue,
         sampleWhilePlayingMs = if (shouldRunRealtimeUpdates && isExpanded) 180L else 500L,
-        sampleWhilePausedMs = 800L,
         isVisible = shouldSampleProgress
     )
 
     var sliderDragValue by remember { mutableStateOf<Float?>(null) }
-    // Held seek target (fraction) — mirrors PlayerSeekBar so the slider stays where the user
-    // dropped it until real playback catches up. Fraction-based so it survives duration drift.
     var targetSeekFraction by remember { mutableFloatStateOf(-1f) }
     var lastSeekFinishedTime by remember { mutableLongStateOf(0L) }
 
-    // Reset seek state on song change to avoid stale position from previous song.
     LaunchedEffect(songId) {
         sliderDragValue = null
         targetSeekFraction = -1f
         lastSeekFinishedTime = 0L
     }
 
-    // Release the held target once smooth progress catches up (within 4%) or after a 5 s
-    // safety net — same thresholds as the LyricsSheet PlayerSeekBar. Re-keying on songId
-    // restarts the snapshotFlow so the new song's progress drives the catch-up cleanly.
     LaunchedEffect(songId) {
         snapshotFlow { smoothProgressState.value }.collect { progress ->
             if (sliderDragValue != null) return@collect
@@ -1591,12 +1520,10 @@ private fun PlayerProgressBarSection(
         }
     }
 
-    val interactionSource = remember { MutableInteractionSource() }
     val shouldAnimateWavyProgress by remember(shouldRunRealtimeUpdates, isPlayingProvider) {
         derivedStateOf { shouldRunRealtimeUpdates && isPlayingProvider() }
     }
 
-    // Always drive the thumb from smoothed progress to avoid visual jumps from 500ms raw ticks.
     val animatedProgressState = remember(smoothProgressState) {
         derivedStateOf {
             when {
@@ -1606,9 +1533,6 @@ private fun PlayerProgressBarSection(
             }
         }
     }
-
-    // No LaunchedEffect/snapshotFlow needed anymore. 
-    // smoothProgressState is already 60fps animated.
 
     val effectivePositionState = remember(durationForCalc, animatedProgressState, isVisible, displayDurationValue) {
         derivedStateOf {
@@ -1647,15 +1571,10 @@ private fun PlayerProgressBarSection(
         }
     ) {
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 70.dp)
         ) {
-            // Isolated Slider Component
-            // Wrapped in a Box with detectVerticalDragGestures to prevent the outer
-            // playerSheetVerticalDragGesture from intercepting slider touches. If the
-            // user's drag has a vertical component, the inner handler absorbs it (consuming
-            // the events) so the sheet-collapse gesture never activates in this area.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1676,14 +1595,12 @@ private fun PlayerProgressBarSection(
                     thumbColor = thumbColor,
                     activeTrackColor = activeTrackColor,
                     inactiveTrackColor = inactiveTrackColor,
-                    interactionSource = interactionSource,
                     isPlaying = shouldAnimateWavyProgress,
                     isVisible = isVisible,
                     trackEdgePadding = progressSectionHorizontalInset
                 )
             }
 
-            // Isolated Time Labels
             EfficientTimeLabels(
                 positionState = effectivePositionState,
                 duration = displayDurationValue,
@@ -1704,7 +1621,6 @@ private fun EfficientSlider(
     thumbColor: Color,
     activeTrackColor: Color,
     inactiveTrackColor: Color,
-    interactionSource: MutableInteractionSource,
     isPlaying: Boolean,
     isVisible: Boolean,
     trackEdgePadding: Dp
@@ -1728,14 +1644,12 @@ private fun EfficientSlider(
         value = { valueState.value },
         onValueChange = onValueChangeWithHaptics,
         onValueCommit = onValueCommit,
-        interactionSource = interactionSource,
         activeTrackColor = activeTrackColor,
         inactiveTrackColor = inactiveTrackColor,
         thumbColor = thumbColor,
         isPlaying = isPlaying,
         isVisible = isVisible,
         trackEdgePadding = trackEdgePadding,
-        semanticsLabel = "Playback position",
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = OrpheusSpacing.xs, horizontal = 0.dp)
@@ -1996,12 +1910,10 @@ private fun PlayerSongInfo(
     val resolvedArtistId by remember(artists, artistId) {
         derivedStateOf { artists.firstOrNull { it.id != 0L && it.id != -1L }?.id ?: artistId }
     }
-    val showTerminalChrome = LocalTerminalChrome.current
     val baseTitleStyle = MaterialTheme.typography.titleLarge.copy(
         fontWeight = FontWeight.Bold,
         color = textColor
     )
-    // Sakura's Typography already uses RoundedSans; the terminal themes keep their mono font.
     val titleStyle = baseTitleStyle
 
     val artistStyle = MaterialTheme.typography.bodyMedium.copy(
@@ -2015,16 +1927,10 @@ private fun PlayerSongInfo(
                 .fillMaxWidth()
             .graphicsLayer {
                 val fraction = expansionFractionProvider()
-                alpha = fraction // Or apply specific fade logic if desired
+                alpha = fraction
                 translationY = (1f - fraction) * 24f
             }
     ) {
-        // We pass 1f to AutoScrollingTextOnDemand because the alpha/translation is now handled by the parent Column graphicsLayer
-        // and we want it "fully rendered" but hidden/moved by the layer.
-        // Actually, AutoScrollingTextOnDemand uses expansionFraction to start scrolling only when fully expanded?
-        // Let's check AutoScrollingTextOnDemand. Assuming it uses it for scrolling trigger.
-        // If we want to avoid recomposition, we might need to pass the provider or just 1f if scrolling logic handles itself.
-        // For now, let's pass the current value from provider for logic correctness, but ideally this component should be optimized too.
         AutoScrollingTextOnDemand(
             text = title,
             style = titleStyle,
@@ -2034,8 +1940,6 @@ private fun PlayerSongInfo(
             canScroll = isPlayingProvider()
         )
         Spacer(modifier = Modifier.height(2.dp))
-
-
 
         AutoScrollingTextOnDemand(
             text = artist,
@@ -2138,18 +2042,18 @@ private fun MetadataPlaceholder(
             modifier = Modifier
                 .weight(1f)
                 .align(Alignment.CenterVertically),
-            verticalArrangement = Arrangement.spacedBy(6.dp) //2.dp
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             PlaceholderBox(
                 modifier = Modifier
                     .fillMaxWidth(0.72f)
-                    .height(27.dp), //30.dp
+                    .height(27.dp),
                 color = color
             )
             PlaceholderBox(
                 modifier = Modifier
                     .fillMaxWidth(0.46f)
-                    .height(17.dp), //20.dp
+                    .height(17.dp),
                 color = onColor
             )
         }
@@ -2205,7 +2109,6 @@ private fun ProgressPlaceholder(
                     .height(6.dp),
                 color = onColor.copy(alpha = 0.15f)
             )
-            // Keep active segment in the layout tree but invisible to avoid visual noise.
             PlaceholderBox(
                 modifier = Modifier
                     .fillMaxWidth(0.34f)
@@ -2213,7 +2116,6 @@ private fun ProgressPlaceholder(
                     .graphicsLayer { alpha = 0f },
                 color = color
             )
-            // Keep thumb slot aligned but fully transparent.
             PlaceholderBox(
                 modifier = Modifier
                     .padding(start = 92.dp)
@@ -2356,13 +2258,6 @@ private fun expressivePlayPauseButtonColors(colorScheme: ColorScheme): Transport
     )
 }
 
-private fun expressiveSkipButtonColors(colorScheme: ColorScheme): TransportButtonColors {
-    return TransportButtonColors(
-        container = colorScheme.secondaryFixedDim,
-        content = colorScheme.onSecondaryFixed
-    )
-}
-
 @Composable
 private fun BottomToggleRow(
     modifier: Modifier,
@@ -2377,7 +2272,6 @@ private fun BottomToggleRow(
     val isFavorite = isFavoriteProvider()
     val inactiveBg = LocalMaterialTheme.current.onSurface.copy(alpha = 0.07f)
     val inactiveContentColor = LocalMaterialTheme.current.onSurface
-
 
     Box(
         modifier = modifier.background(
