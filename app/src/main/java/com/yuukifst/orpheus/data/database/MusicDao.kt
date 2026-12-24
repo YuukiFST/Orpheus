@@ -99,6 +99,28 @@ private const val DIRECTORY_FILTERED_SONGS = """
     WHERE :applyDirectoryFilter = 1 AND id < 0
 """
 
+// The songs-list filter shared by the paged list and the play-all id list.
+private const val LIBRARY_SONGS_WHERE = """
+    WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
+    AND (
+        :filterMode = 0
+        OR (
+            :filterMode = 1
+            AND source_type = 0
+        )
+        OR (
+            :filterMode = 2
+            AND source_type != 0
+        )
+    )
+"""
+
+// A literal ORDER BY lets SQLite walk index_songs_title_nocase instead of sorting the whole table for every
+// page; it covers the filter columns too, so the paging count never reads the table. Z-A breaks title ties
+// by id descending, the exact reverse of A-Z, so the same index serves it backwards.
+private const val TITLE_AZ_ORDER = " ORDER BY title COLLATE NOCASE ASC, id ASC"
+private const val TITLE_ZA_ORDER = " ORDER BY title COLLATE NOCASE DESC, id DESC"
+
 data class DeviceCapabilitySongRow(
     val filePath: String,
     val contentUriString: String,
@@ -211,14 +233,8 @@ interface MusicDao {
     @Query("DELETE FROM favorites WHERE songId IN (:songIds)")
     suspend fun deleteFavoritesBySongIds(songIds: List<Long>)
 
-    @Query("DELETE FROM favorites WHERE songId IN (SELECT id FROM songs WHERE source_type = 0)")
-    suspend fun deleteLocalFavorites()
-
     @Query("DELETE FROM lyrics WHERE songId IN (:songIds)")
     suspend fun deleteLyricsBySongIds(songIds: List<Long>)
-
-    @Query("DELETE FROM lyrics WHERE songId IN (SELECT id FROM songs WHERE source_type = 0)")
-    suspend fun deleteLocalLyrics()
 
     @Query("""
         UPDATE artists
@@ -462,12 +478,37 @@ interface MusicDao {
             title COLLATE NOCASE ASC,
             id ASC
     """)
-    suspend fun getSongIdsSorted(
+    suspend fun getSongIdsBySortKey(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int
     ): List<Long>
+
+    @Query("SELECT id FROM songs" + LIBRARY_SONGS_WHERE + TITLE_AZ_ORDER)
+    suspend fun getSongIdsByTitleAsc(
+        allowedParentDirs: List<String>,
+        applyDirectoryFilter: Boolean,
+        filterMode: Int
+    ): List<Long>
+
+    @Query("SELECT id FROM songs" + LIBRARY_SONGS_WHERE + TITLE_ZA_ORDER)
+    suspend fun getSongIdsByTitleDesc(
+        allowedParentDirs: List<String>,
+        applyDirectoryFilter: Boolean,
+        filterMode: Int
+    ): List<Long>
+
+    suspend fun getSongIdsSorted(
+        allowedParentDirs: List<String>,
+        applyDirectoryFilter: Boolean,
+        sortOrder: String,
+        filterMode: Int
+    ): List<Long> = when (sortOrder) {
+        "song_title_az" -> getSongIdsByTitleAsc(allowedParentDirs, applyDirectoryFilter, filterMode)
+        "song_title_za" -> getSongIdsByTitleDesc(allowedParentDirs, applyDirectoryFilter, filterMode)
+        else -> getSongIdsBySortKey(allowedParentDirs, applyDirectoryFilter, sortOrder, filterMode)
+    }
 
     @Query("""
         SELECT * FROM songs
@@ -500,12 +541,37 @@ interface MusicDao {
             title COLLATE NOCASE ASC,
             id ASC
     """)
-    fun getSongsPaginated(
+    fun getSongsPageBySortKey(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int
     ): PagingSource<Int, SongEntity>
+
+    @Query("SELECT * FROM songs" + LIBRARY_SONGS_WHERE + TITLE_AZ_ORDER)
+    fun getSongsPageByTitleAsc(
+        allowedParentDirs: List<String>,
+        applyDirectoryFilter: Boolean,
+        filterMode: Int
+    ): PagingSource<Int, SongEntity>
+
+    @Query("SELECT * FROM songs" + LIBRARY_SONGS_WHERE + TITLE_ZA_ORDER)
+    fun getSongsPageByTitleDesc(
+        allowedParentDirs: List<String>,
+        applyDirectoryFilter: Boolean,
+        filterMode: Int
+    ): PagingSource<Int, SongEntity>
+
+    fun getSongsPaginated(
+        allowedParentDirs: List<String>,
+        applyDirectoryFilter: Boolean,
+        sortOrder: String,
+        filterMode: Int
+    ): PagingSource<Int, SongEntity> = when (sortOrder) {
+        "song_title_az" -> getSongsPageByTitleAsc(allowedParentDirs, applyDirectoryFilter, filterMode)
+        "song_title_za" -> getSongsPageByTitleDesc(allowedParentDirs, applyDirectoryFilter, filterMode)
+        else -> getSongsPageBySortKey(allowedParentDirs, applyDirectoryFilter, sortOrder, filterMode)
+    }
 
     @Query("""
         SELECT songs.* FROM songs
@@ -1109,9 +1175,15 @@ interface MusicDao {
         artists: List<ArtistEntity>,
         crossRefs: List<SongArtistCrossRef>
     ) {
+        // Likes and saved lyrics are keyed by the MediaStore id, which a rescan keeps, so only songs the
+        // rebuild no longer finds lose them.
+        val goneSongIds = getAllMediaStoreSongIds().toHashSet()
+        songs.forEach { goneSongIds.remove(it.id) }
+        goneSongIds.toList().chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
+            deleteFavoritesBySongIds(chunk)
+            deleteLyricsBySongIds(chunk)
+        }
         deleteLocalSongArtistCrossRefs()
-        deleteLocalFavorites()
-        deleteLocalLyrics()
         clearLocalSongs()
         deleteOrphanedAlbums()
         deleteOrphanedArtists()
@@ -1122,6 +1194,8 @@ interface MusicDao {
         crossRefs.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
             insertSongArtistCrossRefs(chunk)
         }
+        // The caller passes every known artist so ids stay stable; drop the ones no song uses anymore.
+        deleteOrphanedArtists()
         refreshAlbumSongCounts()
         refreshArtistTrackCounts()
     }

@@ -8,6 +8,7 @@ stdout line.
 
     python .perf/measure/sql.py                      # current MusicDao.kt
     python .perf/measure/sql.py --dao old/MusicDao.kt  # e.g. from `git show HEAD:<path>`
+    python .perf/measure/sql.py --dao old/MusicDao.kt --schema app/schemas/<db>/5.json  # old queries on the old schema
 """
 import argparse
 import glob
@@ -40,6 +41,8 @@ def kotlin_string_consts(src):
     consts = {}
     for m in re.finditer(r'private const val (\w+)\s*=\s*"""(.*?)"""', src, re.S):
         consts[m.group(1)] = m.group(2)
+    for m in re.finditer(r'private const val (\w+)\s*=\s*"((?:[^"\\\n]|\\.)*)"\s*$', src, re.M):
+        consts[m.group(1)] = m.group(2).encode().decode("unicode_escape")
     return consts
 
 
@@ -118,13 +121,16 @@ def latest_schema():
     return max(files, key=lambda f: int(os.path.splitext(os.path.basename(f))[0]))
 
 
-def build_db(path):
-    schema = json.load(open(latest_schema(), encoding="utf-8"))["database"]
+def build_db(path, schema_path=None):
+    schema = json.load(open(schema_path or latest_schema(), encoding="utf-8"))["database"]
     db = sqlite3.connect(path)
     for entity in schema["entities"]:
         db.execute(entity["createSql"].replace("${TABLE_NAME}", entity["tableName"]))
         for index in entity.get("indices", []):
-            db.execute(index["createSql"].replace("${TABLE_NAME}", entity["tableName"]))
+            sql = index["createSql"].replace("${TABLE_NAME}", entity["tableName"])
+            if index["name"].endswith("_nocase"):  # OrpheusDatabase.installSongSortIndexes rebuilds these
+                sql = sql.replace("`title`", "`title` COLLATE NOCASE", 1)
+            db.execute(sql)
     rng = random.Random(20261224)
     db.executemany("INSERT INTO artists VALUES (?,?,?,?,?)",
                    [(i, f"Artist {i} {rng.choice(WORDS)}", 0, None, None) for i in range(1, ARTISTS + 1)])
@@ -176,7 +182,9 @@ def hot_queries(dao_path):
     return src, {
         "albums": q("getAlbums"),
         "artists": q("getArtistsWithSongCountsFiltered"),
-        "songs_page": q("getSongsPaginated"),
+        # The first name is the current DAO, the second an older one passed with --dao.
+        "songs_page": q("getSongsPageByTitleAsc", "getSongsPaginated"),
+        "songs_ids": q("getSongIdsByTitleAsc", "getSongIdsSorted"),
         "search_fts": q("searchSongsLimitedMatch"),
         "search_like": q("searchSongsLimitedLike"),
     }
@@ -200,6 +208,12 @@ def run(dao_path, db):
     page = {"allowedParentDirs": [], "applyDirectoryFilter": False, "filterMode": 0, "sortOrder": "song_title_az"}
     measure("songs_first_page_us", queries["songs_page"], page, f"SELECT * FROM ( %s ) LIMIT {PAGE_SIZE} OFFSET 0")
     measure("songs_count_us", queries["songs_page"], page, "SELECT COUNT(*) FROM ( %s )")
+    measure("songs_page_3000_us", queries["songs_page"], page, f"SELECT * FROM ( %s ) LIMIT {PAGE_SIZE} OFFSET 3000")
+    measure("songs_ids_us", queries["songs_ids"], page)
+    filtered_page = {**page, "allowedParentDirs": dirs, "applyDirectoryFilter": True}
+    measure("songs_count_filtered_us", queries["songs_page"], filtered_page, "SELECT COUNT(*) FROM ( %s )")
+    measure("songs_first_page_filtered_us", queries["songs_page"], filtered_page,
+            f"SELECT * FROM ( %s ) LIMIT {PAGE_SIZE} OFFSET 0")
 
     # searchSongsLimited combines FTS and LIKE in Kotlin; LIKE is skipped when the DAO short-circuits a full FTS page.
     skips_like = re.search(r"size\s*>=\s*limit", src) is not None
@@ -216,10 +230,11 @@ def run(dao_path, db):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dao", default=DEFAULT_DAO, help="MusicDao.kt to read queries from")
+    parser.add_argument("--schema", help="exported Room schema JSON to build (default: the latest in app/schemas)")
     parser.add_argument("--rows", action="store_true", help="also print a row digest per query to stderr")
     opts = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        db = build_db(os.path.join(tmp, "bench.db"))
+        db = build_db(os.path.join(tmp, "bench.db"), opts.schema)
         try:
             results, rows = run(opts.dao, db)
         finally:

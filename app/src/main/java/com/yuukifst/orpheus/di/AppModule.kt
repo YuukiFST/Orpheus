@@ -22,6 +22,7 @@ import com.yuukifst.orpheus.data.database.MIGRATION_1_2
 import com.yuukifst.orpheus.data.database.MIGRATION_2_3
 import com.yuukifst.orpheus.data.database.MIGRATION_3_4
 import com.yuukifst.orpheus.data.database.MIGRATION_4_5
+import com.yuukifst.orpheus.data.database.MIGRATION_5_6
 import com.yuukifst.orpheus.data.database.LikedOrderDao
 import com.yuukifst.orpheus.data.database.YouTubeDownloadDao
 import com.yuukifst.orpheus.data.database.YouTubeCachedTrackDao
@@ -125,7 +126,7 @@ object AppModule {
             "orpheus_database"
         )
             .addCallback(OrpheusDatabase.createRuntimeArtifactsCallback())
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
 
         if (BuildConfig.DEBUG) {

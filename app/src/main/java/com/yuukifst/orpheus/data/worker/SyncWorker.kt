@@ -208,12 +208,8 @@ constructor(
 
                     val anySongsFetched = songsToInsert.isNotEmpty()
                     if (anySongsFetched) {
-                        val allExistingArtists =
-                                if (syncMode == SyncMode.REBUILD) {
-                                    emptyList()
-                                } else {
-                                    musicDao.getAllArtistsListRaw()
-                                }
+                        // A rebuild also keeps artist ids by name, so a chosen artist picture survives it.
+                        val allExistingArtists = musicDao.getAllArtistsListRaw()
                         val allExistingAlbums =
                                 if (syncMode == SyncMode.REBUILD) {
                                     emptyList()

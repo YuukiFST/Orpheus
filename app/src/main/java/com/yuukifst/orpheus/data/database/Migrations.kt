@@ -117,3 +117,11 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         )
     }
 }
+
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        OrpheusDatabase.dropFavoriteSyncTriggers(db)
+        db.execSQL("DROP INDEX IF EXISTS `index_songs_title`")
+        OrpheusDatabase.installSongSortIndexes(db)
+    }
+}

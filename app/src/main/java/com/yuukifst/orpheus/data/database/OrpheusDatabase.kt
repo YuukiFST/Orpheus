@@ -24,7 +24,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         YouTubeCachedTrackEntity::class,
         LikedOrderEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class OrpheusDatabase : RoomDatabase() {
@@ -42,39 +42,24 @@ abstract class OrpheusDatabase : RoomDatabase() {
     abstract fun likedOrderDao(): LikedOrderDao
 
     companion object {
-        fun installFavoriteSyncTriggers(db: SupportSQLiteDatabase) {
+        const val SONGS_TITLE_NOCASE_INDEX = "index_songs_title_nocase"
+
+        // Liking a song used to UPDATE songs from these triggers, which made Room re-run every query on songs
+        // (library, albums, artists, genres, folders, search) and rewrote the song's FTS row. Likes live in favorites.
+        fun dropFavoriteSyncTriggers(db: SupportSQLiteDatabase) {
             db.execSQL("DROP TRIGGER IF EXISTS trg_favorites_insert_sync_song")
             db.execSQL("DROP TRIGGER IF EXISTS trg_favorites_update_sync_song")
             db.execSQL("DROP TRIGGER IF EXISTS trg_favorites_delete_sync_song")
+        }
 
+        // Room creates the declared index with the column's BINARY collation; the songs list sorts by
+        // title COLLATE NOCASE, so the index is rebuilt with that collation. Room validates only the
+        // name, columns and order, which stay as declared on SongEntity.
+        fun installSongSortIndexes(db: SupportSQLiteDatabase) {
+            db.execSQL("DROP INDEX IF EXISTS `$SONGS_TITLE_NOCASE_INDEX`")
             db.execSQL(
-                """
-                    CREATE TRIGGER IF NOT EXISTS trg_favorites_insert_sync_song
-                    AFTER INSERT ON favorites
-                    BEGIN
-                        UPDATE songs SET is_favorite = NEW.isFavorite WHERE id = NEW.songId;
-                    END
-                """.trimIndent(),
-            )
-
-            db.execSQL(
-                """
-                    CREATE TRIGGER IF NOT EXISTS trg_favorites_update_sync_song
-                    AFTER UPDATE ON favorites
-                    BEGIN
-                        UPDATE songs SET is_favorite = NEW.isFavorite WHERE id = NEW.songId;
-                    END
-                """.trimIndent(),
-            )
-
-            db.execSQL(
-                """
-                    CREATE TRIGGER IF NOT EXISTS trg_favorites_delete_sync_song
-                    AFTER DELETE ON favorites
-                    BEGIN
-                        UPDATE songs SET is_favorite = 0 WHERE id = OLD.songId;
-                    END
-                """.trimIndent(),
+                "CREATE INDEX IF NOT EXISTS `$SONGS_TITLE_NOCASE_INDEX` ON `songs` " +
+                    "(`title` COLLATE NOCASE, `id`, `parent_directory_path`, `source_type`)",
             )
         }
 
@@ -136,8 +121,8 @@ abstract class OrpheusDatabase : RoomDatabase() {
             return object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     super.onCreate(db)
-                    installFavoriteSyncTriggers(db)
                     installSongsSearchSyncTriggers(db)
+                    installSongSortIndexes(db)
                 }
             }
         }

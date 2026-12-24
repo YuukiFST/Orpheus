@@ -20,7 +20,11 @@ object SourceType {
 @Entity(
     tableName = "songs",
     indices = [
-        Index(value = ["title"], unique = false),
+        // Created with title COLLATE NOCASE (OrpheusDatabase.installSongSortIndexes); Room cannot declare a collation.
+        Index(
+            value = ["title", "id", "parent_directory_path", "source_type"],
+            name = OrpheusDatabase.SONGS_TITLE_NOCASE_INDEX
+        ),
         Index(value = ["album_id"], unique = false),
         Index(value = ["artist_id"], unique = false),
         Index(value = ["artist_name"], unique = false),
@@ -65,6 +69,7 @@ data class SongEntity(
     @ColumnInfo(name = "genre") val genre: String?,
     @ColumnInfo(name = "file_path") val filePath: String,
     @ColumnInfo(name = "parent_directory_path") val parentDirectoryPath: String,
+    // Frozen since schema 6; the favorites table is the only current source of likes.
     @ColumnInfo(name = "is_favorite", defaultValue = "0") val isFavorite: Boolean = false,
     @ColumnInfo(name = "lyrics", defaultValue = "null") val lyrics: String? = null,
     @ColumnInfo(name = "track_number", defaultValue = "0") val trackNumber: Int = 0,
