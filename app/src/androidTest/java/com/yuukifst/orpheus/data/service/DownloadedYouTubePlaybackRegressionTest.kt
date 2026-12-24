@@ -15,19 +15,23 @@ import com.yuukifst.orpheus.data.database.toDownloadEntity
 import com.yuukifst.orpheus.data.youtube.model.YouTubeTrack
 import com.yuukifst.orpheus.data.youtube.youtubePlaybackUri
 import com.yuukifst.orpheus.di.InstrumentationEntryPoint
+import com.yuukifst.orpheus.support.AppOnScreen
+import com.yuukifst.orpheus.support.silentWav
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class DownloadedYouTubePlaybackRegressionTest {
+    @get:Rule
+    val appOnScreen = AppOnScreen()
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val entryPoint =
@@ -64,6 +68,10 @@ class DownloadedYouTubePlaybackRegressionTest {
             downloadDao.delete(STREAMED_THEN_DOWNLOADED.videoId)
             downloadDao.delete(QUEUED_FROM_LIBRARY.videoId)
         }
+        entryPoint.database().openHelper.writableDatabase.execSQL(
+            "DELETE FROM youtube_cached_tracks WHERE video_id = ?",
+            arrayOf(QUEUED_FROM_LIBRARY.videoId),
+        )
         audioFile.delete()
     }
 
@@ -117,19 +125,6 @@ class DownloadedYouTubePlaybackRegressionTest {
             Thread.sleep(100)
         }
         throw AssertionError("Downloaded track did not start: position=$positionMs ms")
-    }
-
-    private fun silentWav(durationSeconds: Int): ByteArray {
-        val sampleRate = 8_000
-        val dataSize = sampleRate * 2 * durationSeconds
-        return ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN)
-            .put("RIFF".toByteArray()).putInt(36 + dataSize)
-            .put("WAVEfmt ".toByteArray()).putInt(16)
-            .putShort(1).putShort(1)
-            .putInt(sampleRate).putInt(sampleRate * 2)
-            .putShort(2).putShort(16)
-            .put("data".toByteArray()).putInt(dataSize)
-            .array()
     }
 
     private companion object {

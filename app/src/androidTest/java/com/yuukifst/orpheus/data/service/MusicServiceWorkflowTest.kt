@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
@@ -19,23 +20,30 @@ import com.yuukifst.orpheus.data.database.ArtistEntity
 import com.yuukifst.orpheus.data.database.MusicDao
 import com.yuukifst.orpheus.data.database.SongEntity
 import com.yuukifst.orpheus.di.InstrumentationEntryPoint
+import com.yuukifst.orpheus.support.AppOnScreen
+import com.yuukifst.orpheus.support.silentWav
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class MusicServiceWorkflowTest {
+    @get:Rule
+    val appOnScreen = AppOnScreen()
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var musicDao: MusicDao
     private lateinit var controller: MediaController
+
+    // A controller shows its own commands before the service answers; this one only sees what the service did.
+    private lateinit var observer: MediaController
 
     private val testSongIds = listOf(TEST_SONG_ID_1, TEST_SONG_ID_2, TEST_SONG_ID_3)
 
@@ -52,18 +60,24 @@ class MusicServiceWorkflowTest {
             .musicDao()
 
         val wavFile = File(context.cacheDir, "workflow_test_tone.wav").apply {
-            writeBytes(buildSilentWav(durationMs = 2_000))
+            writeBytes(silentWav(durationSeconds = SONG_SECONDS))
         }
         runBlocking { seedLibrary(wavFile) }
 
+        controller = connect()
+        observer = connect()
+    }
+
+    private fun connect(): MediaController {
         val token = SessionToken(context, ComponentName(context, MusicService::class.java))
-        controller = MediaController.Builder(context, token)
+        return MediaController.Builder(context, token)
             .buildAsync()
             .get(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
     }
 
     @After
     fun tearDown() {
+        if (this::observer.isInitialized) onMain { observer.release() }
         if (this::controller.isInitialized) {
             onMain {
                 controller.stop()
@@ -108,21 +122,11 @@ class MusicServiceWorkflowTest {
     fun queueEditsPropagateThroughSession() {
         setSeededQueue()
 
-        waitUntil("queue resolves to 3 items") { controller.mediaItemCount == 3 }
-
         onMain { controller.removeMediaItem(0) }
-        waitUntil("item removed") { controller.mediaItemCount == 2 }
-
-        val orderAfterRemove = onMain { queueMediaIds() }
-        assertThat(orderAfterRemove)
-            .containsExactly(TEST_SONG_ID_2.toString(), TEST_SONG_ID_3.toString())
-            .inOrder()
+        waitForQueue(TEST_SONG_ID_2, TEST_SONG_ID_3)
 
         onMain { controller.moveMediaItem(0, 1) }
-        val orderAfterMove = onMain { queueMediaIds() }
-        assertThat(orderAfterMove)
-            .containsExactly(TEST_SONG_ID_3.toString(), TEST_SONG_ID_2.toString())
-            .inOrder()
+        waitForQueue(TEST_SONG_ID_3, TEST_SONG_ID_2)
     }
 
     @Test
@@ -132,62 +136,87 @@ class MusicServiceWorkflowTest {
             controller.prepare()
             controller.play()
         }
-
-        waitUntil("playback starts") { controller.playWhenReady }
+        waitUntil("the song plays") { observer.isPlaying && observer.currentPosition >= 500 }
 
         onMain { controller.pause() }
-        waitUntil("playback pauses") { !controller.playWhenReady }
+        waitUntil("the song pauses") { !observer.isPlaying }
 
-        val position = onMain { controller.currentPosition }
-        assertThat(position).isAtLeast(0L)
+        val pausedAt = onMain { observer.currentPosition }
+        Thread.sleep(700)
+        assertThat(onMain { observer.currentPosition }).isEqualTo(pausedAt)
+        assertThat(pausedAt).isGreaterThan(0L)
     }
 
     @Test
-    fun sleepTimerCommandsAreAcceptedAndCancellable() {
+    fun sleepTimerIsScheduledAndCancelled() {
         setSeededQueue()
+        startSleepTimer()
+        assertThat(isSleepTimerScheduled()).isTrue()
 
-        val setResult = sendCustomCommand(
-            MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_DURATION,
-            Bundle().apply {
-                putInt(MusicNotificationProvider.EXTRA_SLEEP_TIMER_MINUTES, 30)
-            }
-        )
-        assertThat(setResult.resultCode).isEqualTo(SessionResult.RESULT_SUCCESS)
+        sendCustomCommand(MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER, Bundle.EMPTY)
 
-        val endOfTrackResult = sendCustomCommand(
+        assertThat(isSleepTimerScheduled()).isFalse()
+    }
+
+    @Test
+    fun endOfTrackTimerReplacesTheClockAndPausesAfterTheSong() {
+        setSeededQueue()
+        startSleepTimer()
+        sendCustomCommand(
             MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_END_OF_TRACK,
-            Bundle().apply {
-                putBoolean(MusicNotificationProvider.EXTRA_END_OF_TRACK_ENABLED, true)
-            }
+            Bundle().apply { putBoolean(MusicNotificationProvider.EXTRA_END_OF_TRACK_ENABLED, true) }
         )
-        assertThat(endOfTrackResult.resultCode).isEqualTo(SessionResult.RESULT_SUCCESS)
+        assertThat(isSleepTimerScheduled()).isFalse()
 
-        val cancelResult = sendCustomCommand(
-            MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER,
-            Bundle.EMPTY
-        )
-        assertThat(cancelResult.resultCode).isEqualTo(SessionResult.RESULT_SUCCESS)
+        onMain {
+            controller.seekTo(0, SONG_SECONDS * 1_000L - 2_000L)
+            controller.prepare()
+            controller.play()
+        }
+        waitUntil("the song plays") { observer.isPlaying }
+
+        waitUntil("the next song waits, paused") {
+            observer.currentMediaItem?.mediaId == TEST_SONG_ID_2.toString() && !observer.playWhenReady
+        }
     }
 
     @Test
     fun shuffleStateCommandRoundTrips() {
         setSeededQueue()
 
-        val enableResult = sendCustomCommand(
-            MusicNotificationProvider.CUSTOM_COMMAND_SET_SHUFFLE_STATE,
-            Bundle().apply {
-                putBoolean(MusicNotificationProvider.EXTRA_SHUFFLE_ENABLED, true)
-            }
-        )
-        assertThat(enableResult.resultCode).isEqualTo(SessionResult.RESULT_SUCCESS)
+        setShuffle(true)
+        waitUntil("shuffle turns on") { observer.shuffleModeEnabled }
 
-        val disableResult = sendCustomCommand(
-            MusicNotificationProvider.CUSTOM_COMMAND_SET_SHUFFLE_STATE,
-            Bundle().apply {
-                putBoolean(MusicNotificationProvider.EXTRA_SHUFFLE_ENABLED, false)
-            }
+        setShuffle(false)
+        waitUntil("shuffle turns off") { !observer.shuffleModeEnabled }
+    }
+
+    private fun setShuffle(enabled: Boolean) = sendCustomCommand(
+        MusicNotificationProvider.CUSTOM_COMMAND_SET_SHUFFLE_STATE,
+        Bundle().apply { putBoolean(MusicNotificationProvider.EXTRA_SHUFFLE_ENABLED, enabled) }
+    )
+
+    private fun startSleepTimer() = sendCustomCommand(
+        MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_DURATION,
+        Bundle().apply { putInt(MusicNotificationProvider.EXTRA_SLEEP_TIMER_MINUTES, 30) }
+    )
+
+    /** Asks the system for the app's pending alarms; "Alarm{" keeps its list of removed ones out. */
+    private fun isSleepTimerScheduled(): Boolean {
+        val dump = ParcelFileDescriptor.AutoCloseInputStream(
+            instrumentation.uiAutomation.executeShellCommand("dumpsys alarm")
+        ).bufferedReader().use { it.readText() }
+        val pending = Regex(
+            """Alarm\{[^}]*\b${Regex.escape(context.packageName)}\}\s+tag=\S*${Regex.escape(MusicService.ACTION_SLEEP_TIMER_EXPIRED)}"""
         )
-        assertThat(disableResult.resultCode).isEqualTo(SessionResult.RESULT_SUCCESS)
+        return pending.containsMatchIn(dump)
+    }
+
+    private fun waitForQueue(vararg songIds: Long) {
+        val expected = songIds.map(Long::toString)
+        waitUntil("the service queue is $expected") {
+            List(observer.mediaItemCount) { observer.getMediaItemAt(it).mediaId } == expected
+        }
     }
 
     private suspend fun seedLibrary(mediaFile: File) {
@@ -212,7 +241,7 @@ class MusicServiceWorkflowTest {
                 albumId = album.id,
                 contentUriString = android.net.Uri.fromFile(mediaFile).toString(),
                 albumArtUriString = null,
-                duration = 2_000L,
+                duration = SONG_SECONDS * 1_000L,
                 genre = null,
                 filePath = mediaFile.absolutePath,
                 parentDirectoryPath = mediaFile.parent.orEmpty(),
@@ -227,15 +256,13 @@ class MusicServiceWorkflowTest {
             MediaItem.Builder().setMediaId(id.toString()).build()
         }
         onMain { controller.setMediaItems(items) }
-        waitUntil("queue applied") { controller.mediaItemCount == items.size }
+        waitForQueue(*testSongIds.toLongArray())
     }
-
-    private fun queueMediaIds(): List<String> =
-        (0 until controller.mediaItemCount).map { controller.getMediaItemAt(it).mediaId }
 
     private fun sendCustomCommand(action: String, args: Bundle): SessionResult =
         onMain { controller.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args) }
             .get(COMMAND_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .also { assertThat(it.resultCode).isEqualTo(SessionResult.RESULT_SUCCESS) }
 
     private fun <T> onMain(block: () -> T): T {
         var result: T? = null
@@ -253,29 +280,10 @@ class MusicServiceWorkflowTest {
         throw AssertionError("Timed out waiting for: $what")
     }
 
-    private fun buildSilentWav(durationMs: Int, sampleRate: Int = 8_000): ByteArray {
-        val sampleCount = sampleRate * durationMs / 1000
-        val dataSize = sampleCount * 2
-        val buffer = ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN)
-        buffer.put("RIFF".toByteArray())
-        buffer.putInt(36 + dataSize)
-        buffer.put("WAVE".toByteArray())
-        buffer.put("fmt ".toByteArray())
-        buffer.putInt(16)
-        buffer.putShort(1)
-        buffer.putShort(1)
-        buffer.putInt(sampleRate)
-        buffer.putInt(sampleRate * 2)
-        buffer.putShort(2)
-        buffer.putShort(16)
-        buffer.put("data".toByteArray())
-        buffer.putInt(dataSize)
-        return buffer.array()
-    }
-
     private companion object {
         const val CONNECT_TIMEOUT_SECONDS = 15L
         const val COMMAND_TIMEOUT_SECONDS = 10L
+        const val SONG_SECONDS = 30
         const val TEST_ARTIST_ID = 990_001L
         const val TEST_ALBUM_ID = 990_001L
         const val TEST_SONG_ID_1 = 990_101L
