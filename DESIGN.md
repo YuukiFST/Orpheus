@@ -3,6 +3,17 @@
 The decisions every screen follows, so a later change keeps them instead of undoing them.
 Code is the source of truth; this file says where each decision lives and why.
 
+## Priorities
+
+What the owner wants first, in order, whenever two goals compete:
+
+1. **How the app feels to use:** response to a tap, search results, screen changes, song start and skip, smooth motion.
+2. **Quality:** audio, artwork, text and animation stay at their best; no speedup or saving is worth a visible or audible loss.
+3. **Battery,** the first resource to save once 1 and 2 are kept, above all while music plays with the screen off.
+4. **CPU, memory and download size,** saved when it costs nothing above. Spending memory to answer a tap sooner is a good trade.
+
+`.perf/ratchet.json` measures all four; a change that speeds up 3 or 4 by slowing 1 or lowering 2 is rejected.
+
 ## Identity
 
 - **Terminal phosphor in Dark and Light, Sakura as the soft theme.** Palettes live in `ui/theme/Color.kt` and `ColorRoles.kt`; no new palette or accent.
