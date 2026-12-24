@@ -109,6 +109,8 @@ import com.yuukifst.orpheus.presentation.viewmodel.MainViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import com.yuukifst.orpheus.ui.theme.OrpheusTheme
+import com.yuukifst.orpheus.ui.theme.AppThemeScheme
+import com.yuukifst.orpheus.ui.theme.asCoverColors
 import com.yuukifst.orpheus.ui.theme.resolveAppTheme
 import com.yuukifst.orpheus.ui.theme.TerminalPanel
 import com.yuukifst.orpheus.ui.theme.TerminalPromptLabel
@@ -213,7 +215,13 @@ class MainActivity : ComponentActivity() {
             val appThemeMode by themePreferencesRepository.appThemeModeFlow.collectAsStateWithLifecycle(initialValue = themePreferencesRepository.readAppThemeModeSync())
             val useSmoothCorners by userPreferencesRepository.useSmoothCornersFlow
                 .collectAsStateWithLifecycle(initialValue = true)
-            val resolvedTheme = resolveAppTheme(appThemeMode, systemDarkTheme)
+            val appTheme = resolveAppTheme(appThemeMode, systemDarkTheme)
+            val coverColors = if (appTheme == AppThemeScheme.COVER) {
+                playerViewModel.currentAlbumArtColorSchemePair.collectAsStateWithLifecycle().value?.dark
+                    ?.let { cover -> remember(cover) { cover.asCoverColors() } }
+            } else {
+                null
+            }
             val isSetupComplete by mainViewModel.isSetupComplete.collectAsStateWithLifecycle()
 
             var showCrashReportDialog by remember { mutableStateOf(false) }
@@ -251,8 +259,8 @@ class MainActivity : ComponentActivity() {
             }
 
             OrpheusTheme(
-                darkTheme = resolvedTheme.darkTheme,
-                scheme = resolvedTheme.scheme,
+                scheme = appTheme,
+                coverColors = coverColors,
                 useSmoothCorners = useSmoothCorners,
             ) {
                 Surface(

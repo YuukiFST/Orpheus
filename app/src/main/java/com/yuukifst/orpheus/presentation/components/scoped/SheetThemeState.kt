@@ -22,6 +22,7 @@ import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.preferences.ThemePreference
 import com.yuukifst.orpheus.presentation.viewmodel.ColorSchemePair
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
+import com.yuukifst.orpheus.ui.theme.asCoverColors
 
 // Getters read the animated states, so only the scope that reads a color recomposes while it animates,
 // not the whole sheet that builds this object.
@@ -35,7 +36,7 @@ internal class SheetThemeState(
     val miniPlayerScheme: ColorScheme get() = miniPlayerSchemeState.value
     val miniReadyAlpha: Float get() = miniAppearProgress.value
     val miniAppearScale: Float get() = lerp(0.985f, 1f, miniAppearProgress.value)
-    val playerAreaBackground: Color get() = miniPlayerScheme.primaryContainer
+    val playerAreaBackground: Color get() = miniPlayerScheme.surfaceContainer
 }
 
 internal fun resolvePlayerSheetTargetScheme(
@@ -69,7 +70,7 @@ internal fun rememberSheetThemeState(
     val hasAlbumArt = !currentSong?.albumArtUriString.isNullOrBlank()
 
     val activePlayerScheme = remember(activePlayerSchemePair, isDarkTheme) {
-        activePlayerSchemePair?.let { if (isDarkTheme) it.dark else it.light }
+        activePlayerSchemePair?.let { if (isDarkTheme) it.dark.asCoverColors() else it.light }
     }
     val currentSongActiveScheme = remember(
         activePlayerScheme,

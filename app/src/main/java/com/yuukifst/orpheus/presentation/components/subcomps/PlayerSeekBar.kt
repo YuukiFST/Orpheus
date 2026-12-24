@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import com.yuukifst.orpheus.presentation.components.WavySliderExpressive
+import com.yuukifst.orpheus.presentation.components.OrpheusSeekBar
 import kotlin.math.roundToLong
 
 @Composable
@@ -76,7 +76,7 @@ fun PlayerSeekBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        WavySliderExpressive(
+        OrpheusSeekBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 0.dp),
@@ -101,8 +101,6 @@ fun PlayerSeekBar(
             },
             activeTrackColor = primaryColor,
             inactiveTrackColor = primaryColor.copy(alpha = 0.2f),
-            thumbColor = primaryColor,
-            wavelength = 30.dp,
             isPlaying = isPlaying
         )
     }

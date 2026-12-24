@@ -20,6 +20,19 @@ data class OrpheusShapeSet(
 )
 
 object OrpheusShapeSets {
+    /** [cover] rounds artwork and small tiles, [control] rounds buttons, fields and sheets, in dp. */
+    fun of(cover: Int, control: Int) = OrpheusShapeSet(
+        terminal = RoundedCornerShape(cover.dp),
+        button = RoundedCornerShape(control.dp),
+        iconButton = RoundedCornerShape(control.dp),
+        searchBar = RoundedCornerShape(control.dp),
+        smooth8 = RoundedCornerShape(cover.dp),
+        smooth12 = RoundedCornerShape(control.dp),
+        smoothPill = RoundedCornerShape(50),
+        expressiveAvatar = RoundedCornerShape(cover.dp),
+        expressiveClover = RoundedCornerShape(control.dp),
+    )
+
     val Square = OrpheusShapeSet(
         terminal = RoundedCornerShape(0.dp),
         button = RoundedCornerShape(0.dp),
@@ -44,17 +57,7 @@ object OrpheusShapeSets {
         expressiveClover = RoundedCornerShape(24.dp),
     )
 
-    val Rounded = OrpheusShapeSet(
-        terminal = RoundedCornerShape(12.dp),
-        button = RoundedCornerShape(12.dp),
-        iconButton = RoundedCornerShape(16.dp),
-        searchBar = RoundedCornerShape(28.dp),
-        smooth8 = RoundedCornerShape(8.dp),
-        smooth12 = RoundedCornerShape(12.dp),
-        smoothPill = RoundedCornerShape(50),
-        expressiveAvatar = RoundedCornerShape(16.dp),
-        expressiveClover = RoundedCornerShape(20.dp),
-    )
+    val Rounded = of(cover = 4, control = 8)
 }
 
 object OrpheusActiveShapes {

@@ -134,7 +134,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.DirectoryEntry
 import com.yuukifst.orpheus.presentation.viewmodel.SetupEvent
 import com.yuukifst.orpheus.presentation.viewmodel.SetupUiState
 import com.yuukifst.orpheus.presentation.viewmodel.SetupViewModel
-import com.yuukifst.orpheus.ui.theme.ExpTitleTypography
 import com.yuukifst.orpheus.ui.theme.LocalTerminalChrome
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.terminalBorder
@@ -983,7 +982,7 @@ fun ThemeSelectionPage(
 ) {
     val themeOptions = listOf(
         ThemeOptionItem(
-            mode = AppThemeMode.DARK,
+            mode = AppThemeMode.LYRE,
             title = stringResource(R.string.setup_theme_dark_title),
             description = stringResource(R.string.setup_theme_dark_description),
             icon = Icons.Rounded.DarkMode
@@ -2102,7 +2101,7 @@ private fun setupHeroPrefixStyle(): TextStyle {
     return if (showTerminalChrome) {
         MaterialTheme.typography.headlineSmall
     } else {
-        ExpTitleTypography.displayLarge.copy(
+        MaterialTheme.typography.displayMedium.copy(
             fontSize = 42.sp,
             lineHeight = 1.1.em
         )

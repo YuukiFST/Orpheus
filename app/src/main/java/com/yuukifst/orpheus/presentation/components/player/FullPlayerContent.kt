@@ -125,7 +125,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.Locale
 import kotlin.math.roundToLong
-import com.yuukifst.orpheus.presentation.components.WavySliderExpressive
+import com.yuukifst.orpheus.presentation.components.OrpheusSeekBar
 import com.yuukifst.orpheus.presentation.components.ToggleSegmentButton
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
@@ -1640,13 +1640,12 @@ private fun EfficientSlider(
         }
     }
 
-    WavySliderExpressive(
+    OrpheusSeekBar(
         value = { valueState.value },
         onValueChange = onValueChangeWithHaptics,
         onValueCommit = onValueCommit,
         activeTrackColor = activeTrackColor,
         inactiveTrackColor = inactiveTrackColor,
-        thumbColor = thumbColor,
         isPlaying = isPlaying,
         isVisible = isVisible,
         trackEdgePadding = trackEdgePadding,

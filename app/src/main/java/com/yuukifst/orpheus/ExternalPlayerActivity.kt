@@ -19,7 +19,6 @@ import com.yuukifst.orpheus.ui.theme.OrpheusTheme
 import com.yuukifst.orpheus.ui.theme.resolveAppTheme
 import android.content.Intent.EXTRA_STREAM
 import androidx.media3.common.util.UnstableApi
-import com.yuukifst.orpheus.data.preferences.AppThemeMode
 import com.yuukifst.orpheus.data.preferences.ThemePreferencesRepository
 import com.yuukifst.orpheus.data.preferences.UserPreferencesRepository
 import javax.inject.Inject
@@ -48,13 +47,11 @@ class ExternalPlayerActivity : ComponentActivity() {
 
         setContent {
             val systemDarkTheme = isSystemInDarkTheme()
-            val appThemeMode by themePreferencesRepository.appThemeModeFlow.collectAsStateWithLifecycle(initialValue = AppThemeMode.LIGHT)
+            val appThemeMode by themePreferencesRepository.appThemeModeFlow.collectAsStateWithLifecycle(initialValue = themePreferencesRepository.readAppThemeModeSync())
             val useSmoothCorners by userPreferencesRepository.useSmoothCornersFlow
                 .collectAsStateWithLifecycle(initialValue = true)
-            val resolvedTheme = resolveAppTheme(appThemeMode, systemDarkTheme)
             OrpheusTheme(
-                darkTheme = resolvedTheme.darkTheme,
-                scheme = resolvedTheme.scheme,
+                scheme = resolveAppTheme(appThemeMode, systemDarkTheme),
                 useSmoothCorners = useSmoothCorners,
             ) {
                 ExternalPlayerOverlay(

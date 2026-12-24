@@ -125,7 +125,7 @@ fun extractSeedColor(
         )
 
         Color(selectSeedColorArgbFromPixels(pixels, config))
-    }.getOrElse { DarkColorScheme.primary }
+    }.getOrElse { AppThemeScheme.LYRE.colors.primary }
 
     extractedColorCache.put(cacheKey, seedColor)
     if (workingBitmap !== bitmap) {
@@ -162,7 +162,7 @@ fun generateColorSchemeFromSeed(
             ColorSchemePair(lightScheme, darkScheme)
         }
     }.getOrElse {
-        ColorSchemePair(LightColorScheme, DarkColorScheme)
+        ColorSchemePair(LightColorScheme, AppThemeScheme.LYRE.colors)
     }
 }
 
@@ -174,7 +174,7 @@ fun generateMonochromeColorSchemeFromSeed(seedColor: Color): ColorSchemePair {
             dark = SchemeMonochrome(sourceHct, true, 0.0).toComposeColorScheme()
         )
     }.getOrElse {
-        ColorSchemePair(LightColorScheme, DarkColorScheme)
+        ColorSchemePair(LightColorScheme, AppThemeScheme.LYRE.colors)
     }
 }
 
@@ -545,7 +545,7 @@ private fun createDynamicScheme(
 }
 
 private fun averageColorArgb(pixels: IntArray): Int {
-    if (pixels.isEmpty()) return DarkColorScheme.primary.toArgb()
+    if (pixels.isEmpty()) return AppThemeScheme.LYRE.colors.primary.toArgb()
 
     var totalRed = 0L
     var totalGreen = 0L

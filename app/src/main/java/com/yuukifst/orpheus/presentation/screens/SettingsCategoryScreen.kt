@@ -451,7 +451,7 @@ fun SettingsCategoryScreen(
                                     description = stringResource(R.string.setcat_app_theme_desc),
                                     options = mapOf(
                                         AppThemeMode.LIGHT to stringResource(R.string.setcat_theme_light),
-                                        AppThemeMode.DARK to stringResource(R.string.setcat_theme_dark),
+                                        AppThemeMode.LYRE to "Lyre",
                                         AppThemeMode.SAKURA to stringResource(R.string.setcat_theme_sakura),
                                         AppThemeMode.FOLLOW_SYSTEM to stringResource(R.string.setcat_theme_follow_system)
                                     ),

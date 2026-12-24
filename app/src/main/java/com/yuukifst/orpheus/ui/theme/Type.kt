@@ -22,235 +22,86 @@ val JetBrainsMonoNerd = FontFamily(
     Font(R.font.jetbrains_mono_nerd_extrabold, FontWeight.ExtraBold),
 )
 
+/** Upright text in the bundled variable font; [roundness] goes from 0 (square ends) to 100. */
 @OptIn(ExperimentalTextApi::class)
-val MontserratFamily = FontFamily(
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.Black,
-        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Black.weight))
-    ),
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.ExtraBold,
-        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.ExtraBold.weight))
-    ),
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.Bold,
-        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Bold.weight))
-    ),
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.SemiBold,
-        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.SemiBold.weight))
-    ),
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.Medium,
-        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Medium.weight))
-    ),
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.Normal,
-        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Normal.weight))
-    ),
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.Light,
-        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Light.weight))
-    ),
+private fun textFamily(roundness: Int): FontFamily = FontFamily(
+    listOf(FontWeight.Light, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
+        Font(
+            resId = R.font.gflex_variable,
+            weight = weight,
+            variationSettings = FontVariation.Settings(
+                FontVariation.weight(weight.weight),
+                FontVariation.Setting("ROND", roundness.toFloat())
+            )
+        )
+    }
 )
 
-val ExpTitleTypography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = MontserratFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 60.sp,
-        textGeometricTransform = TextGeometricTransform(scaleX = 1.5f),
-        letterSpacing = (-0.02).em,
-        lineHeight = 0.95.em,
-        platformStyle = PlatformTextStyle(includeFontPadding = false)
-    ),
-    displayMedium = TextStyle(
-        fontFamily = MontserratFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 50.sp,
-        letterSpacing = (-0.02).em,
-        lineHeight = 0.95.em,
-        platformStyle = PlatformTextStyle(includeFontPadding = false)
-    ),
-    titleMedium = TextStyle(
-        fontFamily = MontserratFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        textGeometricTransform = TextGeometricTransform(scaleX = 1.3f),
-        letterSpacing = (-0.02).em,
-        lineHeight = 0.95.em,
-        platformStyle = PlatformTextStyle(includeFontPadding = false)
-    )
-)
+private val SquareSans = textFamily(roundness = 0)
+val RoundedSans = textFamily(roundness = 100)
 
-private const val RoundedSansFlexRond = 100f
-
+/** The heading voice of a theme at one width of the font; [width] is 25 (narrow) to 151 (wide), 100 is regular. */
 @OptIn(ExperimentalTextApi::class)
-val RoundedSans = FontFamily(
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.Light,
-        variationSettings = FontVariation.Settings(
-            FontVariation.weight(FontWeight.Light.weight),
-            FontVariation.Setting("ROND", RoundedSansFlexRond)
+internal fun voiceFamily(look: OrpheusLook, width: Int): FontFamily =
+    if (look.mono) JetBrainsMonoNerd else voiceFamilies.getOrPut(Triple(look.voiceWeight, look.roundness, width)) {
+        FontFamily(
+            Font(
+                resId = R.font.gflex_variable,
+                // Labeled as the heaviest, so a style asking for bold never gets a faux-bold copy.
+                weight = FontWeight.Black,
+                variationSettings = FontVariation.Settings(
+                    FontVariation.weight(look.voiceWeight),
+                    FontVariation.width(width.toFloat()),
+                    FontVariation.Setting("ROND", look.roundness.toFloat())
+                )
+            )
         )
-    ),
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.Normal,
-        variationSettings = FontVariation.Settings(
-            FontVariation.weight(FontWeight.Normal.weight),
-            FontVariation.Setting("ROND", RoundedSansFlexRond)
-        )
-    ),
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.Medium,
-        variationSettings = FontVariation.Settings(
-            FontVariation.weight(FontWeight.Medium.weight),
-            FontVariation.Setting("ROND", RoundedSansFlexRond)
-        )
-    ),
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.SemiBold,
-        variationSettings = FontVariation.Settings(
-            FontVariation.weight(FontWeight.SemiBold.weight),
-            FontVariation.Setting("ROND", RoundedSansFlexRond)
-        )
-    ),
-    Font(
-        resId = R.font.gflex_variable,
-        weight = FontWeight.Bold,
-        variationSettings = FontVariation.Settings(
-            FontVariation.weight(FontWeight.Bold.weight),
-            FontVariation.Setting("ROND", RoundedSansFlexRond)
-        )
-    ),
-)
+    }
 
-val Typography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = RoundedSans,
-        fontWeight = FontWeight.Bold,
-        fontSize = 48.sp,
-        lineHeight = 56.sp,
-        letterSpacing = 0.sp
-    ),
-    displayMedium = TextStyle(
-        fontFamily = RoundedSans,
-        fontWeight = FontWeight.Bold,
-        fontSize = 36.sp,
-        lineHeight = 44.sp,
-        letterSpacing = 0.sp
-    ),
-    displaySmall = TextStyle(
-        fontFamily = RoundedSans,
+private val voiceFamilies = java.util.concurrent.ConcurrentHashMap<Triple<Int, Int, Int>, FontFamily>()
+
+/**
+ * Headings speak in the theme's voice (its own weight, width and roundness); everything else is quiet text.
+ * Styles carry the family, so screens use the type roles and never set one.
+ */
+fun orpheusTypography(look: OrpheusLook): Typography {
+    if (look.mono) return TerminalTypography
+    val voice = voiceFamily(look, width = 100)
+    val text = if (look.roundness >= 50) RoundedSans else SquareSans
+    fun heading(size: Int, line: Int) = TextStyle(
+        fontFamily = voice,
         fontWeight = FontWeight.Normal,
-        fontSize = 30.sp,
-        lineHeight = 40.sp,
-        letterSpacing = 0.sp
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = RoundedSans,
+        fontSize = size.sp,
+        lineHeight = line.sp,
+        letterSpacing = (-0.01).em,
         lineBreak = LineBreak.Heading,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 32.sp,
-        lineHeight = 40.sp,
-        letterSpacing = 0.sp
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = RoundedSans,
-        lineBreak = LineBreak.Heading,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
-        letterSpacing = 0.sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = RoundedSans,
-        lineBreak = LineBreak.Heading,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
-        letterSpacing = 0.sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = RoundedSans,
-        lineBreak = LineBreak.Heading,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = RoundedSans,
-        lineBreak = LineBreak.Heading,
-        fontWeight = FontWeight.Medium,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.15.sp
-    ),
-    titleSmall = TextStyle(
-        fontFamily = RoundedSans,
-        lineBreak = LineBreak.Heading,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = RoundedSans,
-        lineBreak = LineBreak.Paragraph,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = RoundedSans,
-        lineBreak = LineBreak.Paragraph,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.25.sp
-    ),
-    bodySmall = TextStyle(
-        fontFamily = RoundedSans,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.4.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = RoundedSans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = RoundedSans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = RoundedSans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
     )
-)
+    fun text(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
+        fontFamily = text,
+        fontWeight = weight,
+        fontSize = size.sp,
+        lineHeight = line.sp,
+        letterSpacing = 0.sp,
+        fontFeatureSettings = TabularNums,
+    )
+    return Typography(
+        displayLarge = heading(56, 60),
+        displayMedium = heading(44, 48),
+        displaySmall = heading(36, 40),
+        headlineLarge = heading(32, 36),
+        headlineMedium = heading(28, 32),
+        headlineSmall = heading(24, 28),
+        titleLarge = heading(20, 26),
+        titleMedium = text(16, 21, FontWeight.Medium),
+        titleSmall = text(15, 20, FontWeight.Medium),
+        bodyLarge = text(16, 24),
+        bodyMedium = text(14, 20),
+        bodySmall = text(13, 17),
+        labelLarge = text(15, 20, FontWeight.SemiBold),
+        labelMedium = text(13, 17, FontWeight.Medium),
+        labelSmall = text(12, 16, FontWeight.Medium),
+    )
+}
 
 private const val TabularNums = "tnum"
 private const val LabelTrackingSp = 0.8f

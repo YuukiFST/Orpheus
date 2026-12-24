@@ -42,13 +42,17 @@ object ThemePreference {
 object AppThemeMode {
     const val FOLLOW_SYSTEM = "follow_system"
     const val LIGHT = "light"
-    const val DARK = "dark"
+    const val LYRE = "lyre"
+    const val STYX = "styx"
+    const val EMBER = "ember"
+    const val EURYDICE = "eurydice"
+    const val PHOSPHOR = "phosphor"
+    const val COVER = "cover"
     const val SAKURA = "sakura"
 
     fun fromStored(stored: String?): String = when (stored) {
-        FOLLOW_SYSTEM, LIGHT, DARK, SAKURA -> stored
-        "terminal", "pixel", "ethereal", "catppuccin_mocha" -> DARK
-        else -> LIGHT
+        FOLLOW_SYSTEM, LIGHT, SAKURA, LYRE, STYX, EMBER, EURYDICE, PHOSPHOR, COVER -> stored
+        else -> LYRE
     }
 }
 

@@ -46,7 +46,7 @@ data class SetupUiState(
     val externalLyricsEnabled: Boolean = false,
     val externalArtistImagesEnabled: Boolean = false,
     val alarmsPermissionGranted: Boolean = false,
-    val appThemeMode: String = AppThemeMode.LIGHT,
+    val appThemeMode: String = AppThemeMode.LYRE,
     val isInspectingBackup: Boolean = false,
     val isRestoringBackup: Boolean = false,
     val restorePlan: RestorePlan? = null,
@@ -97,7 +97,7 @@ class SetupViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             if (!userPreferencesRepository.initialSetupDoneFlow.first()) {
-                themePreferencesRepository.initializeAppThemeMode(AppThemeMode.LIGHT)
+                themePreferencesRepository.initializeAppThemeMode(AppThemeMode.LYRE)
                 themePreferencesRepository.initializePlayerThemePreference(ThemePreference.DEFAULT)
             }
         }

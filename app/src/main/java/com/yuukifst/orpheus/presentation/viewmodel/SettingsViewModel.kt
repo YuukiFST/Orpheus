@@ -53,7 +53,7 @@ import kotlinx.collections.immutable.toImmutableList
 
 data class SettingsUiState(
     val isLoadingDirectories: Boolean = false,
-    val appThemeMode: String = AppThemeMode.LIGHT,
+    val appThemeMode: String = AppThemeMode.LYRE,
     val playerThemePreference: String = ThemePreference.DEFAULT,
     val albumArtPaletteStyle: AlbumArtPaletteStyle = AlbumArtPaletteStyle.default,
     val albumArtColorAccuracy: Int = AlbumArtColorAccuracy.DEFAULT,

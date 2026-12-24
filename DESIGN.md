@@ -16,19 +16,33 @@ What the owner wants first, in order, whenever two goals compete:
 
 ## Identity
 
-- **Terminal phosphor in Dark and Light, Sakura as the soft theme.** Palettes live in `ui/theme/Color.kt` and `ColorRoles.kt`; no new palette or accent.
-- **JetBrains Mono in Dark and Light.** `TerminalTypography` in `ui/theme/Type.kt` carries it, so screens use type roles and never set `fontFamily`.
-  Sakura gets `RoundedSans` from its own `Typography`; a bespoke font style is allowed only behind `if (!LocalTerminalChrome.current)`.
-- **Terminal chrome only when `LocalTerminalChrome` is true** (Dark, Light): `terminalBorder`, `phosphorGlow`, `terminalPressScale`, the `>` prompt and the blinking cursor.
-- **Secondary text is `onSurfaceVariant`,** 70% of the text color in Dark and Light, so title and metadata read as two levels.
-- **Selected and highlighted fills are `onSurface` at 6–12% over the surface,** never a `*Container` role, which equals the page in the mono themes.
+Orpheus is the player of a myth: a singer who goes down into the dark with a lyre.
+The screen is that dark, the music is what is lit, and the line of the song is the string he plucks.
+
+- **Near-black page, one accent.** The accent marks what plays, what is selected and the one main action of a screen; nothing else wears it.
+- **Six dark themes, each with its own voice.** Lyre (default), Styx, Ember, Eurydice, Phosphor and Cover change the accent, the weight and roundness of the type, the corners and the way the progress line moves.
+  They live in `ui/theme/OrpheusLook.kt`; a new theme is one `OrpheusLook` and one `darkLook(...)` there, never a branch in a screen.
+  Cover takes its colors from the playing artwork. Light and Sakura stay available and follow the same layout.
+- **A title is cut to its line.** `FittedTitle` widens the font for a short name and narrows it for a long one, so the name of a song, album, artist or playlist fills the width of its screen.
+  One per screen, on the thing the screen is about. Everything else uses the type roles.
+- **The progress is a string.** `OrpheusSeekBar` in the player, `PluckedProgressLine` on the mini player: it vibrates when a song starts and then rests, so it costs nothing while music plays.
+- **Artwork bleeds to the edges** where it is the subject (player, album, artist, playlist) and fades into the page.
+- **No boxes around rows.** A list row is artwork, two lines of text and its trailing control on the page itself: no card, border, shadow or divider.
+  Space and type separate things; a filled surface means "this is raised" (dock, sheet, dialog, menu) or "this is a control".
+- **Quiet chrome:** no gradients other than the artwork fade and the playing-row tint, no glow, no `>` prompts, no blinking cursors, no decorative icons in tiles.
 
 ## Tokens
 
-- **Spacing:** `OrpheusSpacing` (4, 8, 12, 16, 24, 32 dp). Screens share one text edge: 16 dp on Home and Stats, 12 dp on Library lists, whose end padding stays constant.
+- **Color roles:** `background`/`surface` page, `surfaceContainer` raised (dock, sheets, dialogs), `surfaceContainerHigh` controls and fields, `surfaceContainerHighest`/`outlineVariant` hairlines and tracks,
+  `onSurface` text, `onSurfaceVariant` secondary text and idle icons, `outline` inactive marks, `primary`/`onPrimary` accent, `error` destructive.
+  Selected chip or segment: `primary` fill with `onPrimary`. Selected or playing row: title in `primary` over `primary` at 12% fading to nothing at the right.
+- **Type roles:** headings (`display*`, `headline*`, `titleLarge`) carry the voice; `titleMedium` row title, `bodySmall` row detail, `labelLarge` buttons, `labelMedium` chips and times.
+  Screens never set `fontFamily`, and never add `fontWeight` to a heading: its weight belongs to the theme.
+- **Shapes:** `TerminalCornerShape` artwork and tiles, `OrpheusButtonShape` buttons, `OrpheusSearchBarShape` fields, `CircleShape` only for the play button and avatars. Read them from the theme, never a fixed radius.
+- **Spacing:** `OrpheusSpacing` (4, 8, 12, 16, 24 dp). Every screen has one text edge at 16 dp, left and right. A row is 64 dp with 48 dp artwork; a compact track row is 48 dp.
+- **Density:** controls of a screen share one row; a lone button never takes a row of its own while there is room. No empty band between a header and its content.
 - **Motion:** `OrpheusMotion`. Open in `DurationFast` (250 ms), close in `DurationQuick` (150 ms), both on `EaseSmoothOut`; no overshoot on controls in a row, presses or selection.
   Entrances start at 0.9 scale or more, list stagger stops after 7 rows and never replays on scroll, and every infinite loop checks `rememberReduceMotion()`.
-- **Type roles:** Title, Meta and Label as documented in `Type.kt`; headings use `LineBreak.Heading`.
 
 ## Shared components
 
@@ -46,4 +60,4 @@ What the owner wants first, in order, whenever two goals compete:
 
 ## Rules source
 
-These come from the owner's UI playbook (`YuukiFST/ui-playbook`), applied in the 2026-12 polish of every screen outside Settings.
+These come from the owner's UI playbook (`YuukiFST/ui-playbook`) and the dark redesign the owner approved on 2026-12-24.

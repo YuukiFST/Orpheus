@@ -3,11 +3,10 @@ package com.yuukifst.orpheus.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -61,78 +60,35 @@ fun OrpheusStatusBarStyle(
     }
 }
 
-val DarkColorScheme = darkColorScheme(
-    primary = MonoWhite,
-    onPrimary = MonoBlack,
-    primaryContainer = MonoBlack,
-    onPrimaryContainer = MonoWhite,
-    secondary = MonoWhite,
-    onSecondary = MonoBlack,
-    secondaryContainer = MonoBlack,
-    onSecondaryContainer = MonoWhite,
-    tertiary = MonoWhite,
-    onTertiary = MonoBlack,
-    tertiaryContainer = MonoBlack,
-    onTertiaryContainer = MonoWhite,
-    background = MonoBlack,
-    onBackground = MonoWhite,
-    surface = MonoBlack,
-    onSurface = MonoWhite,
-    surfaceVariant = MonoBlack,
-    onSurfaceVariant = MonoWhite.copy(alpha = 0.7f),
-    outline = MonoWhite,
-    outlineVariant = MonoWhite.copy(alpha = 0.5f),
-    surfaceTint = Color.Transparent,
-    error = VantaHazard,
-    onError = MonoBlack,
-    surfaceContainerLowest = MonoBlack,
-    surfaceContainerLow = MonoBlack,
-    surfaceContainer = MonoBlack,
-    surfaceContainerHigh = MonoBlack,
-    surfaceContainerHighest = MonoBlack,
-    primaryFixed = MonoWhite,
-    onPrimaryFixed = MonoBlack,
-    primaryFixedDim = MonoWhite.copy(alpha = 0.7f),
-    onPrimaryFixedVariant = MonoWhite,
-    secondaryFixed = MonoWhite,
-    onSecondaryFixed = MonoBlack,
-    secondaryFixedDim = MonoWhite.copy(alpha = 0.7f),
-    onSecondaryFixedVariant = MonoWhite,
-    tertiaryFixed = MonoWhite,
-    onTertiaryFixed = MonoBlack,
-    tertiaryFixedDim = MonoWhite.copy(alpha = 0.7f),
-    onTertiaryFixedVariant = MonoWhite,
-)
-
 val LightColorScheme = lightColorScheme(
     primary = MonoBlack,
     onPrimary = MonoWhite,
-    primaryContainer = MonoWhite,
+    primaryContainer = Color(0xFFEAE6DE),
     onPrimaryContainer = MonoBlack,
     secondary = MonoBlack,
     onSecondary = MonoWhite,
-    secondaryContainer = MonoWhite,
+    secondaryContainer = Color(0xFFEAE6DE),
     onSecondaryContainer = MonoBlack,
     tertiary = MonoBlack,
     onTertiary = MonoWhite,
-    tertiaryContainer = MonoWhite,
+    tertiaryContainer = Color(0xFFEAE6DE),
     onTertiaryContainer = MonoBlack,
-    background = MonoWhite,
+    background = Color(0xFFFBF9F5),
     onBackground = MonoBlack,
-    surface = MonoWhite,
+    surface = Color(0xFFFBF9F5),
     onSurface = MonoBlack,
-    surfaceVariant = MonoWhite,
-    onSurfaceVariant = MonoBlack.copy(alpha = 0.7f),
-    outline = MonoBlack,
-    outlineVariant = MonoBlack.copy(alpha = 0.5f),
+    surfaceVariant = Color(0xFFEAE6DE),
+    onSurfaceVariant = Color(0xFF55514A),
+    outline = Color(0xFF9A948A),
+    outlineVariant = Color(0xFFDFDAD0),
     surfaceTint = Color.Transparent,
     error = Color(0xFFBA1A1A),
     onError = MonoWhite,
-    surfaceContainerLowest = MonoWhite,
-    surfaceContainerLow = MonoWhite,
-    surfaceContainer = MonoWhite,
-    surfaceContainerHigh = MonoWhite,
-    surfaceContainerHighest = MonoWhite,
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF2EFE9),
+    surfaceContainer = Color(0xFFF2EFE9),
+    surfaceContainerHigh = Color(0xFFEAE6DE),
+    surfaceContainerHighest = Color(0xFFDFDAD0),
     primaryFixed = MonoBlack,
     onPrimaryFixed = MonoWhite,
     primaryFixedDim = MonoBlack.copy(alpha = 0.7f),
@@ -184,44 +140,38 @@ val SakuraColorScheme = lightColorScheme(
     surfaceTint = SakuraPrimary,
 )
 
+/**
+ * [coverColors] replaces the colors of the Cover theme with the ones taken from the playing cover;
+ * the other themes ignore it. Square corners win over the theme's own when the user picks them.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OrpheusTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    scheme: AppThemeScheme = AppThemeScheme.LYRE,
     useSmoothCorners: Boolean = true,
-    scheme: AppThemeScheme = AppThemeScheme.LIGHT,
+    coverColors: ColorScheme? = null,
     content: @Composable () -> Unit
 ) {
-    val isSoftChrome = scheme == AppThemeScheme.SAKURA
-    val finalColorScheme = when {
-        scheme == AppThemeScheme.SAKURA -> SakuraColorScheme
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
-    val shapeSet = remember(scheme, useSmoothCorners) {
-        when {
-            scheme == AppThemeScheme.SAKURA -> OrpheusShapeSets.Sakura
-            useSmoothCorners -> OrpheusShapeSets.Rounded
-            else -> OrpheusShapeSets.Square
-        }
-    }
+    val look = scheme.look
+    val colors = if (scheme == AppThemeScheme.COVER && coverColors != null) coverColors else scheme.colors
+    val shapeSet = if (useSmoothCorners) look.shapes else OrpheusShapeSets.Square
     OrpheusActiveShapes.set = shapeSet
     val materialShapes = remember(shapeSet) { orpheusMaterialShapes(shapeSet) }
-    val typography = if (isSoftChrome) Typography else TerminalTypography
+    val typography = remember(look) { orpheusTypography(look) }
 
     OrpheusStatusBarStyle(
-        color = finalColorScheme.background,
-        navigationColor = finalColorScheme.background
+        color = colors.background,
+        navigationColor = colors.background
     )
 
     CompositionLocalProvider(
-        LocalOrpheusDarkTheme provides darkTheme,
+        LocalOrpheusDarkTheme provides scheme.isDark,
         LocalOrpheusShapes provides shapeSet,
-        LocalTerminalChrome provides !isSoftChrome,
+        LocalOrpheusLook provides look,
+        LocalTerminalChrome provides look.mono,
     ) {
         MaterialTheme(
-            colorScheme = finalColorScheme,
+            colorScheme = colors,
             motionScheme = MotionScheme.expressive(),
             typography = typography,
             shapes = materialShapes,

@@ -52,7 +52,7 @@ import coil.size.Size
 import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.presentation.components.OptimizedAlbumArt
-import com.yuukifst.orpheus.presentation.components.WavySliderExpressive
+import com.yuukifst.orpheus.presentation.components.OrpheusSeekBar
 import com.yuukifst.orpheus.presentation.components.player.AnimatedPlaybackControls
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.utils.formatDuration
@@ -242,7 +242,7 @@ fun ExternalPlayerOverlay(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        WavySliderExpressive(
+                        OrpheusSeekBar(
                             value = { sliderPosition },
                             enabled = totalDuration > 0,
                             onValueChange = { newValue ->
@@ -258,8 +258,6 @@ fun ExternalPlayerOverlay(
                             },
                             activeTrackColor = progressColor,
                             inactiveTrackColor = progressColor.copy(alpha = 0.2f),
-                            thumbColor = progressColor,
-                            wavelength = 30.dp,
                             isPlaying = stablePlayerState.isPlaying
                         )
 

@@ -2,23 +2,17 @@ package com.yuukifst.orpheus.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.WavyProgressIndicatorDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -26,16 +20,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -45,40 +37,37 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
-import androidx.compose.ui.unit.times
+import com.yuukifst.orpheus.ui.theme.LocalOrpheusLook
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
+import com.yuukifst.orpheus.ui.theme.SeekStyle
+import com.yuukifst.orpheus.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+// Long enough to hide the jump of the motion clock, short enough to keep its precision in a Float.
+private const val SECONDS_WRAP = 600f
+
+/** The seek bar of the player. While music plays the played part moves the way the theme draws it. */
 @Composable
-fun WavySliderExpressive(
+fun OrpheusSeekBar(
     value: () -> Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     onValueCommit: ((Float) -> Unit)? = null,
-    activeTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-    inactiveTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
-    thumbColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-
+    activeTrackColor: Color = MaterialTheme.colorScheme.primary,
+    inactiveTrackColor: Color = MaterialTheme.colorScheme.outline,
     isPlaying: Boolean = true,
     isVisible: Boolean = true,
     trackEdgePadding: Dp = 8.dp,
-    wavelength: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength,
-    waveSpeed: Dp = WavyProgressIndicatorDefaults.LinearDeterminateWavelength / 2f
 ) {
     val density = LocalDensity.current
-    val strokeWidthPx = with(density) { 5.dp.toPx() }
-    val thumbRadiusPx = with(density) { 8.dp.toPx() }
     val trackEdgePaddingPx = with(density) { trackEdgePadding.coerceAtLeast(0.dp).toPx() }
-    val thumbLineHeightPx = with(density) { 24.dp.toPx() }
-
-    val stroke = remember(strokeWidthPx) {
-        Stroke(width = strokeWidthPx, cap = StrokeCap.Square)
-    }
+    val seekStyle = LocalOrpheusLook.current.seekStyle
+    val reduceMotion = rememberReduceMotion()
+    val linePath = remember { Path() }
 
     val normalizedValueState = remember(valueRange) {
         derivedStateOf {
@@ -110,27 +99,18 @@ fun WavySliderExpressive(
         animationSpec = tween(OrpheusMotion.DurationFast, easing = OrpheusMotion.EaseSmoothOut),
         label = "ThumbInteractionAnim"
     )
-    val animatedAmplitude by animateFloatAsState(
-        targetValue = if (enabled && isPlaying && !isInteracting) 1f else 0f,
-        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
-        label = "amplitude"
+    val swing by animateFloatAsState(
+        targetValue = if (enabled && isPlaying && !isInteracting && !reduceMotion) 1f else 0f,
+        animationSpec = tween(OrpheusMotion.DurationSlow, easing = OrpheusMotion.EaseSmoothOut),
+        label = "seekSwing"
     )
-
-    val currentHalfWidth = remember(8.dp, 5.dp) {
-        derivedStateOf {
-            val fraction = thumbInteractionFraction
-            val radius = 8.dp
-            val halfStroke = 5.dp * 0.6f
-            radius * (1f - fraction) + halfStroke * fraction
-        }
-    }
-
-    val dynamicGapSize = remember {
-        derivedStateOf {
-            val fraction = thumbInteractionFraction
-            val idleGap = 6.dp
-            val draggingGap = currentHalfWidth.value + 1.2.dp
-            idleGap + (draggingGap - idleGap) * fraction
+    val moves = isVisible && seekStyle != SeekStyle.SPARK && swing > 0f
+    val seconds = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(moves) {
+        var last = 0L
+        while (moves) withFrameNanos { now ->
+            if (last != 0L) seconds.floatValue = (seconds.floatValue + (now - last) / 1e9f) % SECONDS_WRAP
+            last = now
         }
     }
 
@@ -183,16 +163,12 @@ fun WavySliderExpressive(
         }
     }
 
-    val containerHeight = max(WavyProgressIndicatorDefaults.LinearContainerHeight, max(8.dp * 2, 24.dp))
-
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(containerHeight)
+            .height(44.dp)
             .clearAndSetSemantics {
-                if (!"Playback position".isNullOrBlank()) {
-                    contentDescription = "Playback position"
-                }
+                contentDescription = "Playback position"
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     current = semanticSliderValueState.value,
                     range = valueRange.start..valueRange.endInclusive,
@@ -209,55 +185,41 @@ fun WavySliderExpressive(
             },
         contentAlignment = Alignment.Center
     ) {
-        if (isVisible) {
-            LinearWavyProgressIndicator(
-                progress = { renderedNormalizedProgress.floatValue },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = trackEdgePadding.coerceAtLeast(0.dp))
-                    .clearAndSetSemantics { },
-                color = activeTrackColor,
-                trackColor = inactiveTrackColor,
-                stroke = stroke,
-                trackStroke = stroke,
-                gapSize = 2f * dynamicGapSize.value * (1.0f + 0.1573f * animatedAmplitude * animatedAmplitude),
-                stopSize = 3.dp,
-                amplitude = { progress -> if (progress > 0f) animatedAmplitude else 0f },
-                wavelength = wavelength,
-                waveSpeed = waveSpeed
-            )
-        } else {
-            Spacer(modifier = Modifier.fillMaxWidth().height(containerHeight))
-        }
-
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (!isVisible) return@Canvas
-            val edgePaddingPx = trackEdgePaddingPx.coerceIn(0f, size.width / 2f)
-            val trackStart = edgePaddingPx
-            val trackEnd = size.width - edgePaddingPx
-            val trackWidth = (trackEnd - trackStart).coerceAtLeast(0f)
-            val thumbY = size.height / 2
-            val renderedProgress = renderedNormalizedProgress.floatValue
-
-            fun lerp(start: Float, stop: Float, fraction: Float): Float {
-                return start + (stop - start) * fraction
-            }
-
-            val currentWidth = lerp(thumbRadiusPx * 2f, strokeWidthPx * 1.2f, thumbInteractionFraction)
-            val currentHeight = lerp(thumbRadiusPx * 2f, thumbLineHeightPx, thumbInteractionFraction)
-            val rawThumbX = trackStart + (trackWidth * renderedProgress)
-            val minThumbCenter = (currentWidth / 2f).coerceAtMost(size.width / 2f)
-            val maxThumbCenter = (size.width - currentWidth / 2f).coerceAtLeast(minThumbCenter)
-            val thumbX = rawThumbX.coerceIn(minThumbCenter, maxThumbCenter)
-
-            drawRect(
-                color = thumbColor,
-                topLeft = Offset(
-                    thumbX - currentWidth / 2f,
-                    thumbY - currentHeight / 2f
-                ),
-                size = Size(currentWidth, currentHeight)
+            val start = trackEdgePaddingPx.coerceIn(0f, size.width / 2f)
+            val end = size.width - start
+            val head = start + (end - start) * renderedNormalizedProgress.floatValue
+            drawSeekLine(
+                style = seekStyle,
+                path = linePath,
+                start = start,
+                head = head,
+                end = end,
+                reach = 11.dp.toPx(),
+                swing = swing,
+                seconds = seconds.floatValue,
+                playedWidth = 3.dp.toPx(),
+                played = activeTrackColor,
+                rest = inactiveTrackColor,
             )
+            val grip = thumbInteractionFraction
+            if (seekStyle == SeekStyle.SPARK || seekStyle == SeekStyle.STEPS) {
+                val width = 5.dp.toPx()
+                val height = (26.dp.toPx()) + 8.dp.toPx() * grip
+                drawRect(
+                    color = activeTrackColor,
+                    topLeft = Offset((head - width / 2f).coerceIn(0f, size.width - width), (size.height - height) / 2f),
+                    size = Size(width, height)
+                )
+            } else {
+                val radius = (7.dp.toPx()) + 3.dp.toPx() * grip
+                drawCircle(
+                    color = activeTrackColor,
+                    radius = radius,
+                    center = Offset(head.coerceIn(radius, size.width - radius), size.height / 2f)
+                )
+            }
         }
 
         Box(
