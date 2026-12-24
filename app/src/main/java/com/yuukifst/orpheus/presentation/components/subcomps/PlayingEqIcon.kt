@@ -1,22 +1,29 @@
 package com.yuukifst.orpheus.presentation.components.subcomps
 
-import androidx.compose.animation.core.LinearEasing
 import com.yuukifst.orpheus.ui.theme.OrpheusMotion
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.PI
 import kotlin.math.sin
+
+private const val NANOS_PER_MILLI = 1_000_000L
+private const val FRAME_INTERVAL_MILLIS = 42L
+private const val PHASE_MILLIS = 3_600L
+private const val WANDER_MILLIS = 12_000L
 
 @Composable
 fun PlayingEqIcon(
@@ -25,30 +32,15 @@ fun PlayingEqIcon(
     isPlaying: Boolean = true
 ) {
     val fullRotation = (2f * PI).toFloat()
-    val phaseAnim = remember { Animatable(0f) }
-    val wanderAnim = remember { Animatable(0f) }
+    val elapsedMillis = remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(isPlaying, 3600) {
-        if (!isPlaying) return@LaunchedEffect
+    LaunchedEffect(isPlaying) {
+        if (!isPlaying || coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
+        val startNanos = withFrameNanos { it } - elapsedMillis.longValue * NANOS_PER_MILLI
         while (isActive) {
-            val start = (phaseAnim.value % fullRotation).let { if (it < 0f) it + fullRotation else it }
-            phaseAnim.snapTo(start)
-            phaseAnim.animateTo(
-                targetValue = start + fullRotation,
-                animationSpec = tween(durationMillis = 3600, easing = LinearEasing)
-            )
-        }
-    }
-
-    LaunchedEffect(isPlaying, 12000) {
-        if (!isPlaying) return@LaunchedEffect
-        while (isActive) {
-            val start = (wanderAnim.value % fullRotation).let { if (it < 0f) it + fullRotation else it }
-            wanderAnim.snapTo(start)
-            wanderAnim.animateTo(
-                targetValue = start + fullRotation,
-                animationSpec = tween(durationMillis = 12000, easing = LinearEasing)
-            )
+            // Every redraw here wakes the whole render pipeline for as long as music plays.
+            delay(FRAME_INTERVAL_MILLIS)
+            withFrameNanos { elapsedMillis.longValue = (it - startNanos) / NANOS_PER_MILLI }
         }
     }
 
@@ -62,8 +54,10 @@ fun PlayingEqIcon(
     val shifts = remember(3) { List(3) { i -> i * 0.9f } }
 
     Canvas(modifier = modifier) {
-        val phase = phaseAnim.value
-        val wander = wanderAnim.value
+        val elapsed = elapsedMillis.longValue
+        val phase = fullRotation * (elapsed % PHASE_MILLIS) / PHASE_MILLIS
+        // The bars also read half of this angle, so it wraps after two turns.
+        val wander = fullRotation * (elapsed % (2 * WANDER_MILLIS)) / WANDER_MILLIS
         val w = size.width
         val h = size.height
 
