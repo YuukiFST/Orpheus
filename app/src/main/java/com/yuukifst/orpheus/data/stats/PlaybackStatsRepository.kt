@@ -151,29 +151,14 @@ class PlaybackStatsRepository @Inject constructor(
     private fun updateEventsAtomically(
         transform: (MutableList<PlaybackEvent>) -> MutableList<PlaybackEvent>
     ) {
-        repeat(MAX_FILE_UPDATE_RETRIES) {
-            val rawSnapshot = synchronized(fileLock) { readRawHistoryLocked() }
-            val updatedEvents = transform(parseEvents(rawSnapshot))
-            val payload = serializeEvents(updatedEvents)
-
-            val writeSucceeded = synchronized(fileLock) {
-                val latestRaw = readRawHistoryLocked()
-                if (latestRaw != rawSnapshot) {
-                    return@synchronized false
-                }
-                val result = writePayloadLocked(payload)
-                if (result) cachedEvents = null
-                result
-            }
-            if (writeSucceeded) {
-                return
-            }
-        }
-
-        val fallbackRawSnapshot = synchronized(fileLock) { readRawHistoryLocked() }
-        val payload = serializeEvents(transform(parseEvents(fallbackRawSnapshot)))
+        // This singleton is the only writer of the file, so the parsed copy stays authoritative
+        // and each play no longer re-reads and re-parses the whole history.
         synchronized(fileLock) {
-            if (writePayloadLocked(payload)) cachedEvents = null
+            val currentEvents = cachedEvents ?: parseEvents(readRawHistoryLocked())
+            val updatedEvents = transform(currentEvents.toMutableList())
+            // Kept even if the write fails, so the next successful write still persists it.
+            cachedEvents = updatedEvents
+            writePayloadLocked(serializeEvents(updatedEvents))
         }
     }
 
@@ -214,7 +199,6 @@ class PlaybackStatsRepository @Inject constructor(
     }
 
     companion object {
-        private const val MAX_FILE_UPDATE_RETRIES = 3
         private val MAX_HISTORY_AGE_MS = TimeUnit.DAYS.toMillis(730)
     }
 }

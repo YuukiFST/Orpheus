@@ -93,6 +93,7 @@ class LyricsRepositoryImpl @Inject constructor(
 ) : LyricsRepository {
     companion object {
         private const val TAG = "LyricsRepository"
+        private val NON_ALPHANUMERIC_REGEX = Regex("[^a-zA-Z0-9]")
 
         private const val MAX_LYRICS_CACHE_SIZE = 150
 
@@ -1285,6 +1286,20 @@ class LyricsRepositoryImpl @Inject constructor(
 
         val semaphore = Semaphore(8)
 
+        // One listing per folder instead of several stat calls per song. Names are lowercased because
+        // shared storage matches case-insensitively; a miss only rules out ASCII names (see mayExistIn).
+        val lowercaseNamesByDirectory: Map<String, Set<String>> = songsToScan
+            .mapNotNullTo(HashSet()) { File(it.path).parent }
+            .mapNotNull { dirPath ->
+                File(dirPath).list()?.let { names -> dirPath to names.mapTo(HashSet()) { it.lowercase() } }
+            }
+            .toMap()
+
+        fun mayExistIn(directory: File, fileName: String): Boolean {
+            val names = lowercaseNamesByDirectory[directory.path] ?: return true
+            return fileName.any { it.code >= 128 } || fileName.lowercase() in names
+        }
+
         coroutineScope {
             songsToScan.map { song ->
                 async {
@@ -1293,23 +1308,23 @@ class LyricsRepositoryImpl @Inject constructor(
                             val songFile = File(song.path)
                             val directory = songFile.parentFile
 
-                            if (directory != null && directory.exists()) {
+                            if (directory != null && (lowercaseNamesByDirectory.containsKey(directory.path) || directory.exists())) {
                                 var foundFile: File? = null
 
                                 for (extension in LyricsImportSecurity.supportedFileExtensions()) {
                                     val exactMatch = File(directory, "${songFile.nameWithoutExtension}.$extension")
-                                    if (exactMatch.exists() && exactMatch.canRead()) {
+                                    if (mayExistIn(directory, exactMatch.name) && exactMatch.exists() && exactMatch.canRead()) {
                                         foundFile = exactMatch
                                         break
                                     }
                                 }
 
                                 if (foundFile == null) {
-                                    val cleanArtist = song.displayArtist.replace(Regex("[^a-zA-Z0-9]"), "_")
-                                    val cleanTitle = song.title.replace(Regex("[^a-zA-Z0-9]"), "_")
+                                    val cleanArtist = song.displayArtist.replace(NON_ALPHANUMERIC_REGEX, "_")
+                                    val cleanTitle = song.title.replace(NON_ALPHANUMERIC_REGEX, "_")
                                     for (extension in LyricsImportSecurity.supportedFileExtensions()) {
                                         val altMatch = File(directory, "${cleanArtist}_${cleanTitle}.$extension")
-                                        if (altMatch.exists() && altMatch.canRead()) {
+                                        if (mayExistIn(directory, altMatch.name) && altMatch.exists() && altMatch.canRead()) {
                                             foundFile = altMatch
                                             break
                                         }

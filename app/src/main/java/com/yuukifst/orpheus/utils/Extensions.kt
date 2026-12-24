@@ -7,6 +7,7 @@ import java.text.Normalizer
 import java.util.Locale
 
 private val WINDOWS_1252: Charset = Charset.forName("windows-1252")
+private val MOJIBAKE_PATTERNS = listOf("Ã", "â", "�", "ð", "Ÿ")
 
 fun Color.toHexString(): String {
     return String.format(Locale.US, "#%08X", this.toArgb())
@@ -17,8 +18,7 @@ fun String?.normalizeMetadataText(): String? {
     val trimmed = this.trim()
     if (trimmed.isEmpty()) return trimmed
 
-    val suspiciousPatterns = listOf("Ã", "â", "�", "ð", "Ÿ")
-    val needsFix = suspiciousPatterns.any { trimmed.contains(it) }
+    val needsFix = MOJIBAKE_PATTERNS.any { trimmed.contains(it) }
 
     val reencoded = if (needsFix) {
         runCatching {
@@ -30,6 +30,8 @@ fun String?.normalizeMetadataText(): String? {
 
     val cleaned = candidate.replace("\u0000", "")
 
+    // Most tags are already NFC; the check avoids allocating a copy per field on every library load.
+    if (Normalizer.isNormalized(cleaned, Normalizer.Form.NFC)) return cleaned
     return Normalizer.normalize(cleaned, Normalizer.Form.NFC)
 }
 

@@ -48,6 +48,8 @@ object AlbumArtCacheManager {
             if (now - lastCleanupTime < MIN_CLEANUP_INTERVAL_MS) {
                 return@withLock 0
             }
+            // Throttle the size check too, not just evictions: it lists and stats every cached file.
+            lastCleanupTime = now
 
             val cacheDir = AlbumArtUtils.getAlbumArtDir(context)
             val artFiles = getAlbumArtFiles(cacheDir)
@@ -79,8 +81,6 @@ object AlbumArtCacheManager {
                     freedBytes += size
                 }
             }
-
-            lastCleanupTime = System.currentTimeMillis()
 
             Timber.tag(TAG).d("Cleaned $deletedCount files, freed ${freedBytes / 1024}KB")
 

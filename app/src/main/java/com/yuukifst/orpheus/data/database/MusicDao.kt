@@ -8,8 +8,11 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.yuukifst.orpheus.utils.AudioMeta
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 private val SONG_SEARCH_QUERY_TOKEN_REGEX = Regex("""[\p{L}\p{N}]+""")
 private const val EMPTY_SONG_SEARCH_MATCH_QUERY = "orpheusemptyquery*"
@@ -81,6 +84,19 @@ private const val SONG_LIST_PROJECTION = """
     year, date_added, mime_type, bitrate, sample_rate, artists_json, source_type,
     media_store_date_added, media_store_date_modified, title_user_edited,
     artist_user_edited, album_user_edited, genre_user_edited
+"""
+
+// Same rows as "(:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))",
+// split into UNION ALL arms so the filtered arm can use the parent_directory_path indexes.
+private const val DIRECTORY_FILTERED_SONGS = """
+    SELECT id, album_id, source_type FROM songs
+    WHERE :applyDirectoryFilter = 0
+    UNION ALL
+    SELECT id, album_id, source_type FROM songs
+    WHERE :applyDirectoryFilter = 1 AND +id >= 0 AND parent_directory_path IN (:allowedParentDirs)
+    UNION ALL
+    SELECT id, album_id, source_type FROM songs
+    WHERE :applyDirectoryFilter = 1 AND id < 0
 """
 
 data class DeviceCapabilitySongRow(
@@ -591,6 +607,7 @@ interface MusicDao {
         limit: Int
     ): Flow<List<SongEntity>>
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun searchSongsLimited(
         query: String,
         allowedParentDirs: List<String>,
@@ -619,11 +636,18 @@ interface MusicDao {
                 limit = limit
             )
         }
-        return ftsFlow.combine(likeFlow) { ftsResults, likeResults ->
-            val seen = LinkedHashMap<Long, SongEntity>(ftsResults.size + likeResults.size)
-            ftsResults.forEach { seen.putIfAbsent(it.id, it) }
-            likeResults.forEach { seen.putIfAbsent(it.id, it) }
-            seen.values.toList().take(limit)
+        // A full FTS page already fills the merged result (FTS rows come first), so the LIKE scan adds nothing.
+        return ftsFlow.flatMapLatest { ftsResults ->
+            if (ftsResults.size >= limit) {
+                flowOf(ftsResults.take(limit))
+            } else {
+                likeFlow.map { likeResults ->
+                    val seen = LinkedHashMap<Long, SongEntity>(ftsResults.size + likeResults.size)
+                    ftsResults.forEach { seen.putIfAbsent(it.id, it) }
+                    likeResults.forEach { seen.putIfAbsent(it.id, it) }
+                    seen.values.toList().take(limit)
+                }
+            }
         }
     }
 
@@ -635,33 +659,27 @@ interface MusicDao {
             albums.artist_id AS artist_id,
             albums.album_artist AS album_artist,
             albums.album_art_uri_string AS album_art_uri_string,
-            COUNT(songs.id) AS song_count,
+            album_counts.song_count AS song_count,
             albums.date_added AS date_added,
             albums.year AS year
-        FROM songs
-        INNER JOIN albums ON albums.id = songs.album_id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
+        FROM albums
+        INNER JOIN (
+            SELECT filtered_songs.album_id AS album_id, COUNT(*) AS song_count
+            FROM (""" + DIRECTORY_FILTERED_SONGS + """) AS filtered_songs
+            WHERE (
+                :filterMode = 0
+                OR (
+                    :filterMode = 1
+                    AND filtered_songs.source_type = 0
+                )
+                OR (
+                    :filterMode = 2
+                    AND filtered_songs.source_type != 0
+                )
             )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
-        )
-        GROUP BY
-            albums.id,
-            albums.title,
-            albums.artist_name,
-            albums.artist_id,
-            albums.album_artist,
-            albums.album_art_uri_string,
-            albums.date_added,
-            albums.year
-        HAVING COUNT(songs.id) >= :minTracks
+            GROUP BY filtered_songs.album_id
+            HAVING COUNT(*) >= :minTracks
+        ) AS album_counts ON album_counts.album_id = albums.id
         ORDER BY albums.title ASC
     """)
     fun getAlbums(
@@ -1051,25 +1069,31 @@ interface MusicDao {
     """)
     fun getSongsForArtistByAlbumArtist(artistId: Long): Flow<List<SongEntity>>
 
+    // COUNT(*) equals COUNT(DISTINCT song_id) per artist: (song_id, artist_id) is the cross-ref primary key.
     @Query("""
         SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
-               COUNT(DISTINCT songs.id) AS track_count
-        FROM songs
-        INNER JOIN song_artist_cross_ref ON song_artist_cross_ref.song_id = songs.id
-        INNER JOIN artists ON artists.id = song_artist_cross_ref.artist_id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
+               artist_counts.track_count AS track_count
+        FROM artists
+        INNER JOIN (
+            SELECT song_artist_cross_ref.artist_id AS artist_id, COUNT(*) AS track_count
+            FROM song_artist_cross_ref
+            WHERE song_artist_cross_ref.song_id IN (
+                SELECT filtered_songs.id
+                FROM (""" + DIRECTORY_FILTERED_SONGS + """) AS filtered_songs
+                WHERE (
+                    :filterMode = 0
+                    OR (
+                        :filterMode = 1
+                        AND filtered_songs.source_type = 0
+                    )
+                    OR (
+                        :filterMode = 2
+                        AND filtered_songs.source_type != 0
+                    )
+                )
             )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
-        )
-        GROUP BY artists.id
+            GROUP BY song_artist_cross_ref.artist_id
+        ) AS artist_counts ON artist_counts.artist_id = artists.id
         ORDER BY artists.name ASC
     """)
     fun getArtistsWithSongCountsFiltered(
