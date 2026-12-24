@@ -16,7 +16,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,12 +58,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,7 +70,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
-import androidx.navigation.NavController
 import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Size
@@ -82,8 +77,6 @@ import com.yuukifst.orpheus.R
 import com.yuukifst.orpheus.presentation.components.CollapsibleCommonTopBar
 import com.yuukifst.orpheus.presentation.components.MiniPlayerHeight
 import com.yuukifst.orpheus.presentation.components.SmartImage
-import com.yuukifst.orpheus.presentation.navigation.Screen
-import com.yuukifst.orpheus.presentation.navigation.navigateSafely
 
 private data class Contributor(
     val id: String,
@@ -124,7 +117,6 @@ private data class ProjectLink(
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun AboutScreen(
-    navController: NavController,
     onNavigationIconClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -191,9 +183,6 @@ fun AboutScreen(
             item(key = "hero_card") {
                 AboutHeroCard(
                     versionName = versionName,
-                    onVersionLongPress = {
-                        navController.navigateSafely(Screen.EasterEgg.route)
-                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -264,11 +253,8 @@ fun AboutScreen(
 @Composable
 private fun AboutHeroCard(
     versionName: String,
-    onVersionLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = LocalHapticFeedback.current
-
     Surface(
         modifier = modifier,
         shape = TerminalCornerShape,
@@ -326,15 +312,7 @@ private fun AboutHeroCard(
                 Box(
                     modifier = Modifier
                         .clip(TerminalCornerShape)
-                        .background(MaterialTheme.colorScheme.tertiaryContainer)
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onLongPress = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onVersionLongPress()
-                                },
-                            )
-                        },
+                        .background(MaterialTheme.colorScheme.tertiaryContainer),
                 ) {
                     Text(
                         text = stringResource(R.string.about_version_format, versionName),

@@ -18,14 +18,6 @@ val NoOpHapticFeedback: HapticFeedback = object : HapticFeedback {
     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
 }
 
-fun View.performAppHapticFeedback(
-    appHapticsConfig: AppHapticsConfig,
-    feedbackConstant: Int
-): Boolean {
-    if (!appHapticsConfig.enabled) return false
-    return performHapticFeedback(feedbackConstant, 0)
-}
-
 fun performAppCompatHapticFeedback(
     view: View,
     appHapticsConfig: AppHapticsConfig,

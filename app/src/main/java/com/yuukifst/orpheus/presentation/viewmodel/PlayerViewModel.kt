@@ -1433,15 +1433,6 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun playRandomSong() {
-        viewModelScope.launch {
-            val randomSongs = musicRepository.getRandomSongs(limit = 500)
-            if (randomSongs.isNotEmpty()) {
-                playSongsShuffled(randomSongs, "All Songs (Shuffled)")
-            }
-        }
-    }
-
     fun shuffleFavoriteSongs() {
         Timber.tag("ShuffleDebug").d("shuffleFavoriteSongs called.")
 

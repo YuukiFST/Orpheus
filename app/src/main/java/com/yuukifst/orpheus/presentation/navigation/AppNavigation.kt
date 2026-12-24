@@ -34,7 +34,6 @@ import com.yuukifst.orpheus.presentation.screens.AccountsScreen
 import com.yuukifst.orpheus.presentation.screens.ArtistDetailScreen
 import com.yuukifst.orpheus.presentation.screens.ArtistSettingsScreen
 import com.yuukifst.orpheus.presentation.screens.EditTransitionScreen
-import com.yuukifst.orpheus.presentation.screens.EasterEggScreen
 import com.yuukifst.orpheus.presentation.screens.ExperimentalSettingsScreen
 import com.yuukifst.orpheus.presentation.screens.GenreDetailScreen
 import com.yuukifst.orpheus.presentation.screens.DownloadsScreen
@@ -161,10 +160,7 @@ fun AppNavigation(
             EditTransitionScreen(navController = navController)
         }
         screen(Screen.About.route) {
-            AboutScreen(navController = navController, onNavigationIconClick = onBack)
-        }
-        screen(Screen.EasterEgg.route) {
-            EasterEggScreen(viewModel = playerViewModel, onNavigationIconClick = onBack)
+            AboutScreen(onNavigationIconClick = onBack)
         }
         screen(Screen.ArtistSettings.route) { ArtistSettingsScreen(navController = navController) }
         screen(Screen.DelimiterConfig.route) { DelimiterConfigScreen(navController = navController) }

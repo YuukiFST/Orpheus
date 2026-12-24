@@ -531,7 +531,6 @@ class MainActivity : ComponentActivity() {
                 Screen.DelimiterConfig.route,
                 Screen.PaletteStyle.route,
                 Screen.DeviceCapabilities.route,
-                Screen.EasterEgg.route,
                 Screen.WordDelimiterConfig.route
             )
         }
