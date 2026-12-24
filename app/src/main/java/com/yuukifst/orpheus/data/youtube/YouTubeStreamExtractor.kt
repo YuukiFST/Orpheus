@@ -110,6 +110,8 @@ class YouTubeStreamExtractor @Inject constructor(
     }
 
     fun invalidate(videoId: String) {
+        // The refused link may come from the remembered visitor id, so the next extract asks for a new one.
+        YouTubeAudioExtractRequests.forgetVisitorData()
         YouTubeAudioQuality.entries.forEach { quality ->
             streamCache.remove(streamCacheKey(videoId, quality))
             streamCache.remove(downloadCacheKey(videoId, quality))
