@@ -2,9 +2,9 @@
 
 package com.yuukifst.orpheus.presentation.screens
 
+import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.presentation.viewmodel.toSheetShellSlice
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
 import com.yuukifst.orpheus.presentation.navigation.Screen
 import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.presentation.navigation.navigateToTopLevelSafely
@@ -109,10 +109,7 @@ fun ArtistDetailScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val playbackSlice by remember(playerViewModel) {
-        // Only the two fields the rows show: lyrics, buffering and duration updates skip this screen.
-        playerViewModel.stablePlayerState.map { it.toSheetShellSlice() }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.toSheetShellSlice())
+    val playbackSlice by playerViewModel.stablePlayerState.collectSliceAsState { it.toSheetShellSlice() }
 
     var isTransitionFinished by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {

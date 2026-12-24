@@ -6,14 +6,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.presentation.components.subcomps.EnhancedSongListItem
+import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerState
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 @Immutable
 internal data class LibrarySongPlaybackUiState(
@@ -31,11 +29,7 @@ private fun StablePlayerState.playbackUiStateFor(songId: String): LibrarySongPla
 @OptIn(UnstableApi::class)
 @Composable
 internal fun rememberSongPlaybackUiState(songId: String, playerViewModel: PlayerViewModel): State<LibrarySongPlaybackUiState> =
-    remember(songId, playerViewModel) {
-        playerViewModel.stablePlayerState
-            .map { it.playbackUiStateFor(songId) }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.playbackUiStateFor(songId))
+    playerViewModel.stablePlayerState.collectSliceAsState(songId) { it.playbackUiStateFor(songId) }
 
 @OptIn(UnstableApi::class)
 @Composable

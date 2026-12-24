@@ -5,6 +5,7 @@
 )
 package com.yuukifst.orpheus.presentation.screens
 
+import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
@@ -45,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import androidx.paging.LoadState
@@ -72,7 +72,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.collections.immutable.ImmutableList
 
@@ -364,11 +363,7 @@ fun LibraryAlbumsTab(
                                     }
                                 }
                             }
-                            val hasActiveSong by remember {
-                                playerViewModel.stablePlayerState
-                                    .map { it.currentSong != null && it.currentSong != Song.emptySong() }
-                                    .distinctUntilChanged()
-                            }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.let { it.currentSong != null && it.currentSong != Song.emptySong() })
+                            val hasActiveSong by playerViewModel.stablePlayerState.collectSliceAsState { it.currentSong != null && it.currentSong != Song.emptySong() }
                             val bottomPadding = if (hasActiveSong)
                                 bottomBarHeight + MiniPlayerHeight + 16.dp
                             else
@@ -435,11 +430,7 @@ fun LibraryAlbumsTab(
                                 }
                             }
 
-                            val hasActiveSong by remember {
-                                playerViewModel.stablePlayerState
-                                    .map { it.currentSong != null && it.currentSong != Song.emptySong() }
-                                    .distinctUntilChanged()
-                            }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.let { it.currentSong != null && it.currentSong != Song.emptySong() })
+                            val hasActiveSong by playerViewModel.stablePlayerState.collectSliceAsState { it.currentSong != null && it.currentSong != Song.emptySong() }
                             val bottomPadding = if (hasActiveSong)
                                 bottomBarHeight + MiniPlayerHeight + 16.dp
                             else
@@ -622,11 +613,7 @@ fun LibraryArtistsTab(
                             }
                         }
 
-                        val hasActiveSong by remember {
-                            playerViewModel.stablePlayerState
-                                .map { it.currentSong != null && it.currentSong != Song.emptySong() }
-                                .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.let { it.currentSong != null && it.currentSong != Song.emptySong() })
+                        val hasActiveSong by playerViewModel.stablePlayerState.collectSliceAsState { it.currentSong != null && it.currentSong != Song.emptySong() }
                         val bottomPadding = if (hasActiveSong)
                             bottomBarHeight + MiniPlayerHeight + 16.dp
                         else

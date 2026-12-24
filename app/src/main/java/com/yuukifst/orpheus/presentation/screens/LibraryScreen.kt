@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package com.yuukifst.orpheus.presentation.screens
 
+import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledIconButton
 import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.ui.theme.OrpheusFilledTonalButton
@@ -671,6 +672,11 @@ fun LibraryScreen(
                 playerViewModel.refreshLikedSongsFullList()
             }
         }
+        val wasLibraryContentEmpty = remember(playerViewModel) {
+            playerViewModel.songCountFlow.value == 0 &&
+                playerViewModel.albumsFlow.value.isEmpty() &&
+                playerViewModel.artistsFlow.value.isEmpty()
+        }
         val isLibraryContentEmpty by remember(playerViewModel) {
             combine(
                 playerViewModel.songCountFlow,
@@ -679,11 +685,7 @@ fun LibraryScreen(
             ) { songCount, albums, artists ->
                 songCount == 0 && albums.isEmpty() && artists.isEmpty()
             }.distinctUntilChanged()
-        }.collectAsStateWithLifecycle(
-            initialValue = playerViewModel.songCountFlow.value == 0 &&
-                playerViewModel.albumsFlow.value.isEmpty() &&
-                playerViewModel.artistsFlow.value.isEmpty()
-        )
+        }.collectAsStateWithLifecycle(initialValue = wasLibraryContentEmpty)
 
         Box(
             modifier = Modifier
@@ -725,11 +727,7 @@ fun LibraryScreen(
                         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
                         val visiblePlaylists = playlistUiState.playlists
                         val isLibraryLoading by libraryViewModel.isLoadingLibrary.collectAsStateWithLifecycle()
-                        val hasCurrentSong by remember(playerViewModel) {
-                            playerViewModel.stablePlayerState
-                                .map { state -> state.currentSong != null && state.currentSong != Song.emptySong() }
-                                .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.let { state -> state.currentSong != null && state.currentSong != Song.emptySong() })
+                        val hasCurrentSong by playerViewModel.stablePlayerState.collectSliceAsState { state -> state.currentSong != null && state.currentSong != Song.emptySong() }
 
                         val currentSelectedSortOption: SortOption? = when (currentTabId) {
                             LibraryTabId.SONGS -> libraryPrefs.currentSongSortOption

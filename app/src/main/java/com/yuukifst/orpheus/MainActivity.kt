@@ -7,6 +7,7 @@ import android.app.ActivityManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.utils.traceSection
 import android.provider.Settings
 import android.widget.Toast
@@ -126,8 +127,6 @@ import com.yuukifst.orpheus.presentation.utils.LocalAppHapticsConfig
 import com.yuukifst.orpheus.presentation.utils.NoOpHapticFeedback
 import com.yuukifst.orpheus.utils.CrashLogData
 import javax.annotation.concurrent.Immutable
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 @Immutable
 data class BottomNavItem(
@@ -638,11 +637,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier.fillMaxSize(),
                 bottomBar = {
                     if (shouldRenderNavigationBar) {
-                        val currentSongId by remember {
-                            playerViewModel.stablePlayerState
-                                .map { it.currentSong?.id }
-                                .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong?.id)
+                        val currentSongId by playerViewModel.stablePlayerState.collectSliceAsState { it.currentSong?.id }
                         val dismissJustCommitted by playerViewModel.dismissJustCommitted.collectAsStateWithLifecycle()
                         val showPlayerContentArea =
                             MiniPlayerVisibilityPolicy.shouldShowPlayerContent(
@@ -744,11 +739,7 @@ class MainActivity : ComponentActivity() {
                             with(density) { containerHeight.toPx() }
                         }
 
-                        val showPlayerContentInitially by remember {
-                            playerViewModel.stablePlayerState
-                                .map { it.currentSong?.id != null }
-                                .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong?.id != null)
+                        val showPlayerContentInitially by playerViewModel.stablePlayerState.collectSliceAsState { it.currentSong?.id != null }
                         val routesWithHiddenMiniPlayer = remember { setOf(Screen.NavBarCrRad.route) }
                         val shouldHideMiniPlayer by remember(currentRoute) {
                             derivedStateOf { currentRoute in routesWithHiddenMiniPlayer }

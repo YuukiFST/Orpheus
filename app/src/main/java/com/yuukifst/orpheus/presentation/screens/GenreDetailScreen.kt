@@ -1,8 +1,7 @@
 package com.yuukifst.orpheus.presentation.screens
+import com.yuukifst.orpheus.presentation.utils.collectSliceAsState
 import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerSheetShellSlice
 import com.yuukifst.orpheus.presentation.viewmodel.toSheetShellSlice
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
@@ -88,10 +87,7 @@ fun GenreDetailScreen(
     playlistViewModel: com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val playbackSlice by remember(playerViewModel) {
-        // Only the two fields the rows show: lyrics, buffering and duration updates skip this screen.
-        playerViewModel.stablePlayerState.map { it.toSheetShellSlice() }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.toSheetShellSlice())
+    val playbackSlice by playerViewModel.stablePlayerState.collectSliceAsState { it.toSheetShellSlice() }
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -227,9 +223,7 @@ fun GenreDetailScreen(
     val genrePaletteStyle by playerViewModel.albumArtPaletteStyle.collectAsStateWithLifecycle(
         initialValue = AlbumArtPaletteStyle.default
     )
-    val isMiniPlayerVisible by remember(playerViewModel) {
-        playerViewModel.stablePlayerState.map { it.currentSong != null }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong != null)
+    val isMiniPlayerVisible by playerViewModel.stablePlayerState.collectSliceAsState { it.currentSong != null }
     val fabBottomPadding by animateDpAsState(
         targetValue = if (isMiniPlayerVisible) MiniPlayerHeight + systemNavBarInset + 16.dp else systemNavBarInset + 16.dp,
         label = "fabPadding"
