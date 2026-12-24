@@ -59,7 +59,10 @@ android {
                 "/META-INF/io.netty.versions.properties",
                 "META-INF/CONTRIBUTORS.md",
                 "META-INF/NOTICE.txt",
-                "META-INF/NOTICE.md"
+                "META-INF/NOTICE.md",
+                // Replaced by slimmed copies in src/main/resources/com/yuukifst/orpheus/kuromoji/
+                "com/atilika/kuromoji/ipadic/tokenInfoDictionary.bin",
+                "com/atilika/kuromoji/ipadic/tokenInfoFeaturesMap.bin"
             )
             pickFirsts += listOf(
                 "META-INF/LICENSE.md",

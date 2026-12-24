@@ -60,7 +60,7 @@ object MultiLangRomanizer {
     private val kuromojiTokenizer: Tokenizer? by lazy {
         try {
             Thread.currentThread().contextClassLoader = MultiLangRomanizer::class.java.classLoader
-            Tokenizer()
+            slimIpadicTokenizer()
         } catch (e: Throwable) {
             Timber.e(e)
             null
