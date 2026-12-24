@@ -152,7 +152,6 @@ import com.yuukifst.orpheus.presentation.components.PlaylistCreationTypeDialog
 import com.yuukifst.orpheus.presentation.components.subcomps.SelectionActionRow
 import com.yuukifst.orpheus.presentation.components.subcomps.SelectionCountPill
 import com.yuukifst.orpheus.presentation.viewmodel.ColorSchemePair
-import com.yuukifst.orpheus.presentation.viewmodel.LibraryPrefsUiState
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerState
 import com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel
@@ -645,9 +644,9 @@ fun LibraryScreen(
             }
         }
     ) { innerScaffoldPadding ->
-        val libraryPrefs by remember(playerViewModel) {
-            playerViewModel.libraryPrefsUiState
-        }.collectAsStateWithLifecycle(initialValue = LibraryPrefsUiState())
+        // Both start from the flows' current values: a default start showed the sync overlay and the
+        // loading tabs for one frame each time Library opened, and a default sort reset the songs scroll.
+        val libraryPrefs by playerViewModel.libraryPrefsUiState.collectAsStateWithLifecycle()
         val isLikedReorderMode by playerViewModel.isLikedReorderMode.collectAsStateWithLifecycle()
         val likedSongsFullList by playerViewModel.likedSongsFullList.collectAsStateWithLifecycle()
         val isPlaylistReorderMode by playlistViewModel.isPlaylistReorderMode.collectAsStateWithLifecycle()
@@ -680,7 +679,11 @@ fun LibraryScreen(
             ) { songCount, albums, artists ->
                 songCount == 0 && albums.isEmpty() && artists.isEmpty()
             }.distinctUntilChanged()
-        }.collectAsStateWithLifecycle(initialValue = true)
+        }.collectAsStateWithLifecycle(
+            initialValue = playerViewModel.songCountFlow.value == 0 &&
+                playerViewModel.albumsFlow.value.isEmpty() &&
+                playerViewModel.artistsFlow.value.isEmpty()
+        )
 
         Box(
             modifier = Modifier
@@ -726,7 +729,7 @@ fun LibraryScreen(
                             playerViewModel.stablePlayerState
                                 .map { state -> state.currentSong != null && state.currentSong != Song.emptySong() }
                                 .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = false)
+                        }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.let { state -> state.currentSong != null && state.currentSong != Song.emptySong() })
 
                         val currentSelectedSortOption: SortOption? = when (currentTabId) {
                             LibraryTabId.SONGS -> libraryPrefs.currentSongSortOption

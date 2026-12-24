@@ -11,9 +11,13 @@ import com.yuukifst.orpheus.data.model.Artist
 import com.yuukifst.orpheus.data.model.Song
 import com.yuukifst.orpheus.data.repository.ArtistImageRepository
 import com.yuukifst.orpheus.data.repository.MusicRepository
+import com.yuukifst.orpheus.ui.theme.OrpheusMotion
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +27,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -112,35 +117,32 @@ class ArtistDetailViewModel @Inject constructor(
                         val albumSections = buildAlbumSections(songs)
                         val orderedSongs = albumSections.flatMap { it.songs }
 
-                        val effectiveUrl = try {
-                            artistImageRepository.getEffectiveArtistImageUrl(
-                                artistId = artist.id,
-                                artistName = artist.name
-                            )
-                        } catch (e: Exception) {
-                            Timber.tag("ArtistDebug").w("Failed to resolve effective artist image: ${e.message}")
-                            artist.effectiveImageUrl
-                        }
-
-                        val newScheme = if (!effectiveUrl.isNullOrBlank()) {
-                            try {
-                                themeStateHolder.getOrGenerateColorScheme(effectiveUrl)
-                            } catch (e: Exception) {
-                                Timber.tag("ArtistDebug").w("Color scheme pre-warm failed: ${e.message}")
-                                null
+                        coroutineScope {
+                            // On a first visit the picture and its palette can wait on the network; the songs
+                            // appear once the open motion ends and the colors follow when they are ready.
+                            val artwork = async { resolveArtistArtwork(artist) }
+                            if (withTimeoutOrNull(OrpheusMotion.DurationFast.toLong()) { artwork.await() } == null) {
+                                _uiState.value = ArtistDetailUiState(
+                                    artist = artist,
+                                    songs = orderedSongs,
+                                    albumSections = albumSections,
+                                    effectiveImageUrl = artist.effectiveImageUrl,
+                                    isLoading = false
+                                )
                             }
-                        } else null
+                            val (effectiveUrl, newScheme) = artwork.await()
 
-                        _artistColorScheme.value = newScheme
-                        _uiState.value = ArtistDetailUiState(
-                            artist = artist.copy(
-                                imageUrl = if (artist.customImageUri.isNullOrBlank()) effectiveUrl else artist.imageUrl
-                            ),
-                            songs = orderedSongs,
-                            albumSections = albumSections,
-                            effectiveImageUrl = effectiveUrl,
-                            isLoading = false
-                        )
+                            _artistColorScheme.value = newScheme
+                            _uiState.value = ArtistDetailUiState(
+                                artist = artist.copy(
+                                    imageUrl = if (artist.customImageUri.isNullOrBlank()) effectiveUrl else artist.imageUrl
+                                ),
+                                songs = orderedSongs,
+                                albumSections = albumSections,
+                                effectiveImageUrl = effectiveUrl,
+                                isLoading = false
+                            )
+                        }
                     }
             } catch (e: Exception) {
                 _uiState.update {
@@ -155,6 +157,32 @@ class ArtistDetailViewModel @Inject constructor(
 
     fun retry() {
         loadedArtistId?.let { loadArtistData(it) }
+    }
+
+    private suspend fun resolveArtistArtwork(artist: Artist): Pair<String?, ColorSchemePair?> {
+        val effectiveUrl = try {
+            artistImageRepository.getEffectiveArtistImageUrl(
+                artistId = artist.id,
+                artistName = artist.name
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag("ArtistDebug").w("Failed to resolve effective artist image: ${e.message}")
+            artist.effectiveImageUrl
+        }
+
+        val scheme = if (!effectiveUrl.isNullOrBlank()) {
+            try {
+                themeStateHolder.getOrGenerateColorScheme(effectiveUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag("ArtistDebug").w("Color scheme pre-warm failed: ${e.message}")
+                null
+            }
+        } else null
+        return effectiveUrl to scheme
     }
 
     fun setCustomImage(sourceUri: Uri) {

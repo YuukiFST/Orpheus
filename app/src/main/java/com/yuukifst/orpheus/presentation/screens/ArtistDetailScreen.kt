@@ -2,6 +2,9 @@
 
 package com.yuukifst.orpheus.presentation.screens
 
+import com.yuukifst.orpheus.presentation.viewmodel.toSheetShellSlice
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import com.yuukifst.orpheus.presentation.navigation.Screen
 import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.presentation.navigation.navigateToTopLevelSafely
@@ -106,7 +109,10 @@ fun ArtistDetailScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val playbackSlice by remember(playerViewModel) {
+        // Only the two fields the rows show: lyrics, buffering and duration updates skip this screen.
+        playerViewModel.stablePlayerState.map { it.toSheetShellSlice() }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.toSheetShellSlice())
 
     var isTransitionFinished by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -304,8 +310,8 @@ fun ArtistDetailScreen(
                                         song = song,
                                         songIndex = songIndex,
                                         songCount = section.songs.size,
-                                        isCurrentSong = stablePlayerState.currentSong?.id == song.id,
-                                        isPlaying = stablePlayerState.isPlaying,
+                                        isCurrentSong = playbackSlice.currentSong?.id == song.id,
+                                        isPlaying = playbackSlice.currentSong?.id == song.id && playbackSlice.isPlaying,
                                         onSongClick = {
                                             playerViewModel.showAndPlaySong(song, section.songs)
                                         },
@@ -610,6 +616,7 @@ private fun SharedArtistTopBarProbe(
                     allowHardware = true,
                     crossfadeDurationMillis = 0,
                     alpha = expandedContentAlpha,
+                    placeholderCacheKey = displayUrl,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {

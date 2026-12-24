@@ -398,6 +398,7 @@ private fun SharedAlbumTopBarProbe(
                 allowHardware = true,
                 crossfadeDurationMillis = 0,
                 alpha = expandedContentAlpha,
+                placeholderCacheKey = album.albumArtUriString,
                 onState = onHeaderArtworkState,
                 modifier = Modifier.fillMaxSize()
             )

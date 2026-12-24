@@ -114,8 +114,6 @@ import com.yuukifst.orpheus.presentation.components.LibrarySortBottomSheet
 import com.yuukifst.orpheus.data.model.SortOption
 import com.yuukifst.orpheus.data.model.PlaylistShapeType
 import com.yuukifst.orpheus.data.model.isSmartPlaylist
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.yuukifst.orpheus.presentation.components.rememberModalSheetState
 import kotlinx.collections.immutable.persistentListOf
@@ -560,17 +558,7 @@ fun PlaylistDetailScreen(
                                 localReorderableSongs,
                                 key = { _, item -> item.id },
                                 contentType = { _, _ -> "playlist_song" }) { _, song ->
-                                val playbackUiState by remember(song.id, playerViewModel) {
-                                    playerViewModel.stablePlayerState
-                                        .map { state ->
-                                            val isCurrent = state.currentSong?.id == song.id
-                                            LibrarySongPlaybackUiState(
-                                                isCurrentSong = isCurrent,
-                                                isPlaying = isCurrent && state.isPlaying
-                                            )
-                                        }
-                                        .distinctUntilChanged()
-                                }.collectAsStateWithLifecycle(initialValue = LibrarySongPlaybackUiState())
+                                val playbackUiState by rememberSongPlaybackUiState(song.id, playerViewModel)
                                 ReorderableItem(
                                     state = reorderableState,
                                     key = song.id,

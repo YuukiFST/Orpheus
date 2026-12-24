@@ -157,7 +157,7 @@ fun LibraryFavoritesTab(
         playerViewModel.stablePlayerState
             .map { it.currentSong?.id }
             .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = null)
+    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong?.id)
 
     val currentSongListIndex = remember(
         favoriteSongs.itemCount,

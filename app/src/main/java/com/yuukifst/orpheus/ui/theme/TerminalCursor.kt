@@ -10,11 +10,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
@@ -38,11 +38,10 @@ fun TerminalCursorBlink(
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
     val reduceMotion = rememberReduceMotion()
-    val alpha = if (reduceMotion) {
-        1f
+    val blink = if (reduceMotion) {
+        null
     } else {
-        val transition = rememberInfiniteTransition(label = "cursorBlink")
-        val blink by transition.animateFloat(
+        rememberInfiniteTransition(label = "cursorBlink").animateFloat(
             initialValue = 1f,
             targetValue = 0f,
             animationSpec = infiniteRepeatable(
@@ -51,12 +50,13 @@ fun TerminalCursorBlink(
             ),
             label = "cursorAlpha"
         )
-        blink
     }
 
-    Canvas(modifier = modifier) {
+    // Read in the layer block, so a frame only sets the layer's alpha: no recomposition,
+    // no re-recorded drawing here or in the empty state around it.
+    Canvas(modifier = modifier.graphicsLayer { alpha = blink?.value ?: 1f }) {
         drawRect(
-            color = color.copy(alpha = alpha),
+            color = color,
             topLeft = Offset.Zero,
             size = androidx.compose.ui.geometry.Size(8.dp.toPx(), 14.dp.toPx())
         )

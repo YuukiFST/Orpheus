@@ -98,7 +98,7 @@ fun LibrarySongsTab(
         playerViewModel.stablePlayerState
             .map { it.currentSong?.id }
             .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = null)
+    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong?.id)
 
     val currentSongListIndex = remember(songs.itemSnapshotList, currentSongId) {
         if (currentSongId == null) -1

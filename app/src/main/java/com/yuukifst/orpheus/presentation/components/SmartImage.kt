@@ -56,6 +56,9 @@ fun SmartImage(
     colorFilter: ColorFilter? = null,
     alpha: Float = 1f,
     placeHolderBackgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    // The model's own memory cache key: while this larger request decodes, the copy a list or grid
+    // already holds in memory shows in its place instead of the placeholder icon.
+    placeholderCacheKey: String? = null,
     onState: ((AsyncImagePainter.State) -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -94,7 +97,9 @@ fun SmartImage(
         true,
         true,
         allowHardware,
-        requestTargetSize
+        requestTargetSize,
+        placeholderCacheKey,
+        onState == null
     ) {
         if (model is ImageRequest) {
             model.newBuilder(context)
@@ -108,6 +113,13 @@ fun SmartImage(
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .allowHardware(allowHardware)
                 .size(requestTargetSize)
+                .apply {
+                    if (placeholderCacheKey != null) {
+                        placeholderMemoryCacheKey(placeholderCacheKey)
+                        // Without a cached copy Coil falls back to this, as the AsyncImage placeholder did.
+                        if (onState == null) placeholder(placeholderResId)
+                    }
+                }
                 .build()
         }
     }
@@ -130,7 +142,9 @@ fun SmartImage(
                 is AsyncImagePainter.State.Success -> {
                     SubcomposeAsyncImageContent()
                 }
-                is AsyncImagePainter.State.Loading -> {
+                is AsyncImagePainter.State.Loading -> if (state.painter != null) {
+                    SubcomposeAsyncImageContent()
+                } else {
                     Placeholder(
                         modifier = Modifier.fillMaxSize(),
                         drawableResId = placeholderResId,
@@ -160,7 +174,7 @@ fun SmartImage(
             contentScale = contentScale,
             colorFilter = colorFilter,
             alpha = alpha,
-            placeholder = painterResource(placeholderResId),
+            placeholder = if (placeholderCacheKey == null) painterResource(placeholderResId) else null,
             error = painterResource(errorResId)
         )
     }

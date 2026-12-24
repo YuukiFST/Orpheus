@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -135,8 +136,7 @@ class GenreDetailViewModel @Inject constructor(
                 }
 
                 val result = withContext(dispatchers.default) {
-                    val genres = musicRepository.getGenres().first()
-                    val genre = initialGenre ?: genres.find { it.id.equals(genreId, ignoreCase = true) }
+                    val genre = initialGenre
                         ?: Genre(
                             id = genreId,
                             name = genreId.replace("_", " ").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() },
@@ -144,9 +144,10 @@ class GenreDetailViewModel @Inject constructor(
                             darkColorHex = "#616161", onDarkColorHex = "#FFFFFF"
                         )
 
+                    // The artist list only adds header pictures, so it loads beside the songs instead of after them.
+                    val artistsDeferred = async { musicRepository.getArtists().first() }
                     val songs = musicRepository.getMusicByGenre(genre.name).first()
-                    val artists = musicRepository.getArtists().first()
-                    artistMap = artists.associate { it.name.trim().lowercase() to it.imageUrl }
+                    artistMap = artistsDeferred.await().associate { it.name.trim().lowercase() to it.imageUrl }
 
                     val sections = buildDisplaySections(songs, SortOption.ARTIST)
                     val flattened = flattenSections(sections, artistMap)

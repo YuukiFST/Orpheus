@@ -1,4 +1,8 @@
 package com.yuukifst.orpheus.presentation.screens
+import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerSheetShellSlice
+import com.yuukifst.orpheus.presentation.viewmodel.toSheetShellSlice
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import com.yuukifst.orpheus.ui.theme.OrpheusButton
 import com.yuukifst.orpheus.presentation.components.NavigableSongInfoSheet
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
@@ -64,7 +68,6 @@ import com.yuukifst.orpheus.presentation.viewmodel.GenreDetailViewModel
 import com.yuukifst.orpheus.presentation.viewmodel.SortOption
 import com.yuukifst.orpheus.presentation.viewmodel.AlbumData
 import com.yuukifst.orpheus.presentation.viewmodel.PlayerViewModel
-import com.yuukifst.orpheus.presentation.viewmodel.StablePlayerState
 import com.yuukifst.orpheus.ui.theme.LocalOrpheusDarkTheme
 import com.yuukifst.orpheus.utils.formatSongCount
 import kotlinx.collections.immutable.persistentListOf
@@ -85,7 +88,10 @@ fun GenreDetailScreen(
     playlistViewModel: com.yuukifst.orpheus.presentation.viewmodel.PlaylistViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val playbackSlice by remember(playerViewModel) {
+        // Only the two fields the rows show: lyrics, buffering and duration updates skip this screen.
+        playerViewModel.stablePlayerState.map { it.toSheetShellSlice() }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.toSheetShellSlice())
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -221,7 +227,9 @@ fun GenreDetailScreen(
     val genrePaletteStyle by playerViewModel.albumArtPaletteStyle.collectAsStateWithLifecycle(
         initialValue = AlbumArtPaletteStyle.default
     )
-    val isMiniPlayerVisible = stablePlayerState.currentSong != null
+    val isMiniPlayerVisible by remember(playerViewModel) {
+        playerViewModel.stablePlayerState.map { it.currentSong != null }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong != null)
     val fabBottomPadding by animateDpAsState(
         targetValue = if (isMiniPlayerVisible) MiniPlayerHeight + systemNavBarInset + 16.dp else systemNavBarInset + 16.dp,
         label = "fabPadding"
@@ -289,7 +297,7 @@ fun GenreDetailScreen(
                             GenreSongItemWrapper(
                                 enterIndex = index,
                                 item = item,
-                                stablePlayerState = stablePlayerState,
+                                playbackSlice = playbackSlice,
                                 onSongClick = { song ->
                                     playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
                                 },
@@ -731,7 +739,7 @@ fun GenreAlbumHeader(
 @Composable
 fun GenreSongItemWrapper(
     item: com.yuukifst.orpheus.presentation.viewmodel.GenreDetailListItem.SongItem,
-    stablePlayerState: StablePlayerState,
+    playbackSlice: StablePlayerSheetShellSlice,
     enterIndex: Int? = null,
     onSongClick: (Song) -> Unit,
     onMoreOptionsClick: (Song) -> Unit
@@ -760,8 +768,8 @@ fun GenreSongItemWrapper(
         Column {
             if (!isFirstInAlbum) Spacer(Modifier.height(2.dp))
 
-            val isCurrent = stablePlayerState.currentSong?.id == song.id
-            val isPlaying = stablePlayerState.isPlaying
+            val isCurrent = playbackSlice.currentSong?.id == song.id
+            val isPlaying = isCurrent && playbackSlice.isPlaying
 
             EnhancedSongListItem(
                  enterIndex = enterIndex,

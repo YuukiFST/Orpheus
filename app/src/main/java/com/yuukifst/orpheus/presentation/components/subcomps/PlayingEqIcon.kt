@@ -15,13 +15,12 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.isActive
 import kotlin.math.PI
 import kotlin.math.sin
 
 private const val NANOS_PER_MILLI = 1_000_000L
-private const val FRAME_INTERVAL_MILLIS = 42L
 private const val PHASE_MILLIS = 3_600L
 private const val WANDER_MILLIS = 12_000L
 
@@ -38,8 +37,6 @@ fun PlayingEqIcon(
         if (!isPlaying || coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
         val startNanos = withFrameNanos { it } - elapsedMillis.longValue * NANOS_PER_MILLI
         while (isActive) {
-            // Every redraw here wakes the whole render pipeline for as long as music plays.
-            delay(FRAME_INTERVAL_MILLIS)
             withFrameNanos { elapsedMillis.longValue = (it - startNanos) / NANOS_PER_MILLI }
         }
     }
@@ -53,7 +50,9 @@ fun PlayingEqIcon(
     val speeds = remember(3) { List(3) { (it + 1).toFloat() } }
     val shifts = remember(3) { List(3) { i -> i * 0.9f } }
 
-    Canvas(modifier = modifier) {
+    // Its own layer: a frame re-records these three rects only, not the row around them
+    // (surface, border, artwork, text), and the redrawn area is just the icon.
+    Canvas(modifier = modifier.graphicsLayer {}) {
         val elapsed = elapsedMillis.longValue
         val phase = fullRotation * (elapsed % PHASE_MILLIS) / PHASE_MILLIS
         // The bars also read half of this angle, so it wraps after two turns.

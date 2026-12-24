@@ -368,7 +368,7 @@ fun LibraryAlbumsTab(
                                 playerViewModel.stablePlayerState
                                     .map { it.currentSong != null && it.currentSong != Song.emptySong() }
                                     .distinctUntilChanged()
-                            }.collectAsStateWithLifecycle(initialValue = false)
+                            }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.let { it.currentSong != null && it.currentSong != Song.emptySong() })
                             val bottomPadding = if (hasActiveSong)
                                 bottomBarHeight + MiniPlayerHeight + 16.dp
                             else
@@ -439,7 +439,7 @@ fun LibraryAlbumsTab(
                                 playerViewModel.stablePlayerState
                                     .map { it.currentSong != null && it.currentSong != Song.emptySong() }
                                     .distinctUntilChanged()
-                            }.collectAsStateWithLifecycle(initialValue = false)
+                            }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.let { it.currentSong != null && it.currentSong != Song.emptySong() })
                             val bottomPadding = if (hasActiveSong)
                                 bottomBarHeight + MiniPlayerHeight + 16.dp
                             else
@@ -626,7 +626,7 @@ fun LibraryArtistsTab(
                             playerViewModel.stablePlayerState
                                 .map { it.currentSong != null && it.currentSong != Song.emptySong() }
                                 .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = false)
+                        }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.let { it.currentSong != null && it.currentSong != Song.emptySong() })
                         val bottomPadding = if (hasActiveSong)
                             bottomBarHeight + MiniPlayerHeight + 16.dp
                         else

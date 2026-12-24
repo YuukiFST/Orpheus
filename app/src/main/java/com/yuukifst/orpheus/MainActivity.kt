@@ -602,12 +602,11 @@ class MainActivity : ComponentActivity() {
             ),
             label = "NavBarVisibilityProgress"
         )
-        val navBarVisibilityProgress by navBarVisibilityProgressState
-        val visibleNavBarOccupiedHeight by remember(navBarOccupiedHeight, navBarVisibilityProgress) {
-            derivedStateOf { navBarOccupiedHeight * navBarVisibilityProgress }
-        }
-        val miniPlayerBottomMargin by remember(systemNavBarInset, visibleNavBarOccupiedHeight) {
+        // The progress animates on every change to or from a screen without the bar. It is read only
+        // inside these derived states, so MainUI and the Scaffold do not recompose on each of its frames.
+        val miniPlayerBottomMargin by remember(systemNavBarInset, navBarOccupiedHeight) {
             derivedStateOf {
+                val visibleNavBarOccupiedHeight = navBarOccupiedHeight * navBarVisibilityProgressState.value
                 if (visibleNavBarOccupiedHeight > systemNavBarInset) {
                     visibleNavBarOccupiedHeight
                 } else {
@@ -615,14 +614,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        val shouldRenderNavigationBar by remember(shouldHideNavigationBar, navBarVisibilityProgress) {
+        val shouldRenderNavigationBar by remember(shouldHideNavigationBar) {
             derivedStateOf {
-                !shouldHideNavigationBar || navBarVisibilityProgress > 0.01f
+                !shouldHideNavigationBar || navBarVisibilityProgressState.value > 0.01f
             }
         }
-        val isNavBarEffectivelyHidden by remember(shouldHideNavigationBar, navBarVisibilityProgress) {
+        val isNavBarEffectivelyHidden by remember(shouldHideNavigationBar) {
             derivedStateOf {
-                shouldHideNavigationBar && navBarVisibilityProgress <= 0.01f
+                shouldHideNavigationBar && navBarVisibilityProgressState.value <= 0.01f
             }
         }
 
@@ -643,7 +642,7 @@ class MainActivity : ComponentActivity() {
                             playerViewModel.stablePlayerState
                                 .map { it.currentSong?.id }
                                 .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = null)
+                        }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong?.id)
                         val dismissJustCommitted by playerViewModel.dismissJustCommitted.collectAsStateWithLifecycle()
                         val showPlayerContentArea =
                             MiniPlayerVisibilityPolicy.shouldShowPlayerContent(
@@ -749,7 +748,7 @@ class MainActivity : ComponentActivity() {
                             playerViewModel.stablePlayerState
                                 .map { it.currentSong?.id != null }
                                 .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = false)
+                        }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong?.id != null)
                         val routesWithHiddenMiniPlayer = remember { setOf(Screen.NavBarCrRad.route) }
                         val shouldHideMiniPlayer by remember(currentRoute) {
                             derivedStateOf { currentRoute in routesWithHiddenMiniPlayer }
