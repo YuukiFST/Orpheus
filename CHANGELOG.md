@@ -4,6 +4,11 @@ All notable changes to Orpheus will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.51] - 2026-12-24
+
+### Fixed
+- New versions install over this one and keep your likes, playlists and settings. Until 1.0.50 every version was signed with a different key, so Android refused the update. Coming from 1.0.50 or earlier needs one last reinstall: export a backup in Settings, Backup & Restore, uninstall, install 1.0.51 and import it.
+
 ## [1.0.50] - 2026-12-24
 
 ### Changed
