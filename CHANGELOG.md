@@ -4,6 +4,17 @@ All notable changes to Orpheus will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.48] - 2026-12-23
+
+### Changed
+- Cover shapes in the queue, genre and song info screens follow a theme change right away.
+
+### Removed
+- The hidden brick breaker game in About.
+- "Force Daily Mix" and "Force stats" in Settings: they only fed screens the app no longer opened.
+- The Home, Stats, Daily Mix, Recently Played and DJ Space screens, which had no way in.
+- Bluetooth, Wi-Fi state, local network and location permissions, which nothing used.
+
 ## [1.0.47] - 2026-12-18
 
 ### Changed
