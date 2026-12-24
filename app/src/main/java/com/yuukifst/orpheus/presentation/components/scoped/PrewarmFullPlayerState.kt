@@ -14,7 +14,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filter
 
 @Composable
 internal fun rememberPrewarmFullPlayer(
@@ -34,9 +34,10 @@ internal fun rememberPrewarmFullPlayer(
 
     LaunchedEffect(currentSongId, sheetExpansionFraction) {
         if (currentSongId == null) return@LaunchedEffect
-        snapshotFlow { sheetExpansionFraction.value > 0.01f }.first { it }
-        withFrameNanos { }
-        prewarmFullPlayer = true
+        snapshotFlow { sheetExpansionFraction.value > 0.01f }.filter { it }.collect {
+            withFrameNanos { }
+            prewarmFullPlayer = true
+        }
     }
     LaunchedEffect(currentSongId, prewarmFullPlayer) {
         if (prewarmFullPlayer) {
