@@ -121,6 +121,9 @@ function withMutedPlayback(run) {
     sleep(3_000);
     return run();
   } finally {
+    // A queue saved while playing starts playing on the next launch and skews the scenario after this one.
+    shell("input keyevent MEDIA_PAUSE");
+    sleep(3_000);
     shell(`am force-stop ${PACKAGE}`);
     shell(`cmd media_session volume --stream 3 --set ${volume}`);
   }
@@ -202,6 +205,9 @@ const scenarios = {
   memory() {
     coldLaunch();
     sleep(SETTLE_MS * 2);
+    // The first read makes the app collect garbage; the second counts only memory still in use.
+    shell(`dumpsys meminfo ${PACKAGE}`);
+    sleep(3_000);
     const info = shell(`dumpsys meminfo ${PACKAGE}`);
     const kb = (label) => Number(match(info, new RegExp(`${label}:\\s+(\\d+)`), label));
     return {
