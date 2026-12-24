@@ -338,6 +338,136 @@
       "resolution": 1
     },
     {
+      "id": "phone.play.local_start_us",
+      "description": "Tap on a song in the list until the media session reports it playing, median of 7 taps",
+      "command": "node .perf/measure/phone.mjs play",
+      "pick": "local_start_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.youtube.top_result_us",
+      "description": "Tap on the first YouTube search result until it plays, results on screen for about 8 s",
+      "command": "node .perf/measure/phone.mjs youtube",
+      "pick": "top_result_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.youtube.second_result_us",
+      "description": "Tap on the second YouTube search result until it plays, results on screen for about 8 s",
+      "command": "node .perf/measure/phone.mjs youtube",
+      "pick": "second_result_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.youtube.third_result_us",
+      "description": "Tap on the third YouTube search result until it plays, results on screen for about 8 s",
+      "command": "node .perf/measure/phone.mjs youtube",
+      "pick": "third_result_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.navigate.album_frame_us_p95",
+      "description": "95th percentile frame time: 4 times: open an album and go back",
+      "command": "node .perf/measure/phone.mjs navigate",
+      "pick": "album_frame_us_p95",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.navigate.album_missed_deadlines",
+      "description": "Frames past their deadline: 4 times: open an album and go back",
+      "command": "node .perf/measure/phone.mjs navigate",
+      "pick": "album_missed_deadlines",
+      "unit": "frames",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 2
+    },
+    {
+      "id": "phone.navigate.album_cpu_us",
+      "description": "App CPU time: 4 times: open an album and go back",
+      "command": "node .perf/measure/phone.mjs navigate",
+      "pick": "album_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.navigate.artist_frame_us_p95",
+      "description": "95th percentile frame time: 4 times: open an artist and go back",
+      "command": "node .perf/measure/phone.mjs navigate",
+      "pick": "artist_frame_us_p95",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.navigate.artist_missed_deadlines",
+      "description": "Frames past their deadline: 4 times: open an artist and go back",
+      "command": "node .perf/measure/phone.mjs navigate",
+      "pick": "artist_missed_deadlines",
+      "unit": "frames",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 2
+    },
+    {
+      "id": "phone.navigate.artist_cpu_us",
+      "description": "App CPU time: 4 times: open an artist and go back",
+      "command": "node .perf/measure/phone.mjs navigate",
+      "pick": "artist_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
+      "id": "phone.navigate.tabs_frame_us_p95",
+      "description": "95th percentile frame time: 3 rounds of Search, Downloads and Library in the bottom bar",
+      "command": "node .perf/measure/phone.mjs navigate",
+      "pick": "tabs_frame_us_p95",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 1000
+    },
+    {
+      "id": "phone.navigate.tabs_missed_deadlines",
+      "description": "Frames past their deadline: 3 rounds of Search, Downloads and Library in the bottom bar",
+      "command": "node .perf/measure/phone.mjs navigate",
+      "pick": "tabs_missed_deadlines",
+      "unit": "frames",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 2
+    },
+    {
+      "id": "phone.navigate.tabs_cpu_us",
+      "description": "App CPU time: 3 rounds of Search, Downloads and Library in the bottom bar",
+      "command": "node .perf/measure/phone.mjs navigate",
+      "pick": "tabs_cpu_us",
+      "unit": "us",
+      "better": "lower",
+      "runs": 5,
+      "resolution": 10000
+    },
+    {
       "id": "sql.albums_filtered_us",
       "description": "Albums tab query, 400 of 500 folders allowed (real MusicDao SQL, 10,000 seeded songs, host SQLite)",
       "command": "python .perf/measure/sql.py",

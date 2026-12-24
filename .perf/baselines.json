@@ -54,22 +54,22 @@
         },
         "download.extract_warm_us": {
           "better": "lower",
-          "date": "2026-12-24T16:33:41.333Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T14:06:03.708Z",
             "median": 1310988,
             "noise": 170712.4944,
             "ref": "c1e0614-dirty"
           },
-          "median": 560740,
-          "noise": 29262.0762,
-          "ref": "883f7e0-dirty",
+          "median": 332543,
+          "noise": 14694.0486,
+          "ref": "9ef812f-dirty",
           "samples": [
-            589615,
-            591530,
-            550499,
-            560740,
-            541003
+            356954,
+            324722,
+            332543,
+            322632,
+            351880
           ],
           "unit": "us"
         },
@@ -96,22 +96,22 @@
         },
         "phone.idle.background_playing_cpu_us": {
           "better": "lower",
-          "date": "2026-12-24T16:33:38.487Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 2690000,
             "noise": 14826,
             "ref": "883f7e0-dirty"
           },
-          "median": 2690000,
-          "noise": 14826,
-          "ref": "883f7e0-dirty",
+          "median": 2410000,
+          "noise": 88956,
+          "ref": "9ef812f-dirty",
           "samples": [
-            2690000,
-            2660000,
-            2680000,
-            2700000,
-            2710000
+            2430000,
+            2350000,
+            2410000,
+            2330000,
+            2480000
           ],
           "unit": "us"
         },
@@ -159,64 +159,64 @@
         },
         "phone.idle.playing_cpu_us": {
           "better": "lower",
-          "date": "2026-12-24T16:33:41.333Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 17420000,
             "noise": 222390,
             "ref": "883f7e0-dirty"
           },
-          "median": 8220000,
-          "noise": 44478,
-          "ref": "883f7e0-dirty",
+          "median": 16680000,
+          "noise": 222390,
+          "ref": "9ef812f-dirty",
           "samples": [
-            8220000,
-            8260000,
-            8190000,
-            8360000,
-            8190000
+            16830000,
+            16670000,
+            16850000,
+            16500000,
+            16680000
           ],
           "unit": "us"
         },
         "phone.idle.playing_frames": {
           "better": "lower",
-          "date": "2026-12-24T16:33:41.333Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 1221,
             "noise": 1.4826,
             "ref": "883f7e0-dirty"
           },
-          "median": 408,
-          "noise": 0,
-          "ref": "883f7e0-dirty",
+          "median": 1222,
+          "noise": 1.4826,
+          "ref": "9ef812f-dirty",
           "samples": [
-            409,
-            408,
-            407,
-            408,
-            408
+            1222,
+            1222,
+            1223,
+            1221,
+            1223
           ],
           "unit": "frames"
         },
         "phone.library.fling_cpu_us": {
           "better": "lower",
-          "date": "2026-12-24T16:33:38.487Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 9470000,
             "noise": 177912,
             "ref": "883f7e0-dirty"
           },
-          "median": 9470000,
-          "noise": 177912,
-          "ref": "883f7e0-dirty",
+          "median": 10600000,
+          "noise": 74130,
+          "ref": "9ef812f-dirty",
           "samples": [
-            9240000,
-            9590000,
-            9790000,
-            9470000,
-            9430000
+            10600000,
+            10600000,
+            10540000,
+            10860000,
+            10550000
           ],
           "unit": "us"
         },
@@ -285,64 +285,64 @@
         },
         "phone.library.tabs_cpu_us": {
           "better": "lower",
-          "date": "2026-12-24T16:33:38.487Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 6420000,
             "noise": 14826,
             "ref": "883f7e0-dirty"
           },
-          "median": 6420000,
-          "noise": 14826,
-          "ref": "883f7e0-dirty",
+          "median": 5650000,
+          "noise": 74130,
+          "ref": "9ef812f-dirty",
           "samples": [
-            6410000,
-            6420000,
-            6500000,
-            6510000,
-            6420000
+            5790000,
+            5600000,
+            5650000,
+            5740000,
+            5650000
           ],
           "unit": "us"
         },
         "phone.library.tabs_frame_us_p95": {
           "better": "lower",
-          "date": "2026-12-24T16:33:38.487Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 19000,
             "noise": 0,
             "ref": "883f7e0-dirty"
           },
-          "median": 19000,
+          "median": 21000,
           "noise": 0,
-          "ref": "883f7e0-dirty",
+          "ref": "9ef812f-dirty",
           "samples": [
-            18000,
-            19000,
-            19000,
-            19000,
-            18000
+            21000,
+            22000,
+            21000,
+            20000,
+            21000
           ],
           "unit": "us"
         },
         "phone.library.tabs_frame_us_p99": {
           "better": "lower",
-          "date": "2026-12-24T16:33:38.487Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 30000,
             "noise": 0,
             "ref": "883f7e0-dirty"
           },
-          "median": 30000,
+          "median": 32000,
           "noise": 0,
-          "ref": "883f7e0-dirty",
+          "ref": "9ef812f-dirty",
           "samples": [
-            28000,
+            32000,
+            32000,
             30000,
-            30000,
-            30000,
-            29000
+            32000,
+            31000
           ],
           "unit": "us"
         },
@@ -390,22 +390,22 @@
         },
         "phone.memory.java_heap_mb": {
           "better": "lower",
-          "date": "2026-12-24T16:33:41.333Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 22.6953125,
             "noise": 0.052122656249999996,
             "ref": "883f7e0-dirty"
           },
-          "median": 12.48046875,
-          "noise": 0.23165624999999998,
-          "ref": "883f7e0-dirty",
+          "median": 13.53125,
+          "noise": 0.1274109375,
+          "ref": "9ef812f-dirty",
           "samples": [
-            12.32421875,
-            13.8203125,
-            12.48046875,
-            13.796875,
-            12.4453125
+            13.5234375,
+            14.73046875,
+            13.53125,
+            14.87890625,
+            13.4453125
           ],
           "unit": "MB"
         },
@@ -451,78 +451,276 @@
           ],
           "unit": "MB"
         },
+        "phone.navigate.album_cpu_us": {
+          "better": "lower",
+          "date": "2026-12-24T21:42:13.488Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 4240000,
+            "noise": 29652,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 4240000,
+          "noise": 29652,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            4240000,
+            4260000,
+            4190000,
+            4190000,
+            4260000
+          ],
+          "unit": "us"
+        },
+        "phone.navigate.album_frame_us_p95": {
+          "better": "lower",
+          "date": "2026-12-24T21:42:13.488Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 31000,
+            "noise": 2965.2,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 31000,
+          "noise": 2965.2,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            31000,
+            36000,
+            36000,
+            30000,
+            29000
+          ],
+          "unit": "us"
+        },
+        "phone.navigate.album_missed_deadlines": {
+          "better": "lower",
+          "date": "2026-12-24T21:42:13.488Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 15,
+            "noise": 1.4826,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 15,
+          "noise": 1.4826,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            14,
+            16,
+            15,
+            13,
+            16
+          ],
+          "unit": "frames"
+        },
+        "phone.navigate.artist_cpu_us": {
+          "better": "lower",
+          "date": "2026-12-24T21:42:13.488Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 4650000,
+            "noise": 74130,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 4650000,
+          "noise": 74130,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            4730000,
+            4640000,
+            4810000,
+            4650000,
+            4600000
+          ],
+          "unit": "us"
+        },
+        "phone.navigate.artist_frame_us_p95": {
+          "better": "lower",
+          "date": "2026-12-24T21:42:13.488Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 22000,
+            "noise": 1482.6,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 22000,
+          "noise": 1482.6,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            24000,
+            21000,
+            26000,
+            22000,
+            22000
+          ],
+          "unit": "us"
+        },
+        "phone.navigate.artist_missed_deadlines": {
+          "better": "lower",
+          "date": "2026-12-24T21:42:13.488Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 16,
+            "noise": 1.4826,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 16,
+          "noise": 1.4826,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            16,
+            15,
+            17,
+            13,
+            16
+          ],
+          "unit": "frames"
+        },
+        "phone.navigate.tabs_cpu_us": {
+          "better": "lower",
+          "date": "2026-12-24T21:46:58.333Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 6470000,
+            "noise": 429954,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 5300000,
+          "noise": 103782,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            5150000,
+            5300000,
+            5370000,
+            5180000,
+            5300000
+          ],
+          "unit": "us"
+        },
+        "phone.navigate.tabs_frame_us_p95": {
+          "better": "lower",
+          "date": "2026-12-24T21:46:58.333Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 15000,
+            "noise": 0,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 13000,
+          "noise": 0,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            13000,
+            13000,
+            13000,
+            12000,
+            13000
+          ],
+          "unit": "us"
+        },
+        "phone.navigate.tabs_missed_deadlines": {
+          "better": "lower",
+          "date": "2026-12-24T21:42:13.488Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 6,
+            "noise": 1.4826,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 6,
+          "noise": 1.4826,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            5,
+            6,
+            10,
+            6,
+            5
+          ],
+          "unit": "frames"
+        },
+        "phone.play.local_start_us": {
+          "better": "lower",
+          "date": "2026-12-24T21:42:13.488Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 285000,
+            "noise": 11860.8,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 285000,
+          "noise": 11860.8,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            286000,
+            293000,
+            277000,
+            247000,
+            285000
+          ],
+          "unit": "us"
+        },
         "phone.sheet.open_close_cpu_us": {
           "better": "lower",
-          "date": "2026-12-24T16:33:41.333Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 9950000,
             "noise": 311346,
             "ref": "883f7e0-dirty"
           },
-          "median": 8410000,
-          "noise": 355824,
-          "ref": "883f7e0-dirty",
+          "median": 9410000,
+          "noise": 118608,
+          "ref": "9ef812f-dirty",
           "samples": [
-            8640000,
-            8750000,
-            8770000,
-            8820000,
-            8410000,
-            8130000,
-            8190000,
-            8200000,
-            8170000
+            9330000,
+            9500000,
+            9410000,
+            9370000,
+            9500000
           ],
           "unit": "us"
         },
         "phone.sheet.open_close_frame_us_p95": {
           "better": "lower",
-          "date": "2026-12-24T16:33:38.487Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 32000,
             "noise": 2965.2,
             "ref": "883f7e0-dirty"
           },
-          "median": 32000,
-          "noise": 2965.2,
-          "ref": "883f7e0-dirty",
+          "median": 23000,
+          "noise": 0,
+          "ref": "9ef812f-dirty",
           "samples": [
-            32000,
-            34000,
-            34000,
-            34000,
-            34000,
-            31000,
-            30000,
-            31000,
-            18000
+            23000,
+            23000,
+            23000,
+            24000,
+            24000
           ],
           "unit": "us"
         },
         "phone.sheet.open_close_missed_deadlines": {
           "better": "lower",
-          "date": "2026-12-24T16:33:38.487Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 44,
             "noise": 5.9304,
             "ref": "883f7e0-dirty"
           },
-          "median": 44,
-          "noise": 5.9304,
-          "ref": "883f7e0-dirty",
+          "median": 23,
+          "noise": 1.4826,
+          "ref": "9ef812f-dirty",
           "samples": [
-            44,
-            52,
-            47,
-            50,
-            45,
-            38,
-            40,
-            41,
-            18
+            23,
+            23,
+            16,
+            25,
+            24
           ],
           "unit": "frames"
         },
@@ -628,26 +826,22 @@
         },
         "phone.startup.cold_cpu_us": {
           "better": "lower",
-          "date": "2026-12-24T16:33:38.487Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 1680000,
             "noise": 29652,
             "ref": "883f7e0-dirty"
           },
-          "median": 1680000,
+          "median": 1550000,
           "noise": 29652,
-          "ref": "883f7e0-dirty",
+          "ref": "9ef812f-dirty",
           "samples": [
-            1680000,
-            1690000,
-            1660000,
-            1700000,
-            1650000,
-            1670000,
-            1810000,
-            1670000,
-            1840000
+            1550000,
+            1570000,
+            1570000,
+            1500000,
+            1500000
           ],
           "unit": "us"
         },
@@ -698,6 +892,69 @@
             126000,
             45000,
             114000
+          ],
+          "unit": "us"
+        },
+        "phone.youtube.second_result_us": {
+          "better": "lower",
+          "date": "2026-12-24T21:46:58.333Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 857000,
+            "noise": 1482.6,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 317000,
+          "noise": 25204.199999999997,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            317000,
+            291000,
+            342000,
+            317000,
+            300000
+          ],
+          "unit": "us"
+        },
+        "phone.youtube.third_result_us": {
+          "better": "lower",
+          "date": "2026-12-24T21:46:58.333Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 846000,
+            "noise": 45960.6,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 318000,
+          "noise": 10378.199999999999,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            320000,
+            311000,
+            318000,
+            291000,
+            351000
+          ],
+          "unit": "us"
+        },
+        "phone.youtube.top_result_us": {
+          "better": "lower",
+          "date": "2026-12-24T21:42:13.488Z",
+          "first": {
+            "date": "2026-12-24T21:42:13.488Z",
+            "median": 341000,
+            "noise": 8895.6,
+            "ref": "9ef812f-dirty"
+          },
+          "median": 341000,
+          "noise": 8895.6,
+          "ref": "9ef812f-dirty",
+          "samples": [
+            341000,
+            356000,
+            341000,
+            347000,
+            309000
           ],
           "unit": "us"
         },
@@ -791,44 +1048,47 @@
         },
         "sql.songs_count_us": {
           "better": "lower",
-          "date": "2026-12-24T16:33:38.487Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T16:33:38.487Z",
             "median": 16906.5,
             "noise": 2338.0602,
             "ref": "883f7e0-dirty"
           },
-          "median": 16906.5,
-          "noise": 2338.0602,
-          "ref": "883f7e0-dirty",
+          "median": 2372,
+          "noise": 988.8942,
+          "ref": "9ef812f-dirty",
           "samples": [
-            18475,
-            18539,
-            15308,
-            18492,
-            15590,
-            15062,
-            15802,
-            18011
+            3321,
+            2372,
+            3280,
+            3486,
+            1946,
+            1705,
+            1740
           ],
           "unit": "us"
         },
         "sql.songs_first_page_us": {
           "better": "lower",
-          "date": "2026-12-24T14:06:03.708Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T14:06:03.708Z",
             "median": 6269,
             "noise": 63.751799999999996,
             "ref": "c1e0614-dirty"
           },
-          "median": 6269,
-          "noise": 63.751799999999996,
-          "ref": "c1e0614-dirty",
+          "median": 329,
+          "noise": 5.9304,
+          "ref": "9ef812f-dirty",
           "samples": [
-            6269,
-            5151,
-            6312
+            334,
+            327,
+            329,
+            321,
+            325,
+            329,
+            333
           ],
           "unit": "us"
         }
@@ -893,18 +1153,18 @@
       "metrics": {
         "size.apk_bytes": {
           "better": "lower",
-          "date": "2026-12-24T16:33:41.333Z",
+          "date": "2026-12-24T21:46:58.333Z",
           "first": {
             "date": "2026-12-24T14:06:03.708Z",
             "median": 41598301,
             "noise": 0,
             "ref": "c1e0614-dirty"
           },
-          "median": 33798133,
+          "median": 30696514,
           "noise": 0,
-          "ref": "883f7e0-dirty",
+          "ref": "9ef812f-dirty",
           "samples": [
-            33798133
+            30696514
           ],
           "unit": "bytes"
         },
