@@ -5,7 +5,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 fun formatDuration(milliseconds: Long): String {
-    if (milliseconds <= 0L) return "00:00"
+    if (milliseconds <= 0L) return "0:00"
 
     val totalSeconds = milliseconds / 1000
     val hours = totalSeconds / 3600
@@ -13,9 +13,9 @@ fun formatDuration(milliseconds: Long): String {
     val seconds = totalSeconds % 60
 
     return if (hours > 0) {
-        String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+        String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
     } else {
-        String.format(Locale.US, "%02d:%02d", minutes, seconds)
+        String.format(Locale.US, "%d:%02d", minutes, seconds)
     }
 }
 

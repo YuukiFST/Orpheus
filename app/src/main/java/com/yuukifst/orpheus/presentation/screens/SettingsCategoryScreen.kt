@@ -475,6 +475,7 @@ fun SettingsCategoryScreen(
                                     label = stringResource(R.string.setcat_player_theme_label),
                                     description = stringResource(R.string.setcat_player_theme_desc),
                                     options = mapOf(
+                                        ThemePreference.DEFAULT to stringResource(R.string.setcat_player_theme_app),
                                         ThemePreference.ALBUM_ART to stringResource(R.string.setcat_player_theme_album_art),
                                         ThemePreference.DYNAMIC to stringResource(R.string.setcat_player_theme_dynamic)
                                     ),

@@ -92,7 +92,6 @@ fun DownloadsScreen(
     val downloads = loadedDownloads.orEmpty()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val statusBarTopInset = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode)
@@ -154,7 +153,7 @@ fun DownloadsScreen(
                 modifier = Modifier.padding(
                     start = OrpheusSpacing.md,
                     end = OrpheusSpacing.md,
-                    top = statusBarTopInset + OrpheusSpacing.xs,
+                    top = OrpheusSpacing.xs,
                     bottom = OrpheusSpacing.xxs,
                 ),
             )

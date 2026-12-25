@@ -92,9 +92,10 @@ private val CoverColors = coverColors(accent = Color(0xFFFF7A59), onAccent = Col
 
 /** The Cover theme: near-black surfaces with a trace of the color taken from the playing cover. */
 fun coverColors(accent: Color, onAccent: Color, second: Color): ColorScheme {
+    // Oklab shares: below about 0.15 every accent rounds to black and the raised steps disappear.
     fun surface(share: Float) = lerp(Color.Black, accent, share)
     return darkLook(
-        page = surface(0.035f), raised = surface(0.08f), control = surface(0.13f), line = surface(0.2f),
+        page = surface(0.17f), raised = surface(0.23f), control = surface(0.3f), line = surface(0.37f),
         text = lerp(Color.White, accent, 0.06f), quiet = lerp(Color(0xFFA8A8A8), accent, 0.18f),
         faint = lerp(Color(0xFF505050), accent, 0.18f),
         accent = accent, onAccent = onAccent, second = second,

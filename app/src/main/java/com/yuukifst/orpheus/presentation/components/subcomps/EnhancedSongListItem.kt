@@ -49,7 +49,7 @@ import com.yuukifst.orpheus.ui.theme.OrpheusSpacing
 import com.yuukifst.orpheus.ui.theme.TerminalCornerShape
 import com.yuukifst.orpheus.ui.theme.rememberReduceMotion
 import com.yuukifst.orpheus.ui.theme.staggerEnter
-import java.util.Locale
+import com.yuukifst.orpheus.utils.formatDuration
 
 private val RowHeight = 64.dp
 private val RowHeightNoArt = 52.dp
@@ -208,7 +208,7 @@ fun EnhancedSongListItem(
                 )
             } else if (song.duration > 0L) {
                 Text(
-                    text = formatRowDuration(song.duration),
+                    text = formatDuration(song.duration),
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.onSurfaceVariant,
                     maxLines = 1
@@ -277,17 +277,5 @@ private fun SongRowSkeleton(
         )
         // The more button's lane, so text and duration line up with loaded rows.
         Spacer(modifier = Modifier.width(48.dp))
-    }
-}
-
-private fun formatRowDuration(millis: Long): String {
-    val totalSeconds = millis / 1000
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return if (hours > 0) {
-        String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format(Locale.US, "%d:%02d", minutes, seconds)
     }
 }

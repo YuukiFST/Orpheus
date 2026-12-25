@@ -84,6 +84,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.yuukifst.orpheus.R
+import com.yuukifst.orpheus.data.model.LibraryTabId
 import com.yuukifst.orpheus.data.backup.model.BackupSection
 import com.yuukifst.orpheus.presentation.components.BackupModuleSelectionDialog
 import com.yuukifst.orpheus.presentation.components.FileExplorerDialog
@@ -506,7 +507,7 @@ private fun LyreStrings(pluck: Boolean, modifier: Modifier = Modifier) {
     val path = remember { Path() }
     Canvas(modifier = modifier) {
         val t = time.value
-        val gap = 22.dp.toPx()
+        val gap = size.width / LyreStringCount
         val stroke = 1.5.dp.toPx()
         repeat(LyreStringCount) { index ->
             val x = gap / 2f + index * gap
@@ -544,7 +545,7 @@ fun WelcomePage(isCurrent: Boolean = true) {
             pluck = isCurrent,
             modifier = Modifier
                 .weight(1f)
-                .width(22.dp * LyreStringCount)
+                .fillMaxWidth()
                 .padding(bottom = OrpheusSpacing.lg)
         )
     }
@@ -968,37 +969,19 @@ fun LibraryHeaderPreview(isCompact: Boolean) {
                     )
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.sm)) {
-                    Text(
-                        text = stringResource(R.string.tab_library),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)) {
-                        PreviewTab(stringResource(R.string.tab_songs), selected = true)
-                        PreviewTab(stringResource(R.string.tab_albums), selected = false)
-                        PreviewTab(stringResource(R.string.tab_artists), selected = false)
+                Row(horizontalArrangement = Arrangement.spacedBy(OrpheusSpacing.md)) {
+                    val tabs = listOf(LibraryTabId.SONGS, LibraryTabId.ALBUMS, LibraryTabId.ARTISTS)
+                    tabs.forEachIndexed { index, tab ->
+                        Text(
+                            text = tab.displayTitle(),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = with(MaterialTheme.colorScheme) { if (index == 0) onSurface else onSurfaceVariant },
+                            maxLines = 1
+                        )
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PreviewTab(label: String, selected: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(OrpheusSpacing.xxs)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Box(
-            modifier = Modifier
-                .width(20.dp)
-                .height(2.dp)
-                .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow)
-        )
     }
 }
 
@@ -1064,9 +1047,9 @@ fun NavBarPreview(isDefault: Boolean) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(painterResource(R.drawable.rounded_home_24), null, tint = MaterialTheme.colorScheme.primary)
+                Icon(painterResource(R.drawable.rounded_library_music_24), null, tint = MaterialTheme.colorScheme.primary)
                 Icon(painterResource(R.drawable.rounded_search_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Icon(painterResource(R.drawable.rounded_library_music_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(painterResource(R.drawable.rounded_download_24), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -1083,7 +1066,7 @@ fun FinishPage(isCurrent: Boolean = true) {
             pluck = isCurrent,
             modifier = Modifier
                 .weight(1f)
-                .width(22.dp * LyreStringCount)
+                .fillMaxWidth()
                 .padding(bottom = OrpheusSpacing.lg)
         )
     }

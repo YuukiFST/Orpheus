@@ -118,7 +118,6 @@ fun YouTubeSearchScreen(
     var searchQuery by rememberSaveable { mutableStateOf(uiState.query) }
     var showPlaylistPickerForTrack by remember { mutableStateOf<YouTubeTrack?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val statusBarTopInset = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
@@ -166,7 +165,7 @@ fun YouTubeSearchScreen(
                 onSearch = { viewModel.search(searchQuery) },
                 modifier = Modifier.padding(
                     start = OrpheusSpacing.md,
-                    top = statusBarTopInset + OrpheusSpacing.xs,
+                    top = OrpheusSpacing.xs,
                     end = OrpheusSpacing.md,
                     bottom = OrpheusSpacing.xs,
                 ),
