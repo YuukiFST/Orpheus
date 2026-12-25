@@ -4,6 +4,8 @@ All notable changes to Orpheus will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.52] - 2026-12-24
+
 ### Added
 - Six dark themes, each with its own colors, lettering, corners and progress line: Lyre (the new default), Styx, Ember, Eurydice, Phosphor and Cover, which follows the playing cover. Light and Sakura stay available.
 - Settings, Appearance shows every theme as a tile drawn in its own look.
