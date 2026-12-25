@@ -159,7 +159,8 @@ fun AlbumCarouselSection(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .aspectRatio(1f)
+                        // An edge-to-edge cover fills its slot, which is taller than wide on long phones.
+                        .then(if (carouselStyle == CarouselStyle.NO_PEEK) Modifier else Modifier.aspectRatio(1f))
                         .clickable(
                             enabled = isFocusedItem && song.albumId != -1L,
                             interactionSource = remember { MutableInteractionSource() },

@@ -16,7 +16,7 @@ sealed class SortOption(
     val methodKey: String = storageKey,
     val direction: SortDirection? = null
 ) {
-    object SongDefaultOrder : SortOption("song_default_order", "Default Order")
+    object SongDefaultOrder : SortOption("song_default_order", "Default order")
     object SongTitleAZ : SortOption(
         storageKey = "song_title_az",
         displayName = "Title (A-Z)",
@@ -61,14 +61,14 @@ sealed class SortOption(
     )
     object SongDateAdded : SortOption(
         storageKey = "song_date_added",
-        displayName = "Date Added",
+        displayName = "Date added",
         methodLabel = "Date Added",
         methodKey = "song_date_added",
         direction = SortDirection.Descending
     )
     object SongDateAddedAsc : SortOption(
         storageKey = "song_date_added_asc",
-        displayName = "Date Added (Oldest First)",
+        displayName = "Date added (oldest first)",
         methodLabel = "Date Added",
         methodKey = "song_date_added",
         direction = SortDirection.Ascending
@@ -125,14 +125,14 @@ sealed class SortOption(
     )
     object AlbumReleaseYearAsc : SortOption(
         storageKey = "album_release_year_asc",
-        displayName = "Release Year (Oldest First)",
+        displayName = "Release Year (oldest first)",
         methodLabel = "Release Year",
         methodKey = "album_release_year",
         direction = SortDirection.Ascending
     )
     object AlbumDateAdded : SortOption(
         storageKey = "album_date_added",
-        displayName = "Date Added",
+        displayName = "Date added",
         methodLabel = "Date Added",
         methodKey = "album_date_added",
         direction = SortDirection.Descending
@@ -204,7 +204,7 @@ sealed class SortOption(
     )
     object PlaylistDateCreatedAsc : SortOption(
         storageKey = "playlist_date_created_asc",
-        displayName = "Date Created (Oldest First)",
+        displayName = "Date Created (oldest first)",
         methodLabel = "Date Created",
         methodKey = "playlist_date_created",
         direction = SortDirection.Ascending
@@ -267,7 +267,7 @@ sealed class SortOption(
     )
     object LikedSongDateLikedAsc : SortOption(
         storageKey = "liked_date_liked_asc",
-        displayName = "Date Liked (Oldest First)",
+        displayName = "Date Liked (oldest first)",
         methodLabel = "Date Liked",
         methodKey = "liked_date_liked",
         direction = SortDirection.Ascending

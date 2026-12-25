@@ -572,7 +572,7 @@ private fun YouTubeSearchResultItem(
         // Fixed lanes, so duration, download state and the menu line up on every row.
         Text(
             text = if (track.durationMs > 0L) formatDuration(track.durationMs) else "",
-            modifier = Modifier.width(44.dp),
+            modifier = Modifier.width(52.dp),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.End,
